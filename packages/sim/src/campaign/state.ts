@@ -127,6 +127,8 @@ const NO_UPGRADES: CampaignLevelRules['upgrades'][number] = {
   firstHitExtra: 0,
   openingCannons: 0,
   roundCannons: 0,
+  tower: null,
+  towerDiscount: 0,
 };
 
 /** A player's upgrades in a campaign level (CAMPAIGN §10); none outside one. */

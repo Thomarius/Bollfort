@@ -10,7 +10,7 @@ describe('campaignRuleset', () => {
       level: 1,
       players: 1,
       seed: 5,
-      carry: { scores: [300], roundsPlayed: 3, upgrades: [['firstHit']] },
+      carry: { scores: [300], roundsPlayed: 3, upgrades: [['firstHit']], towers: [null] },
     });
     expect(ruleset.players.min).toBe(1);
     expect(ruleset.scoring.maxRounds).toBeNull();
@@ -48,7 +48,15 @@ describe('campaignRuleset', () => {
       scoring: { hitPoints: 10, sinkPoints: [20, 40, 60], multiplier: 1 },
       maxRounds: 5,
       upgrades: [
-        { taken: ['firstHit'], shotSpeed: 1, firstHitExtra: 1, openingCannons: 0, roundCannons: 0 },
+        {
+          taken: ['firstHit'],
+          shotSpeed: 1,
+          firstHitExtra: 1,
+          openingCannons: 0,
+          roundCannons: 0,
+          tower: null,
+          towerDiscount: 0,
+        },
       ],
       pieceStartRound: 3,
       carry: { scores: [300] },
@@ -133,11 +141,17 @@ describe('campaignRuleset', () => {
   });
 
   it('starts a campaign with no upgrades, its continues and, on Veteran, a bonus', () => {
-    expect(newCarry(config, 'normal', 1)).toEqual({ scores: [0], roundsPlayed: 0, upgrades: [[]] });
+    expect(newCarry(config, 'normal', 1)).toEqual({
+      scores: [0],
+      roundsPlayed: 0,
+      upgrades: [[]],
+      towers: [null],
+    });
     expect(newCarry(config, 'veteran', 3)).toEqual({
       scores: [500, 500, 500],
       roundsPlayed: 0,
       upgrades: [[], [], []],
+      towers: [null, null, null],
     });
     expect(startingContinues(config, 'easy')).toBeNull();
     expect(startingContinues(config, 'normal')).toBe(2);
@@ -162,9 +176,41 @@ describe('campaignRuleset', () => {
         firstHitExtra: 0,
         openingCannons: 2,
         roundCannons: 1,
+        tower: null,
+        towerDiscount: 0,
       },
-      { taken: [], shotSpeed: 1, firstHitExtra: 0, openingCannons: 0, roundCannons: 0 },
+      {
+        taken: [],
+        shotSpeed: 1,
+        firstHitExtra: 0,
+        openingCannons: 0,
+        roundCannons: 0,
+        tower: null,
+        towerDiscount: 0,
+      },
     ]);
+  });
+
+  it("lays the campaign's own tower levers over versus play's, versus play's untouched", () => {
+    const ruleset = campaignRuleset(config, defaultRuleset, {
+      difficulty: 'normal',
+      level: 2,
+      players: 1,
+      seed: 5,
+      carry: { scores: [0], roundsPlayed: 0, upgrades: [['tower']], towers: ['lightning2'] },
+    });
+    expect(ruleset.specials.enabled).toBe(true);
+    expect(ruleset.specials.lightning?.[2]?.missChance).toBe(0.3);
+    expect(ruleset.specials.biggest?.[3]?.flightMs).toBe(5000);
+    expect(ruleset.specials.bertha[3]?.fleetHitsPerTile).toBe(2);
+    expect(ruleset.specials.bertha[2]?.fleetHitsPerTile).toBeUndefined();
+    // A lever the campaign leaves alone is versus play's.
+    expect(ruleset.specials.lightning?.[2]?.jumps).toBe(
+      defaultRuleset.specials.lightning?.[2]?.jumps,
+    );
+    expect(defaultRuleset.specials.lightning?.[2]?.missChance).toBe(0.6);
+    expect(defaultRuleset.specials.biggest?.[3]?.flightMs).toBe(10000);
+    expect(defaultRuleset.specials.bertha[3]?.fleetHitsPerTile).toBeUndefined();
   });
 
   it('refuses a table a campaign cannot take', () => {

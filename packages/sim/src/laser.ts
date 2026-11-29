@@ -2,6 +2,9 @@ import { variantConfig, variantOf, type LaserVariant, type TowerCost } from '@bo
 
 import { streamFor } from './rng.js';
 import { opposingStone, stoneAt, strikable, strikeWall } from './shots.js';
+import { strikeShip } from './campaign/gunnery.js';
+import { killGrunts } from './campaign/grunts.js';
+import { targetAt } from './campaign/towers.js';
 import type { MatchState, Shot } from './types.js';
 
 /** Where a beam goes: the walls it clears, in order along it, and where it ends. */
@@ -15,6 +18,9 @@ export interface LaserBeam {
   absorbed: number[];
   /** Every hit in order along the beam, walls cleared and Fortified Towers alike. */
   hits: number[];
+  /** A campaign's beam (CAMPAIGN §10): the ships it pierces, by id, and the grunts' tiles. */
+  ships?: number[];
+  grunts?: number[];
   /** Where the beam ends, in tile coordinates: the last wall's middle, or the map's edge. */
   endX: number;
   endY: number;
@@ -49,6 +55,22 @@ export function traceLaser(
   const hits: number[] = [];
   if (ray.dx === 0 && ray.dy === 0) return { cleared, absorbed, hits, endX: tx, endY: ty };
   const stones = new Set<number>();
+  // A campaign's beam pierces ships and grunts as versus play's does walls, a hit each, and passes
+  // the team's own walls (CAMPAIGN §10).
+  if (state.campaign !== null) {
+    const ships: number[] = [];
+    const grunts: number[] = [];
+    const end = walkRay(state, ray, (i) => {
+      const x = i % state.width;
+      const t = targetAt(state, x, (i - x) / state.width);
+      if (t === null || (t.kind === 'ship' && ships.includes(t.id))) return false;
+      if (t.kind === 'ship') ships.push(t.id);
+      else grunts.push(i);
+      hits.push(i);
+      return hits.length >= count;
+    });
+    return { cleared, absorbed, hits, ships, grunts, endX: end.x, endY: end.y };
+  }
   const end = walkRay(state, ray, (i) => {
     // An opponent's Fortified Tower takes one of the beam's hits and burns not at all; the beam goes
     // on through the rest of it free, and on to the walls beyond with any hits left.
@@ -149,6 +171,8 @@ export function laserCount(state: MatchState, shot: Shot): number {
 export function fireLaser(state: MatchState, shot: Shot, beam: LaserBeam): void {
   const destroyed: number[] = [];
   for (const i of beam.cleared) if (strikeWall(state, shot.owner, i)) destroyed.push(i);
+  for (const id of beam.ships ?? []) strikeShip(state, shot.owner, id);
+  killGrunts(state, shot.owner, beam.grunts ?? []);
   state.events.push({
     kind: 'laser_fired',
     tick: state.tick,

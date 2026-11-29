@@ -2,6 +2,7 @@ import type { CampaignLevelRules } from '@bollfort/config';
 
 import { ticksFor } from '../match.js';
 import { streamFor } from '../rng.js';
+import { noteLostWall } from '../specials.js';
 import {
   Structure,
   Terrain,
@@ -235,6 +236,8 @@ function smash(state: MatchState): void {
     state.structure[i] = Structure.Empty;
     state.owner[i] = 0;
     fleet.struck = [...fleet.struck, i];
+    // For the Architects' repair after the battle (CAMPAIGN §10).
+    noteLostWall(state, i);
     state.events.push({ kind: 'wall_smashed', tick: state.tick, gruntId: grunt.id, tile: i });
   }
 }
@@ -315,8 +318,16 @@ export function openGruntsBattle(state: MatchState): void {
 
 /** A player's shot kills every grunt on the tiles it lands on, and scores them for the shooter. */
 export function hitGrunts(state: MatchState, shot: Shot, tiles: readonly number[]): void {
+  // A Drone Tower's missile after a ship strikes only that ship.
+  if (shot.homing !== undefined) return;
+  killGrunts(state, shot.owner, tiles);
+}
+
+/** A player's strike kills every grunt on these tiles — a bolt, a beam, a wave, an Architect. */
+export function killGrunts(state: MatchState, by: number, tiles: Iterable<number>): void {
   const hit = new Set(tiles);
-  kill(state, shot.owner, 'shot', (g) => hit.has(g.y * state.width + g.x));
+  if (hit.size === 0 || fleetOf(state).grunts.length === 0) return;
+  kill(state, by, 'shot', (g) => hit.has(g.y * state.width + g.x));
 }
 
 /**

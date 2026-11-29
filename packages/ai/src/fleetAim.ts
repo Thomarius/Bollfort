@@ -1,4 +1,11 @@
-import { SHIP_KINDS, type BotProfile } from '@bollfort/config';
+import {
+  SHIP_KINDS,
+  variantConfig,
+  variantOf,
+  type BotProfile,
+  type LightningVariant,
+  type TowerCost,
+} from '@bollfort/config';
 import {
   FACINGS,
   SHIP_SIZE,
@@ -6,10 +13,22 @@ import {
   besideLand,
   cannonCentreX,
   cannonCentreY,
+  craterTilesOf,
   distanceSquared,
   findReadyCannon,
+  isAwake,
+  isImpactTower,
+  isLoaded,
   shipPosition,
   shotFlightTicks,
+  strikesOnFiring,
+  subwooferOf,
+  targetAt,
+  targetsNear,
+  traceLaser,
+  walkRay,
+  waveRays,
+  type Cannon,
   type Grunt,
   type MatchState,
   type Rng,
@@ -44,6 +63,13 @@ export class FleetAim {
   aim(state: MatchState, rng: Rng): { x: number; y: number } | null {
     const fleet = state.campaign;
     if (fleet === null) return null;
+    // A ready impact tower fires before any gun whatever is clicked (docs/SPECIAL_TOWERS.md §2.2):
+    // aimed where it does most, by its kind (CAMPAIGN §10).
+    const tower = this.readyTower(state);
+    if (tower !== null) {
+      const best = this.towerTarget(state, tower);
+      if (best !== null) return this.missed(state, rng, best);
+    }
     const candidates: { tier: number; order: number; at: { x: number; y: number } }[] = [];
     const flying = state.shots.filter((s) => s.owner === this.playerId);
 
@@ -116,11 +142,130 @@ export class FleetAim {
   private flightTo(state: MatchState, x: number, y: number): number | null {
     const cannon = findReadyCannon(state, this.playerId, x, y);
     if (cannon === null) return null;
+    return this.delayOf(state, cannon, x, y);
+  }
+
+  /**
+   * How long until a shot from this gun at (x, y) does its work, or null out of range: a shell's
+   * flight; nothing for a bolt or a beam, which strike on the tick they fire; a wave's travel.
+   */
+  private delayOf(state: MatchState, cannon: Cannon, x: number, y: number): number | null {
     const fromX = cannonCentreX(cannon);
     const fromY = cannonCentreY(cannon);
     const range = state.ruleset.shots.maxRangeTiles;
     if (range !== null && distanceSquared(fromX, fromY, x, y) > range * range) return null;
+    if (cannon.kind === 'subwoofer') {
+      const along = Math.max(Math.abs(x - fromX), Math.abs(y - fromY));
+      const speed = subwooferOf(state, cannon.cost).waveTilesPerSecond;
+      return Math.ceil((along * state.ruleset.tickRateHz) / speed);
+    }
+    if (strikesOnFiring(cannon.kind)) return 0;
     return shotFlightTicks(state, cannon, fromX, fromY, x, y);
+  }
+
+  /** Its impact tower ready to fire, the nearest first as a click would fire it; null for none. */
+  private readyTower(state: MatchState): Cannon | null {
+    for (const cannon of state.cannons) {
+      if (cannon.owner !== this.playerId || !cannon.active || !isImpactTower(cannon.kind)) continue;
+      if (isLoaded(cannon) && isAwake(state, cannon)) return cannon;
+    }
+    return null;
+  }
+
+  /**
+   * Where its impact tower does most now (CAMPAIGN §10): each ship where the tower's work would
+   * meet it and each grunt, scored by what the tower would do there — Big Bertha's tiles on ships
+   * and grunts in her cross, the Allerdickste Bertha's ships and grunts in her blast as they will
+   * stand, a bolt's targets in reach of its jumps, a beam's or a wave's targets on their lines.
+   * Null where it would do nothing.
+   */
+  private towerTarget(
+    state: MatchState,
+    tower: Cannon,
+  ): { x: number; y: number; now?: { x: number; y: number } } | null {
+    const fleet = state.campaign;
+    if (fleet === null) return null;
+    const spots: { x: number; y: number; now?: { x: number; y: number } }[] = [];
+    for (const ship of fleet.ships) {
+      const now = middleTile(shipPosition(ship, state.tick));
+      const delay = this.delayOf(state, tower, now.x, now.y);
+      if (delay === null) continue;
+      const at = middleTile(shipPosition(ship, state.tick + delay));
+      spots.push({ ...at, now });
+    }
+    for (const grunt of fleet.grunts) spots.push({ x: grunt.x, y: grunt.y });
+    let best: (typeof spots)[number] | null = null;
+    let bestScore = 0;
+    for (const spot of spots) {
+      if (spot.x < 0 || spot.y < 0 || spot.x >= state.width || spot.y >= state.height) continue;
+      const score = this.towerScore(state, tower, spot.x, spot.y);
+      if (score > bestScore) {
+        bestScore = score;
+        best = spot;
+      }
+    }
+    return best;
+  }
+
+  /** What an impact tower fired at (x, y) now would do, in hits and kills (`towerTarget`). */
+  private towerScore(state: MatchState, tower: Cannon, x: number, y: number): number {
+    const fleet = state.campaign;
+    if (fleet === null) return 0;
+    const fromX = cannonCentreX(tower);
+    const fromY = cannonCentreY(tower);
+    const gruntAt = (i: number): boolean => fleet.grunts.some((g) => g.y * state.width + g.x === i);
+    switch (tower.kind) {
+      case 'bertha':
+      case 'biggest': {
+        const delay = this.delayOf(state, tower, x, y) ?? 0;
+        const tiles = craterTilesOf(state.ruleset, tower.kind, tower.cost);
+        let score = 0;
+        const reached = new Set<number>();
+        for (const [ox, oy] of tiles) {
+          const tx = x + ox;
+          const ty = y + oy;
+          if (tx < 0 || ty < 0 || tx >= state.width || ty >= state.height) continue;
+          if (gruntAt(ty * state.width + tx)) score++;
+          for (const ship of fleet.ships) {
+            if (!this.strikes(ship, tx, ty, state.tick + delay)) continue;
+            // The Allerdickste Bertha sinks a ship however much of it she reaches.
+            if (tower.kind === 'biggest') {
+              if (!reached.has(ship.id)) score += this.hitsToSink(state, ship);
+              reached.add(ship.id);
+            } else {
+              score++;
+            }
+          }
+        }
+        return score;
+      }
+      case 'lightning': {
+        const config = variantConfig(
+          state.ruleset.specials,
+          variantOf('lightning', tower.cost as TowerCost),
+        ) as LightningVariant;
+        const first = targetAt(state, x, y) === null ? 0 : 1;
+        const near = targetsNear(state, x, y, config.jumpRadius).length - first;
+        return first + Math.min(config.jumps, Math.max(0, near)) * 0.8;
+      }
+      case 'laser':
+        return traceLaser(state, this.playerId, fromX, fromY, x, y, 3).hits.length;
+      case 'subwoofer': {
+        const rays = waveRays(fromX, fromY, x, y, subwooferOf(state, tower.cost).waveWidth) ?? [];
+        let lanes = 0;
+        for (const ray of rays) {
+          walkRay(state, ray, (i) => {
+            const tx = i % state.width;
+            const hit = targetAt(state, tx, (i - tx) / state.width) !== null;
+            if (hit) lanes++;
+            return hit;
+          });
+        }
+        return lanes;
+      }
+      default:
+        return 0;
+    }
   }
 
   /**

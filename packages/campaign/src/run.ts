@@ -33,6 +33,7 @@ export function newCampaign(config: CampaignConfig, options: NewCampaign): Campa
     stage: 0,
     carry: { ...carry, continuesUsed: 0 },
     offers: names.map(() => null),
+    towerOffers: names.map(() => null),
     history: [],
     defeated: false,
     finished: false,
@@ -89,6 +90,7 @@ export function levelSetup(config: CampaignConfig, save: CampaignSave): Campaign
       scores: [...save.carry.scores],
       roundsPlayed: save.carry.roundsPlayed,
       upgrades: save.carry.upgrades.map((taken) => [...taken]),
+      towers: [...save.carry.towers],
     },
   };
 }
@@ -161,6 +163,7 @@ export function recordLevel(
       roundsPlayed: save.carry.roundsPlayed + outcome.rounds,
     },
     offers: finished ? save.players.map(() => null) : offersAfter(config, save, save.stage),
+    towerOffers: save.players.map(() => null),
     history,
     defeated: false,
     finished,

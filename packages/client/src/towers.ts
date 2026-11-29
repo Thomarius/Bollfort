@@ -1,4 +1,6 @@
 import {
+  campaignSpecials,
+  defaultCampaignConfig,
   defaultRuleset,
   offeredVariants,
   variantConfig,
@@ -6,9 +8,10 @@ import {
   variantKind,
   type Ruleset,
   type SpecialKind,
+  type Specials,
   type TowerVariant,
 } from '@bollfort/config';
-import { circleOffsets, specialRefusal, type MatchState } from '@bollfort/sim';
+import { circleOffsets, specialRefusal, towerPrice, type MatchState } from '@bollfort/sim';
 
 import { placeableCannons } from './controls.js';
 import { t } from './i18n.js';
@@ -204,7 +207,8 @@ export function towerLine(
   // Nowhere left for a gun, so nothing to offer or refuse: the cursor shows none left.
   if (placeableCannons(state, playerId) === 0) return null;
   const tower = towerName(variantKind(player.special));
-  const cost = towerCostText(variantCost(player.special));
+  // Its price now: a campaign's opening discount takes cannons off it (CAMPAIGN §10).
+  const cost = towerCostText(towerPrice(state, player));
   switch (specialRefusal(state, player)) {
     case null:
       if (turn !== undefined)
@@ -222,5 +226,55 @@ export function towerLine(
       return t('hud.towerDear', { tower, cost });
     default:
       return null;
+  }
+}
+
+/** A number of hits that may be a fraction by chance (the Laser's 2.5): "2" or "2–3". */
+function chanceCount(n: number): string {
+  return Number.isInteger(n) ? String(n) : `${Math.floor(n)}–${Math.ceil(n)}`;
+}
+
+/**
+ * What a tower does against a campaign's fleet (docs/CAMPAIGN.md §10), for the Special tower
+ * card's choice: the same towers, their work on ships and grunts in place of walls, each with its
+ * own numbers from the rules.
+ */
+export function campaignTowerWhat(
+  variant: TowerVariant,
+  specials: Specials = campaignSpecials(
+    defaultRuleset.specials,
+    defaultCampaignConfig.upgrades.tower.variants,
+  ),
+): string {
+  const config = variantConfig(specials, variant) as unknown as Record<string, number>;
+  const kind = variantKind(variant);
+  switch (kind) {
+    case 'lightning':
+      return t('campaign.towerWhat.lightning', {
+        n: config['jumps'] ?? 0,
+        r: config['jumpRadius'] ?? 0,
+        p: Math.round(100 * (config['missChance'] ?? 0)),
+      });
+    case 'biggest':
+      return t('campaign.towerWhat.biggest', {
+        s: Math.round((config['flightMs'] ?? 0) / 1000),
+        n: config['craterRadius'] ?? 0,
+      });
+    case 'laser':
+      return t('campaign.towerWhat.laser', { n: chanceCount(config['pierce'] ?? 0) });
+    case 'subwoofer':
+      return t('campaign.towerWhat.subwoofer', { w: config['waveWidth'] ?? 0 });
+    case 'drone':
+      return t('campaign.towerWhat.drone', { n: variantCost(variant), r: config['radius'] ?? 0 });
+    case 'architect':
+      return t('campaign.towerWhat.architect', {
+        n: Math.round(2 * (config['repairRadius'] ?? 0)),
+      });
+    case 'bertha':
+      return t('campaign.towerWhat.bertha', { n: config['fleetHitsPerTile'] ?? 1 });
+    case 'fortified':
+      return t('campaign.towerWhat.fortified');
+    default:
+      return towerWhat(variant, { ...defaultRuleset, specials });
   }
 }

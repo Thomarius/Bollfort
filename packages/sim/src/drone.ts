@@ -5,6 +5,8 @@ import { distanceSquared } from './math.js';
 import { streamFor } from './rng.js';
 import { cannonCentreX, cannonCentreY, newShot, stoneAt, strikeCandidates } from './shots.js';
 import { circleOffsets, isLoaded } from './specials.js';
+import { hitsToSink } from './campaign/gunnery.js';
+import { targetsNear, type FleetTarget } from './campaign/towers.js';
 import type { Cannon, MatchState } from './types.js';
 
 /**
@@ -88,6 +90,10 @@ export function launchDrones(state: MatchState): void {
       if (cannon.owner !== player.id || cannon.kind !== 'drone') continue;
       if (!cannon.active || !isLoaded(cannon) || !isAwake(state, cannon)) continue;
       if (launchedLately(state, cannon)) continue;
+      if (state.campaign !== null) {
+        launchAtFleet(state, cannon);
+        continue;
+      }
       const targets = droneTargets(state, cannon);
       if (targets.length === 0) continue;
       const rng = streamFor(state.seed, `drone:${state.nextShotId}`);
@@ -99,4 +105,57 @@ export function launchDrones(state: MatchState): void {
       state.events.push({ kind: 'shot_fired', tick: state.tick, shot });
     }
   }
+}
+
+/**
+ * A campaign's Drone Tower's targets (CAMPAIGN §10): the ships and grunts within `radius` of its
+ * owner's last shot, in range, less a ship one of its owner's missiles already follows and a grunt
+ * one of their shots is already flying to. With none such, a ship already followed is a target
+ * again while the missiles following it will not sink it (the user's, 2026-11-29): a spare missile
+ * otherwise waited with ships in reach; a grunt needs one shot, so never a second.
+ */
+export function droneFleetTargets(state: MatchState, cannon: Cannon): FleetTarget[] {
+  const anchor = state.players[cannon.owner]?.droneAnchor;
+  if (anchor === undefined) return [];
+  const followers = new Map<number, number>();
+  const aimed = new Set<number>();
+  for (const shot of state.shots) {
+    if (shot.owner !== cannon.owner) continue;
+    if (shot.homing !== undefined)
+      followers.set(shot.homing, (followers.get(shot.homing) ?? 0) + 1);
+    else aimed.add(shot.toY * state.width + shot.toX);
+  }
+  const ax = anchor % state.width;
+  const ay = (anchor - ax) / state.width;
+  const maxRange = state.ruleset.shots.maxRangeTiles;
+  const inReach = targetsNear(state, ax, ay, droneOf(state, cannon.cost).radius).filter(
+    (t) =>
+      maxRange === null ||
+      distanceSquared(cannonCentreX(cannon), cannonCentreY(cannon), t.x, t.y) <=
+        maxRange * maxRange,
+  );
+  const fresh = inReach.filter((t) =>
+    t.kind === 'ship' ? !followers.has(t.id) : !aimed.has(t.y * state.width + t.x),
+  );
+  if (fresh.length > 0) return fresh;
+  return inReach.filter(
+    (t) => t.kind === 'ship' && (followers.get(t.id) ?? 0) < hitsToSink(state, cannon.owner, t.id),
+  );
+}
+
+/**
+ * A campaign's missile (CAMPAIGN §10, the user's, 2026-11-29): at a ship or grunt drawn at random
+ * among the targets, a ship followed wherever it sails (`homing`), struck as the missile lands if
+ * still afloat; a grunt, which never moves in a battle, at its tile.
+ */
+function launchAtFleet(state: MatchState, cannon: Cannon): void {
+  const targets = droneFleetTargets(state, cannon);
+  if (targets.length === 0) return;
+  const rng = streamFor(state.seed, `drone:${state.nextShotId}`);
+  const target = targets[rng.nextInt(targets.length)] as FleetTarget;
+  const shot = newShot(state, cannon, target.x, target.y);
+  if (target.kind === 'ship') shot.homing = target.id;
+  cannon.shotIds.push(shot.id);
+  state.shots.push(shot);
+  state.events.push({ kind: 'shot_fired', tick: state.tick, shot });
 }

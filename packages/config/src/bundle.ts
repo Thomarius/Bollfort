@@ -1,5 +1,13 @@
 import { SFX_CUES, MUSIC_CUES, cuePaths, styleSoundEntries, type AudioManifest } from './audio.js';
-import type { Ruleset } from './ruleset.js';
+import {
+  RETIRED_KINDS,
+  SPECIAL_KINDS,
+  SpecialsSchema,
+  TOWER_VARIANTS,
+  campaignSpecials,
+  type Ruleset,
+  type SpecialKind,
+} from './ruleset.js';
 import type { TerrainConfig } from './terrain.js';
 import type { ArtConfig } from './art.js';
 import type { ServerConfig } from './server.js';
@@ -133,6 +141,28 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
       `tournament: maxRounds ${tournamentRounds.min}-${tournamentRounds.max} does not include ` +
         `the ruleset's maxRounds of ${rounds}.`,
     );
+  }
+
+  // The Special tower card's towers (CAMPAIGN §10): kinds still played, each at both costs.
+  const towers = bundle.campaign.upgrades.tower;
+  for (const kind of towers.kinds) {
+    if (!(SPECIAL_KINDS as readonly string[]).includes(kind)) {
+      problems.push(`campaign: upgrades.tower.kinds names "${kind}", which is no tower.`);
+    } else if (RETIRED_KINDS.includes(kind as SpecialKind)) {
+      problems.push(`campaign: upgrades.tower.kinds names "${kind}", which is retired.`);
+    }
+  }
+  if (new Set(towers.kinds).size < towers.choices) {
+    problems.push(`campaign: upgrades.tower.choices is ${towers.choices}, but kinds offers fewer.`);
+  }
+  for (const variant of Object.keys(towers.variants)) {
+    if (!(TOWER_VARIANTS as readonly string[]).includes(variant)) {
+      problems.push(`campaign: upgrades.tower.variants names "${variant}", which is no tower.`);
+    }
+  }
+  const laid = SpecialsSchema.safeParse(campaignSpecials(bundle.ruleset.specials, towers.variants));
+  if (!laid.success) {
+    problems.push(`campaign: upgrades.tower.variants do not fit the towers: ${laid.error.message}`);
   }
 
   return problems;

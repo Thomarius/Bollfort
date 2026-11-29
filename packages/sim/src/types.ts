@@ -212,6 +212,11 @@ export interface Shot {
   toY: number;
   launchTick: number;
   impactTick: number;
+  /**
+   * A campaign Drone Tower's missile after a ship (CAMPAIGN §10): the ship's id, struck wherever it
+   * has sailed when the missile lands, if it is still afloat. Absent for every other shot.
+   */
+  homing?: number;
 }
 
 export type Action =

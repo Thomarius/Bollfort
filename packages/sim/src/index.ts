@@ -33,3 +33,4 @@ export * from './teams.js';
 export * from './playout.js';
 export * from './testing.js';
 export * from './debug.js';
+export * from './campaign/towers.js';

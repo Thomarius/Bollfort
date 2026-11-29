@@ -2,6 +2,9 @@ import type { SubwooferVariant, TowerCost } from '@bollfort/config';
 
 import { walkRay, type Ray } from './laser.js';
 import { opposingStone, stoneAt, strikable, strikeWall } from './shots.js';
+import { strikeShip } from './campaign/gunnery.js';
+import { killGrunts } from './campaign/grunts.js';
+import { targetAt, type FleetTarget } from './campaign/towers.js';
 import type { MatchState, Shot, Wave } from './types.js';
 
 /**
@@ -164,10 +167,19 @@ export function advanceWaves(state: MatchState): void {
       let hit: number | null = null;
       // Taken by an opponent's Fortified Tower (§2.11), the lane ends there, clearing nothing.
       let stopped = false;
+      // A campaign's lane is taken by the first ship or grunt it meets, a hit (CAMPAIGN §10).
+      let target: FleetTarget | null = null;
       const end = walkRay(state, lane, (i, at) => {
         const d = laneAlong(lane, at);
         if (d > to) return true;
         if (d <= from) return false;
+        if (state.campaign !== null) {
+          const x = i % state.width;
+          target = targetAt(state, x, (i - x) / state.width);
+          if (target === null) return false;
+          stopped = true;
+          return true;
+        }
         if (opposingStone(state, wave.owner, i)) {
           // The first lane of the wave to reach a Fortified Tower is taken there; the others pass.
           const id = (stoneAt(state, i) as { id: number }).id;
@@ -184,6 +196,9 @@ export function advanceWaves(state: MatchState): void {
       const offMap = end.edge && laneAlong(lane, end.at) <= to;
       if (struck === null && !offMap && !stopped) return;
       if (struck !== null) strikeWall(state, wave.owner, struck);
+      const met = target as FleetTarget | null;
+      if (met?.kind === 'ship') strikeShip(state, wave.owner, met.id);
+      if (met?.kind === 'grunt') killGrunts(state, wave.owner, [met.y * state.width + met.x]);
       lane.done = true;
       state.events.push({
         kind: 'wave_ended',
@@ -191,8 +206,8 @@ export function advanceWaves(state: MatchState): void {
         waveId: wave.id,
         owner: wave.owner,
         lane: index,
-        x: struck === null ? end.x : struck % state.width,
-        y: struck === null ? end.y : Math.floor(struck / state.width),
+        x: met !== null ? met.x : struck === null ? end.x : struck % state.width,
+        y: met !== null ? met.y : struck === null ? end.y : Math.floor(struck / state.width),
         destroyed: struck,
       });
     });

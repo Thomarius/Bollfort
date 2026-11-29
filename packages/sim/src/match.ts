@@ -134,7 +134,8 @@ export function createMatch(options: MatchOptions): MatchState {
     // A campaign's score runs across its levels (CAMPAIGN §11).
     score: campaign?.carry.scores[id] ?? 0,
     wallsDestroyed: 0,
-    special: offered(ruleset, p.special ?? null),
+    // A campaign player's tower is their Special tower card's (CAMPAIGN §10).
+    special: offered(ruleset, campaign?.upgrades[id]?.tower ?? p.special ?? null),
     specialsBought: 0,
     openingPlacement: true,
   }));
@@ -1151,6 +1152,8 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
       .i32(s.toY)
       .i32(s.launchTick)
       .i32(s.impactTick);
+    // A campaign Drone Tower's missile only: every other shot hashes as it always did.
+    if (s.homing !== undefined) h.i32(s.homing);
   }
 
   h.u32(state.winners.length);

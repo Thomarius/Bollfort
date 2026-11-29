@@ -1078,5 +1078,24 @@
   "campaign.upgradeFirstHit": "Dicke Kuchele",
   "campaign.upgradeFirstHitHint": "Dein erste Treffer uff e Schiff zählt {n}-fach.",
   "campaign.upgradeOpeningCannons": "Kanone parat",
-  "campaign.upgradeOpeningCannonsHint": "{n} Kanone mehr am Aafang vun jedem Level, unn jed Rund {m} mehr."
+  "campaign.upgradeOpeningCannonsHint": "{n} Kanone mehr am Aafang vun jedem Level, unn jed Rund {m} mehr.",
+  "campaign.upgradeTower": "Spezialturm",
+  "campaign.upgradeTowerHint": "Such der aan vun drei Spezialtürm aus, den kannste ab de erste Rund vun jedem Level kaafe.",
+  "campaign.towerTitle": "Such der dein Spezialturm aus",
+  "campaign.towerNote": {
+    "one": "Statt Kanone gekaaft, aamol pro Rund, höchstens drei; ab de erste Rund vun jedem Level, do {n} Kanon billischer.",
+    "other": "Statt Kanone gekaaft, aamol pro Rund, höchstens drei; ab de erste Rund vun jedem Level, do {n} Kanone billischer."
+  },
+  "campaign.towerTaken": "{tower} ({cost})",
+  "campaign.towerWhat.bertha": {
+    "one": "E Kreuz aus fünf Felder: aan Treffer fer jedes Feld uff em Schiff, unn jeder Soldat drunner. Feuert zuerst, sobald se parat is.",
+    "other": "E Kreuz aus fünf Felder: {n} Treffer fer jedes Feld uff em Schiff, unn jeder Soldat drunner. Feuert zuerst, sobald se parat is."
+  },
+  "campaign.towerWhat.architect": "Nach jeder Schlacht baut er die Mauern widder uff, die Schiff unn Soldate im Umkreis vun {n} Felder kaputtgemacht hawwe, taut des Eis do uff unn haut die Soldate do.",
+  "campaign.towerWhat.lightning": "Schläscht gleich ei unn springt dann {n} Mol zu Schiff unn Soldate im Umkreis vun {r} Felder, jedesmol aan Treffer, awwer {p} % vun de Sprüng gehe denebe. Feuert zuerst, sobald er parat is.",
+  "campaign.towerWhat.biggest": "Aa riesisch Kuchel pro Schlacht, {s} Sekunde in de Luft: Die versenkt jedes Schiff unn haut jeden Soldat im Umkreis vun {n} Felder. Feuert zuerst, sobald se parat is.",
+  "campaign.towerWhat.laser": "En Strahl, sofort, dorsch die erste {n} Schiff unn Soldate uff seiner Linie, jedesmol aan Treffer, an de eischene Mauern vorbei. Feuert zuerst, sobald er parat is.",
+  "campaign.towerWhat.subwoofer": "E Well, {w} Bahne braat, bis an de Kartenrand: Jed Bahn trifft des erste Schiff orrer de erste Soldat. Feuert zuerst, sobald er parat is.",
+  "campaign.towerWhat.drone": "E Drohn mit {n} Rakete, die vun allaa uff Schiff unn Soldate im Umkreis vun {r} Felder um dein letzte Schuss feuert; jed Rakete folscht ihrm Schiff, wo’s aach hiesechelt.",
+  "campaign.towerWhat.fortified": "Mauer, die kaan Schiffsschuss unn kaan Soldat kaputtkriescht, unn die wie e Kanon feuert. Der aanzische Turm, den de in dein Ring setze kannst."
 }

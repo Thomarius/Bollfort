@@ -1,12 +1,14 @@
 import {
   CAMPAIGN_MAX_PLAYERS,
   RulesetSchema,
+  campaignSpecials,
   SHIP_KINDS,
   type CampaignConfig,
   type CampaignDifficulty,
   type CampaignDifficultyConfig,
   type Ruleset,
   type ShipPool,
+  type TowerVariant,
   type UpgradeKind,
 } from '@bollfort/config';
 import { streamFor } from '@bollfort/sim';
@@ -24,6 +26,8 @@ export interface CampaignCarry {
   roundsPlayed: number;
   /** Each player's upgrades, by player (CAMPAIGN §10). */
   upgrades: UpgradeKind[][];
+  /** Each player's special tower, by player, or null (CAMPAIGN §10). */
+  towers: (TowerVariant | null)[];
 }
 
 export interface CampaignLevelSetup {
@@ -78,13 +82,15 @@ export function newCarry(
     scores: Array.from({ length: players }, () => difficultyOf(config, difficulty).startBonus),
     roundsPlayed: 0,
     upgrades: Array.from({ length: players }, () => []),
+    towers: Array.from({ length: players }, () => null),
   };
 }
 
 /**
  * The ruleset one campaign level is played on: versus play's, with the level's section
  * (`ruleset.campaign`) and the few of versus play's rules a campaign sets aside — one to three
- * players, no round cap of its own (the level has its limit), no special towers (CAMPAIGN §17).
+ * players, no round cap of its own (the level has its limit), special towers only for those who
+ * took the Special tower card (CAMPAIGN §10).
  * Checked against the schema, so a campaign config that builds a ruleset no match could take
  * fails here, not in a match.
  */
@@ -116,7 +122,12 @@ export function campaignRuleset(
   return RulesetSchema.parse({
     ...base,
     players: { min: 1, max: CAMPAIGN_MAX_PLAYERS },
-    specials: { ...base.specials, enabled: false },
+    // On for a level where anyone brings a tower from the Special tower card (CAMPAIGN §10).
+    // Its towers' levers the campaign's own where they differ (CAMPAIGN §10).
+    specials: {
+      ...campaignSpecials(base.specials, config.upgrades.tower.variants),
+      enabled: carry.towers.some((t) => t !== null),
+    },
     scoring: { ...base.scoring, maxRounds: null },
     campaign: {
       difficulty,
@@ -161,7 +172,9 @@ export function campaignRuleset(
         },
       },
       ice: { ...config.ice },
-      upgrades: carry.upgrades.map((taken) => upgradeRules(config, taken)),
+      upgrades: carry.upgrades.map((taken, i) =>
+        upgradeRules(config, taken, carry.towers[i] ?? null),
+      ),
       scoring: {
         hitPoints: config.scoring.hitPoints,
         gruntPoints: config.scoring.gruntPoints,

@@ -1,5 +1,11 @@
-import { defaultCampaignConfig as config, type UpgradeKind } from '@bollfort/config';
 import {
+  defaultCampaignConfig as config,
+  variantKind,
+  type TowerVariant,
+  type UpgradeKind,
+} from '@bollfort/config';
+import {
+  chooseTower,
   chooseUpgrade,
   levelSetup,
   newCampaign,
@@ -26,6 +32,7 @@ import {
   upgradeName,
   victoryMarkup,
 } from './campaignScreens.js';
+import { campaignTowerWhat, towerName } from './towers.js';
 
 setLanguage('en');
 
@@ -256,12 +263,12 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     const guest = campaignRoomMarkup(config, at({ humanPlayer: 1 }), []);
     for (const kind of bo ?? []) expect(guest).toContain(`data-upgrade="${kind}"`);
     // Ada chose; Bo still to.
-    const half = chooseUpgrade(cleared, 0, (ada ?? [])[0] as UpgradeKind, NOW);
+    const half = chooseUpgrade(config, cleared, 0, (ada ?? [])[0] as UpgradeKind, NOW);
     expect(campaignStartBlocked(at({ save: half }))).toContain('1 player to choose an upgrade');
     const hers = campaignRoomMarkup(config, at({ save: half }), []);
     expect(hers).not.toContain('data-upgrade=');
     expect(hers).toContain(`Your upgrades: ${upgradeName((ada ?? [])[0] as UpgradeKind)}`);
-    const both = chooseUpgrade(half, 1, (bo ?? [])[0] as UpgradeKind, NOW);
+    const both = chooseUpgrade(config, half, 1, (bo ?? [])[0] as UpgradeKind, NOW);
     expect(campaignStartBlocked(at({ save: both }))).toBeNull();
   });
 
@@ -282,6 +289,41 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     expect(upgradeHint(config, 'openingCannons')).toBe(
       '2 cannons more at the start of every level, and 1 more every round.',
     );
+  });
+
+  it('shows the towers offered after the Special tower card, and the tower taken', () => {
+    const solo = newCampaign(config, {
+      id: 'c-tower',
+      difficulty: 'normal',
+      names: ['Ada'],
+      seed: 3,
+      now: NOW,
+    });
+    const cleared = recordLevel(config, solo, outcome(true, 100), NOW);
+    const card = chooseUpgrade(
+      config,
+      { ...cleared, offers: [['tower', 'firstHit']] },
+      0,
+      'tower',
+      NOW,
+    );
+    const html = upgradeMarkup(config, card, 0);
+    expect(html).toContain('Choose your special tower');
+    expect(html.match(/class="tower-choice"/g)).toHaveLength(3);
+    expect(html).toContain('1 cannon cheaper there');
+    const tower = card.towerOffers[0]?.[0] as TowerVariant;
+    const taken = chooseTower(card, 0, tower, NOW);
+    expect(introMarkup(config, taken, 'coast', [], null)).toContain(
+      `${towerName(variantKind(tower))} (`,
+    );
+    expect(campaignTowerWhat('lightning2')).toBe(
+      'Strikes at once, then jumps 2 times to ships and soldiers within 4 blocks, a hit each, though 30% of jumps go astray. Fires first whenever it is ready.',
+    );
+    // The campaign's own levers, not versus play's.
+    expect(campaignTowerWhat('biggest2')).toContain('5 seconds');
+    expect(campaignTowerWhat('bertha3')).toContain('2 hits for each tile');
+    expect(campaignTowerWhat('bertha2')).toContain('a hit for each tile');
+    expect(campaignTowerWhat('laser3')).toContain('first 2–3 ships');
   });
 
   it("puts the level just cleared over the next one's intro", () => {

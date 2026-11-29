@@ -2,6 +2,9 @@ import { variantConfig, variantOf, type LightningVariant, type TowerCost } from 
 
 import { streamFor } from './rng.js';
 import { stoneAt, strikeCandidates, strikeWall } from './shots.js';
+import { strikeShip } from './campaign/gunnery.js';
+import { killGrunts } from './campaign/grunts.js';
+import { targetAt, targetsNear, type FleetTarget } from './campaign/towers.js';
 import type { MatchState, Shot } from './types.js';
 
 /**
@@ -24,6 +27,10 @@ export function strikeLightning(state: MatchState, shot: Shot): void {
     variantOf('lightning', shot.cost as TowerCost),
   ) as LightningVariant;
   const rng = streamFor(state.seed, `lightning:${shot.id}`);
+  if (state.campaign !== null) {
+    strikeFleet(state, shot, config, rng);
+    return;
+  }
   const { width, height } = state;
   const struck = new Set<number>();
   // Fortified Towers struck: each is drawn once a bolt at most, by any of its tiles.
@@ -78,5 +85,68 @@ export function strikeLightning(state: MatchState, shot: Shot): void {
     fromY: shot.fromY,
     path,
     destroyed,
+  });
+}
+
+/**
+ * A campaign's bolt (CAMPAIGN §10, the user's, 2026-11-29): the tile aimed at struck — the ship or
+ * grunt there takes it — then `jumps` jumps, each to a ship or grunt within `jumpRadius` of the
+ * last strike, drawn at random among those not struck yet, a hit each. By its `missChance` (the
+ * campaign's own, 0.3 to start; first tried with none, which made it the strongest upgrade by far)
+ * or with none in reach a jump strikes a tile at random there instead — what stands on it struck
+ * all the same — and the chain goes on from it, as versus play's does.
+ */
+function strikeFleet(
+  state: MatchState,
+  shot: Shot,
+  config: LightningVariant,
+  rng: ReturnType<typeof streamFor>,
+): void {
+  const { width, height } = state;
+  const struck = new Set<string>();
+  const path: { x: number; y: number }[] = [];
+  const key = (t: FleetTarget): string => `${t.kind}:${t.id}`;
+  const hit = (t: FleetTarget | null, x: number, y: number): void => {
+    path.push({ x, y });
+    if (t === null || struck.has(key(t))) return;
+    struck.add(key(t));
+    if (t.kind === 'ship') strikeShip(state, shot.owner, t.id);
+    else killGrunts(state, shot.owner, [t.y * width + t.x]);
+  };
+  hit(targetAt(state, shot.toX, shot.toY), shot.toX, shot.toY);
+  const r = config.jumpRadius;
+  const reach = Math.floor(r);
+  for (let jump = 0; jump < config.jumps; jump++) {
+    const from = path[path.length - 1] as { x: number; y: number };
+    const near = targetsNear(state, from.x, from.y, r).filter((t) => !struck.has(key(t)));
+    // Drawn every jump, missed or not, as versus play's is.
+    const missed = rng.nextFloat() < config.missChance;
+    if (!missed && near.length > 0) {
+      const next = near[rng.nextInt(near.length)] as FleetTarget;
+      hit(next, next.x, next.y);
+      continue;
+    }
+    const tiles: { x: number; y: number }[] = [];
+    for (let y = Math.max(0, from.y - reach); y <= Math.min(height - 1, from.y + reach); y++) {
+      for (let x = Math.max(0, from.x - reach); x <= Math.min(width - 1, from.x + reach); x++) {
+        const dx = x - from.x;
+        const dy = y - from.y;
+        if ((dx !== 0 || dy !== 0) && dx * dx + dy * dy <= r * r) tiles.push({ x, y });
+      }
+    }
+    if (tiles.length === 0) break;
+    const tile = tiles[rng.nextInt(tiles.length)] as { x: number; y: number };
+    // A miss strikes whatever stands on the tile it falls on, a ship or grunt there too.
+    hit(targetAt(state, tile.x, tile.y), tile.x, tile.y);
+  }
+  state.events.push({
+    kind: 'lightning_struck',
+    tick: state.tick,
+    shotId: shot.id,
+    owner: shot.owner,
+    fromX: shot.fromX,
+    fromY: shot.fromY,
+    path,
+    destroyed: [],
   });
 }

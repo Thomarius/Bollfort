@@ -588,29 +588,91 @@ in people's hands.
 
 With these three alone, Easy and Normal's third offer is the one left, a single card.
 
-**Special tower** (CA17, one card among the rest, built tower by tower): taken, it opens a
-**choice of three special towers** of different kinds, drawn at random — one at cost 2, one at cost
-3, the third at cost 2 or 3 by a coin flip (`docs/SPECIAL_TOWERS.md` §2.1's variants). The tower
-chosen is that player's for the campaign; **no player takes the card twice**. Unlike versus play, a
-tower may be bought **from each level's first round** (its opening cannon placement), **1 cannon
-cheaper in that round**; otherwise versus play's rules: once a round, three standing at most, inert
-outside sealed ground. The Frost Cannon is never offered. How each tower works against the fleet
-(the user's, 2026-11-28; every one needs the bots' aim at ships too):
+**Special tower** (CA17, built 2026-11-29): one card among the rest. Taken, it opens a **choice of
+three special towers** of different kinds, drawn at random from the campaign's seed, the stage and
+the player — one at cost 2, one at cost 3, the third at cost 2 or 3 by a coin flip
+(`docs/SPECIAL_TOWERS.md` §2.1's variants, at versus play's levers but where the campaign sets its
+own, `upgrades.tower.variants`, laid over them as a level's ruleset is made so that versus play's
+balance is never touched) — saved as the cards are. The
+tower chosen is that player's for the campaign (`carry.towers`); **no player takes the card twice**.
+Unlike versus play, a tower may be bought **from each level's first round** (its opening cannon
+placement), **one cannon cheaper there** (`upgrades.tower.discount`; two made a cost-2 tower free
+and doubled Big Bertha's gain, the measurements below); otherwise versus play's rules: once a round,
+three standing at most, inert outside sealed ground, scoring as the cannons it cost. **Eight
+towers**: the Frost Cannon and the Lullaby Tower are never offered (`upgrades.tower.kinds`) — the
+Lullaby disturbs a rival's guns in versus play but found no place against a fleet (the user's,
+2026-11-29, below).
+A level's ruleset switches `specials` on where anyone brings a tower, and `createMatch` gives each
+player the one their upgrades name. How each works against the fleet (the user's, 2026-11-28/29):
 
-- **Big Bertha**: one hit to everything in her crater — a ship under several of its tiles takes as
-  many hits; grunts in it are killed. Not capped for now (the user's: a full hit is hard to time).
-- **Allerdickste Bertha**: destroys every ship and grunt in its blast — a crowded beach of
-  transports, a mass of grunts. Its 10 s flight is tried as it is first, shortened only if it never
-  pays.
-- **Lightning Tower**: jumps between ships as it jumps between walls.
-- **Laser Tower**: pierces ships and grunts as it pierces walls.
-- **Subwoofer**: as in versus play, each lane's strike one hit.
-- **Drone Tower**: its drones go for ships near the owner's last shot, following their movement.
-- **Architect**: besides its repair (to check: whether fleet shots count as walls lost to shots),
-  it clears ice and grunts within its reach.
-- **Fortified Tower**: as in versus play — a fleet shot or a grunt's blow on it does nothing.
-- **Lullaby Tower**: lulls the ships near its impact: they stop and hold fire for its sleep (a run
-  split around the pause, in fixed point as every run).
+- **Big Bertha**: a hit for each tile of her cross whose middle lies on a ship (its footprint grown
+  by half a tile, as every hit) — at most three on one ship, and two ships at once — and every
+  grunt under it. Not capped (the user's: a full hit is hard to time). The cost-3 Bertha's tiles
+  count two hits each (`fleetHitsPerTile`, the user's, 2026-11-29: the first sweep had her below
+  the cost-2 one).
+- **Allerdickste Bertha**: every ship any tile of her blast reaches sinks outright, its sink points
+  to her owner, and every grunt in it dies. Her flight is 5 s in the campaign, versus play's 10 s
+  (the user's, 2026-11-29): at 10 s she cost a level more often than she saved one in the first
+  sweep, the ships long gone from where she was aimed.
+- **Lightning Tower**: the tile clicked struck on the instant — the ship or grunt there — then its
+  `jumps` jumps, each to a ship or grunt within `jumpRadius` of the last strike, drawn at random
+  among those not struck by this bolt, a hit each. By its `missChance`, 0.3 in the campaign (the
+  user's, 2026-11-29: with none it was the strongest upgrade, +22 and +25 points of levels cleared;
+  0.4 put it at +15 and +18, and 0.3 kept, at +18 and +19, since it may be very good), or with none in reach, a jump strikes a tile at random there instead —
+  whatever stands on it struck all the same — and the chain goes on from it, as versus play's does.
+- **Laser Tower**: the beam pierces its first `pierce` ships and grunts on the line, a hit each, a
+  ship once however many of its tiles the line crosses; the team's own walls it passes.
+- **Subwoofer**: each lane ends at the first ship or grunt it meets, a hit; two lanes on one ship
+  are two hits. The team's walls it passes.
+- **Drone Tower**: its missiles go for ships and grunts within `radius` of its owner's last shot,
+  drawn at random, never a ship one of its missiles already follows. A missile **homes** (the
+  user's, 2026-11-29): it strikes its ship wherever it has sailed, if still afloat (`Shot.homing`);
+  a grunt is struck on its tile. Its missiles fly at an ordinary shot's speed in the campaign
+  (`flightFactor` 1, versus play's 1.6; the user's, 2026-11-29: at 1.6 it gained almost nothing).
+  With no fresh target in reach a missile follows a ship one already follows, so long as those
+  following it will not sink it (`hitsToSink`; the user's, 2026-11-29): the cost-3 drone's extra
+  missiles otherwise waited, the few ships within its 4 tiles each followed already. A grunt is
+  never shot at twice.
+- **Architect**: after each battle, as in versus play, it rebuilds its owner's walls lost within its
+  reach — in the campaign the walls ships' shots and grunts' blows broke, which are noted for it as
+  players' shots are (`noteLostWall`) — thaws the ice in that reach, and kills the grunts there for
+  its owner's points.
+- **Fortified Tower**: as in versus play. It is stone, not wall: the fleet's aim never picks it, a
+  grunt's blow on it does nothing. Its cost-3 variant, 3 × 3, may find no room in the opening ring
+  beside the castle; then it waits for a later round.
+
+**The Lullaby Tower was tried and dropped** (the user's, 2026-11-29): its shot hit as a cannon's and
+put the ships nearest to sleep, standing still and holding fire. Passing a sleeping ship's turn to
+fire to the next ship, the fleet fired as often as ever (84 shots a level against 77 with no tower)
+and it lost levels (−5.5 and −9.8 at cost 2 and 3); with the turn lost, +1.2 and −1.7; with 6 s of
+sleep and a ship more lulled, +7.8 and +3.3, the cost-3 one still below the cost-2. The fleet fires
+every 0.73 s, so a lullaby costs it a few shots of some eighty a level, and stops no grunt.
+
+**The bots** buy their tower whenever the rules sell it so long as two guns stay (three in versus
+play: in the campaign guns count for less than the walls, §10's sweeps), and aim an impact tower
+where it does most (`FleetAim.towerTarget`): Big Bertha's tiles on ships, the Allerdickste Bertha's
+ships and grunts as they will stand when she lands, a bolt's targets in reach of its jumps, a beam's
+or a wave's targets on its line; a bolt and a beam need no lead, a wave a little. The Drone Tower, the Architect and the Fortified Tower fire as any gun.
+
+**How the towers were set** (the user's, 2026-11-29, `soaks/towers-1` to `-3`): as the stat
+upgrades were, Normal's levels 4–6, the Level 4 and Level 6 bots, 100 seeds a cell, each tower's
+gain over no upgrade in points of levels cleared (about ±3), at a discount of one cannon:
+
+| Tower               | Cost 2 | Cost 3 | Measured with                                                 |
+| ------------------- | ------ | ------ | ------------------------------------------------------------- |
+| Lightning Tower     | +18.2  | +19.2  | a miss chance of 0.3 (none: +22.3, +25.2; 0.4: +15.2, +17.5)  |
+| Laser Tower         | +19.3  | +18.3  | versus play's levers                                          |
+| Architect           | +17.3  | +18.8  | versus play's levers                                          |
+| Big Bertha          | +10.3  | +16.7  | two hits a tile at cost 3 (one: +6.5)                         |
+| Allerdickste Bertha | +14.3  | +12.0  | a 5 s flight (10 s: −2.5, −3.8)                               |
+| Drone Tower         | +12.7  | +13.5  | missiles at a shot's speed, doubling up (neither: +3.0, +1.2) |
+| Fortified Tower     | +13.2  | +12.8  | versus play's levers                                          |
+| Subwoofer           | +8.2   | +13.7  | versus play's levers                                          |
+
+Against the stat upgrades' +14.0 to +17.2 they stand close, the Lightning and the Laser a little
+above, the cost-2 Subwoofer and Big Bertha below; the cheap one of a pair is the weaker. A discount
+of two at the opening, tried on four: Laser 2 +23.2, Architect 3 +21.3, Big Bertha 2 +20.5,
+Subwoofer 3 +14.5 — a cost-2 tower free at the opening, too much (the user's: one for all).
 
 ## 11. Points
 
@@ -1349,6 +1411,9 @@ fronts dropped.
   its bots' aim at the fleet, How to play and texts; cheapest first (Subwoofer, Fortified Tower,
   Drone Tower; then Big Bertha, Laser, Lightning; then Architect, Lullaby, Allerdickste Bertha),
   each measured against the stat upgrades as it joins the offer.
+  **Built and measured** (2026-11-29): all nine built together, then tuned by three sweeps against
+  the stat upgrades (§10's table), with campaign-only levers where needed; the Lullaby dropped, the
+  opening's discount kept at one. **Left**: the users' play, and a drone's missile drawn following its ship.
 
 | #    | Package                                                                                                                                                                                                                                     | Done when                                                              |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |

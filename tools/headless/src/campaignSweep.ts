@@ -11,7 +11,7 @@ import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs as parseFlags } from 'node:util';
 
-import { CAMPAIGN_DIFFICULTIES, UPGRADE_KINDS } from '@bollfort/config';
+import { CAMPAIGN_DIFFICULTIES, TOWER_VARIANTS, UPGRADE_KINDS } from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
 
 import { repoRoot, usageError, wholeNumber } from './cli.js';
@@ -279,23 +279,30 @@ function setName(value: string): string {
   if (value === 'none' || value === '') return 'none';
   const parts = value.split('+');
   for (const part of parts) {
-    if (!/^[A-Za-z]+(@\d+(\.\d+)?(:\d+)?)?$/.test(part) || kindOf(part) < 0) {
+    if (!/^[A-Za-z]+\d?(@\d+(\.\d+)?(:\d+)?)?$/.test(part) || kindOf(part) < 0) {
       usageError(`--upgrades wants ${UPGRADE_KINDS.join(', ')} or none, + within a set, @value`);
     }
   }
   return parts.sort((a, b) => kindOf(a) - kindOf(b)).join('+');
 }
 
-/** An upgrade's place in `UPGRADE_KINDS`, its value aside. */
+/**
+ * An upgrade's place in order, its value aside: `UPGRADE_KINDS`' own, then each tower variant
+ * after them in `TOWER_VARIANTS`' order (a tower names the Special tower card, CAMPAIGN §10).
+ */
 function kindOf(part: string): number {
-  return UPGRADE_KINDS.indexOf(part.split('@')[0] as never);
+  const name = part.split('@')[0] as never;
+  const kind = UPGRADE_KINDS.indexOf(name);
+  if (kind >= 0 && name !== 'tower') return kind;
+  const tower = TOWER_VARIANTS.indexOf(name);
+  return tower < 0 ? -1 : UPGRADE_KINDS.length + tower;
 }
 
 /** Sets in order: none first, then by how many upgrades, then by the upgrades' own order. */
 function bySet(a: string, b: string): number {
   const size = (s: string): number => (s === 'none' ? 0 : s.split('+').length);
   const rank = (s: string): number =>
-    s === 'none' ? 0 : s.split('+').reduce((r, k) => r * 8 + kindOf(k) + 1, 0);
+    s === 'none' ? 0 : s.split('+').reduce((r, k) => r * 64 + kindOf(k) + 1, 0);
   return size(a) - size(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
 }
 

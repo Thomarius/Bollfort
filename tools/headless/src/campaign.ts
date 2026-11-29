@@ -28,6 +28,7 @@ import {
   type BotSetup,
   type CampaignDifficulty,
   type ConfigBundle,
+  type TowerVariant,
   type UpgradeKind,
 } from '@bollfort/config';
 import { Rng, createMatch, drainEvents, step, streamFor, type MatchState } from '@bollfort/sim';
@@ -43,6 +44,8 @@ export interface CampaignRun {
   seed: number;
   /** A single level's upgrades for the bot (CAMPAIGN §10), as if chosen before it. */
   upgrades: readonly UpgradeKind[];
+  /** The tower it brings with the Special tower card, or null. */
+  tower: TowerVariant | null;
   maxTicks: number;
   stats: string | null;
   levelTable: string | null;
@@ -117,7 +120,7 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
           level,
           players: 1,
           seed: streamFor(seed, `campaign-level:${level}`).nextU32(),
-          carry: { ...carry, upgrades: [[...run.upgrades]], roundsPlayed: 0 },
+          carry: { ...carry, upgrades: [[...run.upgrades]], towers: [run.tower], roundsPlayed: 0 },
         };
         const id = `sim-L${botLevel}-${seed}`;
         const sampler = new RoundStats(bundle, id, seed, () => bot, 1);
@@ -173,7 +176,7 @@ function playCampaign(
     // campaigns see every upgrade (CAMPAIGN §10).
     while (awaitingUpgrades(save)) {
       const player = save.offers.findIndex((o) => o !== null);
-      save = chooseUpgrade(save, player, save.offers[player]?.[0] as UpgradeKind, '');
+      save = chooseUpgrade(config, save, player, save.offers[player]?.[0] as UpgradeKind, '');
     }
     const tag = recordingTag(save);
     const id = `${save.id}-s${tag.stage}-t${tag.attempt}`;

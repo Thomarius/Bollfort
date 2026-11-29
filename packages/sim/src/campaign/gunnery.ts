@@ -1,7 +1,15 @@
-import { SHIP_KINDS, type CampaignLevelRules } from '@bollfort/config';
+import {
+  SHIP_KINDS,
+  variantConfig,
+  variantOf,
+  type BerthaVariant,
+  type CampaignLevelRules,
+  type TowerCost,
+} from '@bollfort/config';
 
 import { NEIGHBOURS_4 } from '../grid.js';
 import { flightTicks } from '../shots.js';
+import { craterTilesOf, noteLostWall } from '../specials.js';
 import { ticksFor } from '../match.js';
 import { Structure, type MatchState, type PlayerState, type Shot } from '../types.js';
 import { SHIP_SIZE, shipPosition } from './fleet.js';
@@ -132,6 +140,8 @@ export function landFleetShots(state: MatchState): void {
       state.structure[i] = Structure.Empty;
       state.owner[i] = 0;
       fleet.struck = [...fleet.struck, i];
+      // For the Architects' repair after the battle (CAMPAIGN §10).
+      noteLostWall(state, i);
       destroyed = i;
     }
     // A frost ship's shot freezes where it lands, the wall it cleared too (CAMPAIGN §7).
@@ -149,23 +159,35 @@ export function landFleetShots(state: MatchState): void {
 }
 
 /**
- * Whether a player's shot landing now hits a ship, and which (CAMPAIGN §5.6): the middle of the
- * tile it lands on inside the ship's footprint grown by half a tile on every side, the footprint
- * where it is on the impact tick, so a moving ship is hit near where it is seen. The lowest id
- * of two in reach.
+ * The ships a player's strike on tile (x, y) reaches now (CAMPAIGN §5.6): those whose footprint,
+ * grown by half a tile on every side, holds the tile's middle, the footprint where the ship is on
+ * this tick, so a moving ship is hit near where it is seen. In id order.
  */
-export function shipStruck(state: MatchState, x: number, y: number): Ship | null {
+export function shipsAt(state: MatchState, x: number, y: number): Ship[] {
   const px = x * 256 + 128;
   const py = y * 256 + 128;
   const grow = 128;
   const span = SHIP_SIZE * 256;
+  const out: Ship[] = [];
   for (const ship of fleetOf(state).ships) {
     const at = shipPosition(ship, state.tick);
     if (px <= at.x - grow || px >= at.x + span + grow) continue;
     if (py <= at.y - grow || py >= at.y + span + grow) continue;
-    return ship;
+    out.push(ship);
   }
-  return null;
+  return out;
+}
+
+/** The ship a strike on tile (x, y) hits: the lowest id of those in reach, or null. */
+export function shipStruck(state: MatchState, x: number, y: number): Ship | null {
+  return shipsAt(state, x, y)[0] ?? null;
+}
+
+/** The tile a ship's middle stands on now, for a strike drawn to it (a bolt, a drone). */
+export function shipTile(state: MatchState, ship: Ship): { x: number; y: number } {
+  const at = shipPosition(ship, state.tick);
+  const half = (SHIP_SIZE * 256) / 2;
+  return { x: Math.floor((at.x + half) / 256), y: Math.floor((at.y + half) / 256) };
 }
 
 /** Campaign points, the difficulty's factor applied, rounded. */
@@ -176,22 +198,42 @@ function award(state: MatchState, player: PlayerState, points: number): number {
 }
 
 /**
- * A player's shot landing on the sea, or anywhere: a ship in reach takes a hit, and its shooter
- * the hit's points; at its kind's count of hits it sinks, its run's water freed and its shot in
- * the air still landing, and its sinker the kind's points too (CAMPAIGN §5.6, §11).
+ * The hits a ship still needs from this player to sink, the first-hit upgrade counted while it is
+ * unhit; 0 for a ship no longer afloat. A Drone Tower's spare missiles read it (CAMPAIGN §10).
  */
-export function hitShips(state: MatchState, shot: Shot): void {
+export function hitsToSink(state: MatchState, playerId: number, shipId: number): number {
+  const ship = fleetOf(state).ships.find((s) => s.id === shipId);
+  if (ship === undefined) return 0;
+  const toSink = rulesOf(state).fleet.hitsToSink[SHIP_KINDS.indexOf(ship.kind)] as number;
+  const extra = ship.hits === 0 ? upgradesOf(state.ruleset, playerId).firstHitExtra : 0;
+  return Math.max(0, toSink - ship.hits - extra);
+}
+
+/**
+ * A ship struck by a player: `count` hits — the first hit on a ship counting more with the
+ * shooter's upgrade (CAMPAIGN §10) — and the hit's points; at its kind's count of hits, or at once
+ * where `sink` says so (the Allerdickste Bertha's blast), it sinks, its run's water freed and its
+ * shot in the air still landing, and its sinker the kind's points too (CAMPAIGN §5.6, §11). A ship
+ * gone already is left be.
+ */
+export function strikeShip(
+  state: MatchState,
+  playerId: number,
+  shipId: number,
+  count = 1,
+  sink = false,
+): void {
   const fleet = fleetOf(state);
-  const ship = shipStruck(state, shot.toX, shot.toY);
-  const player = state.players[shot.owner];
-  if (ship === null || player === undefined) return;
+  const ship = fleet.ships.find((s) => s.id === shipId);
+  const player = state.players[playerId];
+  if (ship === undefined || player === undefined || count <= 0) return;
   const rules = rulesOf(state);
   const kind = SHIP_KINDS.indexOf(ship.kind);
-  // The shooter's upgrade makes the first shot to strike a ship count for more (CAMPAIGN §10).
-  const extra = ship.hits === 0 ? upgradesOf(state.ruleset, shot.owner).firstHitExtra : 0;
-  const hits = ship.hits + 1 + extra;
+  const toSink = rules.fleet.hitsToSink[kind] as number;
+  const extra = ship.hits === 0 ? upgradesOf(state.ruleset, playerId).firstHitExtra : 0;
+  const hits = sink ? Math.max(toSink, ship.hits + 1) : ship.hits + count + extra;
   let points = award(state, player, rules.scoring.hitPoints);
-  const sunk = hits >= (rules.fleet.hitsToSink[kind] as number);
+  const sunk = hits >= toSink;
   state.events.push({
     kind: 'ship_hit',
     tick: state.tick,
@@ -218,6 +260,45 @@ export function hitShips(state: MatchState, shot: Shot): void {
     player: player.id,
     points,
   });
+}
+
+/**
+ * A player's shot landing: the ships its crater's tiles reach take a hit for each tile on them —
+ * one for an ordinary shot, as many as three for Big Bertha's cross over a ship (the user's,
+ * 2026-11-28) — each tile hitting the lowest id of the ships in its reach. The Allerdickste
+ * Bertha's blast sinks every ship it reaches outright. A Drone Tower's missile follows its ship
+ * and strikes it wherever it has sailed, if it is still afloat (the user's, 2026-11-29).
+ */
+export function hitShips(state: MatchState, shot: Shot): void {
+  if (shot.homing !== undefined) {
+    strikeShip(state, shot.owner, shot.homing);
+    return;
+  }
+  const counts = new Map<number, number>();
+  // Big Bertha's tiles may each count for more than one hit in a campaign (CAMPAIGN §10).
+  const perTile =
+    shot.kind === 'bertha'
+      ? ((
+          variantConfig(
+            state.ruleset.specials,
+            variantOf('bertha', shot.cost as TowerCost),
+          ) as BerthaVariant
+        ).fleetHitsPerTile ?? 1)
+      : 1;
+  for (const [ox, oy] of craterTilesOf(state.ruleset, shot.kind, shot.cost)) {
+    const x = shot.toX + ox;
+    const y = shot.toY + oy;
+    if (x < 0 || y < 0 || x >= state.width || y >= state.height) continue;
+    if (shot.kind === 'biggest') {
+      for (const ship of shipsAt(state, x, y)) counts.set(ship.id, 1);
+    } else {
+      const ship = shipStruck(state, x, y);
+      if (ship !== null) counts.set(ship.id, (counts.get(ship.id) ?? 0) + perTile);
+    }
+  }
+  for (const id of [...counts.keys()].sort((a, b) => a - b)) {
+    strikeShip(state, shot.owner, id, counts.get(id) as number, shot.kind === 'biggest');
+  }
 }
 
 /** As a battle opens: nothing struck yet, and the first target handed out after a beat. */

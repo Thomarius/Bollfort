@@ -35,7 +35,7 @@ export const CAMPAIGN_MAX_PLAYERS = 3;
  * stat upgrades, firepower's three effects taken one at a time (CA16). The special tower's card
  * joins them with CA17.
  */
-export const UPGRADE_KINDS = ['shotSpeed', 'firstHit', 'openingCannons'] as const;
+export const UPGRADE_KINDS = ['shotSpeed', 'firstHit', 'openingCannons', 'tower'] as const;
 export const UpgradeKindSchema = z.enum(UPGRADE_KINDS);
 export type UpgradeKind = z.infer<typeof UpgradeKindSchema>;
 
@@ -301,6 +301,23 @@ export const CampaignConfigSchema = z
        * the round's reward; like the opening's, never counted in the waves' size.
        */
       roundCannons: count,
+      /**
+       * The Special tower card (CAMPAIGN §10, CA17): taken, it offers `choices` towers of
+       * different kinds drawn from `kinds` — the first at cost 2, the second at cost 3, the rest
+       * by a coin flip — and the one chosen may be bought from each level's opening, `discount`
+       * cannons cheaper there.
+       */
+      tower: z.strictObject({
+        choices: z.number().int().min(1),
+        kinds: z.array(z.string()).min(1),
+        discount: count,
+        /**
+         * The towers' levers in a campaign where they differ from versus play's, by variant
+         * (`lightning2`) and lever (the user's, 2026-11-29: versus play's balance untouched).
+         * Laid over the ruleset's `specials` as a level's ruleset is made.
+         */
+        variants: z.record(z.string(), z.record(z.string(), z.number())),
+      }),
     }),
     pieces: z.strictObject({
       /** Each level deals pieces from this round of the size schedule on (CAMPAIGN §7.4). */

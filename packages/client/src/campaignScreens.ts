@@ -4,10 +4,13 @@ import {
   type CampaignConfig,
   type CampaignDifficulty,
   type MapShape,
+  type TowerVariant,
   type UpgradeKind,
+  variantCost,
+  variantKind,
 } from '@bollfort/config';
 import {
-  awaitingUpgrades,
+  choosing as choosingNow,
   continuesLeft,
   freeRetry,
   levelOrder,
@@ -26,6 +29,7 @@ import { withIcon } from './icons.js';
 import { t } from './i18n.js';
 import type { SavedCampaign } from './campaignSaves.js';
 import { playedWhen } from './tournamentText.js';
+import { campaignTowerWhat, towerCostText, towerName, variantName } from './towers.js';
 
 /**
  * The campaign's screens as markup (docs/CAMPAIGN.md §14.1): the campaign menu, a level's intro,
@@ -81,12 +85,14 @@ const UPGRADE_NAMES: Record<UpgradeKind, TextKey> = {
   shotSpeed: 'campaign.upgradeShotSpeed',
   firstHit: 'campaign.upgradeFirstHit',
   openingCannons: 'campaign.upgradeOpeningCannons',
+  tower: 'campaign.upgradeTower',
 };
 
 const UPGRADE_HINTS: Record<UpgradeKind, TextKey> = {
   shotSpeed: 'campaign.upgradeShotSpeedHint',
   firstHit: 'campaign.upgradeFirstHitHint',
   openingCannons: 'campaign.upgradeOpeningCannonsHint',
+  tower: 'campaign.upgradeTowerHint',
 };
 
 export function upgradeName(kind: UpgradeKind): string {
@@ -107,12 +113,51 @@ export function upgradeHint(config: CampaignConfig, kind: UpgradeKind): string {
   });
 }
 
-/** A player's upgrades in a line, or nothing before the first. */
+/** A player's upgrades in a line, their tower named, or nothing before the first. */
 function upgradesLine(save: CampaignSave, player: number): string {
   const taken = save.carry.upgrades[player] ?? [];
+  const tower = save.carry.towers[player] ?? null;
+  const name = (kind: UpgradeKind): string =>
+    kind === 'tower' && tower !== null
+      ? t('campaign.towerTaken', {
+          tower: towerName(variantKind(tower)),
+          cost: towerCostText(variantCost(tower)),
+        })
+      : upgradeName(kind);
   return taken.length === 0
     ? ''
-    : `<p class="note campaign-upgrades">${escape(t('campaign.upgradesTaken', { list: taken.map(upgradeName).join(', ') }))}</p>`;
+    : `<p class="note campaign-upgrades">${escape(t('campaign.upgradesTaken', { list: taken.map(name).join(', ') }))}</p>`;
+}
+
+/** The towers offered after the Special tower card, as cards: the name, the cost, what it does. */
+function towerCards(offer: readonly TowerVariant[]): string {
+  return `<div class="split campaign-upgrade-cards campaign-tower-cards">${offer
+    .map(
+      (variant) =>
+        `<button class="tower-choice" data-tower="${variant}"><b>${escape(variantName(variant))}</b><small>${escape(campaignTowerWhat(variant))}</small></button>`,
+    )
+    .join('')}</div>`;
+}
+
+/**
+ * A player's choice in the room or on its own screen: their offer of cards, or of towers once they
+ * took the Special tower card (CAMPAIGN §10); with neither, nothing.
+ */
+export function choiceMarkup(config: CampaignConfig, save: CampaignSave, player: number): string {
+  const towers = save.towerOffers[player] ?? null;
+  if (towers !== null) {
+    return (
+      `<h2>${t('campaign.towerTitle')}</h2>` +
+      `<p class="note">${escape(t('campaign.towerNote', { n: config.upgrades.tower.discount }))}</p>` +
+      towerCards(towers)
+    );
+  }
+  const offer = save.offers[player] ?? null;
+  if (offer === null) return '';
+  return (
+    `<h2>${t(offer.length === 1 ? 'campaign.upgradeOne' : 'campaign.upgradeTitle')}</h2>` +
+    offerCards(config, offer)
+  );
 }
 
 /** A player's offer as cards, each a button naming the upgrade and what it does. */
@@ -131,11 +176,23 @@ function offerCards(config: CampaignConfig, offer: readonly UpgradeKind[]): stri
  */
 export function upgradeMarkup(config: CampaignConfig, save: CampaignSave, player: number): string {
   const offer = save.offers[player] ?? null;
-  const cards = offer === null ? '' : offerCards(config, offer);
+  const towers = save.towerOffers[player] ?? null;
+  const title =
+    towers !== null
+      ? 'campaign.towerTitle'
+      : offer !== null && offer.length === 1
+        ? 'campaign.upgradeOne'
+        : 'campaign.upgradeTitle';
+  const cards =
+    towers !== null ? towerCards(towers) : offer === null ? '' : offerCards(config, offer);
+  const note =
+    towers !== null
+      ? t('campaign.towerNote', { n: config.upgrades.tower.discount })
+      : t('campaign.upgradeNote');
   return `
     <div class="menu campaign-upgrade">
-      <h1>${t(offer !== null && offer.length === 1 ? 'campaign.upgradeOne' : 'campaign.upgradeTitle')}</h1>
-      <p class="note">${escape(t('campaign.upgradeNote'))}</p>
+      <h1>${t(title)}</h1>
+      <p class="note">${escape(note)}</p>
       ${cards}
       ${upgradesLine(save, player)}
       <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>
@@ -418,7 +475,8 @@ export function roomPlayer(view: Pick<CampaignRoomView, 'seats' | 'humanPlayer'>
 export function campaignStartBlocked(view: CampaignRoomView): string | null {
   const free = view.playerCount - view.seats.length;
   if (free > 0) return t('campaign.waitingFor', { n: free });
-  const choosing = view.save?.offers.filter((o) => o !== null).length ?? 0;
+  const save = view.save;
+  const choosing = save === null ? 0 : save.players.filter((_, p) => choosingNow(save, p)).length;
   if (choosing > 0) return t('campaign.waitingUpgrades', { n: choosing });
   const unready = view.seats.filter(
     (s) => s.playerId !== view.hostId && (!s.ready || !s.connected),
@@ -457,11 +515,7 @@ export function campaignRoomMarkup(
   const player = roomPlayer(view);
   const blocked = campaignStartBlocked(view);
   // This page's offer, while it has one: chosen here, the host's page saving it (CAMPAIGN §10).
-  const offer = awaitingUpgrades(save) ? (save.offers[player] ?? null) : null;
-  const upgrade =
-    offer === null
-      ? upgradesLine(save, player)
-      : `<h2>${t(offer.length === 1 ? 'campaign.upgradeOne' : 'campaign.upgradeTitle')}</h2>${offerCards(config, offer)}${upgradesLine(save, player)}`;
+  const upgrade = choiceMarkup(config, save, player) + upgradesLine(save, player);
   const go = host
     ? `<button id="start-level" class="primary"${blocked === null ? '' : ' disabled'}>${withIcon('play', t('campaign.play'))}</button>` +
       (blocked === null ? '' : `<p class="note">${escape(blocked)}</p>`)

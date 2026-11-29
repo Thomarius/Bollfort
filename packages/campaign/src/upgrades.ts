@@ -1,7 +1,12 @@
 import {
+  RETIRED_KINDS,
+  SPECIAL_KINDS,
   UPGRADE_KINDS,
+  variantOf,
   type CampaignConfig,
   type CampaignLevelRules,
+  type SpecialKind,
+  type TowerVariant,
   type UpgradeKind,
 } from '@bollfort/config';
 import { streamFor } from '@bollfort/sim';
@@ -18,6 +23,7 @@ import type { CampaignSave } from './save.js';
 export function upgradeRules(
   config: CampaignConfig,
   taken: readonly UpgradeKind[],
+  tower: TowerVariant | null = null,
 ): CampaignLevelRules['upgrades'][number] {
   const has = (kind: UpgradeKind): boolean => taken.includes(kind);
   return {
@@ -26,7 +32,35 @@ export function upgradeRules(
     firstHitExtra: has('firstHit') ? config.upgrades.firstHitExtra : 0,
     openingCannons: has('openingCannons') ? config.upgrades.openingCannons : 0,
     roundCannons: has('openingCannons') ? config.upgrades.roundCannons : 0,
+    tower,
+    towerDiscount: tower === null ? 0 : config.upgrades.tower.discount,
   };
+}
+
+/** The towers the Special tower card may offer: the config's kinds still played (CAMPAIGN §10). */
+export function towerKinds(config: CampaignConfig): SpecialKind[] {
+  return SPECIAL_KINDS.filter(
+    (kind) => config.upgrades.tower.kinds.includes(kind) && !RETIRED_KINDS.includes(kind),
+  );
+}
+
+/**
+ * The towers offered to a player who took the Special tower card after the level at `stage`
+ * (CAMPAIGN §10, the user's, 2026-11-28): `choices` kinds drawn at random, the first at cost 2,
+ * the second at cost 3, every other by a coin flip. From the campaign's seed, the stage and the
+ * player, as the cards were, so a save resumed offers the same.
+ */
+export function drawTowerOffer(
+  config: CampaignConfig,
+  seed: number,
+  stage: number,
+  player: number,
+): TowerVariant[] {
+  const rng = streamFor(seed, `campaign-tower:${stage}:${player}`);
+  const kinds = rng.shuffle(towerKinds(config)).slice(0, config.upgrades.tower.choices);
+  return kinds.map((kind, k) =>
+    variantOf(kind, k === 0 ? 2 : k === 1 ? 3 : rng.nextInt(2) === 0 ? 2 : 3),
+  );
 }
 
 /**
@@ -66,16 +100,25 @@ export function offersAfter(
   );
 }
 
-/** Whether any player still has an offer to choose from: the next level waits for it. */
+/** Whether any player still has an offer, or a tower, to choose from: the next level waits. */
 export function awaitingUpgrades(save: CampaignSave): boolean {
-  return save.offers.some((offer) => offer !== null);
+  return (
+    save.offers.some((offer) => offer !== null) || save.towerOffers.some((offer) => offer !== null)
+  );
+}
+
+/** Whether this player still has a card or a tower to choose (CAMPAIGN §10). */
+export function choosing(save: CampaignSave, player: number): boolean {
+  return (save.offers[player] ?? null) !== null || (save.towerOffers[player] ?? null) !== null;
 }
 
 /**
  * A player's choice from their offer: the upgrade theirs to the campaign's end, the offer gone. A
- * choice not on their offer, or with no offer, changes nothing.
+ * choice not on their offer, or with no offer, changes nothing. The Special tower card opens the
+ * choice of towers (`drawTowerOffer`), the stage the one just cleared.
  */
 export function chooseUpgrade(
+  config: CampaignConfig,
   save: CampaignSave,
   player: number,
   kind: UpgradeKind,
@@ -91,5 +134,28 @@ export function chooseUpgrade(
       upgrades: save.carry.upgrades.map((taken, i) => (i === player ? [...taken, kind] : taken)),
     },
     offers: save.offers.map((o, i) => (i === player ? null : o)),
+    towerOffers:
+      kind === 'tower'
+        ? save.towerOffers.map((o, i) =>
+            i === player ? drawTowerOffer(config, save.seed, save.stage - 1, player) : o,
+          )
+        : save.towerOffers,
+  };
+}
+
+/** A player's tower from their offer of towers; anything else changes nothing. */
+export function chooseTower(
+  save: CampaignSave,
+  player: number,
+  tower: TowerVariant,
+  now: string,
+): CampaignSave {
+  const offer = save.towerOffers[player];
+  if (offer === null || offer === undefined || !offer.includes(tower)) return save;
+  return {
+    ...save,
+    playedAt: now,
+    carry: { ...save.carry, towers: save.carry.towers.map((t, i) => (i === player ? tower : t)) },
+    towerOffers: save.towerOffers.map((o, i) => (i === player ? null : o)),
   };
 }

@@ -235,6 +235,8 @@ describe('a campaign level', () => {
       firstHitExtra: 0,
       openingCannons: 2,
       roundCannons: 0,
+      tower: null,
+      towerDiscount: 0,
     };
     const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
     stepUntil(state, (s) => s.phase === 'cannon_place');
@@ -266,6 +268,8 @@ describe('a campaign level', () => {
       firstHitExtra: 0,
       openingCannons: 0,
       roundCannons: 1,
+      tower: null,
+      towerDiscount: 0,
     };
     const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
     let resolved: Extract<MatchState['events'][number], { kind: 'round_resolved' }> | undefined;

@@ -13,7 +13,7 @@ import { pieceAt, pieceCells } from './pieces.js';
 import { isFrozen } from './frost.js';
 import { gruntAt } from './campaign/grunts.js';
 import { iced } from './campaign/ice.js';
-import { footprintOf, placedBarrels, specialRefusal } from './specials.js';
+import { footprintOf, placedBarrels, specialRefusal, towerPrice } from './specials.js';
 
 /**
  * Why an action was refused. The server returns these to the client verbatim, and
@@ -285,8 +285,10 @@ export function placeCannon(
   const player = state.players[playerId] as PlayerState;
   const { kind, cost } = gunPlaced(player, special);
   const wallsCovered = kind === 'fortified' ? wallsUnder(state, x, y, kind, cost) : undefined;
+  // A tower's price, which a campaign's opening discount may make less than its cost.
+  const price = kind === 'cannon' ? cost : towerPrice(state, player);
   const cannon = spawnCannon(state, playerId, x, y, kind, cost);
-  player.cannonsToPlace -= cost;
+  player.cannonsToPlace -= price;
   // A Fortified Tower's tiles are wall, no longer ground: the territory and the guns' activity
   // change with it, where a cannon on sealed ground changes neither.
   if (kind === 'fortified') applyEnclosure(state);

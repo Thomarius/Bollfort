@@ -9,6 +9,8 @@ import {
 } from '@bollfort/config';
 
 import { thawTiles } from './frost.js';
+import { killGrunts } from './campaign/grunts.js';
+import { gruntsWhere } from './campaign/towers.js';
 import type { Rejection } from './placement.js';
 import { craterOffsets } from './shots.js';
 import {
@@ -235,13 +237,27 @@ export function specialRefusal(state: MatchState, player: PlayerState): Rejectio
   const { specials } = state.ruleset;
   if (!specials.enabled) return 'special_off';
   if (player.special === null) return 'no_special';
-  if (player.openingPlacement) return 'special_at_opening';
+  // A campaign's tower may be bought from the opening on (CAMPAIGN §10); versus play's never.
+  if (player.openingPlacement && state.campaign === null) return 'special_at_opening';
   if (player.specialsBought >= specials.perRound) return 'special_this_round';
   if (specials.maxOwned !== null && towersOwned(state, player.id) >= specials.maxOwned) {
     return 'special_cap';
   }
-  if (player.cannonsToPlace < variantCost(player.special)) return 'special_too_dear';
+  if (player.cannonsToPlace < towerPrice(state, player)) return 'special_too_dear';
   return null;
+}
+
+/**
+ * The cannons this player's tower takes from their placement now: its cost, less a campaign's
+ * discount at a level's opening (CAMPAIGN §10), never below nothing. The tower keeps its cost
+ * for its levers and its points.
+ */
+export function towerPrice(state: MatchState, player: PlayerState): number {
+  if (player.special === null) return 0;
+  const cost = variantCost(player.special);
+  if (!player.openingPlacement || state.ruleset.campaign === undefined) return cost;
+  const discount = state.ruleset.campaign.upgrades[player.id]?.towerDiscount ?? 0;
+  return Math.max(0, cost - discount);
 }
 
 /**
@@ -266,7 +282,8 @@ export function noteLostWall(state: MatchState, tile: number): void {
  */
 export function repairWalls(state: MatchState): void {
   const lost = state.lostWalls;
-  if (lost.length === 0 && state.frozen.length === 0) return;
+  const grunts = state.campaign?.grunts.length ?? 0;
+  if (lost.length === 0 && state.frozen.length === 0 && grunts === 0) return;
   state.lostWalls = [];
   for (const player of state.players) {
     if (player.eliminated) continue;
@@ -293,6 +310,16 @@ export function repairWalls(state: MatchState): void {
       }
       for (const f of state.frozen) {
         if (state.islandId[f.tile] === player.islandId && inReach(f.tile)) thawed.add(f.tile);
+      }
+      // A campaign's Architect also clears the grunts within its reach, for its owner's points
+      // (CAMPAIGN §10); its repair takes back what ships and grunts broke as well as shots.
+      if (state.campaign !== null) {
+        const doomed = gruntsWhere(state, inReach).map((g) => g.y * state.width + g.x);
+        if (doomed.length > 0) {
+          killGrunts(state, player.id, doomed);
+          towers++;
+          continue;
+        }
       }
       if (tiles.length + thawed.size > before) towers++;
     }

@@ -132,7 +132,15 @@ function byCost<T extends z.ZodType>(variant: T) {
     });
 }
 
-const BerthaSchema = z.strictObject({ ...towerFields, crater: CraterPatternSchema });
+const BerthaSchema = z.strictObject({
+  ...towerFields,
+  crater: CraterPatternSchema,
+  /**
+   * Hits a ship takes for each tile of the crater on it, in a campaign (CAMPAIGN §10); absent for
+   * one. Versus play never reads it, and its rulesets never carry it.
+   */
+  fleetHitsPerTile: z.number().int().positive().optional(),
+});
 const ArchitectSchema = z.strictObject({
   ...towerFields,
   /** Tiles from its footprint's centre to a tile's centre: a circle (`inRepairReach`). */
@@ -394,6 +402,28 @@ export function variantConfig(specials: Specials, variant: TowerVariant): Varian
 }
 
 /**
+ * The towers' levers with a campaign's own laid over them, by variant (`lightning2`) and lever
+ * (CAMPAIGN §10): a level's ruleset carries the result, versus play's never. A variant the
+ * ruleset does not offer is left out; the result is to be parsed, which refuses an unknown lever.
+ */
+export function campaignSpecials(
+  specials: Specials,
+  variants: Readonly<Record<string, Readonly<Record<string, number>>>>,
+): Specials {
+  const laid: Record<string, unknown> = { ...specials };
+  for (const [variant, levers] of Object.entries(variants)) {
+    if (!(TOWER_VARIANTS as readonly string[]).includes(variant)) continue;
+    const kind = variantKind(variant as TowerVariant);
+    const cost = variantCost(variant as TowerVariant);
+    const byCost = laid[kind] as Record<string, object> | undefined;
+    const found = byCost?.[cost];
+    if (byCost === undefined || found === undefined) continue;
+    laid[kind] = { ...byCost, [cost]: { ...found, ...levers } };
+  }
+  return laid as Specials;
+}
+
+/**
  * Towers off, for rulesets written before they existed — recordings above all. With
  * `enabled` false no other value is ever read.
  */
@@ -497,6 +527,10 @@ export const CampaignLevelSchema = z.strictObject({
         openingCannons: z.number().int().nonnegative(),
         /** Cannons more at every later placement, never counted in the waves' size. */
         roundCannons: z.number().int().nonnegative(),
+        /** The special tower the player brings, from the Special tower card, or null. */
+        tower: TowerVariantSchema.nullable(),
+        /** Cannons off the tower's price at the level's opening placement. */
+        towerDiscount: z.number().int().nonnegative(),
       }),
     )
     .min(1)

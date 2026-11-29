@@ -1081,5 +1081,24 @@
   "campaign.upgradeFirstHit": "Heavy shells",
   "campaign.upgradeFirstHitHint": "Your first hit on a ship counts as {n} hits.",
   "campaign.upgradeOpeningCannons": "Ready guns",
-  "campaign.upgradeOpeningCannonsHint": "{n} cannons more at the start of every level, and {m} more every round."
+  "campaign.upgradeOpeningCannonsHint": "{n} cannons more at the start of every level, and {m} more every round.",
+  "campaign.upgradeTower": "Special tower",
+  "campaign.upgradeTowerHint": "Choose one of three special towers, yours to buy from the first round of every level.",
+  "campaign.towerTitle": "Choose your special tower",
+  "campaign.towerNote": {
+    "one": "Bought instead of cannons, once a round, three at most; from the first round of every level, {n} cannon cheaper there.",
+    "other": "Bought instead of cannons, once a round, three at most; from the first round of every level, {n} cannons cheaper there."
+  },
+  "campaign.towerTaken": "{tower} ({cost})",
+  "campaign.towerWhat.bertha": {
+    "one": "A cross of five tiles: a hit for each tile on a ship, and every soldier under it. Fires first whenever it is ready.",
+    "other": "A cross of five tiles: {n} hits for each tile on a ship, and every soldier under it. Fires first whenever it is ready."
+  },
+  "campaign.towerWhat.architect": "After each battle it rebuilds the walls ships and soldiers broke within {n} blocks of it, thaws the ice there and beats the soldiers there.",
+  "campaign.towerWhat.lightning": "Strikes at once, then jumps {n} times to ships and soldiers within {r} blocks, a hit each, though {p}% of jumps go astray. Fires first whenever it is ready.",
+  "campaign.towerWhat.biggest": "One enormous shell each battle, {s} seconds in the air: it sinks every ship and beats every soldier within {n} blocks of where it lands. Fires first whenever it is ready.",
+  "campaign.towerWhat.laser": "A beam on the instant through the first {n} ships and soldiers on its line, a hit each, past your own walls. Fires first whenever it is ready.",
+  "campaign.towerWhat.subwoofer": "A wave {w} lanes wide to the map's edge: each lane strikes the first ship or soldier it meets. Fires first whenever it is ready.",
+  "campaign.towerWhat.drone": "A drone with {n} missiles that fires by itself at ships and soldiers within {r} blocks of your last shot; each missile follows its ship wherever it sails.",
+  "campaign.towerWhat.fortified": "Wall no ship's shot or soldier can break, which fires as a cannon. The only tower you can set into your ring."
 }

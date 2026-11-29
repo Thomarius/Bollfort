@@ -1,5 +1,13 @@
 import type { ArtConfig } from '@bollfort/config';
-import { barrelsOf, isAwake, type Cannon, type MatchState, type Shot } from '@bollfort/sim';
+import {
+  SHIP_SIZE,
+  barrelsOf,
+  isAwake,
+  shipPosition,
+  type Cannon,
+  type MatchState,
+  type Shot,
+} from '@bollfort/sim';
 import { Container, Graphics } from 'pixi.js';
 
 import { motionReduced } from '../motion.js';
@@ -145,6 +153,11 @@ export class DroneMarks {
   /** The rings where the player's own missiles will land; cleared once while there are none. */
   private readonly targets = new Graphics();
   private targetsShown = false;
+  /**
+   * Where each homing missile's ship was last seen, by shot id (CAMPAIGN §10): a ship sunk before
+   * the missile lands leaves it flying to the place the ship went down.
+   */
+  private readonly homes = new Map<number, { x: number; y: number }>();
 
   constructor() {
     this.root.addChild(
@@ -170,6 +183,10 @@ export class DroneMarks {
     this.bodies.begin();
     const missiles = state.shots.filter((s) => s.kind === 'drone');
     const towers = state.cannons.filter((c) => c.kind === 'drone');
+    for (const id of this.homes.keys()) {
+      if (!missiles.some((s) => s.id === id)) this.homes.delete(id);
+    }
+    const aims = new Map(missiles.map((s) => [s.id, this.aimOf(state, s, tickFraction)]));
 
     if (missiles.length > 0) {
       const missile = this.book.get('missile', tile, (g) => drawMissile(g, tile));
@@ -181,7 +198,7 @@ export class DroneMarks {
             : dronePlace(tower, launchIndex(shot, tower), shot.launchTick / rate(state));
         const span = Math.max(1, shot.impactTick - shot.launchTick);
         const p = Math.min(1, Math.max(0, (state.tick + tickFraction - shot.launchTick) / span));
-        const to = { x: shot.toX + 0.5, y: shot.toY + 0.5 };
+        const to = aims.get(shot.id) as { x: number; y: number };
         for (let k = PUFFS; k >= 1; k--) {
           const q = p - k * PUFF_STEP;
           if (q <= 0) continue;
@@ -225,10 +242,43 @@ export class DroneMarks {
       for (const shot of own) {
         const span = Math.max(1, shot.impactTick - shot.launchTick);
         const t = Math.min(1, (state.tick + tickFraction - shot.launchTick) / span);
-        drawShotTarget(this.targets, view, shot, t, art, humanPlayer);
+        // The reticle on the ship a missile follows, wherever it has sailed.
+        const aim = aims.get(shot.id) as { x: number; y: number };
+        drawShotTarget(
+          this.targets,
+          view,
+          { ...shot, toX: aim.x - 0.5, toY: aim.y - 0.5 },
+          t,
+          art,
+          humanPlayer,
+        );
       }
       this.targetsShown = own.length > 0;
     }
+  }
+
+  /**
+   * Where a missile is flying to, in tiles to the middle: a campaign's homing missile to its ship's
+   * middle now, between this tick's place and the next's as ships are drawn (`campaignMarks`), for
+   * the sim strikes the ship wherever it has sailed; any other to the tile it was aimed at.
+   */
+  private aimOf(state: MatchState, shot: Shot, tickFraction: number): { x: number; y: number } {
+    if (shot.homing !== undefined) {
+      const ship = state.campaign?.ships.find((s) => s.id === shot.homing);
+      if (ship !== undefined) {
+        const a = shipPosition(ship, state.tick);
+        const b = shipPosition(ship, state.tick + 1);
+        const at = {
+          x: (a.x + (b.x - a.x) * tickFraction) / 256 + SHIP_SIZE / 2,
+          y: (a.y + (b.y - a.y) * tickFraction) / 256 + SHIP_SIZE / 2,
+        };
+        this.homes.set(shot.id, at);
+        return at;
+      }
+      const seen = this.homes.get(shot.id);
+      if (seen !== undefined) return seen;
+    }
+    return { x: shot.toX + 0.5, y: shot.toY + 0.5 };
   }
 
   private drawDrones(

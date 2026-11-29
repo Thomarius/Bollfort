@@ -580,6 +580,16 @@ no tower in a strip above them beside a bot's Random.
   "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into
   your ring." How to play's tower round takes it in.
 
+### 2.12 In the campaign
+
+The campaign offers the towers as an upgrade, the Special tower card (`docs/CAMPAIGN.md` §10, CA17,
+2026-11-29): every tower but the Frost Cannon and the Lullaby Tower, at its versus variants, bought from a level's first
+round at a discount, each made to work against ships and grunts — Big Bertha's tiles as hits, the
+Allerdickste Bertha sinking outright, bolts that jump between ships, beams and waves through ships,
+homing drones, an Architect that mends what ships broke and clears grunts.
+Where a lever needs another value against ships, the campaign sets its own (`upgrades.tower.variants`
+in `config/campaign.default.json`); the rules and levers of this document stay versus play's.
+
 ## 3. Where it lives
 
 ### 3.1 Simulation (`packages/sim`)

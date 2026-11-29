@@ -1,6 +1,12 @@
-import { defaultConfigBundle, type CampaignLevelRules, type UpgradeKind } from '@bollfort/config';
+import {
+  defaultConfigBundle,
+  type CampaignLevelRules,
+  type TowerVariant,
+  type UpgradeKind,
+} from '@bollfort/config';
 import {
   campaignRuleset,
+  chooseTower,
   chooseUpgrade,
   continueLevel,
   levelOutcome,
@@ -60,10 +66,14 @@ export class CampaignRoom {
   heard(message: ServerMessage): boolean {
     // A person's upgrade, chosen on their page: the host's page, keeper of the save, takes it in
     // against that player's offer and sends the campaign on (CAMPAIGN §10).
-    if (message.type === 'upgradeChosen') {
+    if (message.type === 'upgradeChosen' || message.type === 'towerChosen') {
       const save = this.save;
       if (!this.host || this.link === null || save === null) return false;
-      const after = chooseUpgrade(save, message.player, message.upgrade, new Date().toISOString());
+      const now = new Date().toISOString();
+      const after =
+        message.type === 'upgradeChosen'
+          ? chooseUpgrade(config, save, message.player, message.upgrade, now)
+          : chooseTower(save, message.player, message.tower, now);
       if (after === save) return false;
       writeCampaign(after);
       this.save = after;
@@ -126,6 +136,12 @@ export class CampaignRoom {
       button.addEventListener('click', () => {
         audio.play('select');
         link.send({ type: 'upgrade', upgrade: button.dataset.upgrade as UpgradeKind });
+      });
+    }
+    for (const button of app!.querySelectorAll<HTMLButtonElement>('button.tower-choice')) {
+      button.addEventListener('click', () => {
+        audio.play('select');
+        link.send({ type: 'towerChoice', tower: button.dataset.tower as TowerVariant });
       });
     }
     on('ready', () => {

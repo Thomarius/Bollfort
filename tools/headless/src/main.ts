@@ -83,6 +83,8 @@ interface Args {
    * upgrade's value other than the config's as `shotSpeed@1.5`, for tuning.
    */
   upgrades: UpgradeKind[];
+  /** The tower the bot brings with the Special tower card, or null. */
+  tower: TowerVariant | null;
   /** The upgrades' values the command line set, over `campaign.upgrades`. */
   upgradeValues: Partial<Record<UpgradeKind | 'roundCannons', number>>;
   difficulty: CampaignDifficulty;
@@ -482,6 +484,7 @@ if (args.campaign !== null && !args.map) {
       matches: args.matches,
       seed: args.seed,
       upgrades: args.upgrades,
+      tower: args.tower,
       maxTicks: args.maxTicks,
       stats: args.stats,
       levelTable: args.levelTable,
@@ -820,18 +823,27 @@ function campaignLevel(value: string | undefined): number | 'all' | null {
 
 type UpgradeValues = Partial<Record<UpgradeKind | 'roundCannons', number>>;
 
+/** Towers a campaign's bot may be given by `--upgrades`, the Special tower card's (`laser2`). */
+function isTowerVariant(text: string): text is TowerVariant {
+  return (TOWER_VARIANTS as readonly string[]).includes(text);
+}
+
 /**
  * `--upgrades`: upgrades joined by `+`, each once; `none` or absent for none (CAMPAIGN §10). An
  * upgrade's value other than the config's, for tuning: `shotSpeed@1.5`, and Ready guns' opening
- * and every later placement's cannons as `openingCannons@1:1`.
+ * and every later placement's cannons as `openingCannons@1:1`. A tower names the Special tower
+ * card and the tower chosen with it, `laser2`, its opening discount other than the config's as
+ * `laser2@2`.
  */
 function campaignUpgrades(value: string | undefined): {
   upgrades: UpgradeKind[];
   upgradeValues: UpgradeValues;
+  tower: TowerVariant | null;
 } {
   const upgradeValues: UpgradeValues = {};
+  let tower: TowerVariant | null = null;
   if (value === undefined || value === 'none' || value === '') {
-    return { upgrades: [], upgradeValues };
+    return { upgrades: [], upgradeValues, tower };
   }
   const number = (part: string, text: string): number => {
     const n = Number(text);
@@ -842,6 +854,13 @@ function campaignUpgrades(value: string | undefined): {
   };
   const kinds = value.split('+').map((part) => {
     const [kind, amount] = part.split('@');
+    if (isTowerVariant(kind ?? '')) {
+      if (tower !== null) usageError('--upgrades takes one tower');
+      tower = kind as TowerVariant;
+      if (amount !== undefined) upgradeValues.tower = number(part, amount);
+      return 'tower' as UpgradeKind;
+    }
+    if (kind === 'tower') usageError('--upgrades names the tower itself, such as laser2');
     if (!(UPGRADE_KINDS as readonly string[]).includes(kind ?? '')) {
       usageError(`--upgrades wants ${UPGRADE_KINDS.join(', ')}, joined by +, each @value at will`);
     }
@@ -856,7 +875,7 @@ function campaignUpgrades(value: string | undefined): {
     return kind as UpgradeKind;
   });
   if (new Set(kinds).size !== kinds.length) usageError('--upgrades takes each upgrade once');
-  return { upgrades: kinds, upgradeValues };
+  return { upgrades: kinds, upgradeValues, tower };
 }
 
 /** The campaign config with the upgrades' values the command line set (`shotSpeed@1.5`). */
@@ -873,6 +892,7 @@ function withUpgradeValues(
       firstHitExtra: values.firstHit ?? u.firstHitExtra,
       openingCannons: values.openingCannons ?? u.openingCannons,
       roundCannons: values.roundCannons ?? u.roundCannons,
+      tower: { ...u.tower, discount: values.tower ?? u.tower.discount },
     },
   };
 }

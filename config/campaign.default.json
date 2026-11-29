@@ -225,7 +225,30 @@
     "shotSpeed": 1.4,
     "firstHitExtra": 1,
     "openingCannons": 2,
-    "roundCannons": 1
+    "roundCannons": 1,
+    "tower": {
+      "choices": 3,
+      "kinds": [
+        "bertha",
+        "architect",
+        "lightning",
+        "biggest",
+        "laser",
+        "subwoofer",
+        "drone",
+        "fortified"
+      ],
+      "discount": 1,
+      "variants": {
+        "bertha3": { "fleetHitsPerTile": 2 },
+        "lightning2": { "missChance": 0.3 },
+        "lightning3": { "missChance": 0.3 },
+        "biggest2": { "flightMs": 5000 },
+        "biggest3": { "flightMs": 5000 },
+        "drone2": { "flightFactor": 1 },
+        "drone3": { "flightFactor": 1 }
+      }
+    }
   },
   "pieces": {
     "levelStartRound": 3,

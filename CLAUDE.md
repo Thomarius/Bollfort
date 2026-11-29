@@ -91,7 +91,7 @@ leave your seat undriven on the way, so you are soon knocked out), `&speed=10`,
 `&bots=thread` to keep a local match's bots off their worker (ARCHIVE 13k),
 `&style=flat|pixel|night|cyberpunk|blueprint|parchment|bricks|glass|chocolate|halloween|sakura|oktoberfest|opera|office|undersea|electric|cartoon|christmas|noir|sports|pirates|anime|mythology|wildwest` for both looks (a one-look style sets only its own)
 (`&buildStyle=`, `&combatStyle=` for one), `&watch=1&level=8` to observe a bot match (`&personality=offensive` fixes every bot's),
-`?campaign=menu` the campaign's screen (`&snapshot=game_over` plays each level out at once), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once
+`?campaign=menu` the campaign's screen (`&snapshot=game_over` plays each level out at once), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once
 (`?tutorialOffer=1` the first start's offer of it again, `docs/TUTORIAL.md`),
 `&rounds=12` for the round cap, `&specials=1` for special towers (`&tower=bertha3`, a tower at its cost, the person's),
 `&teams=2` for teams of two in seat order, `&storeArt=scene` the board alone with the title over it (`&title=`, `&titleWidth=`, `&shade=1|band`, `&split=0.5` a change of look held still; `?storeArt=logo` the title alone, transparent), `&autopilot=1` a bot plays the person's seat, shown as a person plays it (the ghost, the reticle), `&clean=1` without the corner's buttons, `&labels=0` no words on the screen but a phase banner's (`&timer=0` without the big countdown too), `&reticle=0` no aiming cursor nor towers' emblems, `&shake=0.5` the screen's shake at a strength (`0` none), `&cameraZoom=1.9&cameraOn=you|duel` the camera held close in play, `?icons=sheet` every style's cannon icon side by side, `?icons=app&kind=castle|ring|letter|keep|bare` the app's icon candidates
@@ -192,7 +192,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 - **Overtime**: when the build clock runs out, everyone may still place the piece they
   hold, within three seconds, and no more.
 - **Special towers** (a table's switch, off by default): a tower is bought in the cannon phase
-  for 2 or 3 of the cannons a round earns, never at the opening, once a round, three at most on
+  for 2 or 3 of the cannons a round earns, never at the opening (a campaign's may, CAMPAIGN §10), once a round, three at most on
   the island, and nothing is saved towards one — so cost 3 needs a second castle held. A ready
   impact tower (Big Bertha) always fires first, whatever the click aims at. `docs/SPECIAL_TOWERS.md`.
 - **Every match is a team match**; free-for-all is teams of one. Teams share a score (the
@@ -210,7 +210,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 41 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -272,7 +272,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   `FleetAim` their aim; a person away from a co-op level played at once, a level's own end screen,
   How to play's Campaign tab); **upgrades in place of firepower** (2026-11-28, CAMPAIGN §9–§10:
   continues only replay; each player chooses one of two upgrades after certain levels; CA16 the
-  stat upgrades built, to be measured; CA17 the special towers as an upgrade, one by one); the users' online co-op session next, its recordings to fit the bots'
+  stat upgrades built and set by bot sweeps; CA17 eight special towers as an upgrade card, built
+  and set by bot sweeps, the Lullaby dropped); the users' online co-op session next, its recordings to fit the bots'
   aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
   hashes. Where the design lacks a number, the local reference notes it names are the fallback.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games

@@ -3,11 +3,13 @@ import {
   type CampaignDifficulty,
   type CampaignLevelRules,
   type Ruleset,
+  type TowerVariant,
   type UpgradeKind,
 } from '@bollfort/config';
 import {
   awaitingUpgrades,
   campaignRuleset,
+  chooseTower,
   chooseUpgrade,
   continueLevel,
   levelSetup,
@@ -181,7 +183,17 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
       button.addEventListener('click', () => {
         audio.play('select');
         const kind = button.dataset.upgrade as UpgradeKind;
-        const chosen = chooseUpgrade(save, 0, kind, new Date().toISOString());
+        const chosen = chooseUpgrade(config, save, 0, kind, new Date().toISOString());
+        const saved = writeCampaign(chosen);
+        showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
+      });
+    }
+    // The towers' cards, after the Special tower card.
+    for (const button of app!.querySelectorAll<HTMLButtonElement>('button.tower-choice')) {
+      button.addEventListener('click', () => {
+        audio.play('select');
+        const tower = button.dataset.tower as TowerVariant;
+        const chosen = chooseTower(save, 0, tower, new Date().toISOString());
         const saved = writeCampaign(chosen);
         showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
       });

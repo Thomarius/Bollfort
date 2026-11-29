@@ -495,6 +495,7 @@ export class Room {
         if (seat.playerId === this.hostId && this.isCampaign)
           this.setCampaign(message.level, message.save);
         return;
+      case 'towerChoice':
       case 'upgrade': {
         // Between a campaign's levels only. The player is the seat's place in seat order, as the
         // level's match deals them (`startCampaign`); the host's page, which keeps the save,
@@ -503,7 +504,11 @@ export class Room {
         const player = [...this.seats]
           .sort((a, b) => a.playerId - b.playerId)
           .findIndex((s) => s === seat);
-        this.broadcast({ type: 'upgradeChosen', player, upgrade: message.upgrade });
+        this.broadcast(
+          message.type === 'upgrade'
+            ? { type: 'upgradeChosen', player, upgrade: message.upgrade }
+            : { type: 'towerChosen', player, tower: message.tower },
+        );
         return;
       }
       case 'tournament':

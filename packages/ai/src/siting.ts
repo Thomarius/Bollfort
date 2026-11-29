@@ -13,6 +13,7 @@ import {
   sameTeam,
   repairRadiusOf,
   specialRefusal,
+  towerPrice,
   type Action,
   type CannonKind,
   type MatchState,
@@ -173,8 +174,12 @@ export class Siting {
     let owned = 0;
     for (const cannon of state.cannons) if (cannon.owner === this.playerId) owned += guns(cannon);
     const tower = { kind: variantKind(player.special), cost: variantCost(player.special) };
-    const after = owned + player.cannonsToPlace - tower.cost + guns(tower);
-    return after >= this.minGuns;
+    // Its price, which a campaign's opening discount may make less than its cost (CAMPAIGN §10).
+    const after = owned + player.cannonsToPlace - towerPrice(state, player) + guns(tower);
+    // In a campaign the tower is the upgrade chosen, and guns count for less than holding the walls
+    // (CAMPAIGN §10's sweeps): two guns kept are enough to buy it from the opening.
+    const floor = state.campaign === null ? this.minGuns : Math.min(this.minGuns, 2);
+    return after >= floor;
   }
 
   /**

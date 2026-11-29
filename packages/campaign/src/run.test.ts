@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { defaultCampaignConfig as config, UPGRADE_KINDS, type UpgradeKind } from '@bollfort/config';
+import {
+  defaultCampaignConfig as config,
+  defaultRuleset,
+  UPGRADE_KINDS,
+  variantCost,
+  variantKind,
+  type TowerVariant,
+  type UpgradeKind,
+} from '@bollfort/config';
 
 import {
   continueLevel,
@@ -16,9 +24,29 @@ import {
   type LevelOutcome,
 } from './run.js';
 import { parseCampaignSave } from './save.js';
-import { awaitingUpgrades, chooseUpgrade } from './upgrades.js';
+import {
+  awaitingUpgrades,
+  chooseTower,
+  chooseUpgrade,
+  drawOffer,
+  drawTowerOffer,
+} from './upgrades.js';
+import { campaignRuleset } from './ruleset.js';
+import type { CampaignSave } from './save.js';
 
 const NOW = '2026-11-25T12:00:00.000Z';
+
+/** Every player's offer taken by its first card, and their tower by the first offered. */
+function settle(save: CampaignSave): CampaignSave {
+  let out = save;
+  for (let p = 0; p < out.players.length; p++) {
+    const card = out.offers[p]?.[0];
+    if (card !== undefined) out = chooseUpgrade(config, out, p, card, NOW);
+    const tower = out.towerOffers[p]?.[0];
+    if (tower !== undefined) out = chooseTower(out, p, tower, NOW);
+  }
+  return out;
+}
 
 function campaign(difficulty: 'easy' | 'normal' | 'veteran' | 'legend' = 'normal') {
   return newCampaign(config, { id: 'c-1', difficulty, names: ['Ada'], seed: 9, now: NOW });
@@ -37,6 +65,7 @@ describe('a campaign run', () => {
       roundsPlayed: 0,
       continuesUsed: 0,
       upgrades: [[]],
+      towers: [null],
     });
     expect(normal.offers).toEqual([null]);
     // Veteran skips level 1, with 500 points for it.
@@ -61,6 +90,7 @@ describe('a campaign run', () => {
       roundsPlayed: 3,
       continuesUsed: 0,
       upgrades: [[]],
+      towers: [null],
     });
     expect(after.history).toEqual([
       {
@@ -150,12 +180,15 @@ describe('a campaign run', () => {
     expect(recordLevel(config, two, outcome(true, [5, 5]), NOW).offers).toEqual(save.offers);
     // A choice not on the offer changes nothing; one on it is the player's, their offer gone.
     const other = UPGRADE_KINDS.find((k) => !(ada as string[]).includes(k)) as UpgradeKind;
-    expect(chooseUpgrade(save, 0, other, NOW)).toBe(save);
-    save = chooseUpgrade(save, 0, (ada as UpgradeKind[])[0] as UpgradeKind, NOW);
-    expect(save.carry.upgrades[0]).toEqual([(ada as UpgradeKind[])[0]]);
+    expect(chooseUpgrade(config, save, 0, other, NOW)).toBe(save);
+    // A stat card each, so nothing is left to choose: the Special tower card opens a choice of its own.
+    const stat = (offer: UpgradeKind[] | null | undefined): UpgradeKind =>
+      (offer ?? []).find((k) => k !== 'tower') as UpgradeKind;
+    save = chooseUpgrade(config, save, 0, stat(ada), NOW);
+    expect(save.carry.upgrades[0]).toEqual([stat(ada)]);
     expect(save.offers[0]).toBeNull();
     expect(awaitingUpgrades(save)).toBe(true);
-    save = chooseUpgrade(save, 1, (bo as UpgradeKind[])[1] as UpgradeKind, NOW);
+    save = chooseUpgrade(config, save, 1, stat(bo), NOW);
     expect(awaitingUpgrades(save)).toBe(false);
     expect(parseCampaignSave(JSON.parse(JSON.stringify(save)))).toEqual({ ok: true, save });
     // The 2nd level brings none; a level lost and played again none either.
@@ -169,20 +202,41 @@ describe('a campaign run', () => {
       expect(offer).toHaveLength(2);
       for (const kind of offer ?? []) expect(save.carry.upgrades[player]).not.toContain(kind);
     }
-    save = chooseUpgrade(save, 0, save.offers[0]?.[0] as UpgradeKind, NOW);
-    save = chooseUpgrade(save, 1, save.offers[1]?.[0] as UpgradeKind, NOW);
-    // The 5th, with three upgrades in all, is the one left, a single card.
+    save = settle(save);
+    // The 5th: two of the two left.
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
-    expect(save.offers.map((o) => o?.length)).toEqual([1, 1]);
-    expect(
-      levelSetup(config, chooseUpgrade(save, 0, save.offers[0]?.[0] as UpgradeKind, NOW)).carry
-        .upgrades[0],
-    ).toHaveLength(3);
+    expect(save.offers.map((o) => o?.length)).toEqual([2, 2]);
+    expect(levelSetup(config, settle(save)).carry.upgrades[0]).toHaveLength(3);
     // The final battle cleared, nothing is offered: the campaign is won.
-    const won6 = recordLevel(config, { ...save, offers: [null, null] }, outcome(true, [0, 0]), NOW);
+    const won6 = recordLevel(config, settle(save), outcome(true, [0, 0]), NOW);
     expect(won6.finished).toBe(true);
     expect(won6.offers).toEqual([null, null]);
+  });
+
+  it('opens a choice of three towers with the Special tower card, then brings the one chosen', () => {
+    let save = recordLevel(config, campaign(), outcome(true, [0]), NOW);
+    save = { ...save, offers: [['tower', 'firstHit']] };
+    save = chooseUpgrade(config, save, 0, 'tower', NOW);
+    expect(save.offers).toEqual([null]);
+    const towers = save.towerOffers[0] as TowerVariant[];
+    // Three kinds, all different, never the Frost Cannon; one at cost 2, one at cost 3.
+    expect(towers).toHaveLength(3);
+    expect(new Set(towers.map(variantKind)).size).toBe(3);
+    expect(towers.map(variantKind)).not.toContain('frost');
+    expect(towers.slice(0, 2).map(variantCost)).toEqual([2, 3]);
+    expect(awaitingUpgrades(save)).toBe(true);
+    // Drawn from the seed: the same again.
+    expect(drawTowerOffer(config, save.seed, 0, 0)).toEqual(towers);
+    expect(chooseTower(save, 0, 'frost2', NOW)).toBe(save);
+    save = chooseTower(save, 0, towers[1] as TowerVariant, NOW);
+    expect(awaitingUpgrades(save)).toBe(false);
+    expect(save.carry.towers).toEqual([towers[1]]);
+    const rules = campaignRuleset(config, defaultRuleset, levelSetup(config, save));
+    expect(rules.specials.enabled).toBe(true);
+    expect(rules.campaign?.upgrades[0]).toMatchObject({ tower: towers[1], towerDiscount: 1 });
+    // Never offered again.
+    expect(drawOffer(config, save.seed, 2, 0, save.carry.upgrades[0] ?? [])).not.toContain('tower');
   });
 
   it('offers Veteran and Legend upgrades after their 2nd and 4th levels', () => {
@@ -193,7 +247,7 @@ describe('a campaign run', () => {
         save = recordLevel(config, save, outcome(true, [0]), NOW);
         if (awaitingUpgrades(save)) {
           after.push(stage + 1);
-          save = chooseUpgrade(save, 0, save.offers[0]?.[0] as UpgradeKind, NOW);
+          save = settle(save);
         }
       }
       return after;
@@ -221,7 +275,7 @@ describe('a campaign run', () => {
       level: 1,
       players: 1,
       seed: levelSeed(save),
-      carry: { scores: [550], roundsPlayed: 3, upgrades: [[]] },
+      carry: { scores: [550], roundsPlayed: 3, upgrades: [[]], towers: [null] },
     });
   });
 });

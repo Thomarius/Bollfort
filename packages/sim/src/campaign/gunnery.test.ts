@@ -138,6 +138,8 @@ describe("the fleet's guns", () => {
             firstHitExtra: 1,
             openingCannons: 0,
             roundCannons: 0,
+            tower: null,
+            towerDiscount: 0,
           },
         ],
       })),

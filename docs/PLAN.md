@@ -2044,8 +2044,9 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
        and 4th). **CA16** the three stat upgrades, built and set by a bot sweep (40 % faster
        shots, a first hit counting two, two cannons more at the opening and one at every later
        placement); left: the users' play, the sweep again once the bots' misses are fitted, Easy's
-       pools made easier; **CA17** the special towers as an upgrade, one tower at a time. CA14's fronts are
-       dropped.
+       pools made easier; **CA17** the special towers as an upgrade card, eight of them (no
+       Frost, no Lullaby), built and set by bot sweeps (2026-11-29); left: the users' play, a
+       drone's missile drawn following its ship. CA14's fronts are dropped.
     7. The open questions of CAMPAIGN.md §17, settled in play.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old

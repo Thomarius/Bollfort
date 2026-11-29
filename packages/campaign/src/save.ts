@@ -1,6 +1,7 @@
 import {
   CAMPAIGN_MAX_PLAYERS,
   CampaignDifficultySchema,
+  TowerVariantSchema,
   UpgradeKindSchema,
 } from '@bollfort/config';
 import { z } from 'zod';
@@ -16,8 +17,9 @@ import { z } from 'zod';
  * Bumped on any change a save from before could not be read by: such saves are only deleted.
  * 2: continues and the team's firepower in place of lives and retries (2026-11-26).
  * 3: each player's upgrades and offer in place of the team's firepower (2026-11-28).
+ * 4: each player's tower and offer of towers, from the Special tower card (2026-11-29).
  */
-export const CAMPAIGN_SAVE_VERSION = 3;
+export const CAMPAIGN_SAVE_VERSION = 4;
 
 const int = z.number().int();
 
@@ -55,12 +57,16 @@ export const CampaignSaveSchema = z.strictObject({
     continuesUsed: int.min(0),
     /** Each player's upgrades, by player, in the order taken (§10). */
     upgrades: z.array(z.array(UpgradeKindSchema)),
+    /** Each player's special tower, from the Special tower card, or null (§10). */
+    towers: z.array(TowerVariantSchema.nullable()),
   }),
   /**
    * Each player's offer of upgrades not yet chosen from, by player, or null: the next level waits
    * until every player has chosen (§10). Saved, so leaving and resuming shows the same offer.
    */
   offers: z.array(z.array(UpgradeKindSchema).min(1).nullable()),
+  /** Each player's offer of towers once they took the Special tower card, or null (§10). */
+  towerOffers: z.array(z.array(TowerVariantSchema).min(1).nullable()),
   history: z.array(LevelRecordSchema),
   /** The last level was lost and not yet retried: the campaign opens on its defeat. */
   defeated: z.boolean(),

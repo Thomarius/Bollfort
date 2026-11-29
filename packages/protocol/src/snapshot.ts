@@ -125,6 +125,8 @@ const ShotSchema = z.strictObject({
   toY: z.number().int(),
   launchTick: z.number().int(),
   impactTick: z.number().int(),
+  /** A campaign Drone Tower's missile: the ship it follows (protocol 44). */
+  homing: z.number().int().nonnegative().optional(),
 });
 
 /**
@@ -348,7 +350,10 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
     ...(lulled === undefined ? {} : { lulled }),
     ...(barrels === undefined ? {} : { barrels }),
   }));
-  state.shots = snapshot.shots.map((s) => ({ ...s }));
+  state.shots = snapshot.shots.map(({ homing, ...s }) => ({
+    ...s,
+    ...(homing === undefined ? {} : { homing }),
+  }));
   state.lostWalls = [...snapshot.lostWalls];
   // Ice without builds left carries no `buildsLeft` at all, as the match makes it (it is hashed
   // only when present).
