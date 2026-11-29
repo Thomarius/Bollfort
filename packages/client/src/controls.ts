@@ -277,8 +277,13 @@ export class Controls {
    */
   private pointer: { x: number; y: number } | null = null;
   private rotation = 0;
-  /** Whether the right button has switched the cannon ghost to the player's tower. */
+  /**
+   * Whether the cannon ghost is the player's tower: chosen as each cannon placement opens where
+   * they may buy it, and switched by the right button.
+   */
   private towerChosen = false;
+  /** The cannon placement the tower was last chosen for at its start (`chooseTowerAtStart`). */
+  private towerStart: string | null = null;
   /** The sealing preview's last answer, asked again only when the question changes. */
   private sealing: { key: string; cells: Cell[] } = { key: '', cells: [] };
   /** The territory as the board stands, kept with the board's sum it was computed for. */
@@ -407,16 +412,36 @@ export class Controls {
   }
 
   /**
-   * Whether the next placement is the player's tower: switched by the right button, and
-   * only while they may buy it — once bought, or the phase over, a cannon again.
+   * Whether the next placement is the player's tower: chosen as each cannon placement opens where
+   * they may buy it (the user's, 2026-11-29: usually the right choice), switched by the right
+   * button, and only while they may buy it — once bought, or the phase over, a cannon again.
    */
   get placingTower(): boolean {
+    this.chooseTowerAtStart();
     if (!this.towerChosen) return false;
     if (!maySwitchTower(this.state, this.humanPlayer)) this.towerChosen = false;
     return this.towerChosen;
   }
 
+  /**
+   * As a cannon placement opens — each round's, and a campaign's opening, where its tower may be
+   * bought (CAMPAIGN §10) — the ghost is the tower if it may be bought then, a cannon if not; after
+   * that only the right button changes it.
+   */
+  private chooseTowerAtStart(): void {
+    const player = this.state.players[this.humanPlayer];
+    if (player === undefined || inputMode(this.state, this.humanPlayer) !== 'cannon') {
+      this.towerStart = null;
+      return;
+    }
+    const start = `${this.state.round}:${player.openingPlacement}`;
+    if (start === this.towerStart) return;
+    this.towerStart = start;
+    this.towerChosen = maySwitchTower(this.state, this.humanPlayer);
+  }
+
   private switchTower(): void {
+    this.chooseTowerAtStart();
     if (!maySwitchTower(this.state, this.humanPlayer)) {
       this.towerChosen = false;
       this.cue('piece_invalid');

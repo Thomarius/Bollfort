@@ -450,7 +450,7 @@
   "howTo.corners": "Mauern müssen jede Ecke einschließen.",
   "howTo.guns": "Kanonen feuern nur aus umschlossenem Land.",
   "howTo.towers": "Spezialturm: in der Lobby gewählt, kostet 2–3 Kanonen.",
-  "howTo.towerSwitch": "Kanonen setzen: Rechtsklick setzt stattdessen deinen Turm.",
+  "howTo.towerSwitch": "Kanonen setzen: Dein Turm kommt zuerst; Rechtsklick setzt eine Kanone.",
   "howTo.padTowerSwitch": "Kanonen setzen: {turn} setzt stattdessen deinen Turm.",
   "howTo.fire": "Klick zum Feuern. Zerschieß ihre Mauern.",
   "howTo.padFire": "{accept} zum Feuern. Zerschieß ihre Mauern.",

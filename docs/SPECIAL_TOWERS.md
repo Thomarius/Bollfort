@@ -712,7 +712,9 @@ Built in ST5 and ST6 together (2026-10-14), so people can play with towers; the 
   under reduced motion a still of the moment that shows it.
 - **Controls** (`controls.ts`): in the cannon phase the right button switches the ghost between a
   cannon and the tower (`placingTower`), only while the rules sell it and a gun still fits
-  (`maySwitchTower`), a cue either way; back to a cannon once bought. Combat is unchanged: the
+  (`maySwitchTower`), a cue either way; back to a cannon once bought. Each cannon placement
+  **opens with the tower chosen** where it may be bought then (the user's, 2026-11-29: usually the
+  right choice), the right button taking a cannon instead. Combat is unchanged: the
   left button fires, a ready Bertha first.
 - **Beside the cursor** in the cannon phase (play-testing, 2026-10-16; `towerIcons.ts`,
   `BoardLabels.showPlaceIcons`): a row of icons, a cannon each still to place, where a number had

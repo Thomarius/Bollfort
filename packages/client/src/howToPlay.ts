@@ -1172,9 +1172,9 @@ function drawMouse(
 }
 
 /**
- * In the cannon phase the right button switches what the next click places, a cannon or the
- * player's tower, as the hint beside the cursor says: the ghost's square holds a gun, then the
- * tower, then a gun again.
+ * In the cannon phase the next click places the player's tower while they may buy it, and the right
+ * button switches it to a cannon and back, as the hint beside the cursor says: the ghost's square
+ * holds the tower, then a gun, then the tower again.
  */
 const switchPage: HowToPage = {
   caption: 'howTo.towerSwitch',
@@ -1201,7 +1201,7 @@ const switchPage: HowToPage = {
     ctx.fillRect(gx - t, gy - t, t * 2, t * 2);
     ctx.globalAlpha = 1;
     ctx.strokeRect(gx - t, gy - t, t * 2, t * 2);
-    const tower = ms >= 1100 && ms < 3100;
+    const tower = !(ms >= 1100 && ms < 3100);
     if (tower) drawTower(ctx, 'bertha', 3, gx, gy - t * 0.15, t * 0.75);
     else drawGun(ctx, gx, gy, t * 0.8);
     // The hint beside it: a turning arrow, and what a right click would switch to.

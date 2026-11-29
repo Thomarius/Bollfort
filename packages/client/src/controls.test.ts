@@ -16,7 +16,10 @@ import {
 } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
+import type { Scene } from './render/scene.js';
+
 import {
+  Controls,
   inputMode,
   maySwitchTower,
   mayTarget,
@@ -295,5 +298,37 @@ describe('the cannons still to place', () => {
     expect(maySwitchTower(state, 0)).toBe(true);
     state.players[0]!.openingPlacement = true;
     expect(maySwitchTower(state, 0)).toBe(false);
+  });
+
+  it('start each cannon placement with the tower chosen where it may be bought', () => {
+    const state = placing(ROOMY);
+    const controls = new Controls(
+      undefined as unknown as HTMLCanvasElement,
+      undefined as unknown as Scene,
+      state,
+      0,
+      () => {},
+    );
+    expect(controls.placingTower).toBe(true);
+    // The right button takes a cannon instead, and the choice holds for the phase.
+    controls.turn();
+    expect(controls.placingTower).toBe(false);
+    expect(controls.placingTower).toBe(false);
+    controls.turn();
+    expect(controls.placingTower).toBe(true);
+    controls.turn();
+    // The next round's placement starts with the tower again.
+    state.phase = 'combat';
+    expect(controls.placingTower).toBe(false);
+    state.phase = 'cannon_place';
+    state.round += 1;
+    expect(controls.placingTower).toBe(true);
+    // Where it may not be bought, a cannon.
+    state.phase = 'combat';
+    expect(controls.placingTower).toBe(false);
+    state.phase = 'cannon_place';
+    state.round += 1;
+    state.players[0]!.openingPlacement = true;
+    expect(controls.placingTower).toBe(false);
   });
 });

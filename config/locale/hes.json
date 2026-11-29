@@ -450,7 +450,7 @@
   "howTo.corners": "Mauern müsse jed Eck mit eischließe.",
   "howTo.guns": "Kanone schieße nur aus eigeschlossenem Land.",
   "howTo.towers": "Spezialturm: in de Lobby ausgesucht, kost 2–3 Kanone.",
-  "howTo.towerSwitch": "Kanone setze: Rechtsklick setzt statt dessen dein Turm.",
+  "howTo.towerSwitch": "Kanone setze: Dein Turm kimmt zuerst; Rechtsklick setzt e Kanon.",
   "howTo.padTowerSwitch": "Kanone setze: {turn} setzt statt dessen dein Turm.",
   "howTo.fire": "Klick zum Feuern. Schieß dene ihr Mauern kaputt.",
   "howTo.padFire": "{accept} zum Feuern. Schieß dene ihr Mauern kaputt.",
