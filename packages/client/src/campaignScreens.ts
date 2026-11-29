@@ -4,8 +4,10 @@ import {
   type CampaignConfig,
   type CampaignDifficulty,
   type MapShape,
+  type UpgradeKind,
 } from '@bollfort/config';
 import {
+  awaitingUpgrades,
   continuesLeft,
   freeRetry,
   levelOrder,
@@ -69,14 +71,75 @@ function stageLine(config: CampaignConfig, save: CampaignSave): string {
   });
 }
 
-/** The team's continues left, and its firepower once a continue has raised it (CAMPAIGN §9). */
+/** The team's continues left (CAMPAIGN §9). */
 function standing(config: CampaignConfig, save: CampaignSave): string {
   const left = continuesLeft(config, save);
-  const continues =
-    left === null ? t('campaign.continuesAny') : t('campaign.continuesLeft', { n: left });
-  return save.carry.firepower > 0
-    ? `${continues} · ${t('campaign.firepower', { n: save.carry.firepower })}`
-    : continues;
+  return left === null ? t('campaign.continuesAny') : t('campaign.continuesLeft', { n: left });
+}
+
+const UPGRADE_NAMES: Record<UpgradeKind, TextKey> = {
+  shotSpeed: 'campaign.upgradeShotSpeed',
+  firstHit: 'campaign.upgradeFirstHit',
+  openingCannons: 'campaign.upgradeOpeningCannons',
+};
+
+const UPGRADE_HINTS: Record<UpgradeKind, TextKey> = {
+  shotSpeed: 'campaign.upgradeShotSpeedHint',
+  firstHit: 'campaign.upgradeFirstHitHint',
+  openingCannons: 'campaign.upgradeOpeningCannonsHint',
+};
+
+export function upgradeName(kind: UpgradeKind): string {
+  return t(UPGRADE_NAMES[kind]);
+}
+
+/** What an upgrade does, with its numbers from the config (CAMPAIGN §10). */
+export function upgradeHint(config: CampaignConfig, kind: UpgradeKind): string {
+  const u = config.upgrades;
+  return t(UPGRADE_HINTS[kind], {
+    n:
+      kind === 'shotSpeed'
+        ? Math.round((u.shotSpeed - 1) * 100)
+        : kind === 'firstHit'
+          ? u.firstHitExtra + 1
+          : u.openingCannons,
+    m: u.roundCannons,
+  });
+}
+
+/** A player's upgrades in a line, or nothing before the first. */
+function upgradesLine(save: CampaignSave, player: number): string {
+  const taken = save.carry.upgrades[player] ?? [];
+  return taken.length === 0
+    ? ''
+    : `<p class="note campaign-upgrades">${escape(t('campaign.upgradesTaken', { list: taken.map(upgradeName).join(', ') }))}</p>`;
+}
+
+/** A player's offer as cards, each a button naming the upgrade and what it does. */
+function offerCards(config: CampaignConfig, offer: readonly UpgradeKind[]): string {
+  return `<div class="split campaign-upgrade-cards">${offer
+    .map(
+      (kind) =>
+        `<button class="upgrade" data-upgrade="${kind}"><b>${escape(upgradeName(kind))}</b><small>${escape(upgradeHint(config, kind))}</small></button>`,
+    )
+    .join('')}</div>`;
+}
+
+/**
+ * A player's choice of upgrade after a level cleared (CAMPAIGN §10): two cards, or the one left;
+ * the upgrades they already have under it.
+ */
+export function upgradeMarkup(config: CampaignConfig, save: CampaignSave, player: number): string {
+  const offer = save.offers[player] ?? null;
+  const cards = offer === null ? '' : offerCards(config, offer);
+  return `
+    <div class="menu campaign-upgrade">
+      <h1>${t(offer !== null && offer.length === 1 ? 'campaign.upgradeOne' : 'campaign.upgradeTitle')}</h1>
+      <p class="note">${escape(t('campaign.upgradeNote'))}</p>
+      ${cards}
+      ${upgradesLine(save, player)}
+      <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>
+    </div>`;
 }
 
 function savedRow(config: CampaignConfig, entry: SavedCampaign, confirming: boolean): string {
@@ -193,6 +256,7 @@ export function introMarkup(
       <h1>${escape(final ? t('campaign.finalTitle') : stageLine(config, save))}</h1>
       ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
       <p class="note">${escape(shapeName(shape))} · ${escape(difficultyName(save.difficulty))} · ${escape(standing(config, save))} · ${escape(score)}</p>
+      ${upgradesLine(save, 0)}
       <canvas id="campaign-map" class="campaign-map"></canvas>
       <h2>${t('campaign.fleet')}</h2>
       ${fleetLine(config, save, sails)}
@@ -264,8 +328,8 @@ function levelsLines(save: CampaignSave): string {
 
 /**
  * A level lost (CAMPAIGN §9): played again from its start — free when lost in its first round,
- * else for a continue, which raises the team's firepower — or, with no continue left, the
- * campaign's end, its total and each level cleared.
+ * else for a continue — or, with no continue left, the campaign's end, its total and each level
+ * cleared.
  */
 export function defeatMarkup(config: CampaignConfig, save: CampaignSave, host = true): string {
   const free = freeRetry(save);
@@ -340,10 +404,22 @@ function seatsMarkup(view: CampaignRoomView): string {
   return `<ul class="campaign-seats">${rows.join('')}</ul>`;
 }
 
-/** Why the host may not start yet, or null: a seat free, or someone not ready. */
+/** This page's player in the campaign: its seat's place in seat order, as the level deals them. */
+export function roomPlayer(view: Pick<CampaignRoomView, 'seats' | 'humanPlayer'>): number {
+  return [...view.seats]
+    .sort((a, b) => a.playerId - b.playerId)
+    .findIndex((s) => s.playerId === view.humanPlayer);
+}
+
+/**
+ * Why the host may not start yet, or null: a seat free, someone still to choose an upgrade, or
+ * someone not ready.
+ */
 export function campaignStartBlocked(view: CampaignRoomView): string | null {
   const free = view.playerCount - view.seats.length;
   if (free > 0) return t('campaign.waitingFor', { n: free });
+  const choosing = view.save?.offers.filter((o) => o !== null).length ?? 0;
+  if (choosing > 0) return t('campaign.waitingUpgrades', { n: choosing });
   const unready = view.seats.filter(
     (s) => s.playerId !== view.hostId && (!s.ready || !s.connected),
   ).length;
@@ -378,7 +454,14 @@ export function campaignRoomMarkup(
   const final = save.stage === levelOrder(config, save).length - 1;
   const score = t('campaign.score', { n: teamTotal(save) });
   const me = view.seats.find((s) => s.playerId === view.humanPlayer);
+  const player = roomPlayer(view);
   const blocked = campaignStartBlocked(view);
+  // This page's offer, while it has one: chosen here, the host's page saving it (CAMPAIGN §10).
+  const offer = awaitingUpgrades(save) ? (save.offers[player] ?? null) : null;
+  const upgrade =
+    offer === null
+      ? upgradesLine(save, player)
+      : `<h2>${t(offer.length === 1 ? 'campaign.upgradeOne' : 'campaign.upgradeTitle')}</h2>${offerCards(config, offer)}${upgradesLine(save, player)}`;
   const go = host
     ? `<button id="start-level" class="primary"${blocked === null ? '' : ' disabled'}>${withIcon('play', t('campaign.play'))}</button>` +
       (blocked === null ? '' : `<p class="note">${escape(blocked)}</p>`)
@@ -393,6 +476,7 @@ export function campaignRoomMarkup(
       ${cleared}
       <h1>${escape(final ? t('campaign.finalTitle') : stageLine(config, save))}</h1>
       <p class="note">${escape(shapeName(view.shape))} · ${escape(difficultyName(save.difficulty))} · ${escape(standing(config, save))} · ${escape(score)}</p>
+      ${upgrade}
       <div class="campaign-room-body">
         <div>
           <canvas id="campaign-map" class="campaign-map"></canvas>

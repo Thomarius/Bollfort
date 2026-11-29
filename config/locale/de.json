@@ -980,8 +980,8 @@
   "campaign.start": "Kampagne beginnen",
   "campaign.normal": "Normal",
   "campaign.veteran": "Veteran",
-  "campaign.normalHint": "Vier Fortsetzungen",
-  "campaign.veteranHint": "Vier Fortsetzungen, ab Level 2, Punkte × 1,5",
+  "campaign.normalHint": "Zwei Fortsetzungen",
+  "campaign.veteranHint": "Eine Fortsetzung, ab Level 2, Punkte × 1,5",
   "campaign.shapeCoast": "Eine Küste",
   "campaign.shapeCorner": "Eine Landspitze",
   "campaign.shapeStrip": "Ein Landstreifen",
@@ -1044,8 +1044,7 @@
   "campaign.player": "Spieler {n}",
   "campaign.continuesLeft": "Fortsetzungen übrig: {n}",
   "campaign.continuesAny": "Beliebig viele Fortsetzungen",
-  "campaign.firepower": "Feuerkraft: {n}",
-  "campaign.continueLevel": "Fortsetzen: das Level noch einmal, Feuerkraft +1",
+  "campaign.continueLevel": "Fortsetzen: das Level noch einmal",
   "campaign.tryAgain": "Das Level noch einmal spielen",
   "campaign.freeRetry": "In der ersten Runde verloren: kostenlos noch einmal.",
   "campaign.castleTaken": "Eine Burg ist gefallen!",
@@ -1065,5 +1064,19 @@
   "howTo.ships": "Schiffe beschießen deine Mauern. Ziel, wohin sie fahren.",
   "howTo.shipKinds": "Versenk Transporter zuerst an der Küste. Eis blockiert das Bauen.",
   "howTo.grunts": "Soldaten schlagen einmal pro Kampf zu. Abschießen oder einmauern.",
-  "howTo.threat": "Drück die Flotte unter die Linie: Level geschafft."
+  "howTo.threat": "Drück die Flotte unter die Linie: Level geschafft.",
+  "campaign.upgradeTitle": "Wähle eine Verbesserung",
+  "campaign.upgradeOne": "Deine letzte Verbesserung",
+  "campaign.upgradeNote": "Sie bleibt dir bis zum Ende der Kampagne. Jede gibt es nur einmal.",
+  "campaign.upgradesTaken": "Deine Verbesserungen: {list}",
+  "campaign.waitingUpgrades": {
+    "one": "Warten, bis {n} Spieler eine Verbesserung wählt.",
+    "other": "Warten, bis {n} Spieler eine Verbesserung wählen."
+  },
+  "campaign.upgradeShotSpeed": "Schnelle Kugeln",
+  "campaign.upgradeShotSpeedHint": "Deine Schüsse fliegen {n} % schneller.",
+  "campaign.upgradeFirstHit": "Schwere Kugeln",
+  "campaign.upgradeFirstHitHint": "Dein erster Treffer auf ein Schiff zählt {n}-fach.",
+  "campaign.upgradeOpeningCannons": "Bereite Kanonen",
+  "campaign.upgradeOpeningCannonsHint": "{n} Kanonen mehr zu Beginn jedes Levels und {m} mehr jede Runde."
 }

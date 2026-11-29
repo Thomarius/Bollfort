@@ -47,7 +47,7 @@ describe('a campaign level’s statistics', () => {
       expect(row.campaignLevel).toBe(1);
       expect(row.difficulty).toBe('normal');
       expect(row.attempt).toBe(1);
-      expect(row.firepower).toBe(0);
+      expect(row.upgrades).toBe('');
     }
   });
 
@@ -121,7 +121,7 @@ describe('a level row', () => {
     difficulty: 'veteran',
     campaignLevel: 3,
     attempt: 2,
-    firepower: 1,
+    upgrades: 'firstHit',
     teamFleetShots: 7,
     shipHits: 1,
     ...extra,

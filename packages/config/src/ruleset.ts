@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  CAMPAIGN_MAX_PLAYERS,
   CAMPAIGN_LEVELS,
   CampaignDifficultySchema,
   FleetAimSchema,
@@ -8,6 +9,7 @@ import {
   FleetTimingSchema,
   GruntTimingSchema,
   MapShapeSchema,
+  UpgradeKindSchema,
 } from './campaign.js';
 
 /** Shape of the crater a landed shot punches into a wall. */
@@ -482,16 +484,23 @@ export const CampaignLevelSchema = z.strictObject({
     timing: GruntTimingSchema,
   }),
   /**
-   * The team's firepower as the level starts (CAMPAIGN §9), raised by its continues: its shots
-   * fly `shotSpeed` times as fast, a ship takes `firstHitExtra` hits more from the first shot
-   * that strikes it, and every player opens with `openingCannons` cannons more.
+   * Each player's upgrades, by player (CAMPAIGN §10): those taken, and what they come to — the
+   * player's shots fly `shotSpeed` times as fast, a ship takes `firstHitExtra` hits more from the
+   * first of their shots to strike it, and they open the level with `openingCannons` cannons more.
    */
-  firepower: z.strictObject({
-    level: z.number().int().nonnegative(),
-    shotSpeed: z.number().min(1),
-    firstHitExtra: z.number().int().nonnegative(),
-    openingCannons: z.number().int().nonnegative(),
-  }),
+  upgrades: z
+    .array(
+      z.strictObject({
+        taken: z.array(UpgradeKindSchema),
+        shotSpeed: z.number().min(1),
+        firstHitExtra: z.number().int().nonnegative(),
+        openingCannons: z.number().int().nonnegative(),
+        /** Cannons more at every later placement, never counted in the waves' size. */
+        roundCannons: z.number().int().nonnegative(),
+      }),
+    )
+    .min(1)
+    .max(CAMPAIGN_MAX_PLAYERS),
   /** The build phases a frost ship's ice lasts, as the campaign's config has them (CAMPAIGN §7). */
   ice: z.strictObject({
     early: z.number().int().positive(),

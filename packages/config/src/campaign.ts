@@ -30,6 +30,15 @@ export const CAMPAIGN_LEVELS = 6;
 /** The most people a campaign takes (CAMPAIGN §0). */
 export const CAMPAIGN_MAX_PLAYERS = 3;
 
+/**
+ * The upgrades a player may take between levels (docs/CAMPAIGN.md §10), each once at most: the
+ * stat upgrades, firepower's three effects taken one at a time (CA16). The special tower's card
+ * joins them with CA17.
+ */
+export const UPGRADE_KINDS = ['shotSpeed', 'firstHit', 'openingCannons'] as const;
+export const UpgradeKindSchema = z.enum(UPGRADE_KINDS);
+export type UpgradeKind = z.infer<typeof UpgradeKindSchema>;
+
 const count = z.number().int().nonnegative();
 
 /** A level's ships for one player, raider / transport / frostship (CAMPAIGN §8.1). */
@@ -75,10 +84,15 @@ const DifficultySchema = z.strictObject({
   /** Rounds between frost ships added to the pool, per level; null for none (CAMPAIGN §8.2). */
   frostshipEvery: perLevel(z.number().int().positive().nullable()),
   /**
-   * Continues in a campaign (CAMPAIGN §9): each plays a lost level again from its start, the
-   * team's firepower raised; null for unlimited.
+   * Continues in a campaign (CAMPAIGN §9): each plays a lost level again from its start, and
+   * does nothing else; null for unlimited.
    */
   continues: count.nullable(),
+  /**
+   * After which levels of the run each player is offered an upgrade (CAMPAIGN §10): their places
+   * in `levelOrder`, from 0, by the order played — Easy and Normal after the 1st, 3rd and 5th.
+   */
+  upgradesAfter: z.array(count),
   /** The grunts' allowance, as a factor (CAMPAIGN §6.2). */
   gruntFactor: z.number().positive(),
   /** Every point earned, as a factor (CAMPAIGN §11). */
@@ -272,23 +286,22 @@ export const CampaignConfigSchema = z
       perCannon: count,
     }),
     /**
-     * The team's firepower (CAMPAIGN §9): raised by one with every continue, up to `max`, and kept
-     * from level to level, though a level cleared leaves at most `keptAfterLevel` of it. Each step
-     * of it, from 0, by its index: how much faster the team's shots fly, and how many hits more a
-     * ship takes from the first shot that strikes it. A level played again after a continue opens
-     * with `continueCannons` cannons more for every player.
+     * The upgrades between levels (CAMPAIGN §10): `offered` cards to choose from, drawn from those
+     * a player has not taken, and what each stat upgrade gives — a player's shots `shotSpeed`
+     * times as fast, a ship taking `firstHitExtra` hits more from the first of their shots to strike
+     * it, and `openingCannons` cannons more in each level's first round.
      */
-    firepower: z
-      .strictObject({
-        max: z.number().int().nonnegative(),
-        keptAfterLevel: count,
-        shotSpeed: z.array(z.number().min(1)).min(1),
-        firstHitExtra: z.array(count).min(1),
-        continueCannons: count,
-      })
-      .refine((f) => f.shotSpeed.length === f.max + 1 && f.firstHitExtra.length === f.max + 1, {
-        message: 'firepower needs a shotSpeed and a firstHitExtra for every step, 0 to max',
-      }),
+    upgrades: z.strictObject({
+      offered: z.number().int().positive(),
+      shotSpeed: z.number().min(1),
+      firstHitExtra: count,
+      openingCannons: count,
+      /**
+       * Ready guns' cannons more at every placement after the opening (CAMPAIGN §10), on top of
+       * the round's reward; like the opening's, never counted in the waves' size.
+       */
+      roundCannons: count,
+    }),
     pieces: z.strictObject({
       /** Each level deals pieces from this round of the size schedule on (CAMPAIGN §7.4). */
       levelStartRound: z.number().int().min(1),

@@ -7,8 +7,11 @@ import {
   type CampaignDifficultyConfig,
   type Ruleset,
   type ShipPool,
+  type UpgradeKind,
 } from '@bollfort/config';
 import { streamFor } from '@bollfort/sim';
+
+import { upgradeRules } from './upgrades.js';
 
 /**
  * What a campaign carries from one level to the next (docs/CAMPAIGN.md §2): the level's start,
@@ -19,8 +22,8 @@ export interface CampaignCarry {
   scores: number[];
   /** Rounds played in the campaign before this level. */
   roundsPlayed: number;
-  /** The team's firepower, raised by its continues (CAMPAIGN §9). */
-  firepower: number;
+  /** Each player's upgrades, by player (CAMPAIGN §10). */
+  upgrades: UpgradeKind[][];
 }
 
 export interface CampaignLevelSetup {
@@ -32,8 +35,6 @@ export interface CampaignLevelSetup {
   /** The level's seed, from which its map's shape is drawn as its terrain is. */
   seed: number;
   carry: CampaignCarry;
-  /** The level is played again after a continue, and opens with more cannons (CAMPAIGN §9). */
-  continued: boolean;
 }
 
 function difficultyOf(
@@ -67,7 +68,7 @@ export function poolFor(
   return pool.map((n) => Math.round(n * factor)) as ShipPool;
 }
 
-/** A new campaign's carry: Veteran's start bonus to everyone, no firepower yet. */
+/** A new campaign's carry: Veteran's start bonus to everyone, no upgrades yet. */
 export function newCarry(
   config: CampaignConfig,
   difficulty: CampaignDifficulty,
@@ -76,7 +77,7 @@ export function newCarry(
   return {
     scores: Array.from({ length: players }, () => difficultyOf(config, difficulty).startBonus),
     roundsPlayed: 0,
-    firepower: 0,
+    upgrades: Array.from({ length: players }, () => []),
   };
 }
 
@@ -92,7 +93,7 @@ export function campaignRuleset(
   base: Ruleset,
   setup: CampaignLevelSetup,
 ): Ruleset {
-  const { difficulty, level, players, seed, carry, continued } = setup;
+  const { difficulty, level, players, seed, carry } = setup;
   if (!Number.isInteger(players) || players < 1 || players > CAMPAIGN_MAX_PLAYERS) {
     throw new RangeError(`a campaign takes 1-${CAMPAIGN_MAX_PLAYERS} players, got ${players}`);
   }
@@ -101,12 +102,16 @@ export function campaignRuleset(
   if (carry.scores.length !== players) {
     throw new RangeError(`the carry has ${carry.scores.length} scores for ${players} players`);
   }
+  if (carry.upgrades.length !== players) {
+    throw new RangeError(
+      `the carry has ${carry.upgrades.length} upgrade lists for ${players} players`,
+    );
+  }
   // Drawn as the level is set up, so the shape is in the ruleset and the terrain needs no draw.
   const shape = entry.shapes[streamFor(seed, 'campaign-shape').nextInt(entry.shapes.length)];
   if (shape === undefined) throw new RangeError(`campaign level ${level} has no shape`);
   const size = config.map.sizes.find((s) => s.players === players);
   if (size === undefined) throw new RangeError(`no campaign map size for ${players} players`);
-  const firepower = Math.max(0, Math.min(config.firepower.max, carry.firepower));
 
   return RulesetSchema.parse({
     ...base,
@@ -156,12 +161,7 @@ export function campaignRuleset(
         },
       },
       ice: { ...config.ice },
-      firepower: {
-        level: firepower,
-        shotSpeed: config.firepower.shotSpeed[firepower] as number,
-        firstHitExtra: config.firepower.firstHitExtra[firepower] as number,
-        openingCannons: continued ? config.firepower.continueCannons : 0,
-      },
+      upgrades: carry.upgrades.map((taken) => upgradeRules(config, taken)),
       scoring: {
         hitPoints: config.scoring.hitPoints,
         gruntPoints: config.scoring.gruntPoints,

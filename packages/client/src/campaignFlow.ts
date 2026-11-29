@@ -3,9 +3,12 @@ import {
   type CampaignDifficulty,
   type CampaignLevelRules,
   type Ruleset,
+  type UpgradeKind,
 } from '@bollfort/config';
 import {
+  awaitingUpgrades,
   campaignRuleset,
+  chooseUpgrade,
   continueLevel,
   levelSetup,
   newCampaign,
@@ -31,6 +34,7 @@ import {
   introMarkup,
   levelEndButton,
   levelEndText,
+  upgradeMarkup,
   victoryMarkup,
 } from './campaignScreens.js';
 import { t } from './i18n.js';
@@ -161,12 +165,28 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
     app!.innerHTML = defeatMarkup(config, save);
     wire({
       'retry-level': () => {
-        const retried = continueLevel(config, save, new Date().toISOString());
+        const retried = continueLevel(save, new Date().toISOString());
         const saved = writeCampaign(retried);
         showCampaign(retried, exits, saved ? null : t('campaign.couldNotSave'));
       },
       back: () => exits.menu(),
     });
+    return;
+  }
+  // A level cleared with an upgrade to choose: the choice first, saved before the next level's
+  // intro (CAMPAIGN §10).
+  if (awaitingUpgrades(save)) {
+    app!.innerHTML = upgradeMarkup(config, save, 0);
+    for (const button of app!.querySelectorAll<HTMLButtonElement>('button.upgrade')) {
+      button.addEventListener('click', () => {
+        audio.play('select');
+        const kind = button.dataset.upgrade as UpgradeKind;
+        const chosen = chooseUpgrade(save, 0, kind, new Date().toISOString());
+        const saved = writeCampaign(chosen);
+        showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
+      });
+    }
+    wire({ back: () => exits.menu() });
     return;
   }
   const ruleset = rulesetFor(save);
@@ -224,7 +244,7 @@ function playLevel(save: CampaignSave, ruleset: Ruleset, exits: CampaignExits): 
       go: () => {
         let notice = saved ? null : t('campaign.couldNotSave');
         if (after.defeated && !after.finished) {
-          const retried = continueLevel(config, after, new Date().toISOString());
+          const retried = continueLevel(after, new Date().toISOString());
           if (!writeCampaign(retried)) notice = t('campaign.couldNotSave');
           showCampaign(retried, exits, notice);
         } else showCampaign(after, exits, notice);

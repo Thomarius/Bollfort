@@ -3,6 +3,7 @@ import { streamFor, type MatchState } from '@bollfort/sim';
 
 import { newCarry, startingContinues, type CampaignLevelSetup } from './ruleset.js';
 import { CAMPAIGN_SAVE_VERSION, type CampaignSave, type LevelRecord } from './save.js';
+import { offersAfter } from './upgrades.js';
 
 /**
  * A campaign's run (docs/CAMPAIGN.md §2, §9, §12): which level comes next, the setup it is played
@@ -31,7 +32,7 @@ export function newCampaign(config: CampaignConfig, options: NewCampaign): Campa
     players: names.map((name) => ({ name })),
     stage: 0,
     carry: { ...carry, continuesUsed: 0 },
-    continued: false,
+    offers: names.map(() => null),
     history: [],
     defeated: false,
     finished: false,
@@ -61,8 +62,8 @@ export function continuesLeft(config: CampaignConfig, save: CampaignSave): numbe
 }
 
 /**
- * Whether the level just lost was lost in its first round, which costs no continue and brings no
- * firepower (CAMPAIGN §9): an unlucky opening is simply played again.
+ * Whether the level just lost was lost in its first round, which costs no continue (CAMPAIGN §9):
+ * an unlucky opening is simply played again.
  */
 export function freeRetry(save: CampaignSave): boolean {
   const last = save.history.at(-1);
@@ -87,9 +88,8 @@ export function levelSetup(config: CampaignConfig, save: CampaignSave): Campaign
     carry: {
       scores: [...save.carry.scores],
       roundsPlayed: save.carry.roundsPlayed,
-      firepower: save.carry.firepower,
+      upgrades: save.carry.upgrades.map((taken) => [...taken]),
     },
-    continued: save.continued,
   };
 }
 
@@ -119,8 +119,8 @@ export function levelOutcome(state: MatchState): LevelOutcome {
 
 /**
  * A level's result into the campaign. Cleared: the level's bonus to every player, the rounds
- * counted, the firepower brought down to what a cleared level keeps, and on to the next level — or
- * the campaign won after the last. Lost: recorded, and the carry kept as it was, so the level is
+ * counted, each player's offer of upgrades where the difficulty brings one after this level
+ * (CAMPAIGN §10), and on to the next level — or the campaign won after the last. Lost: recorded, and the carry kept as it was, so the level is
  * played again from its start (`continueLevel`); lost after its first round with no continue left,
  * the campaign is over, its save kept as its record.
  */
@@ -150,6 +150,7 @@ export function recordLevel(
     return { ...lost, finished: !freeRetry(lost) && continuesLeft(config, save) === 0 };
   }
   const stage = save.stage + 1;
+  const finished = stage >= levelOrder(config, save).length;
   return {
     ...save,
     playedAt: now,
@@ -158,36 +159,25 @@ export function recordLevel(
       ...save.carry,
       scores,
       roundsPlayed: save.carry.roundsPlayed + outcome.rounds,
-      firepower: Math.min(save.carry.firepower, config.firepower.keptAfterLevel),
     },
-    continued: false,
+    offers: finished ? save.players.map(() => null) : offersAfter(config, save, save.stage),
     history,
     defeated: false,
-    finished: stage >= levelOrder(config, save).length,
+    finished,
   };
 }
 
 /**
  * A lost level played again from its start, on the same map (CAMPAIGN §9). Lost in its first
- * round, for free; otherwise one continue spent, the team's firepower raised by one up to the
- * most, and the level opening with more cannons.
+ * round, for free; otherwise one continue spent — and nothing else (the user's, 2026-11-28).
  */
-export function continueLevel(
-  config: CampaignConfig,
-  save: CampaignSave,
-  now: string,
-): CampaignSave {
+export function continueLevel(save: CampaignSave, now: string): CampaignSave {
   if (freeRetry(save)) return { ...save, playedAt: now, defeated: false };
   return {
     ...save,
     playedAt: now,
     defeated: false,
-    continued: true,
-    carry: {
-      ...save.carry,
-      continuesUsed: save.carry.continuesUsed + 1,
-      firepower: Math.min(config.firepower.max, save.carry.firepower + 1),
-    },
+    carry: { ...save.carry, continuesUsed: save.carry.continuesUsed + 1 },
   };
 }
 

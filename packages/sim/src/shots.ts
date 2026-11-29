@@ -21,6 +21,7 @@ import {
 import { sameTeam } from './teams.js';
 import { hitShips } from './campaign/gunnery.js';
 import { hitGrunts } from './campaign/grunts.js';
+import { upgradesOf } from './campaign/state.js';
 import { Structure, type Cannon, type MatchState, type Shot } from './types.js';
 
 /** Tiles a landed shot clears, relative to the impact tile. */
@@ -133,8 +134,8 @@ export function shotFlightTicks(
   const fixed = fixedFlightMsOf(state.ruleset, cannon.kind, cannon.cost);
   if (fixed !== null) return Math.max(1, Math.ceil((fixed * state.ruleset.tickRateHz) / 1000));
   const factor = flightFactorOf(state.ruleset, cannon.kind, cannon.cost);
-  // A campaign team's firepower, raised by its continues, speeds every shot it fires (§9).
-  const speed = state.ruleset.campaign?.firepower.shotSpeed ?? 1;
+  // A campaign player's upgrade speeds every shot their guns fire (CAMPAIGN §10).
+  const speed = upgradesOf(state.ruleset, cannon.owner).shotSpeed;
   return flightTicks(state, fromX, fromY, tx, ty, factor / speed);
 }
 

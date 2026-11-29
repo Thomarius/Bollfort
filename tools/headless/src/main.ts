@@ -5,6 +5,7 @@ import { parseArgs as parseFlags } from 'node:util';
 import {
   BALANCED,
   CAMPAIGN_DIFFICULTIES,
+  UPGRADE_KINDS,
   CAMPAIGN_LEVELS,
   MAX_LEVEL,
   MIN_LEVEL,
@@ -17,9 +18,11 @@ import {
   type BotSetup,
   type CampaignDifficulty,
   type CampaignLevelRules,
+  type ConfigBundle,
   type Personality,
   type Ruleset,
   type TowerVariant,
+  type UpgradeKind,
 } from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
 import { campaignRuleset, newCarry } from '@bollfort/campaign';
@@ -75,10 +78,13 @@ interface Args {
    * campaigns played by bots (CA12); null for versus play.
    */
   campaign: number | 'all' | null;
-  /** A campaign level's firepower, as continues would have raised it. */
-  firepower: number;
-  /** A campaign level played again after a continue: its opening cannons more (`--continued`). */
-  continued: boolean;
+  /**
+   * A campaign level's upgrades for its bot (CAMPAIGN §10), `--upgrades shotSpeed+firstHit`; an
+   * upgrade's value other than the config's as `shotSpeed@1.5`, for tuning.
+   */
+  upgrades: UpgradeKind[];
+  /** The upgrades' values the command line set, over `campaign.upgrades`. */
+  upgradeValues: Partial<Record<UpgradeKind | 'roundCannons', number>>;
   difficulty: CampaignDifficulty;
   /** Skill level per seat, repeating if shorter than the table. */
   levels: number[];
@@ -196,7 +202,8 @@ const USAGE =
   'usage: npm start -w @bollfort/headless -- [--matches N] [--players N] [--seed N] ' +
   '[--max-ticks N] [--max-rounds N|none] [--teams N] [--level 1-10[,...]] ' +
   '[--personality offensive|dealt|...[,...]] [--specials on|off] [--special bertha2|bertha3|architect2|architect3|lightning2|lightning3|biggest2|biggest3|laser2|laser3|frost2|frost3|lullaby2|lullaby3|subwoofer2|subwoofer3|drone2|drone3|none|random[,...]] [--plans 1,0[,...]] [--set path=json ...] [--stats FILE] [--outcomes FILE] [--record DIR] [--map [--campaign 1-6 [--difficulty easy|normal|veteran|legend]]]\n' +
-  '       npm start -w @bollfort/headless -- --campaign 1-6|all [--difficulty D] [--level 1-10[,...]] [--matches N] [--seed N] [--firepower 0-4 [--continued]] [--stats FILE] [--level-table FILE]\n' +
+  '       npm start -w @bollfort/headless -- --campaign 1-6|all [--difficulty D] [--level 1-10[,...]] [--matches N] [--seed N] [--upgrades ${UPGRADE_KINDS.join(' +
+  ')}] [--stats FILE] [--level-table FILE]\n' +
   '       npm start -w @bollfort/headless -- --replay recordings/ [more files or dirs] [--stats FILE] [--level-table FILE] [--achievements]\n' +
   '       npm start -w @bollfort/headless -- --tournament [--help for its flags]';
 
@@ -256,8 +263,7 @@ function parseArgs(argv: string[]): Args {
     maxTicks: number('max-ticks', 150_000, 1),
     map: values.map === true,
     campaign: campaignLevel(values.campaign),
-    firepower: number('firepower', 0, 0),
-    continued: values.continued === true,
+    ...campaignUpgrades(values.upgrades),
     difficulty: campaignDifficulty(values.difficulty),
     levels,
     personalities,
@@ -310,8 +316,7 @@ const FLAGS = {
   outcomes: { type: 'string' },
   map: { type: 'boolean' },
   campaign: { type: 'string' },
-  firepower: { type: 'string' },
-  continued: { type: 'boolean' },
+  upgrades: { type: 'string' },
   difficulty: { type: 'string' },
   replay: { type: 'boolean' },
   achievements: { type: 'boolean' },
@@ -468,18 +473,20 @@ ${levels.length} level(s) written to ${args.levelTable}`);
 if (args.campaign !== null && !args.map) {
   // Campaign levels played by bots, solo (docs/CAMPAIGN.md CA12): each `--level` in turn.
   if (args.players !== 1) usageError('--campaign plays one bot: co-op bots are not measured');
-  runCampaigns(bundle, {
-    campaign: args.campaign,
-    difficulty: args.difficulty,
-    levels: args.levels,
-    matches: args.matches,
-    seed: args.seed,
-    firepower: args.firepower,
-    continued: args.continued,
-    maxTicks: args.maxTicks,
-    stats: args.stats,
-    levelTable: args.levelTable,
-  });
+  runCampaigns(
+    { ...bundle, campaign: withUpgradeValues(bundle.campaign, args.upgradeValues) },
+    {
+      campaign: args.campaign,
+      difficulty: args.difficulty,
+      levels: args.levels,
+      matches: args.matches,
+      seed: args.seed,
+      upgrades: args.upgrades,
+      maxTicks: args.maxTicks,
+      stats: args.stats,
+      levelTable: args.levelTable,
+    },
+  );
   process.exit(0);
 }
 
@@ -492,7 +499,6 @@ if (args.map && args.campaign !== null) {
     players: args.players,
     seed: args.seed,
     carry: newCarry(bundle.campaign, args.difficulty, args.players),
-    continued: false,
   }).campaign as CampaignLevelRules;
   const map = generateCampaignTerrain(rules, bundle.terrain, args.seed);
   const structure = new Uint8Array(map.width * map.height);
@@ -810,6 +816,65 @@ function campaignLevel(value: string | undefined): number | 'all' | null {
   const level = wholeNumber('campaign', value, 1);
   if (level > CAMPAIGN_LEVELS) usageError(`--campaign wants 1-${CAMPAIGN_LEVELS}`);
   return level;
+}
+
+type UpgradeValues = Partial<Record<UpgradeKind | 'roundCannons', number>>;
+
+/**
+ * `--upgrades`: upgrades joined by `+`, each once; `none` or absent for none (CAMPAIGN §10). An
+ * upgrade's value other than the config's, for tuning: `shotSpeed@1.5`, and Ready guns' opening
+ * and every later placement's cannons as `openingCannons@1:1`.
+ */
+function campaignUpgrades(value: string | undefined): {
+  upgrades: UpgradeKind[];
+  upgradeValues: UpgradeValues;
+} {
+  const upgradeValues: UpgradeValues = {};
+  if (value === undefined || value === 'none' || value === '') {
+    return { upgrades: [], upgradeValues };
+  }
+  const number = (part: string, text: string): number => {
+    const n = Number(text);
+    if (text === '' || !Number.isFinite(n) || n < 0) {
+      usageError(`--upgrades: ${part} wants a number after @`);
+    }
+    return n;
+  };
+  const kinds = value.split('+').map((part) => {
+    const [kind, amount] = part.split('@');
+    if (!(UPGRADE_KINDS as readonly string[]).includes(kind ?? '')) {
+      usageError(`--upgrades wants ${UPGRADE_KINDS.join(', ')}, joined by +, each @value at will`);
+    }
+    if (amount !== undefined) {
+      const [first, round] = amount.split(':');
+      upgradeValues[kind as UpgradeKind] = number(part, first ?? '');
+      if (round !== undefined) {
+        if (kind !== 'openingCannons') usageError(`--upgrades: only openingCannons takes a:b`);
+        upgradeValues.roundCannons = number(part, round);
+      }
+    }
+    return kind as UpgradeKind;
+  });
+  if (new Set(kinds).size !== kinds.length) usageError('--upgrades takes each upgrade once');
+  return { upgrades: kinds, upgradeValues };
+}
+
+/** The campaign config with the upgrades' values the command line set (`shotSpeed@1.5`). */
+function withUpgradeValues(
+  config: ConfigBundle['campaign'],
+  values: UpgradeValues,
+): ConfigBundle['campaign'] {
+  const u = config.upgrades;
+  return {
+    ...config,
+    upgrades: {
+      ...u,
+      shotSpeed: values.shotSpeed ?? u.shotSpeed,
+      firstHitExtra: values.firstHit ?? u.firstHitExtra,
+      openingCannons: values.openingCannons ?? u.openingCannons,
+      roundCannons: values.roundCannons ?? u.roundCannons,
+    },
+  };
 }
 
 /** `--difficulty`: a campaign's, Normal unless named. */

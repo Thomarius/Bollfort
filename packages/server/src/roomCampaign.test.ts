@@ -132,6 +132,23 @@ describe("a campaign's room (CAMPAIGN §13)", () => {
     expect(host.latest('room').teams).toEqual([0, 0]);
   });
 
+  it('names the player choosing an upgrade, between levels only (CAMPAIGN §10)', () => {
+    const { r, host, guest } = seated();
+    r.handle(guest, { type: 'upgrade', upgrade: 'firstHit' });
+    expect(host.latest('upgradeChosen')).toEqual({
+      type: 'upgradeChosen',
+      player: 1,
+      upgrade: 'firstHit',
+    });
+    r.handle(host, { type: 'upgrade', upgrade: 'shotSpeed' });
+    expect(guest.latest('upgradeChosen').player).toBe(0);
+    // Not while a level is being played.
+    r.handle(host, { type: 'start' });
+    const before = host.received.length;
+    r.handle(guest, { type: 'upgrade', upgrade: 'openingCannons' });
+    expect(host.received.slice(before).some((m) => m.type === 'upgradeChosen')).toBe(false);
+  });
+
   it('never starts with a seat empty, and never fills one with a bot', () => {
     const r = room();
     const host = new Page('h');

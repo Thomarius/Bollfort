@@ -120,7 +120,8 @@ export interface CampaignColumns {
   campaignLevel: number;
   /** Which try at the level this is, from 1; 0 where nothing says (a recording without it). */
   attempt: number;
-  firepower: number;
+  /** The player's upgrades (CAMPAIGN §10), joined by `+`; empty for none. */
+  upgrades: string;
   levelEnd: LevelEnd;
   /** The fleet's threat after the resolution (CAMPAIGN §8.3), the level won below its threshold. */
   teamThreat: number;
@@ -160,7 +161,7 @@ export const NO_CAMPAIGN: Readonly<CampaignColumns> = {
   difficulty: '',
   campaignLevel: 0,
   attempt: 0,
-  firepower: 0,
+  upgrades: '',
   levelEnd: '',
   teamThreat: 0,
   teamRaidersArrived: 0,
@@ -194,6 +195,7 @@ const TEXT_COLUMNS: ReadonlySet<string> = new Set([
   'personality',
   'special',
   'difficulty',
+  'upgrades',
   'levelEnd',
 ]);
 
@@ -546,7 +548,7 @@ export class RoundStats {
       difficulty: rules.difficulty,
       campaignLevel: rules.level + 1,
       attempt: this.attempt,
-      firepower: rules.firepower.level,
+      upgrades: (rules.upgrades[id]?.taken ?? []).join('+'),
       levelEnd: '',
       teamThreat: threat(state),
       teamRaidersArrived: team.arrived[0] as number,

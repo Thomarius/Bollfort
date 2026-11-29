@@ -381,7 +381,7 @@ export function campaignLevelRuleset(ruleset: Ruleset = defaultRuleset): Ruleset
         timing: { landMs: 1866, breedMs: 11733, stepMs: 1600, smashWindowMs: [500, 9500] },
       },
       ice: { early: 2, late: 3, lateFromRound: 8 },
-      firepower: { level: 0, shotSpeed: 1, firstHitExtra: 0, openingCannons: 0 },
+      upgrades: [{ taken: [], shotSpeed: 1, firstHitExtra: 0, openingCannons: 0, roundCannons: 0 }],
       scoring: { hitPoints: 10, gruntPoints: 10, sinkPoints: [20, 40, 60], multiplier: 1 },
     },
   });

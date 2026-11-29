@@ -11,27 +11,30 @@ import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs as parseFlags } from 'node:util';
 
-import { CAMPAIGN_DIFFICULTIES } from '@bollfort/config';
+import { CAMPAIGN_DIFFICULTIES, UPGRADE_KINDS } from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
 
 import { repoRoot, usageError, wholeNumber } from './cli.js';
 
 /**
  * The campaign's difficulty map (docs/CAMPAIGN.md CA12, the user's, 2026-11-28): every bot level
- * on every level of every difficulty, alone and from a fresh start, at every firepower a team's
- * continues can reach — where a whole campaign shows only how far a bot got, this shows each
- * level's own chance, so a level harder than the next or a firepower that buys nothing stands out.
+ * on every level of every difficulty, alone and from a fresh start, with each set of upgrades
+ * asked for (CAMPAIGN §10, CA16) — where a whole campaign shows only how far a bot got, this shows
+ * each level's own chance, so a level harder than the next or an upgrade that buys nothing or too
+ * much stands out.
  *
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x \
- *     [--bots 2,4,6,8,10] [--difficulties normal,veteran] [--firepower 0,1,2,3,4] \
+ *     [--bots 2,4,6,8,10] [--difficulties normal,veteran] [--levels 4,5,6] \
+ *     [--upgrades none,shotSpeed,firstHit,openingCannons,shotSpeed+firstHit] \
  *     [--matches 20] [--seed 1] [--workers 4]
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x --summary
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x --html [sweep.html]
  *
- * Firepower above 0 is played as a continued level (`--continued`): the shots and first hits of
- * that firepower and the continue's opening cannons, as a level is played again after a continue.
- * Every cell plays the same seeds, so the same maps: a difference across firepower or bots is
- * theirs, not the maps'. A level lost in its first round is free to play again in a campaign, so
+ * `--upgrades` lists sets of upgrades, comma between sets and `+` within one, `none` for none
+ * (the default, none and each upgrade alone); an upgrade's value other than the config's as
+ * `shotSpeed@1.5`, for tuning; Ready guns' opening and every later placement's as
+ * `openingCannons@1:1`. Every cell plays the same seeds, so the same maps:
+ * a difference across upgrades or bots is theirs, not the maps'. A level lost in its first round is free to play again in a campaign, so
  * the summary reads success among the tries that got past it.
  *
  * Each cell is one harness process writing a level table under a temporary name, renamed when it
@@ -40,7 +43,7 @@ import { repoRoot, usageError, wholeNumber } from './cli.js';
  *
  * `--html` writes the folder's cells as one page beside them (`sweep.html` unless named; a run
  * writes it as it ends): a heatmap
- * per difficulty and each bot's curve across the levels or the firepower, from
+ * per difficulty and each bot's curve across the levels or the upgrades, from
  * `campaignSweep.html` with the cells put in for its `__DATA__`, so it opens with no server.
  */
 
@@ -52,7 +55,8 @@ const FLAGS = {
   out: { type: 'string' },
   bots: { type: 'string' },
   difficulties: { type: 'string' },
-  firepower: { type: 'string' },
+  levels: { type: 'string' },
+  upgrades: { type: 'string' },
   matches: { type: 'string' },
   seed: { type: 'string' },
   workers: { type: 'string' },
@@ -90,7 +94,10 @@ if (positionals.length > 0) usageError(`unexpected ${positionals.join(' ')}`);
 const list = (flag: string, value: string, min: number): number[] =>
   value.split(',').map((v) => wholeNumber(flag, v, min));
 const bots = list('bots', values.bots ?? '2,4,6,8,10', 1);
-const firepowers = list('firepower', values.firepower ?? '0,1,2,3,4', 0);
+const upgradeSets = (values.upgrades ?? ['none', ...UPGRADE_KINDS].join(','))
+  .split(',')
+  .map(setName);
+const onlyLevels = values.levels === undefined ? null : list('levels', values.levels, 1);
 const difficulties = (values.difficulties ?? CAMPAIGN_DIFFICULTIES.join(',')).split(',');
 for (const d of difficulties) {
   if (!(CAMPAIGN_DIFFICULTIES as readonly string[]).includes(d)) {
@@ -127,15 +134,15 @@ for (const difficulty of difficulties) {
   // Each level the difficulty plays, once: Veteran's and Legend's fifth comes twice, alike.
   const order = config.difficulties[difficulty as keyof typeof config.difficulties].levelOrder;
   for (const level of [...new Set(order)]) {
-    for (const firepower of firepowers) {
+    if (onlyLevels !== null && !onlyLevels.includes(level + 1)) continue;
+    for (const upgrades of upgradeSets) {
       for (const bot of bots) {
         cells.push({
-          name: `${difficulty}-C${level + 1}-F${firepower}-L${bot}`,
+          name: `${difficulty}-C${level + 1}-U${upgrades}-L${bot}`,
           args: [
             ...['--campaign', String(level + 1), '--difficulty', difficulty],
             ...['--level', String(bot), '--matches', String(matches), '--seed', String(seed)],
-            ...['--firepower', String(firepower)],
-            ...(firepower > 0 ? ['--continued'] : []),
+            ...['--upgrades', upgrades],
           ],
         });
       }
@@ -178,7 +185,8 @@ interface Tally {
   difficulty: string;
   /** The campaign level, from 1. */
   level: number;
-  firepower: number;
+  /** The set of upgrades, by its name (`setName`). */
+  upgrades: string;
   bot: number;
   played: number;
   /** Lost in the first round: a free try again in a campaign, so left out of the share. */
@@ -196,15 +204,15 @@ interface Tally {
 function tallies(dir: string): Tally[] {
   const all: Tally[] = [];
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.levels.csv'))) {
-    const match = /^(\w+)-C(\d+)-F(\d+)-L(\d+)\.levels\.csv$/.exec(file);
+    const match = /^(\w+)-C(\d+)-U([\w+@.:]+)-L(\d+)\.levels\.csv$/.exec(file);
     if (match === null) continue;
-    const [, difficulty, level, firepower, bot] = match as unknown as string[];
+    const [, difficulty, level, upgrades, bot] = match as unknown as string[];
     const [header, ...lines] = readFileSync(join(dir, file), 'utf8').trim().split('\n');
     const columns = (header ?? '').split(',');
     const tally: Tally = {
       difficulty: difficulty as string,
       level: Number(level),
-      firepower: Number(firepower),
+      upgrades: upgrades as string,
       bot: Number(bot),
       played: 0,
       lostFirst: 0,
@@ -238,10 +246,14 @@ function tallies(dir: string): Tally[] {
 /** The page: the template with the cells, averaged per try, in place of its `__DATA__`. */
 function html(dir: string): string {
   const per = (total: number, t: Tally): number => Math.round((10 * total) / t.played) / 10;
-  const cells = tallies(dir).map((t) => ({
+  const all = tallies(dir);
+  const sets = [...new Set(all.map((t) => t.upgrades))].sort(bySet);
+  // The page's axis is a number: each set's place in order, its name beside it.
+  const cells = all.map((t) => ({
     d: t.difficulty,
     lv: t.level,
-    fp: t.firepower,
+    fp: sets.indexOf(t.upgrades),
+    fpName: t.upgrades,
     bot: t.bot,
     n: t.played,
     lostFirst: t.lostFirst,
@@ -260,44 +272,76 @@ function html(dir: string): string {
 }
 
 /**
- * A table per difficulty: a row per level and bot, a column per firepower, each cell the share of
- * tries cleared among those past the first round, and the first round's losses where there were.
+ * A set of upgrades as named on the command line, its upgrades in their own order; an upgrade may
+ * carry a value of its own, `shotSpeed@1.5`, passed to the harness as it is.
+ */
+function setName(value: string): string {
+  if (value === 'none' || value === '') return 'none';
+  const parts = value.split('+');
+  for (const part of parts) {
+    if (!/^[A-Za-z]+(@\d+(\.\d+)?(:\d+)?)?$/.test(part) || kindOf(part) < 0) {
+      usageError(`--upgrades wants ${UPGRADE_KINDS.join(', ')} or none, + within a set, @value`);
+    }
+  }
+  return parts.sort((a, b) => kindOf(a) - kindOf(b)).join('+');
+}
+
+/** An upgrade's place in `UPGRADE_KINDS`, its value aside. */
+function kindOf(part: string): number {
+  return UPGRADE_KINDS.indexOf(part.split('@')[0] as never);
+}
+
+/** Sets in order: none first, then by how many upgrades, then by the upgrades' own order. */
+function bySet(a: string, b: string): number {
+  const size = (s: string): number => (s === 'none' ? 0 : s.split('+').length);
+  const rank = (s: string): number =>
+    s === 'none' ? 0 : s.split('+').reduce((r, k) => r * 8 + kindOf(k) + 1, 0);
+  return size(a) - size(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
+}
+
+/**
+ * A table per difficulty: a row per level and bot, a column per set of upgrades, each cell the
+ * share of tries cleared among those past the first round, and the first round's losses where
+ * there were.
  */
 function summary(dir: string): string {
   const byKey = new Map<string, Tally>();
   const keys = { difficulty: new Set<string>(), level: new Set<number>() };
   const bots = new Set<number>();
-  const firepowers = new Set<number>();
+  const upgradeSets = new Set<string>();
   for (const t of tallies(dir)) {
-    byKey.set(`${t.difficulty}|${t.level}|${t.firepower}|${t.bot}`, t);
+    byKey.set(`${t.difficulty}|${t.level}|${t.upgrades}|${t.bot}`, t);
     keys.difficulty.add(t.difficulty);
     keys.level.add(t.level);
     bots.add(t.bot);
-    firepowers.add(t.firepower);
+    upgradeSets.add(t.upgrades);
   }
   const sorted = <T>(set: Set<T>): T[] => [...set].sort((a, b) => (a < b ? -1 : 1));
-  const fps = sorted(firepowers);
+  const sets = [...upgradeSets].sort(bySet);
+  // Each column as wide as its set's name, nine at least.
+  const width = (s: string): number => Math.max(9, s.length + 1);
   const lines = [
-    'cleared, as a share of the tries past their first round (first-round losses in brackets);',
-    "firepower above 0 is a continued level, with the continue's opening cannons",
+    'cleared, as a share of the tries past their first round (first-round losses in brackets),',
+    'by the upgrades the bot had',
   ];
   const order = CAMPAIGN_DIFFICULTIES.filter((d) => keys.difficulty.has(d));
   for (const difficulty of order) {
     lines.push(
       '',
       `${difficulty}`,
-      `  level bot  ${fps.map((f) => `   FP${f}  `).join('')}  rounds at FP${fps[0]}`,
+      `  level bot  ${sets.map((s) => s.padStart(width(s))).join('')}  rounds with ${sets[0]}`,
     );
     for (const level of sorted(keys.level)) {
       for (const bot of sorted(bots)) {
-        const row = fps.map((f) => byKey.get(`${difficulty}|${level}|${f}|${bot}`));
+        const row = sets.map((s) => byKey.get(`${difficulty}|${level}|${s}|${bot}`));
         if (row.every((t) => t === undefined)) continue;
-        const cell = (t: Tally | undefined): string => {
-          if (t === undefined) return '    —    ';
+        const cell = (t: Tally | undefined, i: number): string => {
+          const w = width(sets[i] as string);
+          if (t === undefined) return '—'.padStart(w);
           const past = t.played - t.lostFirst;
-          const share = past === 0 ? '  —' : `${Math.round((100 * t.cleared) / past)}%`.padStart(4);
-          const first = t.lostFirst > 0 ? `(${t.lostFirst})`.padEnd(4) : '    ';
-          return ` ${share}${first}`;
+          const share = past === 0 ? '—' : `${Math.round((100 * t.cleared) / past)}%`;
+          const first = t.lostFirst > 0 ? `(${t.lostFirst})` : '';
+          return `${share}${first}`.padStart(w);
         };
         const first = row.find((t) => t !== undefined) as Tally;
         lines.push(

@@ -20,7 +20,7 @@ function campaignRules(
   overrides: {
     maxRounds?: number;
     scores?: number[];
-    firepower?: CampaignLevelRules['firepower'];
+    upgrades?: CampaignLevelRules['upgrades'];
   } = {},
 ): Ruleset {
   const rules = campaignLevelRuleset(fastRuleset(defaultRuleset));
@@ -37,7 +37,7 @@ function campaignRules(
       fleet: { ...campaign.fleet, pool: [0, 0, 0], fire: { ...campaign.fleet.fire, everyMs: 1e9 } },
       threshold: 0,
       threat: { perGrunt: 0, perCannon: 0 },
-      firepower: overrides.firepower ?? campaign.firepower,
+      upgrades: overrides.upgrades ?? campaign.upgrades,
       carry: { ...campaign.carry, scores: overrides.scores ?? [0] },
     },
   };
@@ -228,20 +228,28 @@ describe('a campaign level', () => {
     expect((state.campaign as CampaignState).wonInBattle).toBe(true);
   });
 
-  it("flies the team's shots faster with its firepower, and opens with its continue's cannons", () => {
-    const firepower = { level: 2, shotSpeed: 1.5, firstHitExtra: 0, openingCannons: 2 };
-    const state = solo(campaignRules({ maxRounds: 10, firepower }));
+  it("flies a player's shots faster with their upgrade, and opens with their cannons", () => {
+    const upgrade = {
+      taken: [],
+      shotSpeed: 1.5,
+      firstHitExtra: 0,
+      openingCannons: 2,
+      roundCannons: 0,
+    };
+    const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
     stepUntil(state, (s) => s.phase === 'cannon_place');
     expect(state.players[0]?.cannonsToPlace).toBe(state.ruleset.cannons.startingCount + 2);
+    // The upgrade's cannons bring no more ships: the first wave is reckoned without them.
+    expect(state.campaign?.cannonsGiven).toBe(state.ruleset.cannons.startingCount);
     stepUntil(state, (s) => s.phase === 'combat');
     const shot = fire(state, 0, 1, 1);
     if (!('shot' in shot)) throw new Error('no shot');
     const fast = shot.shot.impactTick - shot.shot.launchTick;
-    // The same gun at the same tile without the firepower.
+    // The same gun at the same tile without the upgrade.
     const rules = state.ruleset.campaign as CampaignLevelRules;
     state.ruleset = {
       ...state.ruleset,
-      campaign: { ...rules, firepower: { ...firepower, shotSpeed: 1 } },
+      campaign: { ...rules, upgrades: [{ ...upgrade, shotSpeed: 1 }] },
     };
     state.shots = [];
     for (const c of state.cannons) c.shotIds = [];
@@ -249,6 +257,30 @@ describe('a campaign level', () => {
     if (!('shot' in plain)) throw new Error('no shot');
     const slow = plain.shot.impactTick - plain.shot.launchTick;
     expect(Math.abs(fast * 1.5 - slow)).toBeLessThanOrEqual(1.5);
+  });
+
+  it("gives Ready guns' cannons at every later placement, never counted in the waves", () => {
+    const upgrade = {
+      taken: [],
+      shotSpeed: 1,
+      firstHitExtra: 0,
+      openingCannons: 0,
+      roundCannons: 1,
+    };
+    const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
+    let resolved: Extract<MatchState['events'][number], { kind: 'round_resolved' }> | undefined;
+    for (let i = 0; i < 20_000 && resolved === undefined; i++) {
+      step(state);
+      resolved = state.events.find((e) => e.kind === 'round_resolved') as typeof resolved;
+      state.events = [];
+    }
+    const result = resolved?.results[0];
+    // The castle held, its reward and the one more.
+    expect(result?.enclosedCastles).toBeGreaterThan(0);
+    const reward = state.ruleset.cannons.firstCastleReward;
+    expect(result?.cannonsAwarded).toBe(reward + 1);
+    expect(state.players[0]?.cannonsToPlace).toBe(reward + 1);
+    expect(state.campaign?.cannonsGiven).toBe(reward);
   });
 
   it('is won the moment nothing is left to fight, the last shot down, in any phase', () => {

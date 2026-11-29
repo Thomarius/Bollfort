@@ -219,8 +219,7 @@
       <h1>Campaign difficulty sweep</h1>
       <p class="note">
         Bots of levels <span id="introBots"></span> (balanced) on every campaign level of every
-        difficulty, alone and from a fresh start, at firepower <span id="introFps"></span>.
-        Firepower above 0 is played as a continued level, with the continue's two opening cannons.
+        difficulty, alone and from a fresh start, with the upgrades <span id="introFps"></span>.
         <span id="introSeeds"></span> seeds per cell, the same seeds (maps) in every cell.
         <b>Cleared</b> is the share of tries that got past round 1, because a level lost in its
         first round is replayed for free. About ±<span id="introNoise"></span> points at 50%. Bots
@@ -244,10 +243,10 @@
           <label
             >X axis<span class="seg" id="fAxis"
               ><button data-v="level" aria-pressed="true">Campaign level</button
-              ><button data-v="fp">Firepower</button></span
+              ><button data-v="fp">Upgrades</button></span
             ></label
           >
-          <label id="fixLabel">Firepower<span class="seg" id="fFix"></span></label>
+          <label id="fixLabel">Upgrades<span class="seg" id="fFix"></span></label>
         </div>
         <div class="legend" id="lineLegend"></div>
         <svg
@@ -262,13 +261,15 @@
     </div>
     <script>
       const DATA = __DATA__;
-      // Whatever the sweep played: its bots, firepowers, levels and difficulties, in order.
+      // Whatever the sweep played: its bots, sets of upgrades, levels and difficulties, in order.
       const ORDER = ['easy', 'normal', 'veteran', 'legend'];
       const distinct = (f) => [...new Set(DATA.map(f))].sort((a, b) => a - b);
       const DIFFS = ORDER.filter((d) => DATA.some((c) => c.d === d));
       const BOTS = distinct((c) => c.bot);
       const FPS = distinct((c) => c.fp);
       const LEVELS = distinct((c) => c.lv);
+      // Each set of upgrades by its place in order, as the cells carry it, and its name.
+      const FP_NAME = (fp) => DATA.find((c) => c.fp === fp)?.fpName ?? String(fp);
       // Five categorical slots: the curves show the first five bots, the heatmaps every one.
       const LINE_BOTS = BOTS.slice(0, 5);
       {
@@ -276,7 +277,7 @@
           xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : String(xs[0]);
         const seeds = DATA.length > 0 ? Math.min(...DATA.map((c) => c.n)) : 0;
         document.getElementById('introBots').textContent = list(BOTS);
-        document.getElementById('introFps').textContent = list(FPS);
+        document.getElementById('introFps').textContent = list(FPS.map(FP_NAME));
         document.getElementById('introSeeds').textContent = String(seeds);
         // One standard error at 50%, in points.
         document.getElementById('introNoise').textContent = String(
@@ -363,7 +364,7 @@
         return (t) => {
           const s = share(c);
           line(t, s === null ? '—' : `${Math.round(100 * s)}% cleared`, 'v');
-          line(t, `${c.d}, level ${LEVEL_NAME(c.lv)}, bot L${c.bot}, firepower ${c.fp}`, 's');
+          line(t, `${c.d}, level ${LEVEL_NAME(c.lv)}, bot L${c.bot}, upgrades ${c.fpName}`, 's');
           line(
             t,
             `${c.cleared} cleared · ${c.lost} lost later · ${c.lostFirst} lost in round 1 (of ${c.n})`,
@@ -407,7 +408,7 @@
                 'text',
                 { x: left + j * (cw + gap) + cw / 2, y: 14, 'text-anchor': 'middle' },
                 svg,
-              ).textContent = `FP${fp}`),
+              ).textContent = FP_NAME(fp)),
           );
           LEVELS.forEach((lv, g) => {
             const y0 = top + g * (BOTS.length * (ch + gap) + groupGap);
@@ -529,10 +530,10 @@
           };
         });
         const fixLabel = document.getElementById('fixLabel');
-        fixLabel.firstChild.textContent = state.axis === 'level' ? 'Firepower' : 'Campaign level';
+        fixLabel.firstChild.textContent = state.axis === 'level' ? 'Upgrades' : 'Campaign level';
         const items =
           state.axis === 'level'
-            ? FPS.map((f) => [f, String(f)])
+            ? FPS.map((f) => [f, FP_NAME(f)])
             : levelsOf(state.diff).map((l) => [l, LEVEL_NAME(l)]);
         seg('fFix', items, state.fix, (v) => {
           state.fix = v;
@@ -575,10 +576,10 @@
               'text',
               { x: xPos(i), y: H - m.b + 22, 'text-anchor': 'middle', class: 'muted' },
               svg,
-            ).textContent = state.axis === 'level' ? LEVEL_NAME(x) : `FP${x}`),
+            ).textContent = state.axis === 'level' ? LEVEL_NAME(x) : FP_NAME(x)),
         );
         el('text', { x: (m.l + W - m.r) / 2, y: H - 4, 'text-anchor': 'middle' }, svg).textContent =
-          state.axis === 'level' ? 'Campaign level' : 'Firepower (continues)';
+          state.axis === 'level' ? 'Campaign level' : 'Upgrades';
         const cellAt = (bot, x) =>
           state.axis === 'level'
             ? byKey.get(key(state.diff, x, state.fix, bot))
@@ -670,8 +671,8 @@
           showTip(evt, (t) => {
             const head =
               state.axis === 'level'
-                ? `Level ${LEVEL_NAME(xs[i])}, firepower ${state.fix}`
-                : `Level ${LEVEL_NAME(state.fix)}, firepower ${xs[i]}`;
+                ? `Level ${LEVEL_NAME(xs[i])}, upgrades ${FP_NAME(state.fix)}`
+                : `Level ${LEVEL_NAME(state.fix)}, upgrades ${FP_NAME(xs[i])}`;
             line(t, `${state.diff} · ${head}`, 's');
             LINE_BOTS.forEach((bot, b) => {
               const c = cellAt(bot, xs[i]);

@@ -10,7 +10,9 @@ import {
 } from '@bollfort/analysis';
 import { Bot, PlanningSlots, takeBotTurns } from '@bollfort/ai';
 import {
+  awaitingUpgrades,
   campaignRuleset,
+  chooseUpgrade,
   continueLevel,
   levelOutcome,
   levelSetup,
@@ -26,6 +28,7 @@ import {
   type BotSetup,
   type CampaignDifficulty,
   type ConfigBundle,
+  type UpgradeKind,
 } from '@bollfort/config';
 import { Rng, createMatch, drainEvents, step, streamFor, type MatchState } from '@bollfort/sim';
 
@@ -38,10 +41,8 @@ export interface CampaignRun {
   levels: readonly number[];
   matches: number;
   seed: number;
-  /** A single level's firepower, as continues would have raised it. */
-  firepower: number;
-  /** A single level played again after a continue, with the continue's opening cannons. */
-  continued: boolean;
+  /** A single level's upgrades for the bot (CAMPAIGN §10), as if chosen before it. */
+  upgrades: readonly UpgradeKind[];
   maxTicks: number;
   stats: string | null;
   levelTable: string | null;
@@ -116,12 +117,7 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
           level,
           players: 1,
           seed: streamFor(seed, `campaign-level:${level}`).nextU32(),
-          carry: {
-            ...carry,
-            firepower: run.firepower,
-            roundsPlayed: 0,
-          },
-          continued: run.continued,
+          carry: { ...carry, upgrades: [[...run.upgrades]], roundsPlayed: 0 },
         };
         const id = `sim-L${botLevel}-${seed}`;
         const sampler = new RoundStats(bundle, id, seed, () => bot, 1);
@@ -172,7 +168,13 @@ function playCampaign(
   });
   // Bounded, should a rule ever let a campaign go round for good (Easy has no limit of continues).
   for (let tries = 0; tries < 60 && !save.finished; tries++) {
-    if (save.defeated) save = continueLevel(config, save, '');
+    if (save.defeated) save = continueLevel(save, '');
+    // A bot takes the first card of every offer: the offer is drawn at random already, so whole
+    // campaigns see every upgrade (CAMPAIGN §10).
+    while (awaitingUpgrades(save)) {
+      const player = save.offers.findIndex((o) => o !== null);
+      save = chooseUpgrade(save, player, save.offers[player]?.[0] as UpgradeKind, '');
+    }
     const tag = recordingTag(save);
     const id = `${save.id}-s${tag.stage}-t${tag.attempt}`;
     const sampler = new RoundStats(bundle, id, seed, () => bot, tag.attempt);
@@ -241,7 +243,7 @@ export function summariseLevels(levels: readonly LevelRow[]): void {
     const points = l.territoryPoints + l.gunPoints + l.shipPoints + l.gruntKillPoints;
     const aim = l.shotsAtSea === 0 ? '-' : `${Math.round((100 * l.shipHits) / l.shotsAtSea)}%`;
     console.log(
-      `  ${l.match}  ${l.difficulty} L${l.campaignLevel} try ${l.attempt || '?'} fp ${l.firepower}` +
+      `  ${l.match}  ${l.difficulty} L${l.campaignLevel} try ${l.attempt || '?'} ${l.upgrades || 'no upgrades'}` +
         `  ${l.seats}  ${l.end} after ${l.rounds}  ${points} pts (+${l.clearPoints})` +
         `  sunk ${l.raidersSunk}/${l.transportsSunk}/${l.frostshipsSunk}` +
         ` of ${l.raidersArrived}/${l.transportsArrived}/${l.frostshipsArrived}` +

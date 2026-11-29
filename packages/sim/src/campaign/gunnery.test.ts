@@ -126,10 +126,21 @@ describe("the fleet's guns", () => {
     expect(sunk).toMatchObject({ player: 0, points: 45, x: 2 * 256, y: 4 * 256 });
   });
 
-  it("counts the first hit on a ship for more with the team's firepower", () => {
+  it("counts the first hit on a ship for more with its shooter's upgrade", () => {
     const state = stateFromAscii(
       BOARD,
-      rules((c) => ({ ...c, firepower: { ...c.firepower, level: 3, firstHitExtra: 1 } })),
+      rules((c) => ({
+        ...c,
+        upgrades: [
+          {
+            taken: ['firstHit'],
+            shotSpeed: 1,
+            firstHitExtra: 1,
+            openingCannons: 0,
+            roundCannons: 0,
+          },
+        ],
+      })),
     );
     // A raider takes two hits: the first counts two, and sinks it at once.
     const result = fire(state, 0, 2, 4);

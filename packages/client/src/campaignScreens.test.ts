@@ -1,5 +1,6 @@
-import { defaultCampaignConfig as config } from '@bollfort/config';
+import { defaultCampaignConfig as config, type UpgradeKind } from '@bollfort/config';
 import {
+  chooseUpgrade,
   levelSetup,
   newCampaign,
   continueLevel,
@@ -20,6 +21,9 @@ import {
   introMarkup,
   levelEndButton,
   levelEndText,
+  upgradeHint,
+  upgradeMarkup,
+  upgradeName,
   victoryMarkup,
 } from './campaignScreens.js';
 
@@ -115,7 +119,7 @@ describe('the campaign screens', () => {
     const lost = recordLevel(config, start, outcome(false, 0), NOW);
     expect(levelEndText(config, start, lost, false)).toEqual({
       headline: 'Level 1 lost',
-      line: 'Continues left: 4',
+      line: 'Continues left: 2',
     });
     expect(levelEndButton(lost)).toBe('campaign.continueLevel');
     const firstRound = recordLevel(config, start, outcome(false, 0, 1), NOW);
@@ -129,13 +133,10 @@ describe('the campaign screens', () => {
     expect(levelEndButton(over)).toBe('campaign.campaignEnd');
 
     const veteran = recordLevel(config, campaign('veteran'), outcome(false, 0), NOW);
-    expect(defeatMarkup(config, veteran)).toContain('Continues left: 4');
-    expect(defeatMarkup(config, veteran)).toContain('Continue: the level again, firepower +1');
+    expect(defeatMarkup(config, veteran)).toContain('Continues left: 1');
+    expect(defeatMarkup(config, veteran)).toContain('Continue: the level again');
     expect(defeatMarkup(config, veteran)).toContain('id="retry-level"');
-    let out = veteran;
-    for (let i = 0; i < 4; i++)
-      out = recordLevel(config, continueLevel(config, out, NOW), outcome(false, 0), NOW);
-    expect(defeatMarkup(config, continueLevel(config, veteran, NOW))).toContain('Firepower: 1');
+    const out = recordLevel(config, continueLevel(veteran, NOW), outcome(false, 0), NOW);
     expect(out.finished).toBe(true);
     expect(defeatMarkup(config, out)).toContain('The campaign is over.');
     expect(defeatMarkup(config, out)).not.toContain('retry-level');
@@ -241,6 +242,46 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     expect(guest).not.toContain('id="retry-level"');
     expect(guest).toContain('Waiting for the host');
     expect(campaignRoomMarkup(config, view({ save: null }), [])).toContain('Waiting for the host');
+  });
+
+  it('offers each page its own upgrade, and holds the start until every player has chosen', () => {
+    const cleared = recordLevel(config, save, { ...outcome(true, 100), scores: [100, 80] }, NOW);
+    const ready = [seat(0, 'Ada', true), seat(1, 'Bo', true)];
+    const at = (over: Partial<CampaignRoomView>): CampaignRoomView =>
+      view({ save: cleared, level: levelSetup(config, cleared), seats: ready, ...over });
+    expect(campaignStartBlocked(at({}))).toContain('2 players to choose an upgrade');
+    const [ada, bo] = cleared.offers;
+    const host = campaignRoomMarkup(config, at({}), []);
+    for (const kind of ada ?? []) expect(host).toContain(`data-upgrade="${kind}"`);
+    const guest = campaignRoomMarkup(config, at({ humanPlayer: 1 }), []);
+    for (const kind of bo ?? []) expect(guest).toContain(`data-upgrade="${kind}"`);
+    // Ada chose; Bo still to.
+    const half = chooseUpgrade(cleared, 0, (ada ?? [])[0] as UpgradeKind, NOW);
+    expect(campaignStartBlocked(at({ save: half }))).toContain('1 player to choose an upgrade');
+    const hers = campaignRoomMarkup(config, at({ save: half }), []);
+    expect(hers).not.toContain('data-upgrade=');
+    expect(hers).toContain(`Your upgrades: ${upgradeName((ada ?? [])[0] as UpgradeKind)}`);
+    const both = chooseUpgrade(half, 1, (bo ?? [])[0] as UpgradeKind, NOW);
+    expect(campaignStartBlocked(at({ save: both }))).toBeNull();
+  });
+
+  it("shows a solo player's offer as cards, with what each does", () => {
+    const solo = newCampaign(config, {
+      id: 'c-solo',
+      difficulty: 'normal',
+      names: ['Ada'],
+      seed: 3,
+      now: NOW,
+    });
+    const cleared = recordLevel(config, solo, outcome(true, 100), NOW);
+    const html = upgradeMarkup(config, cleared, 0);
+    expect(html).toContain('Choose an upgrade');
+    expect(html.match(/class="upgrade"/g)).toHaveLength(2);
+    expect(upgradeHint(config, 'shotSpeed')).toBe('Your shots fly 40% faster.');
+    expect(upgradeHint(config, 'firstHit')).toBe('Your first hit on a ship counts as 2 hits.');
+    expect(upgradeHint(config, 'openingCannons')).toBe(
+      '2 cannons more at the start of every level, and 1 more every round.',
+    );
   });
 
   it("puts the level just cleared over the next one's intro", () => {

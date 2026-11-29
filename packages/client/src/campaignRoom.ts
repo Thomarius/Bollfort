@@ -1,6 +1,7 @@
-import { defaultConfigBundle, type CampaignLevelRules } from '@bollfort/config';
+import { defaultConfigBundle, type CampaignLevelRules, type UpgradeKind } from '@bollfort/config';
 import {
   campaignRuleset,
+  chooseUpgrade,
   continueLevel,
   levelOutcome,
   levelSetup,
@@ -51,9 +52,24 @@ export class CampaignRoom {
   level: CampaignSetup | null = null;
   /** The level before was cleared here, and its record goes over the next one's intro. */
   justCleared = false;
+  /** The room's link and whether this page is the host's, as last drawn. */
+  private link: CampaignRoomLink | null = null;
+  private host = false;
 
   /** Takes in a message the room sent; whether the screen should be drawn again. */
   heard(message: ServerMessage): boolean {
+    // A person's upgrade, chosen on their page: the host's page, keeper of the save, takes it in
+    // against that player's offer and sends the campaign on (CAMPAIGN §10).
+    if (message.type === 'upgradeChosen') {
+      const save = this.save;
+      if (!this.host || this.link === null || save === null) return false;
+      const after = chooseUpgrade(save, message.player, message.upgrade, new Date().toISOString());
+      if (after === save) return false;
+      writeCampaign(after);
+      this.save = after;
+      sendLevel(this.link, after);
+      return true;
+    }
     if (message.type === 'room' && message.campaign !== undefined) {
       this.level = message.campaign.level;
       return true;
@@ -75,6 +91,8 @@ export class CampaignRoom {
     invite: string | null,
     link: CampaignRoomLink,
   ): void {
+    this.link = link;
+    this.host = humanPlayer === hostId;
     const rules =
       this.level === null
         ? null
@@ -104,6 +122,12 @@ export class CampaignRoom {
     on('start-level', () => {
       if (campaignStartBlocked(view) === null) link.send({ type: 'start' });
     });
+    for (const button of app!.querySelectorAll<HTMLButtonElement>('button.upgrade')) {
+      button.addEventListener('click', () => {
+        audio.play('select');
+        link.send({ type: 'upgrade', upgrade: button.dataset.upgrade as UpgradeKind });
+      });
+    }
     on('ready', () => {
       const me = seats.find((s) => s.playerId === humanPlayer);
       link.send({ type: 'ready', ready: me?.ready !== true });
@@ -111,7 +135,7 @@ export class CampaignRoom {
     on('retry-level', () => {
       const save = this.save;
       if (save === null) return;
-      const retried = continueLevel(config, save, new Date().toISOString());
+      const retried = continueLevel(save, new Date().toISOString());
       writeCampaign(retried);
       this.justCleared = false;
       sendLevel(link, retried);

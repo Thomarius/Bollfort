@@ -6,7 +6,7 @@ import { ticksFor } from '../match.js';
 import { Structure, type MatchState, type PlayerState, type Shot } from '../types.js';
 import { SHIP_SIZE, shipPosition } from './fleet.js';
 import { freezeFromFleet } from './ice.js';
-import type { CampaignState, FleetShot, Ship } from './state.js';
+import { upgradesOf, type CampaignState, type FleetShot, type Ship } from './state.js';
 
 /**
  * The fleet's guns and the players' against the fleet (docs/CAMPAIGN.md §5.4–§5.6, §11): one
@@ -187,8 +187,9 @@ export function hitShips(state: MatchState, shot: Shot): void {
   if (ship === null || player === undefined) return;
   const rules = rulesOf(state);
   const kind = SHIP_KINDS.indexOf(ship.kind);
-  // The team's firepower, high enough, makes the first shot to strike a ship count for more (§9).
-  const hits = ship.hits + 1 + (ship.hits === 0 ? rules.firepower.firstHitExtra : 0);
+  // The shooter's upgrade makes the first shot to strike a ship count for more (CAMPAIGN §10).
+  const extra = ship.hits === 0 ? upgradesOf(state.ruleset, shot.owner).firstHitExtra : 0;
+  const hits = ship.hits + 1 + extra;
   let points = award(state, player, rules.scoring.hitPoints);
   const sunk = hits >= (rules.fleet.hitsToSink[kind] as number);
   state.events.push({

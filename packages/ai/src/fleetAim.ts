@@ -14,6 +14,7 @@ import {
   type MatchState,
   type Rng,
   type Ship,
+  upgradesOf,
 } from '@bollfort/sim';
 
 /**
@@ -71,12 +72,12 @@ export class FleetAim {
     return this.missed(state, rng, best.at);
   }
 
-  /** Hits still needed to sink it, the team's firepower's first-hit bonus counted. */
+  /** Hits still needed to sink it, the bot's own first-hit upgrade counted (CAMPAIGN §10). */
   private hitsToSink(state: MatchState, ship: Ship): number {
     const rules = state.ruleset.campaign;
     if (rules === undefined) return 1;
     const total = rules.fleet.hitsToSink[SHIP_KINDS.indexOf(ship.kind)] as number;
-    const bonus = ship.hits === 0 ? rules.firepower.firstHitExtra : 0;
+    const bonus = ship.hits === 0 ? upgradesOf(state.ruleset, this.playerId).firstHitExtra : 0;
     return Math.max(1, total - ship.hits - bonus);
   }
 

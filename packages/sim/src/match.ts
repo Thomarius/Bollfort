@@ -34,7 +34,7 @@ import {
 import { generateCampaignTerrain } from './campaign/terrain.js';
 import { castleTaken, fallbackCastle } from './campaign/coop.js';
 import { advanceFleet, flushArrivals, formWave, openBattle, openBuild } from './campaign/fleet.js';
-import { hashCampaign } from './campaign/state.js';
+import { hashCampaign, upgradesOf } from './campaign/state.js';
 import { landFleetShots } from './campaign/gunnery.js';
 import { advanceGrunts, clearRing, clearWalledIn } from './campaign/grunts.js';
 import { ageIce, lasting } from './campaign/ice.js';
@@ -196,9 +196,11 @@ export function createMatch(options: MatchOptions): MatchState {
       nextShipId: 0,
       spawnCursor: 0,
       nextArrivalTick: 0,
-      // The first wave grows by the opening guns, as every later one by the round's.
-      cannonsGiven:
-        (ruleset.cannons.startingCount + ruleset.campaign.firepower.openingCannons) * playerCount,
+      // The first wave grows by the opening guns, as every later one by the round's — but not by
+      // an upgrade's (CAMPAIGN §10): an upgrade never brings more enemies (the user's,
+      // 2026-11-28; counted, +2 to +4 cannons each gained about 10 points, the extra ships eating
+      // the rest, soaks/upgrades-1).
+      cannonsGiven: ruleset.cannons.startingCount * playerCount,
       shots: [],
       nextShotId: 0,
       nextFireTick: 0,
@@ -360,11 +362,10 @@ function finishCastleSelect(state: MatchState): void {
   // The opening cannons are placed by the player, exactly like every later batch.
   // Round 0 here; the first combat phase starts round 1 via startNextCombat.
   state.round = 0;
-  // A campaign level played again after a continue opens with more (CAMPAIGN §9).
-  const opening =
-    state.ruleset.cannons.startingCount + (state.ruleset.campaign?.firepower.openingCannons ?? 0);
+  // A campaign player's upgrade opens every level with more (CAMPAIGN §10).
   for (const player of state.players) {
-    player.cannonsToPlace = opening;
+    player.cannonsToPlace =
+      state.ruleset.cannons.startingCount + upgradesOf(state.ruleset, player.id).openingCannons;
   }
   enterIntermission(state, 'cannon_place');
 }
@@ -558,6 +559,7 @@ function resolveRound(state: MatchState): void {
     }
   }
 
+  let bonusCannons = 0;
   for (const player of state.players) {
     if (player.eliminated) continue;
     const team = state.teams[player.team] as TeamState;
@@ -617,6 +619,10 @@ function resolveRound(state: MatchState): void {
       const owned = state.cannons.filter((c) => c.owner === player.id).length;
       award = Math.max(0, Math.min(award, maxTotal - owned));
     }
+    // A campaign player's Ready guns, at every placement (CAMPAIGN §10).
+    const bonus = upgradesOf(state.ruleset, player.id).roundCannons;
+    award += bonus;
+    bonusCannons += bonus;
     player.cannonsToPlace = award;
     results.push({
       player: player.id,
@@ -630,9 +636,9 @@ function resolveRound(state: MatchState): void {
   }
 
   state.events.push({ kind: 'round_resolved', tick: state.tick, round: state.round, results });
-  // The next wave grows by the guns just given (CAMPAIGN §5.2).
+  // The next wave grows by the guns just given (CAMPAIGN §5.2), an upgrade's never (§10).
   if (state.campaign !== null) {
-    state.campaign.cannonsGiven = results.reduce((n, r) => n + r.cannonsAwarded, 0);
+    state.campaign.cannonsGiven = results.reduce((n, r) => n + r.cannonsAwarded, 0) - bonusCannons;
   }
   for (const id of continued) {
     state.events.push({

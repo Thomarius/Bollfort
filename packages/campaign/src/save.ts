@@ -1,4 +1,8 @@
-import { CAMPAIGN_MAX_PLAYERS, CampaignDifficultySchema } from '@bollfort/config';
+import {
+  CAMPAIGN_MAX_PLAYERS,
+  CampaignDifficultySchema,
+  UpgradeKindSchema,
+} from '@bollfort/config';
 import { z } from 'zod';
 
 /**
@@ -11,8 +15,9 @@ import { z } from 'zod';
 /**
  * Bumped on any change a save from before could not be read by: such saves are only deleted.
  * 2: continues and the team's firepower in place of lives and retries (2026-11-26).
+ * 3: each player's upgrades and offer in place of the team's firepower (2026-11-28).
  */
-export const CAMPAIGN_SAVE_VERSION = 2;
+export const CAMPAIGN_SAVE_VERSION = 3;
 
 const int = z.number().int();
 
@@ -20,7 +25,6 @@ export const LevelRecordSchema = z.strictObject({
   /** The level's index in the campaign's `levels`. */
   level: int.min(0),
   shape: z.string(),
-  front: z.string().optional(),
   rounds: int.min(0),
   /** Each player's points earned in the level, its clear bonus included. */
   points: z.array(int),
@@ -48,12 +52,15 @@ export const CampaignSaveSchema = z.strictObject({
   carry: z.strictObject({
     scores: z.array(int),
     roundsPlayed: int.min(0),
-    /** The team's firepower, raised by each continue and kept from level to level (§9). */
-    firepower: int.min(0),
     continuesUsed: int.min(0),
+    /** Each player's upgrades, by player, in the order taken (§10). */
+    upgrades: z.array(z.array(UpgradeKindSchema)),
   }),
-  /** The next level is a lost one played again after a continue: it opens with more cannons. */
-  continued: z.boolean(),
+  /**
+   * Each player's offer of upgrades not yet chosen from, by player, or null: the next level waits
+   * until every player has chosen (§10). Saved, so leaving and resuming shows the same offer.
+   */
+  offers: z.array(z.array(UpgradeKindSchema).min(1).nullable()),
   history: z.array(LevelRecordSchema),
   /** The last level was lost and not yet retried: the campaign opens on its defeat. */
   defeated: z.boolean(),

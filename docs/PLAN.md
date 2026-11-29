@@ -2038,7 +2038,14 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     5. **Co-op's colours** (CA10–CA11): walls, ground and castles drawn in the first player's
        colour, since every style colours them by island and the island is the team's; a design
        question for the user first (a team colour, or each castle its holder's).
-    6. **CA14**, the informed choice between fronts (CAMPAIGN.md §10), once the balance stands.
+    6. **Upgrades in place of firepower** (the user's, 2026-11-28; CAMPAIGN.md §9–§10, §16's plan):
+       continues only replay a level (Easy unlimited, Normal 2, Veteran 1, Legend none); each player
+       chooses one of two upgrades after the 1st, 3rd and 5th level (Veteran and Legend the 2nd
+       and 4th). **CA16** the three stat upgrades, built and set by a bot sweep (40 % faster
+       shots, a first hit counting two, two cannons more at the opening and one at every later
+       placement); left: the users' play, the sweep again once the bots' misses are fitted, Easy's
+       pools made easier; **CA17** the special towers as an upgrade, one tower at a time. CA14's fronts are
+       dropped.
     7. The open questions of CAMPAIGN.md §17, settled in play.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old

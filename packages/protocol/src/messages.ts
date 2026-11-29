@@ -7,6 +7,7 @@ import {
   PersonalitySchema,
   SettingBoundsSchema,
   TowerVariantSchema,
+  UpgradeKindSchema,
 } from '@bollfort/config';
 import { z } from 'zod';
 
@@ -30,9 +31,11 @@ import { SnapshotSchema } from './snapshot.js';
  * level's continues and firepower in its setup, the grunts' taken castles in the snapshot
  * (2026-11-26). 41: a campaign level's waves, grunts and ice by its own rounds, the rounds played
  * before it gone from its ruleset (2026-11-28). 42: a ship's rest between runs in a battle, its
- * ruleset key and the ship's rest in the snapshot (2026-11-28).
+ * ruleset key and the ship's rest in the snapshot (2026-11-28). 43: each player's upgrades in
+ * place of the team's firepower in a level's setup and ruleset, a person's choice of upgrade and
+ * its word to the room (docs/CAMPAIGN.md §10, 2026-11-28).
  */
-export const PROTOCOL_VERSION = 42;
+export const PROTOCOL_VERSION = 43;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -152,13 +155,16 @@ export const CampaignSetupSchema = z
     carry: z.strictObject({
       scores: z.array(z.number().int().min(-1e8).max(1e8)).max(CAMPAIGN_MAX_PLAYERS),
       roundsPlayed: z.number().int().nonnegative().max(9999),
-      firepower: z.number().int().nonnegative().max(99),
+      upgrades: z.array(z.array(UpgradeKindSchema).max(16)).max(CAMPAIGN_MAX_PLAYERS),
     }),
-    continued: z.boolean(),
   })
   .refine((setup) => setup.carry.scores.length === setup.players, {
     message: 'a score for each player',
     path: ['carry', 'scores'],
+  })
+  .refine((setup) => setup.carry.upgrades.length === setup.players, {
+    message: 'upgrades for each player',
+    path: ['carry', 'upgrades'],
   });
 export type CampaignSetup = z.infer<typeof CampaignSetupSchema>;
 
@@ -270,6 +276,12 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     level: CampaignSetupSchema.nullable(),
     save: z.string(),
   }),
+  /**
+   * A campaign room's person, between levels: the upgrade they choose from their offer
+   * (docs/CAMPAIGN.md §10). The server names the player and passes it to the room as
+   * `upgradeChosen`; the host's page, which keeps the save, takes it in and sends the campaign on.
+   */
+  z.strictObject({ type: z.literal('upgrade'), upgrade: UpgradeKindSchema }),
   z.strictObject({ type: z.literal('action'), action: ActionSchema }),
   /** Anyone at the table may pause a running match, and anyone may resume it. */
   z.strictObject({ type: z.literal('pause'), paused: z.boolean() }),
@@ -368,6 +380,12 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('tournamentSave'), save: z.string() }),
   /** The host's campaign as it stands, as JSON, as `tournamentSave` is a tournament's. */
   z.strictObject({ type: z.literal('campaignSave'), save: z.string() }),
+  /** A person in a campaign's room chose an upgrade: `player` theirs, as the server knows it. */
+  z.strictObject({
+    type: z.literal('upgradeChosen'),
+    player: z.number().int().nonnegative().max(7),
+    upgrade: UpgradeKindSchema,
+  }),
   /** To a guest the host has removed: back to the menu, and no rejoining this room. */
   z.strictObject({ type: z.literal('removed') }),
   z.strictObject({ type: z.literal('error'), code: z.string(), message: z.string() }),

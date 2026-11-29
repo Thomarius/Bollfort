@@ -21,14 +21,16 @@ orientation, not as a specification.
 - **Maps are generated**, from a seed, in a few shapes (§3), and **shared**: in co-op all players
   defend one map together.
 - **Continues, not lives** (the user's, 2026-11-26): failing ends the level, and a continue plays it
-  again from its start, the team's firepower raised; their count a lever of the difficulty (§9).
+  again from its start; their count a lever of the difficulty (§9). **A continue no longer makes
+  the team stronger** (the user's, 2026-11-28): the arcade's catch-up is replaced by **upgrades**,
+  each player's own choice between two after certain levels (§10).
 - **Four difficulty settings**: Easy, Normal, Veteran and Legend (the user's, 2026-11-25, after the
   first campaign played; §9).
 - **Progress is saved** between levels, as tournaments are (§12).
 - **Co-op online from the start**, through rooms, like any match; one player locally too. **No
   bots** in campaign seats for now.
-- **The choice of the next level must mean something or not be offered** (§10): v1 goes straight
-  on; an informed choice between two fronts follows as its own package.
+- **The choice of the next level must mean something or not be offered** (§10): the levels go
+  straight on; the fronts once planned are dropped for upgrades (the user's, 2026-11-28).
 - **Art**: Medieval and Night first (§14), then every other style its own (CA15, done 2026-11-27);
   the shared plain drawing remains for a style that brings none. **One ship design**, the three kinds told apart by size and by colours that are
   the same in every style. **Frost ships, not frost ships** (the user's, 2026-11-25): their shots
@@ -51,7 +53,9 @@ build — while an enemy **fleet** attacks from the sea.
   fallen below the level's threshold, or once the level's round limit is reached (§8). The final
   battle cleared, the campaign is won.
 - The team fails when it seals **no castle at all**: the level is lost, and a **continue** plays it
-  again from its start with more firepower; with none left the campaign is over (§9).
+  again from its start; with none left the campaign is over (§9).
+- After certain levels each player chooses an **upgrade**, one of two offered, kept for the rest of
+  the campaign (§10).
 - Points: ground and guns as in versus, plus hits, sinkings, grunts killed and a bonus per level
   (§11). The score runs across the whole campaign.
 
@@ -67,15 +71,15 @@ untouched.
 Between levels a **campaign run** (client side, like `tournamentFlow`) shows the level's result,
 saves, and builds the next level's ruleset from the campaign config, the difficulty and the
 **carry-over**: score per player, rounds played in the campaign (a record only: no level's play
-reads it), levels cleared, the team's
-firepower and the continues used. A level left midway is replayed from its start, as a tournament
+reads it), levels cleared, each player's upgrades and the continues used. A level left midway is replayed from its start, as a tournament
 match is.
 
 ```
 CAMPAIGN MENU -> new (difficulty, solo or co-op room) | resume (a save)
--> LEVEL INTRO (map preview, fleet, level number)          [v2: choose between two fronts]
+-> LEVEL INTRO (map preview, fleet, level number)
 -> MATCH: castle_select -> cannon_place -> combat -> build -> ... (§4)
-   -> cleared:  LEVEL SUMMARY -> save -> next level, or VICTORY after the final battle
+   -> cleared:  LEVEL SUMMARY -> save -> [UPGRADE, after some levels, §10] -> next level,
+                or VICTORY after the final battle
    -> lost:     DEFEAT -> the level again (free after its first round, else a continue, §9),
                 or the campaign's end with no continue left
 ```
@@ -492,48 +496,121 @@ level over.)
   continues is 0 inside the match).
 - **A continue** plays the lost level again **from its start, on the same map** (the level's seed
   does not change): nothing of the attempt is kept — no wall, ship, grunt or ice; the score back to
-  the level's start. Each continue raises the team's **firepower** by one (below), and the level so
-  played opens with **2 cannons more** for every player (`firepower.continueCannons`).
+  the level's start. **It does nothing else** (the user's, 2026-11-28): no firepower, no cannons.
 - **A free first round**: a level lost in its first round is played again at no cost — no continue
-  spent, no firepower gained (an unlucky opening).
-- **Continues** per campaign (`continues`): Easy without limit, Normal 4, Veteran 4, Legend none.
-  None are given back for a level cleared.
+  spent (an unlucky opening).
+- **Continues** per campaign (`continues`): **Easy without limit, Normal 2, Veteran 1, Legend
+  none** (the user's, 2026-11-28; 4, 4 and none before). None are given back for a level cleared.
 - **Campaign over**: a level lost after its first round with no continue left ends the campaign. Its
   save is kept as its **record**, listed apart under "Finished campaigns" and opened on its end: the
   total and every level's points.
 
-**Firepower** (`campaign.firepower`, the team's, carried in the save from level to level): 0 at the
-start, +1 per continue up to **4**; a level cleared leaves at most **3** of it. By its value 0 to 4:
-
-| Firepower                     | 0   | 1    | 2   | 3   | 4   |
-| ----------------------------- | --- | ---- | --- | --- | --- |
-| Shot speed (`shotSpeed`)      | 1   | 1.25 | 1.5 | 1.5 | 1.5 |
-| A ship's first hit counts for | 1   | 1    | 1   | 2   | 3   |
+**Firepower is gone** (the user's, 2026-11-28). Each continue used to raise the team's firepower —
+faster shots, then a first hit on a ship counting double and treble, and two more opening cannons
+on the level played again: the arcade's catch-up, which made a campaign easier the more it was
+failed, so that a team that played well met the final battle weaker than one that did not. Its
+three effects live on as upgrades, chosen (§10). The first difficulty map (§16, 2026-11-28) had
+measured what it bought: little at firepower 1, much at 3 and 4 (the Level 2 bot on Normal's level
+4, 0 % → 82 %). Old saves and recordings are not kept readable: the campaign was never released.
 
 **Difficulty** is a table of levers (`campaign.difficulties`): the pool row, the frost ship
-countdown, the continues, the grunt allowance factor, and a score multiplier (Normal 1.0, Veteran
-1.5). **Veteran also starts at level 2** with a bonus of 500 points, skipping level 1 (six levels
-remain: 2, 3, 4, 5, a second 5 and the final battle). **Easy**: the easier pool, continues without
-limit, points × 0.75. **Legend**: the harder pool, no continue, from level 2 with 500 points, points
-× 2 (Easy's and Legend's multipliers starting guesses, the user's to tune).
+countdown, the continues, the grunt allowance factor, a score multiplier (Normal 1.0, Veteran
+1.5), and the stages after which upgrades are offered (§10). **Veteran also starts at level 2**
+with a bonus of 500 points, skipping level 1 (six levels remain: 2, 3, 4, 5, a second 5 and the
+final battle). **Easy**: the easier pool, continues without limit, points × 0.75. **Legend**: the
+harder pool, no continue, from level 2 with 500 points, points × 2 (Easy's and Legend's multipliers
+starting guesses, the user's to tune). **Easy's fleet is to be made truly easier than Normal's**
+(2026-11-28): the difficulty map found the two alike, Easy's one lever having been continues that
+made the team stronger; without that, a weak player retrying a level at 5 % would retry forever.
+Tuned once the stat upgrades are measured (CA16).
 
-## 10. Between levels
+## 10. Between levels: upgrades
 
-**v1: straight on.** After the summary the next level's intro: its number, its map's shape in a
-small preview (generated from the seed, so it is the real map), and the fleet expected (the
-pool's kinds and counts as ship icons).
+After the summary the next level's intro: its number, its map's shape in a small preview
+(generated from the seed, so it is the real map), and the fleet expected (the pool's kinds and
+counts as ship icons). **Fronts** (CA14, a choice between two modified pools) are **dropped** (the
+user's, 2026-11-28): the upgrades are the choice between levels.
 
-**v2: an informed choice** (its own package, CA14): after levels 1–4 two **fronts** are offered,
-each with its map preview and its **fleet character**, a modifier on the level's pool:
+**Upgrades** (the user's design, 2026-11-28): a free improvement, kept to the campaign's end.
 
-- **Raiders**: +50% raiders, faster (speed +1 tier), no transports;
-- **Landing force**: +50% transports, grunt allowance +50%;
-- **Frost fleet**: the frost ship countdown halved;
-- **Calm sea**: the plain pool, but a smaller score multiplier.
+- **When**: after a level is cleared at certain places in the run, by the order played
+  (`difficulties.*.upgradesAfter`, stages counted from 0): **Easy and Normal after the 1st, 3rd and
+  5th level** (stages 0, 2, 4), **Veteran and Legend after the 2nd and 4th** (stages 1, 3; levels 3
+  and the first 5). On Normal the difficulty map's steps are levels 3 → 4 and 5 → 6, so the
+  upgrades after the 3rd and 5th come just before them; the one after level 1 lands on a plateau
+  and is the screen's first showing as much as a gain. A level lost and played again offers nothing
+  more: offers come with clearing.
+- **Each player their own** (the user's: team upgrades would feel wrong). In co-op each person
+  chooses on their own page; the room goes on once every player has chosen, as it waits for every
+  seat to be here and ready anyway.
+- **The offer**: **two cards** at random (`upgrades.offered`) from the upgrades that player has not
+  taken — **each upgrade is taken once at most** and never offered again. With one left it is the
+  only card, taken by a click; with none, there is no offer. Drawn from the campaign's seed, the
+  stage and the player (`campaign-upgrade:<stage>:<player>`), and **saved with the choice**, so
+  leaving and resuming shows the same offer, never a new one.
+- **Roughly alike in strength**: each must raise a level's chance of being cleared, by about as
+  much as any other, with no pair or set of them far ahead (measured by bots, CA16).
 
-Each front shows what it means in one line, and a reward multiplier reflecting its difficulty, so
-the choice is between risks the player can weigh. Fronts are drawn from the campaign seed and the
-levels cleared, so a save resumes the same offer.
+**The stat upgrades** (CA16), firepower's three effects taken one at a time, each the player's own
+— their own shots, their own guns:
+
+| Upgrade      | What it does                                                                                 | Lever                                                      |
+| ------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Quick shells | The player's shots fly **40 %** faster, so ships move less before they land                  | `upgrades.shotSpeed` (1.4)                                 |
+| Heavy shells | The first of the player's shots to strike a ship counts as **2 hits**: a raider sinks to one | `upgrades.firstHitExtra` (1)                               |
+| Ready guns   | **2 cannons more** at each level's opening, and **1 more at every later placement**          | `upgrades.openingCannons` (2), `upgrades.roundCannons` (1) |
+
+**Ready guns bring no more ships** (the user's, 2026-11-28): a wave grows by the cannons given
+(§5.2), but never by an upgrade's, at the opening or later.
+
+**How the three were chosen** (the user's, 2026-11-28/29, `soaks/upgrades-1` to `-3`): Normal's
+levels 4, 5 and 6, the Level 4 and Level 6 bots, 100 seeds a cell, the same seeds in every cell;
+cleared as a share of the tries past their first round, and each upgrade's gain over none averaged
+over the six cells (about ±3 points):
+
+| Upgrade tried                                       | Gain               |
+| --------------------------------------------------- | ------------------ |
+| Shots 25 % faster                                   | +11.7              |
+| Shots 40 % faster — **taken**                       | +15.3              |
+| Shots 50 % faster                                   | +18.5              |
+| First hit counts 2 — **taken**                      | +17.2              |
+| +2, +3, +4 opening cannons, counted in the wave     | +9.8, +10.0, +10.2 |
+| +2, +3 opening cannons, not counted                 | +12.7, +12.2       |
+| +1 at every placement, the opening's too            | +9.5               |
+| +2 opening and +1 every later placement — **taken** | +14.0              |
+
+The base, with no upgrade, cleared 35 / 65 % of level 4 (L4 / L6), 15 / 59 % of level 5, 3 / 21
+% of level 6. More guns pay little whatever their number: what decides these levels is holding the
+walls, and a gun outside a breached wall is inert (in round 6 of level 5, 2.4 of the Level 6 bot's
+10.2 guns were active). The bots' misses do not grow with flight time as a person's do, so they
+rate faster shots low; 40 % rather than 50 % for that reason, so that it is not the strongest card
+in people's hands.
+
+With these three alone, Easy and Normal's third offer is the one left, a single card.
+
+**Special tower** (CA17, one card among the rest, built tower by tower): taken, it opens a
+**choice of three special towers** of different kinds, drawn at random — one at cost 2, one at cost
+3, the third at cost 2 or 3 by a coin flip (`docs/SPECIAL_TOWERS.md` §2.1's variants). The tower
+chosen is that player's for the campaign; **no player takes the card twice**. Unlike versus play, a
+tower may be bought **from each level's first round** (its opening cannon placement), **1 cannon
+cheaper in that round**; otherwise versus play's rules: once a round, three standing at most, inert
+outside sealed ground. The Frost Cannon is never offered. How each tower works against the fleet
+(the user's, 2026-11-28; every one needs the bots' aim at ships too):
+
+- **Big Bertha**: one hit to everything in her crater — a ship under several of its tiles takes as
+  many hits; grunts in it are killed. Not capped for now (the user's: a full hit is hard to time).
+- **Allerdickste Bertha**: destroys every ship and grunt in its blast — a crowded beach of
+  transports, a mass of grunts. Its 10 s flight is tried as it is first, shortened only if it never
+  pays.
+- **Lightning Tower**: jumps between ships as it jumps between walls.
+- **Laser Tower**: pierces ships and grunts as it pierces walls.
+- **Subwoofer**: as in versus play, each lane's strike one hit.
+- **Drone Tower**: its drones go for ships near the owner's last shot, following their movement.
+- **Architect**: besides its repair (to check: whether fleet shots count as walls lost to shots),
+  it clears ice and grunts within its reach.
+- **Fortified Tower**: as in versus play — a fleet shot or a grunt's blow on it does nothing.
+- **Lullaby Tower**: lulls the ships near its impact: they stop and hold fire for its sleep (a run
+  split around the pause, in fixed point as every run).
 
 ## 11. Points
 
@@ -556,7 +633,7 @@ as `packages/tournament` does):
 
 ```ts
 const CampaignSaveSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3),
   id: z.string(),
   createdAt: z.number(),
   playedAt: z.number(),
@@ -570,15 +647,14 @@ const CampaignSaveSchema = z.strictObject({
   carry: z.strictObject({
     scores: z.array(z.number().int()),
     roundsPlayed: z.number().int(),
-    firepower: z.number().int(), // the team's, kept from level to level (§9)
     continuesUsed: z.number().int(),
+    upgrades: z.array(z.array(UpgradeKind)), // each player's, in the order taken (§10)
   }),
-  continued: z.boolean(), // the next level is a lost one played again after a continue
+  offers: z.array(z.array(UpgradeKind).nullable()), // each player's offer not yet chosen from
   history: z.array(
     z.strictObject({
       level: z.number().int(),
       shape: z.string(),
-      front: z.string().optional(),
       rounds: z.number().int(),
       points: z.array(z.number().int()),
       result: z.enum(['cleared', 'lost']),
@@ -626,9 +702,10 @@ const CampaignSaveSchema = z.strictObject({
 - **Menu**: a **Campaign** button beside Play and the tournament's, opening the campaign screen:
   New campaign (difficulty as four cards, Solo or Co-op room),
   Resume (the saves: difficulty, level, score, date; Delete).
-- **Level intro** (§10, with the continues left and the firepower), **level summary** (points by
-  source and player, ships sunk by kind, grunts; Next level), **defeat** (Play the level again when
-  lost in its first round; else Continue, firepower +1, with the continues left; or the campaign's
+- **Level intro** (§10, with the continues left and the player's upgrades), **level summary** (points by
+  source and player, ships sunk by kind, grunts; Next level), **upgrade** (after some levels: the
+  offer's two cards, §10), **defeat** (Play the level again when
+  lost in its first round; else Continue, with the continues left; or the campaign's
   end, its total and levels, once none is left), **victory** (the campaign's total, levels with their
   points; back to menu). Finished campaigns are listed apart in the menu, opened with View. In the menus' frame, as the
   tournament's screens are.
@@ -725,7 +802,7 @@ seal's fanfare; new cues (ship bell, grunts landing, freezing) later, each credi
 
 ### 15.3 Other packages
 
-- **`packages/campaign`**: the save schema, `campaignRuleset`, the level sequence, fronts (v2),
+- **`packages/campaign`**: the save schema, `campaignRuleset`, the level sequence, the upgrades' offers,
   the run's state machine (pure, testable, as `packages/tournament`).
 - **Protocol**: §13. **Server**: §13. **Client**: §14, `campaignFlow.ts` (as `tournamentFlow.ts`),
   `campaignSaves.ts`, the screens, the HUD, the render layers.
@@ -1249,7 +1326,29 @@ is not carried into the next battle. Protocol 42.
 co-op session; CA12's tuning — the bots' misses at ships fitted to the session's recordings, a new
 sweep, the difficulties' levers against the targets above, level 2's round limit looked at; the
 grunts' strength judged again in play; CA13's rest — achievements proposed, new sound cues; co-op's
-colours (a design question first); CA14, once the balance stands; the questions of §17.
+colours (a design question first); the questions of §17. **Upgrades in place of firepower**
+(2026-11-28, §9–§10): CA16 the stat upgrades, then CA17 the special towers, one by one; CA14's
+fronts dropped.
+
+**The plan for upgrades** (2026-11-28, the user's design and answers):
+
+- **CA16, the stat upgrades** — config (`upgrades`, each difficulty's `upgradesAfter`, continues
+  2 / 1), the ruleset's per-player upgrades in place of the team's firepower (shots' speed by their
+  owner, a ship's first hit by the shooter's, opening cannons by player), the save (version 3: each
+  player's upgrades and pending offer; `continued` and `firepower` gone), the run (offers drawn as a
+  level is cleared, `chooseUpgrade`, continues that only replay), the solo upgrade screen, the
+  co-op room's (protocol 43: a person's choice through the server, which names the player, to the
+  host's page, which saves it), texts in every locale, the statistics' and level table's
+  `upgrades` column, and the harness's `--upgrades` in place of `--firepower` / `--continued`.
+  **Built and measured** (2026-11-28/29): the three set by the sweep, each alone, within about 3
+  points of each other (§10's table). **Left**: the sweep again once the bots' misses are fitted
+  to people's (CA12), sets of upgrades together among it; the users' play of the upgrade screens;
+  then Easy's pools made easier than Normal's.
+- **CA17, the special towers** — the Special tower card and its inner choice of three, buying from
+  the first round 1 cheaper, then each tower made to work against ships and grunts as §10 lists,
+  its bots' aim at the fleet, How to play and texts; cheapest first (Subwoofer, Fortified Tower,
+  Drone Tower; then Big Bertha, Laser, Lightning; then Architect, Lullaby, Allerdickste Bertha),
+  each measured against the stat upgrades as it joins the offer.
 
 | #    | Package                                                                                                                                                                                                                                     | Done when                                                              |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -1266,8 +1365,10 @@ colours (a design question first); CA14, once the balance stands; the questions 
 | CA11 | **Online rooms**: `mode: 'campaign'`, next level and retry in the room, protocol 39, recordings                                                                                                                                             | **an online co-op session with the users**                             |
 | CA12 | **Balance**: statistics, headless runs (both built 2026-11-27), the four difficulties' levers tuned                                                                                                                                         | numbers set by measurement and play                                    |
 | CA13 | **Polish**: sounds, How to play's campaign section (done 2026-11-27), achievements proposed                                                                                                                                                 | —                                                                      |
-| CA14 | **Informed choice between fronts** (§10 v2)                                                                                                                                                                                                 | **the user's play**                                                    |
+| CA14 | ~~**Informed choice between fronts**~~ — **dropped** 2026-11-28 for upgrades (§10)                                                                                                                                                          | —                                                                      |
 | CA15 | **Other styles' ships and grunts** — **done** 2026-11-27, the supporter styles' too, the fleet firing each style's own cannonballs                                                                                                          | per style, as time allows                                              |
+| CA16 | **Stat upgrades** in place of firepower (§9–§10): per-player upgrades, offers, the upgrade screen solo and in rooms, the sweep by upgrade                                                                                                   | every upgrade lifts a hard level by about as much as the others        |
+| CA17 | **Special towers as an upgrade** (§10): the card, the inner choice, each tower against the fleet with its bots' aim, one by one                                                                                                             | **the user's play**, each tower measured against the stat upgrades     |
 
 ## 17. Open questions, to settle in play
 
@@ -1278,4 +1379,6 @@ colours (a design question first); CA14, once the balance stands; the questions 
 - Whether ships should damage cannons (`damagesCannons`, §5.4).
 - The repair deck (§7.4), if rebuilding among grunts and ice proves too hard.
 - The co-op scaling factors (pool 0.6, grunts 0.5, castles +2 per extra player).
-- Special towers in the campaign: off in v1; perhaps later as rewards between levels.
+- Special towers in the campaign: as an upgrade (§10, CA17).
+- The upgrades' names (Quick shells, Heavy shells, Ready guns: first guesses) and Legend's two
+  offers or one (the user's: two first, the levels hard enough).

@@ -1,4 +1,4 @@
-import type { ShipKind } from '@bollfort/config';
+import type { CampaignLevelRules, ShipKind } from '@bollfort/config';
 
 import type { Hasher } from '../hash.js';
 import type { SpawnPoint } from './terrain.js';
@@ -120,6 +120,23 @@ export interface CampaignState {
 const KIND_CODES: readonly ShipKind[] = ['raider', 'transport', 'frostship'];
 
 /** The campaign's part of the fingerprint, after everything versus play hashes. */
+/** No upgrades: versus play, or a player the level's rules have none for. */
+const NO_UPGRADES: CampaignLevelRules['upgrades'][number] = {
+  taken: [],
+  shotSpeed: 1,
+  firstHitExtra: 0,
+  openingCannons: 0,
+  roundCannons: 0,
+};
+
+/** A player's upgrades in a campaign level (CAMPAIGN §10); none outside one. */
+export function upgradesOf(
+  rules: { campaign?: CampaignLevelRules | undefined },
+  player: number,
+): CampaignLevelRules['upgrades'][number] {
+  return rules.campaign?.upgrades[player] ?? NO_UPGRADES;
+}
+
 export function hashCampaign(h: Hasher, campaign: CampaignState): void {
   for (const n of campaign.pool) h.i32(n);
   for (const n of campaign.wave) h.i32(n);

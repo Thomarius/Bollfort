@@ -980,8 +980,8 @@
   "campaign.start": "Losgehe",
   "campaign.normal": "Normal",
   "campaign.veteran": "Alter Hase",
-  "campaign.normalHint": "Vier Mol weidermache",
-  "campaign.veteranHint": "Vier Mol weidermache, ab Level 2, Punkte × 1,5",
+  "campaign.normalHint": "Zwaa Mol weidermache",
+  "campaign.veteranHint": "Aa Mol weidermache, ab Level 2, Punkte × 1,5",
   "campaign.shapeCoast": "E Küst",
   "campaign.shapeCorner": "E Landspitz",
   "campaign.shapeStrip": "En Landstreife",
@@ -1044,8 +1044,7 @@
   "campaign.player": "Mitschbieler {n}",
   "campaign.continuesLeft": "Noch {n} Mol weidermache",
   "campaign.continuesAny": "So oft weidermache wie de willst",
-  "campaign.firepower": "Feuerkraft: {n}",
-  "campaign.continueLevel": "Weidermache: nochemol, Feuerkraft +1",
+  "campaign.continueLevel": "Weidermache: nochemol",
   "campaign.tryAgain": "Nochemol",
   "campaign.freeRetry": "In de erste Rund verlorn: des kost nix.",
   "campaign.castleTaken": "E Burch is gefalle!",
@@ -1065,5 +1064,19 @@
   "howTo.ships": "Schiffe schieße uff dei Mauern. Ziel, wo se hiefahrn.",
   "howTo.shipKinds": "Versenk die Truppeschiffe zuerst an de Küst. Uff Eis baut mer net.",
   "howTo.grunts": "Soldate haue aamol pro Kampf zu. Abschieße odder eimauern.",
-  "howTo.threat": "Drück die Flott unner die Linie: Level gepackt."
+  "howTo.threat": "Drück die Flott unner die Linie: Level gepackt.",
+  "campaign.upgradeTitle": "Such der was aus",
+  "campaign.upgradeOne": "Des Letzte fer dich",
+  "campaign.upgradeNote": "Des bleibt der bis zum End vom Feldzuch. Jedes gibt's nur aamol.",
+  "campaign.upgradesTaken": "Was de schon host: {list}",
+  "campaign.waitingUpgrades": {
+    "one": "Mer waade, bis {n} Mitschbieler sich was aussucht.",
+    "other": "Mer waade, bis {n} Mitschbieler sich was aussuche."
+  },
+  "campaign.upgradeShotSpeed": "Flotte Kuchele",
+  "campaign.upgradeShotSpeedHint": "Dei Schüss fliehe {n} % schneller.",
+  "campaign.upgradeFirstHit": "Dicke Kuchele",
+  "campaign.upgradeFirstHitHint": "Dein erste Treffer uff e Schiff zählt {n}-fach.",
+  "campaign.upgradeOpeningCannons": "Kanone parat",
+  "campaign.upgradeOpeningCannonsHint": "{n} Kanone mehr am Aafang vun jedem Level, unn jed Rund {m} mehr."
 }

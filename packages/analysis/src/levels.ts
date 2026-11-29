@@ -15,7 +15,8 @@ export interface LevelRow {
   difficulty: string;
   campaignLevel: number;
   attempt: number;
-  firepower: number;
+  /** Each seat's upgrades (CAMPAIGN §10), `+` within a seat, `/` between seats. */
+  upgrades: string;
   players: number;
   /** `unfinished` for a level left before its end. */
   end: LevelEnd | 'unfinished';
@@ -56,7 +57,7 @@ const LEVEL_COLUMNS: (keyof LevelRow)[] = [
   'difficulty',
   'campaignLevel',
   'attempt',
-  'firepower',
+  'upgrades',
   'players',
   'end',
   'rounds',
@@ -127,7 +128,7 @@ function levelOf(config: CampaignConfig, rows: readonly StatRow[]): LevelRow {
     difficulty: first.difficulty,
     campaignLevel: first.campaignLevel,
     attempt: first.attempt,
-    firepower: first.firepower,
+    upgrades: seats.map((p) => rows.find((r) => r.player === p)?.upgrades ?? '').join('/'),
     players: seats.length,
     end,
     rounds: Math.max(...rows.map((r) => r.round)),

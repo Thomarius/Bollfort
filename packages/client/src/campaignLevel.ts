@@ -1,8 +1,10 @@
 import {
   CAMPAIGN_DIFFICULTIES,
   CAMPAIGN_LEVELS,
+  UPGRADE_KINDS,
   defaultConfigBundle,
   type CampaignDifficulty,
+  type UpgradeKind,
 } from '@bollfort/config';
 import { campaignRuleset, newCarry } from '@bollfort/campaign';
 
@@ -12,7 +14,8 @@ import { DEFAULT_SETTINGS, type Setup } from './session.js';
 /**
  * One campaign level for one person, started from the address (`?campaign=1&level=N&difficulty=`,
  * docs/CAMPAIGN.md CA1): a new campaign's carry, the level asked for (1 to 6, the first by
- * default) and its difficulty (Normal by default; the reserved ones too, for trying them).
+ * default) and its difficulty (Normal by default; the reserved ones too, for trying them), and
+ * `&upgrades=shotSpeed,firstHit` the person's upgrades (CAMPAIGN §10).
  * The campaign's own screens and saves come with CA8.
  */
 export function campaignLevelSetup(
@@ -41,8 +44,14 @@ export function campaignLevelSetup(
       level,
       players: 1,
       seed,
-      carry: newCarry(campaign, difficulty, 1),
-      continued: false,
+      carry: {
+        ...newCarry(campaign, difficulty, 1),
+        upgrades: [
+          (query.get('upgrades') ?? '')
+            .split(',')
+            .filter((u): u is UpgradeKind => (UPGRADE_KINDS as readonly string[]).includes(u)),
+        ],
+      },
     }),
   };
 }
