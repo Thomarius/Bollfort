@@ -1118,5 +1118,16 @@
   "campaign.threatMark": "Cleared below this",
   "campaign.threatEnd": "End",
   "campaign.colour": "Your colour",
-  "campaign.colourN": "Colour {n}"
+  "campaign.colourN": "Colour {n}",
+  "campaign.retreatThreat": "The enemy flees in panic!",
+  "campaign.retreatRounds": "The enemy gives up the siege!",
+  "howTo.campaignRules": "The campaign: together against a fleet, level by level.",
+  "howTo.rules.together": "One to three players defend one island together. There are no opponents' castles: the enemy is a fleet of ships.",
+  "howTo.rules.levels": "Six levels in a row, each on a map of its own; the last one is the final battle.",
+  "howTo.rules.fleet": "Ships shoot your walls, transports land soldiers who smash walls and take castles, frost ships leave ice nothing can be built on.",
+  "howTo.rules.threat": "The bar at the top is the fleet's threat. Push it below the gold mark, or hold out until the last round, and the level is cleared.",
+  "howTo.rules.continues": "There are no lives. A lost level is played again from its start, spending one of the difficulty's continues — free if it was lost in its first round.",
+  "howTo.rules.upgrades": "After some levels each player chooses one of two upgrades, kept for the whole campaign: faster shots, heavier shells, more guns or a special tower.",
+  "howTo.rules.saved": "Points carry over from level to level, and the campaign is saved after each one, to go on later.",
+  "menu.campaignRules": "The campaign's rules"
 }

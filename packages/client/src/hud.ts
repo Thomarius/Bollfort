@@ -141,14 +141,17 @@ export class Hud {
    * its own beside the HUD, never in the banner layer, whose children are the announcement's and
    * the islands' labels.
    */
-  callout(text: string): void {
+  callout(text: string, long = false): void {
     if (this.calloutEl === null) {
       this.calloutEl = document.createElement('div');
       this.calloutEl.className = 'campaign-callout';
-      this.root.append(this.calloutEl);
     }
+    // Put back where the HUD's markup was rewritten since, as it is at a match's end.
+    if (!this.calloutEl.isConnected) this.root.append(this.calloutEl);
     const el = this.calloutEl;
     el.textContent = text;
+    // Held longer for a level's end, over the enemy's retreat.
+    el.classList.toggle('long', long);
     // Started again from its beginning, however far the last one had come.
     el.classList.remove('shown');
     void el.offsetWidth;
@@ -380,6 +383,8 @@ export class Hud {
     this.root.innerHTML =
       '<div class="bar"><div class="phase"></div><div class="threat"></div><ul class="roster"></ul></div>' +
       '<div class="hud-rest"></div>';
+    // A callout under way kept through the rebuild, as a cleared level's banner is.
+    if (this.calloutEl !== null) this.root.append(this.calloutEl);
     this.entries.clear();
     this.frame = {
       phase: this.root.querySelector<HTMLElement>('.phase')!,

@@ -421,6 +421,8 @@ export class EndScreen {
 
   /** A demo's: no summary at all, the winners' camera shot alone (`demo.ts`). */
   private disabled = false;
+  /** Kept back while a cleared campaign level's fleet is seen retreating (`retreat.ts`). */
+  held = false;
 
   disable(): void {
     this.disabled = true;
@@ -433,7 +435,7 @@ export class EndScreen {
     teamed: boolean,
     avatars: ReadonlyMap<number, string> = new Map(),
   ): void {
-    const over = state.phase === 'game_over' && !this.disabled;
+    const over = state.phase === 'game_over' && !this.disabled && !this.held;
     this.showEndScreen(over ? this.markup(state, humanPlayer, teamed, avatars) : '');
   }
 

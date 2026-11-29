@@ -2,7 +2,7 @@ import { defaultConfigBundle, type ArtLook } from '@bollfort/config';
 import { audioManifest } from './styles/data.js';
 
 import { howToPlaySeen, openHowToPlay } from './howToPlay.js';
-import { withIcon } from './icons.js';
+import { ICONS, withIcon } from './icons.js';
 import { openCredits } from './credits.js';
 import { openOptions } from './options.js';
 import { windowHost } from './host.js';
@@ -189,7 +189,11 @@ function wireSteamRows(): void {
  */
 function campaignRow(): string {
   if (!defaultConfigBundle.campaign.menuButton) return '';
-  return `<div class="split campaign-row"><button id="campaign">${withIcon('flag', t('menu.campaign'))}</button></div>`;
+  // Its "?" opens How to play at the campaign's rules (the user's, 2026-11-29).
+  return (
+    `<div class="split campaign-row"><button id="campaign">${withIcon('flag', t('menu.campaign'))}</button>` +
+    `<button id="campaign-rules" class="campaign-help" aria-label="${t('menu.campaignRules')}" data-tip="${t('menu.campaignRules')}">${ICONS.help}</button></div>`
+  );
 }
 
 /** Where the tournament screens lead: back to the menu, or on into a tournament. */
@@ -378,6 +382,10 @@ export function showMenu(notice: string | null = null, findGame = false): void {
   document.querySelector('#campaign')?.addEventListener('click', () => {
     audio.play('select');
     openCampaignMenu({ menu: () => showMenu() });
+  });
+  document.querySelector('#campaign-rules')?.addEventListener('click', () => {
+    audio.play('select');
+    openHowToPlay(undefined, () => audio.play('select'), 'campaign');
   });
 
   document.querySelector('#play')?.addEventListener('click', () => {

@@ -754,7 +754,13 @@ export class Scene {
     this.towers.draw(state, this.view, art, humanPlayer);
     this.towers.drawWaves(state, this.view, art, tickFraction);
     this.towers.drawEffects(this.view, deltaMs);
-    const fleet = this.campaign.advance(state, tickFraction, deltaMs, art.campaign.fadeMs);
+    const fleet = this.campaign.advance(
+      state,
+      tickFraction,
+      deltaMs,
+      art.campaign.fadeMs,
+      art.campaign.retreatMs,
+    );
     const shown = this.drawnState(state);
     for (const slot of this.visible()) {
       slot.fleet.draw(fleet, this.view, slot.art, slot.theme.fleet);

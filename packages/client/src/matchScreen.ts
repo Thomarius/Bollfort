@@ -73,6 +73,7 @@ import { perf } from './perf.js';
 import { SplitTitle } from './decor.js';
 import { bannerProgress, looksAround, type Look } from './transition.js';
 import { Scene, createTheme, type Ghost, type SceneLook } from './render/scene.js';
+import { levelCleared, retreatReason } from './render/retreat.js';
 import { hasBlast } from './render/towerMarks.js';
 import { app, audio, params } from './app.js';
 import { saveStyles } from './prefs.js';
@@ -1195,6 +1196,8 @@ export async function runSession(
 
   /** When this client first saw the match over, for the push onto the winner. */
   let overAt: number | null = null;
+  /** Whether a cleared level's retreat has had its banner (`retreat.ts`). */
+  let retreatAnnounced = false;
   /** The camera as the match ended, where the push onto the winners starts. */
   let overFrom: Readonly<{ zoom: number; x: number; y: number }> | null = null;
 
@@ -1427,6 +1430,21 @@ export async function runSession(
     drawTransition();
     holdStoreSplit();
     drawIslandBanners();
+    // A cleared campaign level: the enemy seen to give up, under a banner, before the end screen.
+    const cleared = levelCleared(session.state) && overAt !== null;
+    if (cleared && !retreatAnnounced) {
+      retreatAnnounced = true;
+      hud.callout(
+        t(
+          retreatReason(session.state) === 'threat'
+            ? 'campaign.retreatThreat'
+            : 'campaign.retreatRounds',
+        ),
+        true,
+      );
+    }
+    hud.endScreen.held =
+      cleared && now - (overAt ?? now) < defaultConfigBundle.art.campaign.retreatMs;
     // A demo is its own strip (`demo.ts`), not the HUD's "Watching".
     hud.update(
       session.state,

@@ -1115,5 +1115,16 @@
   "campaign.threatMark": "Darunter geschafft",
   "campaign.threatEnd": "Ende",
   "campaign.colour": "Deine Farbe",
-  "campaign.colourN": "Farbe {n}"
+  "campaign.colourN": "Farbe {n}",
+  "campaign.retreatThreat": "Der Feind flieht in Panik!",
+  "campaign.retreatRounds": "Der Feind gibt die Belagerung auf!",
+  "howTo.campaignRules": "Die Kampagne: gemeinsam gegen eine Flotte, Level für Level.",
+  "howTo.rules.together": "Ein bis drei Spieler verteidigen gemeinsam eine Insel. Es gibt keine gegnerischen Burgen: Der Feind ist eine Flotte.",
+  "howTo.rules.levels": "Sechs Level nacheinander, jedes auf einer eigenen Karte; das letzte ist die Entscheidungsschlacht.",
+  "howTo.rules.fleet": "Schiffe beschießen eure Mauern, Transporter setzen Soldaten ab, die Mauern einreißen und Burgen nehmen, Frostschiffe hinterlassen Eis, auf dem nichts gebaut werden kann.",
+  "howTo.rules.threat": "Der Balken oben ist die Bedrohung durch die Flotte. Drückt sie unter die goldene Marke oder haltet bis zur letzten Runde durch, und das Level ist geschafft.",
+  "howTo.rules.continues": "Es gibt keine Leben. Ein verlorenes Level wird von vorn gespielt und kostet eine Fortsetzung des Schwierigkeitsgrads — umsonst, wenn es in der ersten Runde verloren ging.",
+  "howTo.rules.upgrades": "Nach manchen Leveln wählt jeder Spieler eines von zwei Upgrades, das für die ganze Kampagne bleibt: schnellere Schüsse, schwerere Kugeln, mehr Kanonen oder ein Spezialturm.",
+  "howTo.rules.saved": "Punkte werden von Level zu Level mitgenommen, und die Kampagne wird nach jedem Level gespeichert, um später weiterzuspielen.",
+  "menu.campaignRules": "Die Regeln der Kampagne"
 }

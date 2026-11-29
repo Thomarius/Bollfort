@@ -1176,6 +1176,11 @@ export const ArtConfigSchema = z
       grunt: z.strictObject({ tunic: HexColor, skin: HexColor, club: HexColor }),
       /** A ship fades in at the edge, and out when it leaves, over this long. */
       fadeMs: z.number().int().nonnegative(),
+      /**
+       * A level cleared, the fleet's retreat before its end screen (the user's, 2026-11-29): the
+       * ships sail off the map's nearest edge, the grunts walk to the water, over this long.
+       */
+      retreatMs: z.number().int().nonnegative(),
     }),
     effects: z.strictObject({
       /** How fast newly sealed ground floods out from the castle. */

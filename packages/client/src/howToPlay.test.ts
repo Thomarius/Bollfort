@@ -31,9 +31,9 @@ describe('how to play', () => {
     expect(loopTime(1000 + 27000 + 5, 1000, 27000)).toBe(5);
   });
 
-  it('is eighteen pages of ten words or fewer, each standing still inside its own loop', () => {
+  it('is nineteen pages of ten words or fewer, each standing still inside its own loop', () => {
     const pages = HOW_TO_PLAY.flatMap((chapter) => chapter.pages);
-    expect(pages).toHaveLength(18);
+    expect(pages).toHaveLength(19);
     expect(new Set(pages.map((page) => page.caption)).size).toBe(pages.length);
     for (const page of pages) {
       expect(t(page.caption).split(/\s+/).length).toBeLessThanOrEqual(10);

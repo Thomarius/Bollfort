@@ -11,6 +11,14 @@ import {
 } from '@bollfort/sim';
 
 import { motionReduced } from '../motion.js';
+import {
+  gruntExit,
+  levelCleared,
+  retreatShare,
+  shipExit,
+  type GruntExit,
+  type ShipExit,
+} from './retreat.js';
 import { Discs, StampBook, Stamps } from './stamps.js';
 import type { FleetLook } from './fleetLooks.js';
 import { hex, tileX, tileY, type ViewTransform } from './theme.js';
@@ -133,6 +141,13 @@ export class CampaignMarks {
   private smashes = new Map<number, number>();
   /** Grunts just killed, where, and how long ago. */
   private poofs: { x: number; y: number; age: number }[] = [];
+  /**
+   * A cleared level's retreat (`retreat.ts`): how long it has run, null before; and where each
+   * ship and grunt leaves by, worked out as it starts.
+   */
+  private retreatMs: number | null = null;
+  private shipExits = new Map<number, ShipExit>();
+  private gruntExits = new Map<string, GruntExit>();
   /** The last frame worked out, for a look primed before it is seen. */
   frame: FleetFrame = NO_FLEET;
 
@@ -165,7 +180,14 @@ export class CampaignMarks {
   }
 
   /** Moves everything on by `deltaMs`, and works out the frame to draw (`frame`). */
-  advance(state: MatchState, tickFraction: number, deltaMs: number, fadeMs: number): FleetFrame {
+  advance(
+    state: MatchState,
+    tickFraction: number,
+    deltaMs: number,
+    fadeMs: number,
+    /** A cleared level's retreat, over this long (`art.campaign.retreatMs`). */
+    retreatMs = 0,
+  ): FleetFrame {
     const fleet = state.campaign;
     const idle =
       this.seen.size === 0 &&
@@ -245,7 +267,74 @@ export class CampaignMarks {
     }
 
     this.advanceGrunts(frame, fleet?.grunts ?? [], deltaMs, moving);
+    if (levelCleared(state) && retreatMs > 0)
+      this.retreat(state, frame, deltaMs, retreatMs, moving);
+    else this.retreatMs = null;
     return (this.frame = frame);
+  }
+
+  /**
+   * The fleet seen to give up as a cleared level ends (`retreat.ts`): each ship turned for the
+   * map's nearest edge and sailed off it, each grunt walked to the nearest water and gone. Under
+   * reduced motion they only fade where they stand.
+   */
+  private retreat(
+    state: MatchState,
+    frame: FleetFrame,
+    deltaMs: number,
+    retreatMs: number,
+    moving: boolean,
+  ): void {
+    if (this.retreatMs === null) {
+      this.retreatMs = 0;
+      this.shipExits.clear();
+      this.gruntExits.clear();
+    } else {
+      this.retreatMs += deltaMs;
+    }
+    const ms = this.retreatMs;
+    const ships = retreatShare(ms, retreatMs, 'ship');
+    frame.ships = frame.ships.map((mark) => {
+      let exit = this.shipExits.get(mark.ship.id);
+      if (exit === undefined) {
+        exit = shipExit(mark.x, mark.y, state.width, state.height);
+        this.shipExits.set(mark.ship.id, exit);
+      }
+      // Gone as it leaves the board: faded over its last tenth.
+      const fade = Math.min(1, Math.max(0, (1 - ships) / 0.1));
+      if (!moving) return { ...mark, alpha: mark.alpha * (1 - ms / retreatMs), wake: null };
+      return {
+        ...mark,
+        x: mark.x + exit.dx * exit.distance * ships,
+        y: mark.y + exit.dy * exit.distance * ships,
+        heading: exit.heading,
+        alpha: mark.alpha * fade,
+        wake: [exit.dx, exit.dy] as const,
+      };
+    });
+    const grunts = retreatShare(ms, retreatMs, 'grunt');
+    frame.grunts = frame.grunts.map((mark) => {
+      const key = `${Math.round(mark.x - 0.5)},${Math.round(mark.y - 0.5)}`;
+      let exit = this.gruntExits.get(key);
+      if (exit === undefined) {
+        exit = gruntExit(state, Math.round(mark.x - 0.5), Math.round(mark.y - 0.5));
+        this.gruntExits.set(key, exit);
+      }
+      if (!moving) return { ...mark, alpha: mark.alpha * (1 - ms / retreatMs) };
+      const fromX = Math.round(mark.x - 0.5);
+      const fromY = Math.round(mark.y - 0.5);
+      // A hop at each step of the way, as a grunt walks; gone into the water as it gets there.
+      const bob = grunts < 1 ? Math.abs(Math.sin(grunts * Math.PI * 8)) * 0.12 : 0;
+      return {
+        ...mark,
+        x: fromX + (exit.x - fromX) * grunts + 0.5,
+        y: fromY + (exit.y - fromY) * grunts + 0.5 - bob,
+        bob,
+        facing: exit.facing,
+        smashing: false,
+        alpha: mark.alpha * (grunts < 1 ? 1 : Math.max(0, 1 - (ms - retreatMs * 0.65) / 400)),
+      };
+    });
   }
 
   /**

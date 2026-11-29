@@ -786,7 +786,19 @@ const CampaignSaveSchema = z.strictObject({
   change to the levels or to where upgrades come.
 - **Level intro** (§10, with the continues left and the player's upgrades), **level summary** (points by
   source and player, ships sunk by kind, grunts, and the **fleet's threat round by round** against
-  the threshold in gold, in place of the points chart, the user's, 2026-11-29; Next level), **upgrade** (after some levels: the
+  the threshold in gold, in place of the points chart, the user's, 2026-11-29; Next level),
+  shown after **the enemy's retreat** (the user's, 2026-11-29): a cleared level ended at once and
+  unexplained, so now a banner says why — "The enemy flees in panic!" where the threat fell under
+  the line, "The enemy gives up the siege!" where the rounds held out — while every ship sails off
+  the map's nearest edge and every grunt walks to the nearest water and is gone, over
+  `art.campaign.retreatMs` (4 s), before the end screen. Drawn only (`client/render/retreat.ts`):
+  the match is over and its state still, so no rule, hash or message changes; under reduced
+  motion they fade where they stand.
+- **How to play's Campaign tab** opens with **the campaign's rules** in words (the user's,
+  2026-11-29): one to three players on one island against a fleet, six levels, what ships, soldiers
+  and frost ships do, the threat bar, continues in place of lives, upgrades, points carried and the
+  save; then the pictures of the fleet. The menu's Campaign button has a "?" beside it that opens
+  it there. **upgrade** (after some levels: the
   offer's two cards, §10), **defeat** (Play the level again when
   lost in its first round; else Continue, with the continues left; or the campaign's
   end, its total and levels, once none is left), **victory** (the campaign's total, levels with their
@@ -1458,13 +1470,5 @@ fronts dropped.
 
 ## 17. Open questions, to settle in play
 
-- Whether ships recycling at the coast feels right, or should be dropped (then raiders would also
-  wait at the coast and be shot there).
-- Whether grunts should **besiege** castles (no reward while a grunt stands beside it, §6.4), now
-  that they take the castles nobody held (§6.5).
-- Whether ships should damage cannons (`damagesCannons`, §5.4).
 - The repair deck (§7.4), if rebuilding among grunts and ice proves too hard.
 - The co-op scaling factors (pool 0.6, grunts 0.5, castles +2 per extra player).
-- Special towers in the campaign: as an upgrade (§10, CA17).
-- The upgrades' names (Quick shells, Heavy shells, Ready guns: first guesses) and Legend's two
-  offers or one (the user's: two first, the levels hard enough).

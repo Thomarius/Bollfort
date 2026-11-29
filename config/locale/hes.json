@@ -1115,5 +1115,16 @@
   "campaign.threatMark": "Drunner gepackt",
   "campaign.threatEnd": "End",
   "campaign.colour": "Dei Farb",
-  "campaign.colourN": "Farb {n}"
+  "campaign.colourN": "Farb {n}",
+  "campaign.retreatThreat": "De Feind haut in Panik ab!",
+  "campaign.retreatRounds": "De Feind gibt die Belagerung uff!",
+  "howTo.campaignRules": "Die Kampagne: zusamme gesche e Flott, Level fer Level.",
+  "howTo.rules.together": "Aaner bis drei Spieler verteidische zusamme aa Insel. Es gibt kaa feindlische Burge: De Feind is e Flott.",
+  "howTo.rules.levels": "Sechs Level hinnerenanner, jedes uff seiner eische Kart; des letzte is die Endschlacht.",
+  "howTo.rules.fleet": "Schiff ballern uff eure Mauern, Transporter setze Soldate ab, die Mauern kaputtmache unn Burge nemme, Frostschiff lasse Eis zurück, uff dem nix gebaut wern kann.",
+  "howTo.rules.threat": "De Balke owwe is, wie gefährlisch die Flott is. Drückt en unner die golde Mark orrer haltet bis zur letzte Rund dorsch, unn des Level is gepackt.",
+  "howTo.rules.continues": "Es gibt kaa Lewe. E verlorn Level werd vun vorn gespielt unn kost aa Fortsetzung — umsonst, wenn’s in de erste Rund verlorn gange is.",
+  "howTo.rules.upgrades": "Nach manche Level sucht sich jeder aans vun zwaa Upgrades aus, des bleibt fer die ganz Kampagne: schnellere Schüss, schwerere Kuchele, mehr Kanone orrer en Spezialturm.",
+  "howTo.rules.saved": "Die Punkte nemmt ihr vun Level zu Level mit, unn die Kampagne werd nach jedem Level gespeichert, fer später weiterzuspiele.",
+  "menu.campaignRules": "Die Regele vun de Kampagne"
 }

@@ -59,6 +59,11 @@ export interface HowToPage {
   loopMs: number;
   stillMs: number;
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, ms: number): void;
+  /**
+   * A page of words in place of the picture: its lines as a list, where rules need more than a
+   * caption (the campaign's, the user's, 2026-11-29).
+   */
+  text?: readonly TextKey[];
 }
 
 const art = defaultArtConfig;
@@ -1708,6 +1713,26 @@ const threatPage: HowToPage = {
   },
 };
 
+/**
+ * The campaign's rules first (the user's, 2026-11-29): how it differs from versus play and how a
+ * run goes, in words, before the pictures of the fleet.
+ */
+const campaignRulesPage: HowToPage = {
+  caption: 'howTo.campaignRules',
+  loopMs: 1000,
+  stillMs: 0,
+  draw() {},
+  text: [
+    'howTo.rules.together',
+    'howTo.rules.levels',
+    'howTo.rules.fleet',
+    'howTo.rules.threat',
+    'howTo.rules.continues',
+    'howTo.rules.upgrades',
+    'howTo.rules.saved',
+  ],
+};
+
 /** A section of the pages, a tab of its own. */
 export type HowToSection = 'basics' | 'building' | 'combat' | 'extras' | 'campaign';
 
@@ -1738,7 +1763,7 @@ export const HOW_TO_PLAY: readonly HowToChapter[] = [
   {
     id: 'campaign',
     title: 'howTo.section.campaign',
-    pages: [shipsPage, kindsPage, gruntsPage, threatPage],
+    pages: [campaignRulesPage, shipsPage, kindsPage, gruntsPage, threatPage],
   },
 ];
 
@@ -1795,6 +1820,7 @@ export function openHowToPlay(
           `<button class="tab" data-section="${chapter.id}">${t(chapter.title)}</button>`,
       ).join('')}</div>
       <canvas width="480" height="300"></canvas>
+      <ul class="rules" hidden></ul>
       <p class="caption"></p>
       <div class="nav">
         <button class="back" aria-label="${t('howTo.back')}">‹</button>
@@ -1811,6 +1837,7 @@ export function openHowToPlay(
   document.body.append(root);
   const canvas = root.querySelector('canvas')!;
   const caption = root.querySelector<HTMLElement>('.caption')!;
+  const rules = root.querySelector<HTMLElement>('.rules')!;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.tab')];
   const dots = [...root.querySelectorAll<HTMLButtonElement>('.dot')];
   const back = root.querySelector<HTMLButtonElement>('.back')!;
@@ -1845,6 +1872,10 @@ export function openHowToPlay(
       pages.map((p) => p.page.caption),
     );
     writeCaption();
+    // A page of words shows them in the picture's place.
+    rules.hidden = page.text === undefined;
+    canvas.hidden = page.text !== undefined;
+    rules.innerHTML = (page.text ?? []).map((key) => `<li>${escape(t(key))}</li>`).join('');
     for (const tab of tabs) tab.classList.toggle('on', tab.dataset.section === chapter.id);
     // The dots of the section shown only, its page's lit.
     dots.forEach((dot, i) => {
