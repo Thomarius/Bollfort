@@ -204,7 +204,7 @@ const USAGE =
   'usage: npm start -w @bollfort/headless -- [--matches N] [--players N] [--seed N] ' +
   '[--max-ticks N] [--max-rounds N|none] [--teams N] [--level 1-10[,...]] ' +
   '[--personality offensive|dealt|...[,...]] [--specials on|off] [--special bertha2|bertha3|architect2|architect3|lightning2|lightning3|biggest2|biggest3|laser2|laser3|frost2|frost3|lullaby2|lullaby3|subwoofer2|subwoofer3|drone2|drone3|none|random[,...]] [--plans 1,0[,...]] [--set path=json ...] [--stats FILE] [--outcomes FILE] [--record DIR] [--map [--campaign 1-6 [--difficulty easy|normal|veteran|legend]]]\n' +
-  '       npm start -w @bollfort/headless -- --campaign 1-6|all [--difficulty D] [--level 1-10[,...]] [--matches N] [--seed N] [--upgrades ${UPGRADE_KINDS.join(' +
+  '       npm start -w @bollfort/headless -- --campaign 1-6|all [--players 1-3] [--difficulty D] [--level 1-10[,...]] [--matches N] [--seed N] [--upgrades ${UPGRADE_KINDS.join(' +
   ')}] [--stats FILE] [--level-table FILE]\n' +
   '       npm start -w @bollfort/headless -- --replay recordings/ [more files or dirs] [--stats FILE] [--level-table FILE] [--achievements]\n' +
   '       npm start -w @bollfort/headless -- --tournament [--help for its flags]';
@@ -473,12 +473,14 @@ ${levels.length} level(s) written to ${args.levelTable}`);
 }
 
 if (args.campaign !== null && !args.map) {
-  // Campaign levels played by bots, solo (docs/CAMPAIGN.md CA12): each `--level` in turn.
-  if (args.players !== 1) usageError('--campaign plays one bot: co-op bots are not measured');
+  // Campaign levels played by bots (docs/CAMPAIGN.md CA12): each `--level` in turn, solo or a
+  // co-op team of two or three bots planning as one.
+  if (args.players > 3) usageError('--campaign is played by one to three: --players 1-3');
   runCampaigns(
     { ...bundle, campaign: withUpgradeValues(bundle.campaign, args.upgradeValues) },
     {
       campaign: args.campaign,
+      players: args.players,
       difficulty: args.difficulty,
       levels: args.levels,
       matches: args.matches,

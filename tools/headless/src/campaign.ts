@@ -38,6 +38,8 @@ import { Rng, createMatch, drainEvents, step, streamFor, type MatchState } from 
 export interface CampaignRun {
   /** A level, 1 to 6, played alone from a fresh start; or `all`, whole campaigns. */
   campaign: number | 'all';
+  /** Its players, 1 to 3, all bots of the level played: a co-op team planning as one. */
+  players: number;
   difficulty: CampaignDifficulty;
   /** Bot levels, each played through the same seeds: a sweep, never seats. */
   levels: readonly number[];
@@ -61,9 +63,10 @@ interface BotCounts {
 }
 
 /**
- * Plays one level with one bot (solo only: a teammate's pieces turn grunts in ways no plan of the
- * other's can see, CA12), its own stream drawn from `botSeed`, which changes with each try: a
- * continue replays the level's seed, and a bot drawing the same would lose it the same way.
+ * Plays one level with a bot in each seat — a co-op team of bots plans its build phases as one
+ * (`TeamBoard`), so a teammate's pieces turn no grunt its plan did not see — their stream drawn
+ * from `botSeed`, which changes with each try: a continue replays the level's seed, and bots
+ * drawing the same would lose it the same way.
  */
 function playLevel(
   bundle: ConfigBundle,
@@ -78,11 +81,12 @@ function playLevel(
     seed: setup.seed,
     ruleset: campaignRuleset(bundle.campaign, bundle.ruleset, setup),
     terrainConfig: bundle.terrain,
-    players: [{ name: 'Bot', isBot: true }],
+    // A campaign's players are one team (CAMPAIGN §6.1), as a room seats them.
+    players: botNames(setup.players).map((name) => ({ name, isBot: true, team: 0 })),
   });
   const rng = new Rng(botSeed);
   const slots = new PlanningSlots(bundle.ai.plansPerTick, bundle.ai.planning.stepsPerTick);
-  const bots = [new Bot(0, bot, bundle.ai, slots)];
+  const bots = state.players.map((p) => new Bot(p.id, bot, bundle.ai, slots));
   const plans = new Set<unknown>();
   while (state.phase !== 'game_over' && state.tick < maxTicks) {
     takeBotTurns(state, rng, (player) => bots[player]);
@@ -115,13 +119,18 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
         console.log(`  L${botLevel} seed ${seed}: ${campaignLine(bundle, save)}`);
       } else {
         const level = run.campaign - 1;
-        const carry = newCarry(bundle.campaign, run.difficulty, 1);
+        const carry = newCarry(bundle.campaign, run.difficulty, run.players);
         const setup: CampaignLevelSetup = {
           difficulty: run.difficulty,
           level,
-          players: 1,
+          players: run.players,
           seed: streamFor(seed, `campaign-level:${level}`).nextU32(),
-          carry: { ...carry, upgrades: [[...run.upgrades]], towers: [run.tower], roundsPlayed: 0 },
+          carry: {
+            ...carry,
+            upgrades: carry.upgrades.map(() => [...run.upgrades]),
+            towers: carry.towers.map(() => run.tower),
+            roundsPlayed: 0,
+          },
         };
         const id = `sim-L${botLevel}-${seed}`;
         const sampler = new RoundStats(bundle, id, seed, () => bot, 1);
@@ -166,7 +175,7 @@ function playCampaign(
   let save = newCampaign(config, {
     id: `sim-L${bot.level}-${seed}`,
     difficulty: run.difficulty,
-    names: ['Bot'],
+    names: botNames(run.players),
     seed,
     now: '',
   });
@@ -203,6 +212,11 @@ function playCampaign(
     save = recordLevel(config, save, levelOutcome(state), '');
   }
   return save;
+}
+
+/** The seats' names: `Bot` solo, `Bot 1` to `Bot 3` in co-op. */
+function botNames(players: number): string[] {
+  return players === 1 ? ['Bot'] : Array.from({ length: players }, (_, k) => `Bot ${k + 1}`);
 }
 
 /** How far a campaign got: won, or the stage it ended on, with its continues and points. */

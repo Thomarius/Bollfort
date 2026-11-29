@@ -53,7 +53,7 @@ npm start     -w @bollfort/server   # serves the built client at http://localhos
 npm start     -w @bollfort/headless -- --matches 8 --players 3 --level 5 --stats out.csv
 npm start     -w @bollfort/headless -- --map --players 3 --seed 2   # print a map as ASCII
 npm start     -w @bollfort/headless -- --map --campaign 6 --players 1 --seed 2   # a campaign level's map
-npm start     -w @bollfort/headless -- --campaign all --difficulty normal --level 5,7 --matches 10   # whole campaigns by bots, solo
+npm start     -w @bollfort/headless -- --campaign all --difficulty normal --level 5,7 --matches 10   # whole campaigns by bots, solo (--players 2|3 a co-op team of bots, planning as one)
 npm start     -w @bollfort/headless -- --campaign 4 --level 7 --upgrades shotSpeed+firstHit --level-table l.csv   # one campaign level by bots
 npx tsx tools/headless/src/campaignSweep.ts --out soaks/x [--bots 2,4,6,8,10] [--levels 4,5,6] [--upgrades none,shotSpeed,...] [--matches 20]   # every level, difficulty and set of upgrades by bots, resumable; --summary, --html for the page
 npm start     -w @bollfort/headless -- --replay recordings/ --stats human.csv   # recorded human play

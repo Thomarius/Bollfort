@@ -30,6 +30,7 @@ import {
 import { IslandCentres, ticksFor } from './botTurn.js';
 import { Gunner } from './combat.js';
 import { PlanningSlots } from './planning.js';
+import { type Placement } from './rollout.js';
 import { Siting } from './siting.js';
 
 /** How a bot spends its build phases beyond its level and personality. */
@@ -83,6 +84,7 @@ export class Bot {
     const islands = new IslandCentres();
     this.gunner = new Gunner(playerId, this.profile, islands);
     this.slots = slots;
+    slots.team.join(playerId, this.profile);
     this.builder = new Builder(playerId, this.profile, slots, ai.planning.weights.gun);
     this.siting = new Siting(
       playerId,
@@ -106,6 +108,8 @@ export class Bot {
     deadline: number;
     /** Wall on its island as the search found it. */
     walls: number;
+    /** The co-op team it searches for, by members; 0 alone. */
+    team: number;
   } | null = null;
 
   /** The plan chosen for the current or coming build phase, and its round. */
@@ -116,6 +120,8 @@ export class Bot {
     rng: Rng;
     /** False once the board has gone otherwise than the rollout said. */
     onPlan: boolean;
+    /** Its own pieces of the plan: all of them solo, its share of a team's. */
+    own: Placement[];
     /** Wall on its island as the rollout has it before the next piece. */
     walls: number;
   } | null = null;
@@ -135,9 +141,13 @@ export class Bot {
       case 'combat':
         return this.gunner.shoot(state, rng);
       case 'intermission':
-        if (this.options.plansAhead ?? this.planning.enabled) this.planAhead(state, rng);
+        // In a co-op team of bots, its first plans for all (`TeamBoard`).
+        if ((this.options.plansAhead ?? this.planning.enabled) && !this.follows(state)) {
+          this.planAhead(state, rng);
+        }
         return null;
       case 'build':
+        if (this.follows(state)) return this.followTeam(state, rng);
         if (this.search?.round === state.round && !this.planAhead(state, rng)) return null;
         if (this.chosen?.round !== state.round) return this.builder.build(state, rng);
         return this.chosen.onPlan
@@ -153,6 +163,37 @@ export class Bot {
       default:
         return null;
     }
+  }
+
+  /** Whether it is a co-op team's bot but not its first, laying its share of the team's plan. */
+  private follows(state: MatchState): boolean {
+    const team = this.slots.team.teamOf(state, this.playerId);
+    return team !== null && team[0]?.id !== this.playerId;
+  }
+
+  /**
+   * A teammate's build phase in a co-op team of bots: waiting while the team's first bot
+   * searches, then its own pieces of the team's plan, each on its tick; the strategy's walls
+   * planned live once the plan has gone otherwise, or with no plan at all.
+   */
+  private followTeam(state: MatchState, rng: Rng): Action | null {
+    const board = this.slots.team;
+    if (board.searching === state.round) return null;
+    const plan = board.plan;
+    if (plan?.round === state.round && this.chosen?.round !== state.round) {
+      this.builder.strategy = plan.strategy;
+      this.chosen = {
+        round: state.round,
+        plan: plan.chosen,
+        next: 0,
+        rng: new Rng((plan.seed ^ Math.imul(this.playerId + 1, 0x85ebca6b)) >>> 0),
+        onPlan: plan.onPlan,
+        own: plan.chosen.placements.filter((p) => p.player === this.playerId),
+        walls: 0,
+      };
+    }
+    if (this.chosen?.round !== state.round) return this.builder.build(state, rng);
+    return this.chosen.onPlan ? this.playPlan(state) : this.builder.build(state, this.chosen.rng);
   }
 
   /**
@@ -179,6 +220,7 @@ export class Bot {
               this.profile.planDepth,
             );
       const seed = rng.nextU32();
+      const team = this.slots.team.teamOf(state, this.playerId) ?? [];
       const search = PlanSearch.start(
         state,
         this.playerId,
@@ -187,29 +229,42 @@ export class Bot {
         this.weights,
         order,
         this.planning.minGuns,
+        team,
       );
       if (search === null) return true;
       // The phase begins as the intermission ends, the last shot down; the first piece is due
       // its own time later (`Builder.build`). A tick early does no harm: a plan's pieces wait
       // for their ticks. Not from a finished rollout's first piece, which a search with
       // nothing finished does not have: run on past it, its plan could no longer be laid.
-      const round = state.players[this.playerId]?.pieceRound ?? state.round;
-      const first = pieceById(pieceAt(state.ruleset, state.seed, round, 0)).size;
-      const pace = this.profile.placementBaseMs + this.profile.placementPerCellMs * first;
-      const deadline = state.phaseEndTick + ticksFor(pace, state) - 1;
+      // In a team, the first piece of any member's.
+      const members = team.length > 0 ? team : [{ id: this.playerId, profile: this.profile }];
+      let deadline = Number.POSITIVE_INFINITY;
+      for (const { id, profile } of members) {
+        const round = state.players[id]?.pieceRound ?? state.round;
+        const first = pieceById(pieceAt(state.ruleset, state.seed, round, 0)).size;
+        const pace = profile.placementBaseMs + profile.placementPerCellMs * first;
+        deadline = Math.min(deadline, state.phaseEndTick + ticksFor(pace, state) - 1);
+      }
       const walls = this.wallOnIsland(state);
-      this.search = { round: state.round, search, seed, deadline, walls };
+      this.search = { round: state.round, search, seed, deadline, walls, team: team.length };
+      if (team.length > 0) this.slots.team.searching = state.round;
       // Its share of this tick went on weighing the walls it starts from.
       return false;
     }
     const { search, seed, walls } = this.search;
     const deadline = Math.min(this.search.deadline, search.firstPieceTick ?? Infinity);
     if (state.tick < deadline && !search.complete) {
-      const share = Math.max(1, Math.floor(this.slots.stepsPerTick / state.players.length));
+      // A team's search has its members' shares: they plan nothing of their own.
+      const shares = Math.max(1, this.search.team);
+      const share = Math.max(
+        1,
+        Math.floor((this.slots.stepsPerTick * shares) / state.players.length),
+      );
       search.work(this.slots.takeSteps(state.tick, share));
     }
     if (!search.complete && state.tick < deadline) return false;
 
+    const team = this.search.team > 0;
     this.search = null;
     const plan = this.choose(state, search, seed);
     // When every plan weighed fails the round and none was chosen to, or none was played out
@@ -219,7 +274,29 @@ export class Bot {
     this.chosen =
       plan === null
         ? null
-        : { round: state.round, plan, next: 0, rng: new Rng(seed), onPlan: !fails, walls };
+        : {
+            round: state.round,
+            plan,
+            next: 0,
+            rng: new Rng(seed),
+            onPlan: !fails,
+            own: plan.placements.filter((p) => p.player === this.playerId),
+            walls,
+          };
+    if (team) {
+      const board = this.slots.team;
+      board.searching = -1;
+      board.plan =
+        plan === null
+          ? null
+          : {
+              round: state.round,
+              chosen: plan,
+              seed,
+              onPlan: !fails,
+              strategy: this.builder.strategy,
+            };
+    }
     return true;
   }
 
@@ -286,12 +363,20 @@ export class Bot {
    */
   private playPlan(state: MatchState): Action | null {
     const chosen = this.chosen as NonNullable<typeof this.chosen>;
-    const next = chosen.plan.placements[chosen.next];
+    // In a team, a teammate's piece gone otherwise takes every member off the plan.
+    const shared = this.slots.team.plan;
+    const team = shared?.round === state.round && shared.chosen === chosen.plan ? shared : null;
+    if (team !== null && !team.onPlan) {
+      chosen.onPlan = false;
+      return this.builder.build(state, chosen.rng);
+    }
+    const next = chosen.own[chosen.next];
     if (next === undefined) return null;
     if (state.tick < next.tick) return null;
     if (
       state.tick === next.tick &&
-      this.wallOnIsland(state) === chosen.walls &&
+      // Its own wall's count tells a teammate's piece apart only when it has none.
+      (team !== null || this.wallOnIsland(state) === chosen.walls) &&
       canPlacePiece(state, this.playerId, next.rotation, next.x, next.y) === null
     ) {
       chosen.next++;
@@ -301,6 +386,7 @@ export class Bot {
     }
     this.diverged++;
     chosen.onPlan = false;
+    if (team !== null) team.onPlan = false;
     return this.builder.build(state, chosen.rng);
   }
 

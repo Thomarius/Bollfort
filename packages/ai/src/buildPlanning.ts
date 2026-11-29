@@ -13,7 +13,13 @@ import {
 
 import { Builder, type Stage, type Strategy } from './building.js';
 import { PlanningSlots } from './planning.js';
-import { RolloutRun, snapshot, type Placement, type Rollout } from './rollout.js';
+import {
+  RolloutRun,
+  snapshot,
+  type Placement,
+  type Rollout,
+  type RolloutMember,
+} from './rollout.js';
 import { SealPlanner, cannonRoom, wallValue, type SealPlan } from './tactics.js';
 
 /**
@@ -35,6 +41,15 @@ export const DEFAULT_PLAN_ORDER: readonly string[] = defaultAiConfig.planning.or
 
 /** The share of a phase's cells a bot can count on for a wall after the barrage's repairs. */
 const NEXT_PHASE_SHARE = 0.5;
+
+/**
+ * A member of a co-op team planned together (the user's, 2026-11-29): its player and how it
+ * plays, so the search lays its pieces at its own pace.
+ */
+export interface TeamMember {
+  id: number;
+  profile: BotProfile;
+}
 
 export interface ChosenPlan {
   strategy: Strategy | null;
@@ -205,6 +220,8 @@ export class PlanSearch {
     private readonly weights: PlanWeights,
     private readonly order: readonly Strategy[],
     private readonly minGuns: number,
+    /** The team planned together, this player first; just this player when solo. */
+    private readonly team: readonly TeamMember[],
   ) {}
 
   /** A search from the board as it is now; null outside the window before a build phase. */
@@ -216,12 +233,14 @@ export class PlanSearch {
     weights: PlanWeights,
     order: readonly Strategy[],
     minGuns = 0,
+    teammates: readonly TeamMember[] = [],
   ): PlanSearch | null {
     const before = state.phase === 'intermission' && state.pendingPhase === 'build';
     if ((!before && state.phase !== 'build') || inFlight(state)) return null;
     // The board as it is now, never as it will be: a search that runs on into the build
     // phase must still play every strategy from the same start.
-    return new PlanSearch(snapshot(state), playerId, profile, seed, weights, order, minGuns);
+    const team = [{ id: playerId, profile }, ...teammates.filter((m) => m.id !== playerId)];
+    return new PlanSearch(snapshot(state), playerId, profile, seed, weights, order, minGuns, team);
   }
 
   /** Whether every strategy has been played out. */
@@ -273,30 +292,33 @@ export class PlanSearch {
    * start's own, alike for every strategy sharing it.
    */
   private begin(strategy: Strategy): 'stepped' | Rollout | null {
-    const fresh = (builder: Builder): RolloutRun =>
-      RolloutRun.start(this.board, this.playerId, builder, new Rng(this.seed)) as RolloutRun;
+    // A builder for each member, all following the strategy; the player's stream from the
+    // search's seed as solo, each teammate's its own from it.
+    const fresh = (setUp: (builder: Builder) => void): RolloutRun => {
+      const members: RolloutMember[] = this.team.map((m, k) => {
+        const builder = new Builder(m.id, m.profile, new PlanningSlots(), this.weights.gun);
+        setUp(builder);
+        const rng = new Rng(k === 0 ? this.seed : (this.seed ^ Math.imul(k, 0x9e3779b9)) >>> 0);
+        return { id: m.id, builder, rng };
+      });
+      return RolloutRun.startTeam(this.board, members) as RolloutRun;
+    };
     if (isLadder(strategy)) {
-      const builder = new Builder(
-        this.playerId,
-        this.profile,
-        new PlanningSlots(),
-        this.weights.gun,
-      );
-      builder.lean = strategy.lean === true;
-      this.current = fresh(builder);
+      this.current = fresh((builder) => {
+        builder.lean = strategy.lean === true;
+      });
       return null;
     }
     const key = JSON.stringify(strategy.stages[0]);
     let start = this.starts.get(key);
     if (start === undefined) {
-      const builder = new Builder(
-        this.playerId,
-        this.profile,
-        new PlanningSlots(),
-        this.weights.gun,
-      );
-      builder.strategy = { name: 'start', stages: strategy.stages.slice(0, 1), spare: 'halt' };
-      start = { run: fresh(builder), at: 'placed' };
+      const first: Strategy = { name: 'start', stages: strategy.stages.slice(0, 1), spare: 'halt' };
+      start = {
+        run: fresh((builder) => {
+          builder.strategy = first;
+        }),
+        at: 'placed',
+      };
       this.starts.set(key, start);
     }
     if (start.at === 'placed' || start.at === 'tried') {
@@ -319,8 +341,11 @@ export class PlanSearch {
     if (first !== undefined && (this.firstPieceTick === null || first < this.firstPieceTick)) {
       this.firstPieceTick = first;
     }
-    const score = scoreOf(rollout, this.playerId, this.profile, this.weights);
-    const guns = gunsReady(rollout, this.playerId);
+    const solo = this.team.length === 1;
+    const score = solo
+      ? scoreOf(rollout, this.playerId, this.profile, this.weights)
+      : teamScoreOf(rollout, this.team, this.profile, this.weights);
+    const guns = solo ? gunsReady(rollout, this.playerId) : teamGunsReady(rollout, this.team);
     this.weighed.push({ name: strategy.name, score });
     const plan = (): ChosenPlan => ({
       strategy: isLadder(strategy) ? null : strategy,
@@ -385,6 +410,50 @@ export function scoreOf(
   return (
     points + weights.gun * guns + weights.prospect * prospect(board, playerId, profile, weights.gun)
   );
+}
+
+/**
+ * A co-op team's rollout's worth (the user's, 2026-11-29): as `scoreOf`, the team's together —
+ * every member's points, the team's guns ready, the prospect of the next castle once — and a
+ * failure only where the team fails, holding no castle at all (CAMPAIGN §9): a member holding
+ * none plays on.
+ */
+export function teamScoreOf(
+  rollout: Rollout,
+  team: readonly TeamMember[],
+  profile: BotProfile,
+  weights: PlanWeights,
+): number {
+  const { results, board } = rollout;
+  if (results.some((r) => r === null || r.eliminated)) return -weights.failure * 10;
+  if (results.every((r) => r !== null && r.enclosedCastles === 0)) return -weights.failure;
+  let points = 0;
+  for (const r of results) {
+    if (r !== null) points += r.territoryPoints + r.gunPoints + r.damagePoints;
+  }
+  const guns = teamGunsReady(rollout, team);
+  const lead = (team[0] as TeamMember).id;
+  return (
+    points + weights.gun * guns + weights.prospect * prospect(board, lead, profile, weights.gun)
+  );
+}
+
+/**
+ * The guns a team's rollout leaves ready: every member's firing, and their rewards as far as the
+ * team's ground has room, which they share. None where the team failed.
+ */
+export function teamGunsReady(rollout: Rollout, team: readonly TeamMember[]): number {
+  const { results, board } = rollout;
+  if (results.some((r) => r === null || r.eliminated)) return 0;
+  if (results.every((r) => r !== null && r.enclosedCastles === 0)) return 0;
+  const ids = new Set(team.map((m) => m.id));
+  let firing = 0;
+  let reward = 0;
+  for (const cannon of board.cannons) {
+    if (ids.has(cannon.owner) && cannon.active) firing += barrelsOf(cannon);
+  }
+  for (const m of team) reward += board.players[m.id]?.cannonsToPlace ?? 0;
+  return firing + Math.min(reward, cannonRoom(board, (team[0] as TeamMember).id));
 }
 
 /**

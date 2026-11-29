@@ -1296,8 +1296,8 @@ shots in flight (`fleetPreview.ts`). The ten supporter styles bring theirs in th
 - **Bots playing it headless**: the versus bots, which already choose, build and place in a
   campaign seat, with a gunner for the fleet in place of §15.3's scripted defender. It leads a
   ship along its present run only, misses by a model per level, and puts **transports near the
-  coast first**, the most dangerous ships (the user's). Solo only; co-op bots only if the co-op
-  factors cannot be judged in play. Single levels (`--campaign N --difficulty D`, firepower
+  coast first**, the most dangerous ships (the user's). Solo only at first; co-op bots
+  since 2026-11-29, to judge the co-op factors (**Co-op bots** below). Single levels (`--campaign N --difficulty D`, firepower
   settable) and whole campaigns through `run.ts`, continues and Veteran's order included; a
   bot's own seed changes with each attempt, since a continue replays the level's.
 - **What the runs should show**: the campaign is meant to be very hard on every difficulty. A
@@ -1326,6 +1326,27 @@ the client into `run.ts`, shared. **Grunts in a solo plan**: a bot's rollout ste
 in solo play it sees the grunts land and walk as they will; a Level 5's 13 planned phases of level
 4, among 78 grunts, were played exactly as planned, none left. A teammate's pieces would turn them
 in ways no plan sees, so co-op bots stay out.
+
+**Co-op bots** (2026-11-29, the user's, to judge the co-op scaling factors): `--campaign N|all
+--players 2|3` seats a team of bots, one per seat, all of a level. Phase by phase:
+
+- **Castles**: only those still free are weighed (`choosableCastles`), each costed as the wall
+  round it and the castles teammates already chose, so a second castle shares their wall.
+- **Building, one plan for the team**: the team's first bot searches the build phase for all
+  (`TeamBoard` on the table's `PlanningSlots`): every strategy rolled out with every member's
+  builder in the copy (`RolloutRun.startTeam`), each laying its own pieces at its own pace in the
+  order the bots take their turns, and scored for the team (`teamScoreOf`: everyone's points, the
+  team's guns, failure only when the team holds no castle). Each member lays its own pieces of the
+  chosen plan on their ticks; a piece that cannot come true takes every member off the plan, to its
+  strategy's walls planned live. Only a team of bots alone: never with a person, whose pieces no
+  plan foresees. Solo play is unchanged, hash for hash.
+- **Guns** go near the castles each bot holds (`castleHolders`), else its main castle, so the
+  team's guns spread along the coast rather than crowding one corner.
+- **Aim**: a ship the team's shots in the air will sink, not only its own, is left be — the
+  ideal of people calling targets to each other, good enough for balancing.
+
+A Level 6 pair of the first runs planned 56 build phases over two Veteran campaigns, none left
+mid-phase (bots planning alone, by mistake on two teams, left every one).
 
 **The first sweep** (2026-11-27, ten whole campaigns per bot level and difficulty, balanced bots,
 seeds 1–10): campaigns won, stages cleared of six (mean), continues spent (mean).

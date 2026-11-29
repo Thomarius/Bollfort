@@ -1,4 +1,58 @@
-import { type AiConfig } from '@bollfort/config';
+import { type AiConfig, type BotProfile } from '@bollfort/config';
+import { type MatchState } from '@bollfort/sim';
+
+import type { ChosenPlan, TeamMember } from './buildPlanning.js';
+import type { Strategy } from './building.js';
+
+/**
+ * A co-op team's bots planning as one (the user's, 2026-11-29): in a campaign, where every player
+ * builds on one island, a bot planning alone is undone by its teammates' pieces, which no
+ * rollout of its own foresees. So the team's first bot plays the build phase out with every
+ * member's builder (`PlanSearch`, `RolloutRun.startTeam`) and posts the plan here; each member lays
+ * its own pieces of it on their ticks, and when any piece fails to come true, every member leaves
+ * the plan at once for its strategy's walls planned live.
+ *
+ * Only a team of bots alone, all of one table: a person's pieces no plan can foresee.
+ */
+export class TeamBoard {
+  private readonly profiles = new Map<number, BotProfile>();
+
+  /** The round whose plan the team's first bot is searching for, while it searches. */
+  searching = -1;
+
+  /** The team's plan for a round, once chosen. */
+  plan: {
+    round: number;
+    chosen: ChosenPlan;
+    seed: number;
+    /** False once any member's piece went otherwise than the rollout said. */
+    onPlan: boolean;
+    strategy: Strategy | null;
+  } | null = null;
+
+  join(playerId: number, profile: BotProfile): void {
+    this.profiles.set(playerId, profile);
+  }
+
+  /**
+   * The co-op team this player plans with, by id, its first bot first: in a campaign, every
+   * player of its team still in, when there are several and all are bots of this table; null
+   * otherwise, the bot planning alone as in versus play.
+   */
+  teamOf(state: MatchState, playerId: number): TeamMember[] | null {
+    if (state.campaign === null) return null;
+    const team = state.players[playerId]?.team;
+    const members = state.players.filter((p) => p.team === team && !p.eliminated);
+    if (members.length < 2) return null;
+    const out: TeamMember[] = [];
+    for (const p of members) {
+      const profile = this.profiles.get(p.id);
+      if (profile === undefined || !p.isBot) return null;
+      out.push({ id: p.id, profile });
+    }
+    return out;
+  }
+}
 
 /**
  * The plans a table's bots may make on one tick, shared between them.
@@ -14,6 +68,9 @@ import { type AiConfig } from '@bollfort/config';
  * Counted in plans, never in time, so a match plays the same on any machine.
  */
 export class PlanningSlots {
+  /** A co-op team's shared plan, for the bots of this table (`TeamBoard`). */
+  readonly team = new TeamBoard();
+
   private tick = -1;
   private used = 0;
   private stepsTick = -1;

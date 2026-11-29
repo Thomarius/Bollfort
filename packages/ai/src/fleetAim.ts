@@ -34,6 +34,7 @@ import {
   type Rng,
   type Ship,
   upgradesOf,
+  sameTeam,
 } from '@bollfort/sim';
 
 /**
@@ -44,7 +45,7 @@ import {
  * present run — which lands grunts at every build phase; then a grunt facing the team's wall or a
  * castle nobody held, before its one blow of the battle; then any other ship; then any other
  * grunt. Among ships the one fewest hits from sinking first, then the nearest in flight; among
- * grunts the nearest. A ship its own shots in the air will sink, and a grunt one is already
+ * grunts the nearest. A ship its team's shots in the air will sink, and a grunt one is already
  * headed for, are left be.
  *
  * It leads a ship along its present run only, which is what a person sees it do: where the run
@@ -71,7 +72,9 @@ export class FleetAim {
       if (best !== null) return this.missed(state, rng, best);
     }
     const candidates: { tier: number; order: number; at: { x: number; y: number } }[] = [];
-    const flying = state.shots.filter((s) => s.owner === this.playerId);
+    // The team's shots, not this bot's alone (the user's, 2026-11-29): co-op bots leave a ship to a
+    // teammate whose shots will sink it, as people calling targets to each other would.
+    const flying = state.shots.filter((s) => sameTeam(state, this.playerId, s.owner));
 
     for (const ship of fleet.ships) {
       const needed = this.hitsToSink(state, ship);

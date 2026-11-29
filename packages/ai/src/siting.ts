@@ -7,6 +7,8 @@ import {
   neverFires,
   Terrain,
   canPlaceCannon,
+  castleHolders,
+  choosableCastles,
   distanceSquared,
   footprintOf,
   inRepairReach,
@@ -19,6 +21,7 @@ import {
   type MatchState,
   type PlayerState,
   type Rng,
+  type Castle,
 } from '@bollfort/sim';
 
 import { type Builder } from './building.js';
@@ -83,8 +86,17 @@ export class Siting {
     // Weighing every castle's wall is a plan: with none left at the table, the next tick.
     if (!this.slots.take(state.tick)) return null;
     this.builder.forget();
-    const mine = state.castles.filter((c) => c.islandId === player.islandId);
+    // A teammate's main castle in a campaign is refused, so never weighed (CAMPAIGN §6.1).
+    const mine = choosableCastles(state, player);
     if (mine.length === 0) return null;
+    // Co-op (the user's, 2026-11-29): chosen with the team in mind, each castle costed as the
+    // wall round it and the castles teammates have already chosen, so a second castle is one
+    // that shares their wall rather than one walled alone across the island.
+    const theirs = state.castles.filter((c) =>
+      state.players.some(
+        (p) => p.id !== this.playerId && !p.eliminated && p.startingCastleId === c.id,
+      ),
+    );
 
     // A careless moment takes whichever castle comes to hand. The stream is drawn only by
     // a level with any carelessness, so careful levels play exactly as they did.
@@ -104,7 +116,7 @@ export class Siting {
     const pick = (roomRadius: number): (typeof mine)[number] | null => {
       const costed: { castle: (typeof mine)[number]; cost: number }[] = [];
       for (const castle of mine) {
-        const plan = graph.plan([castle], false, roomRadius);
+        const plan = graph.plan([...theirs, castle], false, roomRadius);
         if (plan !== null) costed.push({ castle, cost: plan.cost });
       }
       if (costed.length === 0) return null;
@@ -196,6 +208,9 @@ export class Siting {
     const special = kind !== 'cannon';
     // Toward the other teams' castles; a teammate's is not the front line.
     const enemies = state.castles.filter((c) => !sameTeam(state, this.playerId, c.islandId - 1));
+    // In co-op, near the castles it holds instead (the user's, 2026-11-29): a campaign has no
+    // enemy castle, and teammates on one island would otherwise crowd the same roomy corner.
+    const homes = this.homeCastles(state);
     const hazard = this.clearanceField(state, player.islandId);
     const [cw, ch] = footprintOf(state.ruleset, kind, cost);
     const main = special ? this.castleGround(state, player.islandId) : null;
@@ -243,7 +258,7 @@ export class Siting {
               (score > bestScore || (score === bestScore && room > bestRoom)));
         } else {
           let nearest = Number.MAX_SAFE_INTEGER;
-          for (const enemy of enemies) {
+          for (const enemy of homes ?? enemies) {
             nearest = Math.min(nearest, distanceSquared(x, y, enemy.x, enemy.y));
           }
           score = -nearest + (noisy ? rng.nextFloat() * 5000 : 0);
@@ -261,6 +276,24 @@ export class Siting {
       }
     }
     return best;
+  }
+
+  /**
+   * The castles this bot holds in a co-op campaign level, as the rules dealt them at the
+   * resolution (`castleHolders`), else its main castle; null outside co-op, where its guns go
+   * toward the enemy.
+   */
+  private homeCastles(state: MatchState): Castle[] | null {
+    if (state.campaign === null) return null;
+    if (state.players.filter((p) => !p.eliminated).length < 2) return null;
+    const enclosed: boolean[] = [];
+    for (const castle of state.castles) enclosed[castle.id] = castle.enclosed;
+    const holders = castleHolders(state, enclosed);
+    const held = state.castles.filter((_, k) => holders[k] === this.playerId);
+    if (held.length > 0) return held;
+    const main = state.players[this.playerId]?.startingCastleId;
+    const own = state.castles.filter((c) => c.id === main);
+    return own.length > 0 ? own : null;
   }
 
   /**

@@ -75,6 +75,7 @@ describe('a build phase rolled out', () => {
           expect(applyAction(state, action)).toBeNull();
           if (action.kind === 'place_piece') {
             laid.get(player.id)?.push({
+              player: player.id,
               tick: state.tick,
               x: action.x,
               y: action.y,

@@ -85,6 +85,7 @@ for (const level of values.levels.split(',').map(Number)) {
         if (action === null || applyAction(state, action) !== null) continue;
         if (action.kind === 'place_piece') {
           laid.get(player.id)?.push({
+            player: player.id,
             tick: state.tick,
             x: action.x,
             y: action.y,
