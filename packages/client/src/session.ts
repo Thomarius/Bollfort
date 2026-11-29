@@ -113,6 +113,11 @@ export interface Setup {
   botTowers?: readonly BotTower[];
   /** The tournament the match belongs to, for its recording. */
   tournament?: { id: string; step: number };
+  /**
+   * Each player's colour, a slot of the players' palette with its shape, where the table chose
+   * them — a campaign's (protocol 45); omitted, each player's by id, or their team's.
+   */
+  colours?: readonly number[];
   /** The campaign level the match is, for its recording (`recordingTag`). */
   campaign?: { id: string; stage: number; attempt: number };
   /** Each team's name, by team label in order, where the table names them. */

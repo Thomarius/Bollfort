@@ -9080,6 +9080,25 @@ body:has(.end-screen:not(.held, .peeking) .banner.summary) .bar {
   height: auto;
 }
 
+/* A campaign level's threat chart: the fleet's line, the threshold in gold, the ground below it won. */
+.end-screen .threat-chart .threat {
+  stroke: #ff7a5c;
+}
+
+.end-screen .threat-chart .threat-goal {
+  fill: rgba(120, 210, 120, 0.14);
+}
+
+.end-screen .threat-chart .threat-mark {
+  stroke: #ffd34a;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.end-screen .threat-chart .threat-label {
+  fill: #ffd34a;
+}
+
 .end-screen .score-chart .grid {
   stroke: rgb(255 255 255 / 8%);
   stroke-dasharray: 3 4;
@@ -9992,6 +10011,202 @@ img.avatar {
   margin: 0.5rem 0;
   border-radius: 0.4rem;
   image-rendering: pixelated;
+}
+
+/* The campaign's graph over a level's intro (CAMPAIGN §14.1): the levels in the order played, each
+   a small picture of its real map, joined by lines, a gold badge wherever an upgrade comes. */
+.campaign-path {
+  display: flex;
+  align-items: flex-start;
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.6rem 0.5rem 0.5rem;
+  list-style: none;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.campaign-path .path-stage {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  width: 4.6rem;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.campaign-path .path-map {
+  display: block;
+  width: 4.4rem;
+  height: auto;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.3rem;
+  image-rendering: pixelated;
+}
+
+.campaign-path .path-stage b {
+  font-size: 0.75em;
+  white-space: nowrap;
+}
+
+.campaign-path .path-stage small {
+  min-height: 2.2em;
+  font-size: 0.68em;
+  opacity: 0.85;
+}
+
+.campaign-path .path-stage.cleared small {
+  color: #8fd18a;
+}
+
+.campaign-path .path-stage.lost small {
+  color: #ff7a6b;
+}
+
+.campaign-path .path-stage.ahead .path-map {
+  opacity: 0.55;
+  filter: saturate(0.5);
+}
+
+.campaign-path .path-stage.ahead b {
+  opacity: 0.7;
+}
+
+.campaign-path .path-stage.next .path-map {
+  border-color: #ffd34a;
+  box-shadow:
+    0 0 0 2px rgba(255, 211, 74, 0.35),
+    0 0 0.8rem rgba(255, 211, 74, 0.45);
+}
+
+.campaign-path .path-stage.next small {
+  color: #ffd34a;
+  font-weight: bold;
+}
+
+.campaign-path .path-stage.final .path-map {
+  border-color: rgba(255, 120, 90, 0.75);
+}
+
+.campaign-path .path-stage.final.next .path-map {
+  border-color: #ffd34a;
+}
+
+/* A link between two levels: a line at the pictures' middle, and on it an upgrade's badge. */
+.campaign-path .path-link {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 2.6rem;
+  height: 3.3rem;
+}
+
+.campaign-path .path-link::before {
+  content: '';
+  position: absolute;
+  top: 1.55rem;
+  right: -0.1rem;
+  left: -0.1rem;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.campaign-path .path-marks {
+  position: relative;
+  display: flex;
+  gap: 0.1rem;
+  margin-top: 0.75rem;
+  padding: 0.12rem;
+  border: 2px solid #e0b43c;
+  border-radius: 1rem;
+  background: #2a2112;
+}
+
+.campaign-path .path-badge,
+.campaign-path .path-upgrade {
+  display: flex;
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.campaign-path .path-badge {
+  color: #ffd34a;
+}
+
+.campaign-path .path-badge svg,
+.campaign-path .path-upgrade svg {
+  width: 100%;
+  height: 100%;
+}
+
+.campaign-path .path-link small {
+  position: relative;
+  margin-top: 0.15rem;
+  font-size: 0.6em;
+  color: #e0b43c;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.menu.campaign-intro {
+  width: min(48rem, 96vw);
+}
+
+/* Under the graph, the next level's map larger, but not the screen's width. */
+.menu.campaign-intro:not(.campaign-room) .campaign-map {
+  max-width: 30rem;
+  margin: 0.5rem auto;
+}
+
+/* A campaign player's colour (protocol 45): a swatch a slot, its shape on it, the chosen ringed. */
+.colour-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.colour-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.colour-picker .colour-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.2rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+
+.colour-picker .colour-choice .shape {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.colour-picker .colour-choice.chosen {
+  border-color: #ffd34a;
+  box-shadow: 0 0 0.5rem rgba(255, 211, 74, 0.5);
+}
+
+.colour-picker .colour-choice.taken {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.campaign-seats .seat b .shape {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.12em;
 }
 
 /* A co-op campaign's room (CAMPAIGN §13): the level beside the team, the code and the way in. */

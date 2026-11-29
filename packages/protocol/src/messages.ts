@@ -35,9 +35,10 @@ import { SnapshotSchema } from './snapshot.js';
  * place of the team's firepower in a level's setup and ruleset, a person's choice of upgrade and
  * its word to the room (docs/CAMPAIGN.md §10, 2026-11-28). 44: the special towers in a campaign —
  * each player's tower in a level's setup, a person's choice of tower, a drone's missile following
- * its ship and a ship lulled to sleep in the snapshot (CAMPAIGN §10, CA17, 2026-11-29).
+ * its ship in the snapshot (CAMPAIGN §10, CA17, 2026-11-29). 45: a seat's colour in a campaign's
+ * room, and a person's choice of it (2026-11-29).
  */
-export const PROTOCOL_VERSION = 44;
+export const PROTOCOL_VERSION = 45;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -94,6 +95,12 @@ export const SeatSchema = z.strictObject({
    * out itself.
    */
   special: TowerVariantSchema.nullable(),
+  /**
+   * The colour the person in this seat chose in a campaign's room, as a slot of the players'
+   * palette (`art.players`), its shape with it; each seat's its own (protocol 45). Absent outside
+   * a campaign's room, where a seat's colour is its player's.
+   */
+  colour: z.number().int().min(0).max(7).optional(),
   /**
    * The Steam ID of the person in this seat under the Steam build, for their avatar: the
    * server's, taken from the link they came by (STEAM.md §7.3), never what a page claims.
@@ -209,6 +216,11 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * each person their own (docs/SPECIAL_TOWERS.md). Read only if the match plays towers.
    */
   z.strictObject({ type: z.literal('special'), special: TowerVariantSchema.nullable() }),
+  /**
+   * Anyone in a campaign's room, between levels: the colour they want, a slot of the players'
+   * palette; refused while another seat has it (protocol 45).
+   */
+  z.strictObject({ type: z.literal('colour'), colour: z.number().int().min(0).max(7) }),
   /**
    * Host only, before the match starts: the skill of the bots filling the empty
    * seats, indexed by seat, and any match settings to change. Entries for seats a

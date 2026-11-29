@@ -1100,5 +1100,23 @@
   "campaign.towerWhat.laser": "A beam on the instant through the first {n} ships and soldiers on its line, a hit each, past your own walls. Fires first whenever it is ready.",
   "campaign.towerWhat.subwoofer": "A wave {w} lanes wide to the map's edge: each lane strikes the first ship or soldier it meets. Fires first whenever it is ready.",
   "campaign.towerWhat.drone": "A drone with {n} missiles that fires by itself at ships and soldiers within {r} blocks of your last shot; each missile follows its ship wherever it sails.",
-  "campaign.towerWhat.fortified": "Wall no ship's shot or soldier can break, which fires as a cannon. The only tower you can set into your ring."
+  "campaign.towerWhat.fortified": "Wall no ship's shot or soldier can break, which fires as a cannon. The only tower you can set into your ring.",
+  "campaign.pathTitle": "The campaign",
+  "campaign.pathLevel": "Level {n}",
+  "campaign.pathFinal": "Final battle",
+  "campaign.pathNext": "Next",
+  "campaign.pathRetry": "Try again",
+  "campaign.pathLost": "Lost",
+  "campaign.pathPoints": "{n} pts",
+  "campaign.pathTries": {
+    "one": "{n} try",
+    "other": "{n} tries"
+  },
+  "campaign.pathUpgrade": "Upgrade",
+  "campaign.pathUpgradeTip": "After this level, each player chooses an upgrade.",
+  "campaign.threatCaption": "The fleet's threat, round by round",
+  "campaign.threatMark": "Cleared below this",
+  "campaign.threatEnd": "End",
+  "campaign.colour": "Your colour",
+  "campaign.colourN": "Colour {n}"
 }

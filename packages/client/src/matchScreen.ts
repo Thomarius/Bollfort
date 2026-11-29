@@ -233,13 +233,13 @@ export async function runSession(
   // Colours for this match: families by team in a team match, distinct otherwise. The
   // HUD takes the shared ramps, and each look its own style's restyling of them.
   const art = defaultConfigBundle.art;
-  useMatchPalette(matchPalette(art, session.state));
-  useMatchShapes(matchShapes(art, session.state));
+  useMatchPalette(matchPalette(art, session.state, setup.colours));
+  useMatchShapes(matchShapes(art, session.state, setup.colours));
   const lookFor = async (style: ArtStyle): Promise<SceneLook> => {
     const own = styleArt(art, style);
     return {
       theme: await createTheme(style, setup.seed),
-      art: { ...own, players: matchPalette(own, session.state) },
+      art: { ...own, players: matchPalette(own, session.state, setup.colours) },
     };
   };
   // One theme when both looks are the same style, so the wipe has nothing to change.

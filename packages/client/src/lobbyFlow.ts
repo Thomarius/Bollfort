@@ -24,6 +24,7 @@ import {
 import { enhanceChoices } from './choices.js';
 import { joinRefusedNotice, refusalText } from './browser.js';
 import { t } from './i18n.js';
+import { roomColours } from './campaignScreens.js';
 import { motionReduced } from './motion.js';
 import { drawPreview, tablePreview } from './preview.js';
 import { ServerConnection } from './net/connection.js';
@@ -975,7 +976,14 @@ function roomLobby(
             return seat === table?.hostId && table.hostBot !== null ? table.hostBot : null;
           });
           const seed = table?.seed ?? view?.seed ?? 0;
-          const setup: Setup = { ...common, seed, seats, settings: DEFAULT_SETTINGS };
+          const setup: Setup = {
+            ...common,
+            seed,
+            seats,
+            settings: DEFAULT_SETTINGS,
+            // A campaign's people in the colours they chose in its room (protocol 45).
+            ...(isCampaign && view !== null ? { colours: roomColours(view.seats) } : {}),
+          };
           const tournament = table?.tournament ?? null;
           void runSession(
             networkSession(

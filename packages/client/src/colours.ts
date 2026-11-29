@@ -11,7 +11,12 @@ import type { MatchState } from '@bollfort/sim';
 export function matchPalette(
   art: ArtConfig,
   state: Pick<MatchState, 'players'> | { players: readonly { id: number; team: number }[] },
+  /** Each player's chosen slot of `players`, a campaign's (protocol 45); the rest by id. */
+  colours?: readonly number[],
 ): PlayerPalette[] {
+  if (colours !== undefined) {
+    return state.players.map((p) => art.players[(colours[p.id] ?? p.id) % art.players.length]!);
+  }
   if (!isTeamed(state.players)) {
     return state.players.map((p) => art.players[p.id % art.players.length]!);
   }

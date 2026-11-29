@@ -19,7 +19,8 @@ import type { CampaignSetup, Seat, ServerMessage } from '@bollfort/protocol';
 
 import { app, audio } from './app.js';
 import { browserId } from './browserId.js';
-import { drawMapPreview } from './campaignMap.js';
+import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
+import { saveColour, storedColour } from './colourChoice.js';
 import { writeCampaign } from './campaignSaves.js';
 import {
   campaignRoomMarkup,
@@ -61,6 +62,8 @@ export class CampaignRoom {
   /** The room's link and whether this page is the host's, as last drawn. */
   private link: CampaignRoomLink | null = null;
   private host = false;
+  /** Whether this page has asked the room for its remembered colour yet (protocol 45). */
+  private colourAsked = false;
 
   /** Takes in a message the room sent; whether the screen should be drawn again. */
   heard(message: ServerMessage): boolean {
@@ -123,6 +126,7 @@ export class CampaignRoom {
     const sails = Object.values(defaultConfigBundle.art.campaign.sails);
     app!.innerHTML = campaignRoomMarkup(config, view, sails);
     if (rules !== null && this.level !== null) drawMapPreview(rules, this.level.seed);
+    if (this.save !== null) drawCampaignGraph(app!, config, this.save);
     link.wireCopies(code, invite);
     const on = (id: string, go: () => void): void =>
       app!.querySelector(`#${id}`)?.addEventListener('click', () => {
@@ -143,6 +147,22 @@ export class CampaignRoom {
         audio.play('select');
         link.send({ type: 'towerChoice', tower: button.dataset.tower as TowerVariant });
       });
+    }
+    for (const button of app!.querySelectorAll<HTMLButtonElement>('button.colour-choice')) {
+      button.addEventListener('click', () => {
+        audio.play('select');
+        const colour = Number(button.dataset.colour ?? 0);
+        saveColour(colour);
+        link.send({ type: 'colour', colour });
+      });
+    }
+    // The colour remembered here, asked for once on coming in, where no other seat holds it.
+    const me = seats.find((s) => s.playerId === humanPlayer);
+    if (!this.colourAsked && me !== undefined) {
+      this.colourAsked = true;
+      const wanted = storedColour();
+      const held = seats.some((s) => s !== me && (s.colour ?? s.playerId) === wanted);
+      if (me.colour !== wanted && !held) link.send({ type: 'colour', colour: wanted });
     }
     on('ready', () => {
       const me = seats.find((s) => s.playerId === humanPlayer);

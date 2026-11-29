@@ -16,6 +16,7 @@ import {
 import type { Seat } from '@bollfort/protocol';
 import { describe, expect, it } from 'vitest';
 
+import { campaignGraphMarkup } from './campaignGraph.js';
 import { setLanguage } from './i18n.js';
 import { deleteCampaign, loadCampaign, savedCampaigns, writeCampaign } from './campaignSaves.js';
 import {
@@ -53,7 +54,11 @@ function memoryStorage(): Storage {
   };
 }
 
-function campaign(difficulty: 'normal' | 'veteran' | 'legend' = 'normal', id = 'c-1', now = NOW) {
+function campaign(
+  difficulty: 'easy' | 'normal' | 'veteran' | 'legend' = 'normal',
+  id = 'c-1',
+  now = NOW,
+) {
   return newCampaign(config, { id, difficulty, names: ['Ada'], seed: 3, now });
 }
 
@@ -252,7 +257,9 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
   });
 
   it('offers each page its own upgrade, and holds the start until every player has chosen', () => {
-    const cleared = recordLevel(config, save, { ...outcome(true, 100), scores: [100, 80] }, NOW);
+    // Easy offers after the first level.
+    const easy = { ...save, difficulty: 'easy' as const };
+    const cleared = recordLevel(config, easy, { ...outcome(true, 100), scores: [100, 80] }, NOW);
     const ready = [seat(0, 'Ada', true), seat(1, 'Bo', true)];
     const at = (over: Partial<CampaignRoomView>): CampaignRoomView =>
       view({ save: cleared, level: levelSetup(config, cleared), seats: ready, ...over });
@@ -275,7 +282,7 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
   it("shows a solo player's offer as cards, with what each does", () => {
     const solo = newCampaign(config, {
       id: 'c-solo',
-      difficulty: 'normal',
+      difficulty: 'easy',
       names: ['Ada'],
       seed: 3,
       now: NOW,
@@ -334,5 +341,24 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
       [],
     );
     expect(html).toContain('Level 1 cleared!');
+  });
+});
+
+describe("the campaign's graph (CAMPAIGN §14.1)", () => {
+  it('shows every level and an upgrade badge wherever the difficulty offers one', () => {
+    const count = (html: string, cls: string): number =>
+      html.match(new RegExp(`class="${cls}`, 'g'))?.length ?? 0;
+    for (const [difficulty, badges] of [
+      ['easy', 3],
+      ['normal', 2],
+      ['veteran', 2],
+      ['legend', 1],
+    ] as const) {
+      const html = campaignGraphMarkup(config, campaign(difficulty, 'g'));
+      expect(count(html, 'path-stage')).toBe(6);
+      expect(count(html, 'path-link upgrade')).toBe(badges);
+      expect(html).toContain('aria-current="step"');
+      expect(html).toContain('Final battle');
+    }
   });
 });

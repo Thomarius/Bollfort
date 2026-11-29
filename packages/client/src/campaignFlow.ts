@@ -41,7 +41,8 @@ import {
 } from './campaignScreens.js';
 import { t } from './i18n.js';
 import { openHowToPlay } from './howToPlay.js';
-import { drawMapPreview } from './campaignMap.js';
+import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
+import { saveColour, storedColour } from './colourChoice.js';
 import { openCampaignRoom } from './lobbyFlow.js';
 import { readCommon } from './menu.js';
 import { runSession, type MatchExits } from './matchScreen.js';
@@ -86,7 +87,9 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
     if (button === null || !root.contains(button) || button.disabled) return;
     audio.play('select');
     const id = button.dataset.id ?? null;
-    if (button.classList.contains('players')) {
+    if (button.classList.contains('colour-choice')) {
+      saveColour(Number(button.dataset.colour ?? 0));
+    } else if (button.classList.contains('players')) {
       players = Number(button.dataset.players ?? 1);
     } else if (button.classList.contains('difficulty')) {
       chosen = (button.dataset.difficulty as CampaignDifficulty | undefined) ?? chosen;
@@ -206,6 +209,7 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
   const sails = Object.values(defaultConfigBundle.art.campaign.sails);
   app!.innerHTML = introMarkup(config, save, rules.shape, sails, notice);
   drawMapPreview(rules, levelSetup(config, save).seed);
+  drawCampaignGraph(app!, config, save);
   wire({
     'play-level': () => playLevel(save, ruleset, exits),
     back: () => exits.menu(),
@@ -236,6 +240,8 @@ function playLevel(save: CampaignSave, ruleset: Ruleset, exits: CampaignExits): 
     settings: DEFAULT_SETTINGS,
     ruleset,
     campaign: recordingTag(save),
+    // The person's colour, chosen in the campaign's menu (protocol 45's, solo).
+    colours: [storedColour()],
   };
   let after = save;
   let saved = true;

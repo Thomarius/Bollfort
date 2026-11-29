@@ -33,8 +33,13 @@ export const SHAPE_PATHS: Record<PlayerShape, string> = {
 export function matchShapes(
   art: Pick<ArtConfig, 'playerShapes'>,
   state: { players: readonly { id: number; team: number }[] },
+  /** Each player's chosen colour, whose shape goes with it (`matchPalette`). */
+  colours?: readonly number[],
 ): PlayerShape[] {
   const shapes = art.playerShapes;
+  if (colours !== undefined) {
+    return state.players.map((p) => shapes[(colours[p.id] ?? p.id) % shapes.length]!);
+  }
   const teamed = isTeamed(state.players);
   return state.players.map((p) => shapes[(teamed ? p.team : p.id) % shapes.length]!);
 }

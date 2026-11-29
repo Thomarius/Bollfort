@@ -64,6 +64,11 @@ export interface Seat {
   heldMs: number;
   /** The special tower the person here chose, or null; a bot's seat brings its draw. */
   special: TowerVariant | null;
+  /**
+   * In a campaign's room, the person's colour, a slot of the players' palette: each seat's its
+   * own, the lowest free as they join, then theirs to choose (protocol 45).
+   */
+  colour: number;
   /** The ID the person's browser sent, or null; kept to refuse them once removed. */
   browserId: string | null;
   /**
@@ -384,6 +389,7 @@ export class Room {
       graceTicks: 0,
       heldMs: 0,
       special: null,
+      colour: this.freeColour(),
       browserId: browserId ?? null,
       steamId: steamId ?? null,
     };
@@ -459,6 +465,13 @@ export class Room {
         // A tower the rules do not offer (the Rapid Cannon, retired 2026-11-20) is none: every
         // lobby would fail to describe it.
         seat.special = this.offered(message.special) ? message.special : null;
+        this.broadcastRoom();
+        return;
+      case 'colour':
+        // A campaign's room, between levels, and only a colour no other seat holds.
+        if (!this.isCampaign || this.match !== null) return;
+        if (this.seats.some((s) => s !== seat && s.colour === message.colour)) return;
+        seat.colour = message.colour;
         this.broadcastRoom();
         return;
       case 'start':
@@ -811,6 +824,7 @@ export class Room {
         graceTicks: 0,
         heldMs: 0,
         special: null,
+        colour: this.freeColour(),
         browserId: null,
         steamId: null,
       });
@@ -1042,8 +1056,17 @@ export class Room {
       connected: seat.connection !== null,
       ready: seat.ready,
       special: seat.special,
+      ...(this.isCampaign ? { colour: seat.colour } : {}),
       steamId: seat.steamId,
     }));
+  }
+
+  /** The lowest palette slot no seat holds, for a person joining (`Seat.colour`). */
+  private freeColour(): number {
+    const taken = new Set(this.seats.map((s) => s.colour));
+    let colour = 0;
+    while (taken.has(colour)) colour++;
+    return colour;
   }
 
   private sendWelcome(seat: Seat): void {

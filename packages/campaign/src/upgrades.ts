@@ -64,22 +64,43 @@ export function drawTowerOffer(
 }
 
 /**
- * The cards offered to one player after the level at `stage` was cleared: `offered` of the
- * upgrades they have not taken, in an order drawn from the campaign's seed, the stage and the
- * player — so a save resumed offers the same, and every page of a co-op room agrees. Null where
- * nothing is left to offer; one card where one is.
+ * The cards offered to one player at their `index`-th offer of the campaign (CAMPAIGN §10, the
+ * user's, 2026-11-29: offers balanced). Each player's upgrades are put in an order drawn once from
+ * the campaign's seed and the player, and the offers walk through it: the first offers its first
+ * `offered`, the second the next, so every upgrade is seen before any is offered again; once all
+ * have been, the offer is those not taken. Upgrades taken are never offered. So with four upgrades
+ * and two cards, A and B first, C and D second, and a third the two not chosen. A save resumed
+ * offers the same, and every page of a co-op room agrees. Null where nothing is left to offer; one
+ * card where one is.
  */
 export function drawOffer(
   config: CampaignConfig,
   seed: number,
-  stage: number,
+  index: number,
   player: number,
   taken: readonly UpgradeKind[],
 ): UpgradeKind[] | null {
-  const left = UPGRADE_KINDS.filter((kind) => !taken.includes(kind));
-  if (left.length === 0) return null;
-  const order = streamFor(seed, `campaign-upgrade:${stage}:${player}`).shuffle([...left]);
-  return order.slice(0, config.upgrades.offered);
+  const n = config.upgrades.offered;
+  const order = streamFor(seed, `campaign-upgrade:${player}`).shuffle([...UPGRADE_KINDS]);
+  const left = (kinds: readonly UpgradeKind[]): UpgradeKind[] =>
+    kinds.filter((kind) => !taken.includes(kind));
+  const fresh = left(order.slice(index * n));
+  const seen = left(order.slice(0, index * n));
+  const offer = [...fresh, ...seen].slice(0, n);
+  return offer.length === 0 ? null : offer;
+}
+
+/**
+ * Which of the campaign's offers clearing the level at `stage` brings, counted from 0, by the
+ * difficulty's `upgradesAfter`; null where it brings none.
+ */
+export function offerIndex(
+  config: CampaignConfig,
+  save: CampaignSave,
+  stage: number,
+): number | null {
+  const index = config.difficulties[save.difficulty].upgradesAfter.indexOf(stage);
+  return index < 0 ? null : index;
 }
 
 /** Whether clearing the level at `stage` brings an offer, by the difficulty's `upgradesAfter`. */
@@ -93,10 +114,11 @@ export function offersAfter(
   save: CampaignSave,
   stage: number,
 ): (UpgradeKind[] | null)[] {
+  const index = offerIndex(config, save, stage);
   return save.players.map((_, player) =>
-    offersUpgrades(config, save, stage)
-      ? drawOffer(config, save.seed, stage, player, save.carry.upgrades[player] ?? [])
-      : null,
+    index === null
+      ? null
+      : drawOffer(config, save.seed, index, player, save.carry.upgrades[player] ?? []),
   );
 }
 

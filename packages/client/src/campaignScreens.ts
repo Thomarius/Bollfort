@@ -1,5 +1,6 @@
 import {
   CAMPAIGN_DIFFICULTIES,
+  defaultArtConfig,
   type TextKey,
   type CampaignConfig,
   type CampaignDifficulty,
@@ -24,10 +25,13 @@ import {
 
 import type { CampaignSetup, Seat } from '@bollfort/protocol';
 
+import { campaignGraphMarkup } from './campaignGraph.js';
+import { colourPickerMarkup, storedColour } from './colourChoice.js';
 import { escape } from './html.js';
 import { withIcon } from './icons.js';
 import { t } from './i18n.js';
 import type { SavedCampaign } from './campaignSaves.js';
+import { shapeSvg } from './shapes.js';
 import { playedWhen } from './tournamentText.js';
 import { campaignTowerWhat, towerCostText, towerName, variantName } from './towers.js';
 
@@ -264,6 +268,7 @@ export function campaignMenuMarkup(
             `<button class="players${n === players ? ' primary' : ''}" data-players="${n}">${escape(n === 1 ? t('campaign.solo') : t('campaign.coop', { n }))}</button>`,
         )
         .join('')}</div>
+      ${colourPickerMarkup(storedColour())}
       <button id="start-campaign" class="primary">${withIcon('play', t('campaign.start'))}</button>
       <h2>${t('campaign.resumeTitle')}</h2>
       ${list}
@@ -313,6 +318,7 @@ export function introMarkup(
       <h1>${escape(final ? t('campaign.finalTitle') : stageLine(config, save))}</h1>
       ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
       <p class="note">${escape(shapeName(shape))} · ${escape(difficultyName(save.difficulty))} · ${escape(standing(config, save))} · ${escape(score)}</p>
+      ${campaignGraphMarkup(config, save)}
       ${upgradesLine(save, 0)}
       <canvas id="campaign-map" class="campaign-map"></canvas>
       <h2>${t('campaign.fleet')}</h2>
@@ -456,9 +462,28 @@ function seatsMarkup(view: CampaignRoomView): string {
           ? []
           : [t(person.ready ? 'lobby.tagReady' : 'lobby.tagNotReady')]),
     ];
-    return `<li class="seat${person.ready || person.playerId === view.hostId ? ' ready' : ''}"><b>${escape(person.name)}</b><small>${escape(tags.join(' · '))}</small></li>`;
+    const colour = person.colour ?? seat;
+    const swatch = shapeSvg(
+      defaultArtConfig.playerShapes[colour % defaultArtConfig.playerShapes.length]!,
+      defaultArtConfig.players[colour % defaultArtConfig.players.length]!.base,
+    );
+    return `<li class="seat${person.ready || person.playerId === view.hostId ? ' ready' : ''}"><b>${swatch}${escape(person.name)}</b><small>${escape(tags.join(' · '))}</small></li>`;
   });
-  return `<ul class="campaign-seats">${rows.join('')}</ul>`;
+  const me = view.seats.find((s) => s.playerId === view.humanPlayer);
+  // This page's colour to choose, those the others hold greyed (protocol 45).
+  const picker =
+    me === undefined
+      ? ''
+      : colourPickerMarkup(
+          me.colour ?? me.playerId,
+          new Set(view.seats.filter((s) => s !== me).map((s) => s.colour ?? s.playerId)),
+        );
+  return `<ul class="campaign-seats">${rows.join('')}</ul>${picker}`;
+}
+
+/** Each player's colour in a campaign room's level, by player in seat order (protocol 45). */
+export function roomColours(seats: readonly Seat[]): number[] {
+  return [...seats].sort((a, b) => a.playerId - b.playerId).map((s) => s.colour ?? s.playerId);
 }
 
 /** This page's player in the campaign: its seat's place in seat order, as the level deals them. */
@@ -530,6 +555,7 @@ export function campaignRoomMarkup(
       ${cleared}
       <h1>${escape(final ? t('campaign.finalTitle') : stageLine(config, save))}</h1>
       <p class="note">${escape(shapeName(view.shape))} · ${escape(difficultyName(save.difficulty))} · ${escape(standing(config, save))} · ${escape(score)}</p>
+      ${campaignGraphMarkup(config, save)}
       ${upgrade}
       <div class="campaign-room-body">
         <div>

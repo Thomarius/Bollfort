@@ -1097,5 +1097,23 @@
   "campaign.towerWhat.laser": "En Strahl, sofort, dorsch die erste {n} Schiff unn Soldate uff seiner Linie, jedesmol aan Treffer, an de eischene Mauern vorbei. Feuert zuerst, sobald er parat is.",
   "campaign.towerWhat.subwoofer": "E Well, {w} Bahne braat, bis an de Kartenrand: Jed Bahn trifft des erste Schiff orrer de erste Soldat. Feuert zuerst, sobald er parat is.",
   "campaign.towerWhat.drone": "E Drohn mit {n} Rakete, die vun allaa uff Schiff unn Soldate im Umkreis vun {r} Felder um dein letzte Schuss feuert; jed Rakete folscht ihrm Schiff, wo’s aach hiesechelt.",
-  "campaign.towerWhat.fortified": "Mauer, die kaan Schiffsschuss unn kaan Soldat kaputtkriescht, unn die wie e Kanon feuert. Der aanzische Turm, den de in dein Ring setze kannst."
+  "campaign.towerWhat.fortified": "Mauer, die kaan Schiffsschuss unn kaan Soldat kaputtkriescht, unn die wie e Kanon feuert. Der aanzische Turm, den de in dein Ring setze kannst.",
+  "campaign.pathTitle": "Die Kampagne",
+  "campaign.pathLevel": "Level {n}",
+  "campaign.pathFinal": "Finale",
+  "campaign.pathNext": "Als Nächstes",
+  "campaign.pathRetry": "Nochemol",
+  "campaign.pathLost": "Verlorn",
+  "campaign.pathPoints": "{n} Pkt.",
+  "campaign.pathTries": {
+    "one": "{n} Versuch",
+    "other": "{n} Versuch"
+  },
+  "campaign.pathUpgrade": "Upgrade",
+  "campaign.pathUpgradeTip": "Nach dem Level sucht sich jeder e Upgrade aus.",
+  "campaign.threatCaption": "Wie gefährlisch die Flott war, Rund fer Rund",
+  "campaign.threatMark": "Drunner gepackt",
+  "campaign.threatEnd": "End",
+  "campaign.colour": "Dei Farb",
+  "campaign.colourN": "Farb {n}"
 }

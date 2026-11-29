@@ -26,7 +26,7 @@ import {
   teamStandings,
   yourPlace,
 } from './scores.js';
-import { type MatchState } from '@bollfort/sim';
+import { threat, type MatchState } from '@bollfort/sim';
 
 /** How long the points count up from nought as the summary arrives. */
 const COUNT_MS = 1200;
@@ -367,6 +367,58 @@ export class EndScreen {
     );
   }
 
+  /**
+   * A campaign level's chart (the user's, 2026-11-29, in place of its points by round): the
+   * fleet's threat from the level's start through each round to its end, against the threshold it
+   * had to fall below — where the line crosses the gold mark the level was won, and how near it
+   * came where it never did. Empty with fewer than one round seen.
+   */
+  private threatChart(state: MatchState): string {
+    const log = this.log;
+    const campaign = state.ruleset.campaign;
+    if (log === null || campaign === undefined || state.campaign === null) return '';
+    if (log.threats.length === 0) return '';
+    const whole = campaign.fleet.pool.reduce(
+      (sum, n, k) => sum + n * (campaign.fleet.weights[k] as number),
+      0,
+    );
+    const values = [whole, ...log.threats.map((r) => r.threat), threat(state)];
+    const top = Math.max(1, campaign.threshold, ...values);
+    const step = CHART_W / (values.length - 1);
+    const y = (v: number): number =>
+      Number((CHART_H - (Math.max(0, v) / top) * CHART_H).toFixed(1));
+    const points = values.map((v, i) => `${(i * step).toFixed(1)} ${y(v)}`);
+    const line = `<path class="line threat" pathLength="1" d="M${points.join(' L')}" fill="none" stroke-width="3" stroke-linejoin="round"/>`;
+    const mark = y(campaign.threshold);
+    const below =
+      `<rect class="threat-goal" x="0" y="${mark}" width="${CHART_W}" height="${(CHART_H - mark).toFixed(1)}"/>` +
+      `<line class="threat-mark" x1="0" y1="${mark}" x2="${CHART_W}" y2="${mark}"/>` +
+      `<text x="4" y="${mark - 5}" class="scale threat-label" text-anchor="start">${escape(t('campaign.threatMark'))}</text>`;
+    const axis = `<line x1="0" y1="${CHART_H}" x2="${CHART_W}" y2="${CHART_H}" class="axis"/>`;
+    const every = values.length > 14 ? 2 : 1;
+    const ticks = values
+      .map((_, i) => {
+        const label =
+          i === 0
+            ? t('hud.chartStart')
+            : i === values.length - 1
+              ? t('campaign.threatEnd')
+              : i % every === 0
+                ? String(log.threats[i - 1]?.round ?? i)
+                : '';
+        const anchor = i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle';
+        return label === ''
+          ? ''
+          : `<text x="${(i * step).toFixed(1)}" y="${CHART_H + 16}" class="scale" text-anchor="${anchor}">${escape(label)}</text>`;
+      })
+      .join('');
+    return (
+      `<figure class="score-chart threat-chart"><figcaption>${t('campaign.threatCaption')}</figcaption>` +
+      `<svg viewBox="-${CHART_LEFT} -${CHART_TOP} ${CHART_BOX_W} ${CHART_BOX_H}" preserveAspectRatio="xMidYMid meet" aria-label="${escape(t('campaign.threatCaption'))}">` +
+      `${below}${axis}${ticks}${line}</svg></figure>`
+    );
+  }
+
   /** A demo's: no summary at all, the winners' camera shot alone (`demo.ts`). */
   private disabled = false;
 
@@ -621,7 +673,7 @@ export class EndScreen {
       (this.context === null ? '' : `<p class="campaign-line">${escape(this.context)}</p>`) +
       `<table class="final campaign-points">${head}${rows}${team}</table>` +
       (fleet.length === 0 ? '' : `<ul class="campaign-fleet">${fleet.join('')}</ul>`) +
-      `${this.chart(state, humanPlayer)}` +
+      `${this.threatChart(state)}` +
       `<div class="end-buttons">${this.buttons()}</div></div>` +
       `<div class="peek-bar"><span>${text}</span><button class="peek">${withIcon('eye', t('end.showSummary'))}</button></div>`
     );

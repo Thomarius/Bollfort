@@ -534,19 +534,21 @@ user's, 2026-11-28): the upgrades are the choice between levels.
 **Upgrades** (the user's design, 2026-11-28): a free improvement, kept to the campaign's end.
 
 - **When**: after a level is cleared at certain places in the run, by the order played
-  (`difficulties.*.upgradesAfter`, stages counted from 0): **Easy and Normal after the 1st, 3rd and
-  5th level** (stages 0, 2, 4), **Veteran and Legend after the 2nd and 4th** (stages 1, 3; levels 3
-  and the first 5). On Normal the difficulty map's steps are levels 3 → 4 and 5 → 6, so the
-  upgrades after the 3rd and 5th come just before them; the one after level 1 lands on a plateau
-  and is the screen's first showing as much as a gain. A level lost and played again offers nothing
-  more: offers come with clearing.
+  (`difficulties.*.upgradesAfter`, stages counted from 0): **Easy after the 1st, 3rd and 5th
+  level** (stages 0, 2, 4), **Normal and Veteran after the 2nd and 4th** (stages 1, 3), **Legend
+  once, after the 3rd** (stage 2) — the user's, 2026-11-29, so that Easy is clearly easier than
+  Normal (at first Easy and Normal had the same three, Veteran and Legend the same two). A level
+  lost and played again offers nothing more: offers come with clearing.
 - **Each player their own** (the user's: team upgrades would feel wrong). In co-op each person
   chooses on their own page; the room goes on once every player has chosen, as it waits for every
   seat to be here and ready anyway.
-- **The offer**: **two cards** at random (`upgrades.offered`) from the upgrades that player has not
-  taken — **each upgrade is taken once at most** and never offered again. With one left it is the
-  only card, taken by a click; with none, there is no offer. Drawn from the campaign's seed, the
-  stage and the player (`campaign-upgrade:<stage>:<player>`), and **saved with the choice**, so
+- **The offer**: **two cards** (`upgrades.offered`) from the upgrades that player has not taken —
+  **each upgrade is taken once at most** and never offered again — **balanced across the
+  campaign** (the user's, 2026-11-29): each player's four upgrades are put in an order drawn once
+  from the campaign's seed and the player (`campaign-upgrade:<player>`), and the offers walk
+  through it. The first offers A and B, the second C and D, a third (Easy's) the two not chosen;
+  in general every upgrade is offered before any is offered again (`drawOffer`). With one left it
+  is the only card, taken by a click; with none, there is no offer. **Saved with the choice**, so
   leaving and resuming shows the same offer, never a new one.
 - **Roughly alike in strength**: each must raise a level's chance of being cleared, by about as
   much as any other, with no pair or set of them far ahead (measured by bots, CA16).
@@ -751,6 +753,15 @@ const CampaignSaveSchema = z.strictObject({
 - **A dropped player**: their seat stays theirs; while away their cannon phase is auto-finished
   (`autoFinishCannonPhase`), their guns stand silent, teammates may build for them. They may
   rejoin; a campaign never gives the seat to a bot.
+- **Colours** (the user's, 2026-11-29; protocol 45): each person chooses their colour, a slot of
+  the players' palette with its shape (`art.players`, `art.playerShapes`): in the campaign menu
+  for a solo run, in the room's seats for co-op, **each seat's its own** (a colour another seat
+  holds greyed and refused by the server; a person joining gets the lowest free). The last chosen
+  is remembered on the computer (`bollfort.colour`) and asked for on coming into a room where it
+  is free. In the level, **guns, shots and the HUD in each player's colour**; the team's walls,
+  castles and ground in the **first player's**, on every screen — the shared island is drawn in
+  the first player's slot by every style, and drawing it in each viewer's own colour would have
+  meant separating the guns' colour from the island's in all of them (the user's choice).
 - **Protocol**: `PROTOCOL_VERSION` 38 → 39; the snapshot gains an optional `campaign` object (fleet,
   grunts, ice, the level's counters), present only in campaign matches; `players` may be 1 when
   the ruleset has a campaign section (schema refine). **Recordings**: the header's ruleset carries
@@ -764,8 +775,18 @@ const CampaignSaveSchema = z.strictObject({
 - **Menu**: a **Campaign** button beside Play and the tournament's, opening the campaign screen:
   New campaign (difficulty as four cards, Solo or Co-op room),
   Resume (the saves: difficulty, level, score, date; Delete).
+- **The campaign's graph** (the user's, 2026-11-29; `client/campaignGraph.ts`, `campaignPath` in
+  the package): at the top of every level's intro and of a co-op room, the whole run as a path —
+  each level a small picture of its **real map** (the seed of its stage), a check mark and its
+  points once cleared (its tries where more than one), the next one ringed in gold ("Next", or "Try
+  again" after a loss), those ahead dimmed, the final battle apart; and between levels, wherever the
+  difficulty's `upgradesAfter` puts an offer, a gold **upgrade badge**, replaced once chosen by
+  each player's upgrade in their colour (an icon per card, the tower's own emblem for the Special
+  tower card; a tooltip names them). Laid out from the config and the save alone, so it follows any
+  change to the levels or to where upgrades come.
 - **Level intro** (§10, with the continues left and the player's upgrades), **level summary** (points by
-  source and player, ships sunk by kind, grunts; Next level), **upgrade** (after some levels: the
+  source and player, ships sunk by kind, grunts, and the **fleet's threat round by round** against
+  the threshold in gold, in place of the points chart, the user's, 2026-11-29; Next level), **upgrade** (after some levels: the
   offer's two cards, §10), **defeat** (Play the level again when
   lost in its first round; else Continue, with the continues left; or the campaign's
   end, its total and levels, once none is left), **victory** (the campaign's total, levels with their

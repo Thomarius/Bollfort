@@ -23,6 +23,7 @@ import {
   won,
   type LevelOutcome,
 } from './run.js';
+import { campaignPath } from './path.js';
 import { parseCampaignSave } from './save.js';
 import {
   awaitingUpgrades,
@@ -165,15 +166,16 @@ describe('a campaign run', () => {
   it("offers each player upgrades after the difficulty's levels, saved and chosen once", () => {
     const two = newCampaign(config, {
       id: 'c-2',
-      difficulty: 'normal',
+      difficulty: 'easy',
       names: ['Ada', 'Bo'],
       seed: 9,
       now: NOW,
     });
-    // Normal: after the 1st, 3rd and 5th level played.
+    // Easy: after the 1st, 3rd and 5th level played.
     let save = recordLevel(config, two, outcome(true, [0, 0]), NOW);
     expect(awaitingUpgrades(save)).toBe(true);
     const [ada, bo] = save.offers;
+    const first = save.offers;
     expect(ada).toHaveLength(2);
     expect(bo).toHaveLength(2);
     // The same campaign offers the same again: drawn from its seed, never at random.
@@ -202,11 +204,19 @@ describe('a campaign run', () => {
       expect(offer).toHaveLength(2);
       for (const kind of offer ?? []) expect(save.carry.upgrades[player]).not.toContain(kind);
     }
+    // The 3rd offers the two the 1st did not: every upgrade seen before any comes again.
+    expect(save.offers.map((o, p) => [...(o ?? []), ...(first[p] ?? [])].sort())).toEqual([
+      [...UPGRADE_KINDS].sort(),
+      [...UPGRADE_KINDS].sort(),
+    ]);
     save = settle(save);
-    // The 5th: two of the two left.
+    // The 5th: the two not chosen.
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
-    expect(save.offers.map((o) => o?.length)).toEqual([2, 2]);
+    for (const [player, offer] of save.offers.entries()) {
+      const notTaken = UPGRADE_KINDS.filter((k) => !save.carry.upgrades[player]?.includes(k));
+      expect([...(offer ?? [])].sort()).toEqual([...notTaken].sort());
+    }
     expect(levelSetup(config, settle(save)).carry.upgrades[0]).toHaveLength(3);
     // The final battle cleared, nothing is offered: the campaign is won.
     const won6 = recordLevel(config, settle(save), outcome(true, [0, 0]), NOW);
@@ -239,8 +249,8 @@ describe('a campaign run', () => {
     expect(drawOffer(config, save.seed, 2, 0, save.carry.upgrades[0] ?? [])).not.toContain('tower');
   });
 
-  it('offers Veteran and Legend upgrades after their 2nd and 4th levels', () => {
-    const offered = (difficulty: 'veteran' | 'legend') => {
+  it('offers upgrades after the levels each difficulty names', () => {
+    const offered = (difficulty: 'easy' | 'normal' | 'veteran' | 'legend') => {
       let save = campaign(difficulty);
       const after: number[] = [];
       for (let stage = 0; stage < 6; stage++) {
@@ -252,8 +262,10 @@ describe('a campaign run', () => {
       }
       return after;
     };
+    expect(offered('easy')).toEqual([1, 3, 5]);
+    expect(offered('normal')).toEqual([2, 4]);
     expect(offered('veteran')).toEqual([2, 4]);
-    expect(offered('legend')).toEqual([2, 4]);
+    expect(offered('legend')).toEqual([3]);
   });
 
   it('is won after its final battle', () => {
@@ -277,5 +289,42 @@ describe('a campaign run', () => {
       seed: levelSeed(save),
       carry: { scores: [550], roundsPlayed: 3, upgrades: [[]], towers: [null] },
     });
+  });
+});
+
+describe('campaignPath', () => {
+  it('lays out every stage, what became of those played, and where the upgrades come', () => {
+    let save = newCampaign(config, {
+      id: 'c-p',
+      difficulty: 'easy',
+      names: ['Ada', 'Bo'],
+      seed: 9,
+      now: NOW,
+    });
+    let path = campaignPath(config, save);
+    expect(path.map((s) => s.state)).toEqual(['next', 'ahead', 'ahead', 'ahead', 'ahead', 'ahead']);
+    // Easy's offers after the 1st, 3rd and 5th; the final battle brings none.
+    expect(path.map((s) => s.upgrade?.index ?? null)).toEqual([0, null, 1, null, 2, null]);
+    expect(path.at(-1)?.final).toBe(true);
+    // Lost once, then cleared: two tries, its points; the offer open until chosen.
+    save = continueLevel(recordLevel(config, save, outcome(false, [0, 0]), NOW), NOW);
+    save = recordLevel(config, save, outcome(true, [100, 50]), NOW);
+    path = campaignPath(config, save);
+    expect(path[0]).toMatchObject({ state: 'cleared', tries: 2 });
+    expect(path[0]?.points).toBeGreaterThan(0);
+    expect(path[0]?.upgrade?.taken).toEqual([null, null]);
+    expect(path[1]?.state).toBe('next');
+    const kind = (save.offers[0] ?? []).find((k) => k !== 'tower') as UpgradeKind;
+    save = chooseUpgrade(config, save, 0, kind, NOW);
+    expect(campaignPath(config, save)[0]?.upgrade?.taken).toEqual([{ kind, tower: null }, null]);
+    // Legend's single offer, after the 3rd.
+    expect(campaignPath(config, campaign('legend')).map((s) => s.upgrade?.index ?? null)).toEqual([
+      null,
+      null,
+      0,
+      null,
+      null,
+      null,
+    ]);
   });
 });

@@ -149,6 +149,22 @@ describe("a campaign's room (CAMPAIGN §13)", () => {
     expect(host.received.slice(before).some((m) => m.type === 'upgradeChosen')).toBe(false);
   });
 
+  it('gives each seat its own colour, and lets a person choose one nobody holds', () => {
+    const { r, host, guest } = seated();
+    const colours = (): (number | undefined)[] => host.latest('room').seats.map((s) => s.colour);
+    expect(colours()).toEqual([0, 1]);
+    // Another seat's colour is refused; a free one is theirs, seen by everyone.
+    r.handle(guest, { type: 'colour', colour: 0 });
+    expect(colours()).toEqual([0, 1]);
+    r.handle(guest, { type: 'colour', colour: 5 });
+    expect(colours()).toEqual([0, 5]);
+    expect(guest.latest('room').seats.map((s) => s.colour)).toEqual([0, 5]);
+    // Not while a level is played.
+    r.handle(host, { type: 'start' });
+    r.handle(host, { type: 'colour', colour: 3 });
+    expect(colours()).toEqual([0, 5]);
+  });
+
   it('never starts with a seat empty, and never fills one with a bot', () => {
     const r = room();
     const host = new Page('h');

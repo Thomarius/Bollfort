@@ -12,6 +12,7 @@ import { Bot, PlanningSlots, takeBotTurns } from '@bollfort/ai';
 import {
   awaitingUpgrades,
   campaignRuleset,
+  chooseTower,
   chooseUpgrade,
   continueLevel,
   levelOutcome,
@@ -174,7 +175,13 @@ function playCampaign(
     if (save.defeated) save = continueLevel(save, '');
     // A bot takes the first card of every offer: the offer is drawn at random already, so whole
     // campaigns see every upgrade (CAMPAIGN §10).
+    // The Special tower card opens a choice of towers: the bot takes the first of those too.
     while (awaitingUpgrades(save)) {
+      const towers = save.towerOffers.findIndex((o) => o !== null);
+      if (towers >= 0) {
+        save = chooseTower(save, towers, save.towerOffers[towers]?.[0] as TowerVariant, '');
+        continue;
+      }
       const player = save.offers.findIndex((o) => o !== null);
       save = chooseUpgrade(config, save, player, save.offers[player]?.[0] as UpgradeKind, '');
     }
