@@ -1,5 +1,5 @@
 import { SHIP_KINDS } from '@bollfort/config';
-import { firesItself, threat, type MatchEvent, type MatchState } from '@bollfort/sim';
+import { firesItself, type MatchEvent, type MatchState } from '@bollfort/sim';
 
 /**
  * What the end of a match shows beside the final standings: for each player the wall
@@ -52,11 +52,6 @@ export class MatchLog {
   /** The kind of each ship seen arriving, by id: a ship recycled at the coast arrives again. */
   private readonly shipKinds = new Map<number, number>();
   gruntsLanded = 0;
-  /**
-   * A campaign level's fleet threat after each resolution seen (CAMPAIGN §8.3), for its end
-   * screen's chart against the threshold.
-   */
-  readonly threats: { round: number; threat: number }[] = [];
   readonly shipPoints = new Map<number, number>();
   readonly gruntPoints = new Map<number, number>();
   /** The aimed shots that have already counted as a hit, so a wave's lanes count once. */
@@ -146,10 +141,6 @@ export class MatchLog {
             byPlayer: state.players.map((p) => p.score),
             castles,
           });
-          // A whole match's state only: the awards' tests feed the log a part of one.
-          if ('campaign' in state && state.campaign !== null) {
-            this.threats.push({ round: event.round, threat: threat(state as MatchState) });
-          }
           const territory = state.players.map(() => 0);
           for (const result of event.results) territory[result.player] = result.territoryPoints;
           for (const result of event.results) {

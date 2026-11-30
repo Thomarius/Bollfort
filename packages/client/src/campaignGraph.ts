@@ -5,11 +5,11 @@ import {
   type PathStage,
   type PathUpgrade,
 } from '@bollfort/campaign';
-import type { UpgradeKind } from '@bollfort/config';
 
 import { playerCssColour } from './colours.js';
 import { escape } from './html.js';
 import { t } from './i18n.js';
+import { UPGRADE_BADGE as BADGE, UPGRADE_ICONS } from './campaignIcons.js';
 import { towerSvg } from './towerIcons.js';
 import { towerName } from './towers.js';
 import { upgradeName } from './campaignScreens.js';
@@ -21,26 +21,6 @@ import { upgradeName } from './campaignScreens.js';
  * each player's upgrade on it. Laid out from `campaignPath`, so it follows the config: more levels,
  * other upgrade places.
  */
-
-const SVG = (body: string): string =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-
-/** Each upgrade's mark on the graph; the Special tower card's is its tower's emblem once chosen. */
-const UPGRADE_ICONS: Record<UpgradeKind, string> = {
-  shotSpeed: SVG('<circle cx="15" cy="12" r="4.5"/><path d="M2 8h6M1 12h7M2 16h6"/>'),
-  firstHit: SVG(
-    '<path d="M12 2.5l2 5.5 5.5-2-3 5 5 3.5-6 .5.5 6-4-4.5-4 4.5.5-6-6-.5 5-3.5-3-5 5.5 2z"/>',
-  ),
-  openingCannons: SVG(
-    '<circle cx="8" cy="16" r="4"/><path d="M10.5 13 18 7.5"/><path d="M19 2v6M16 5h6"/>',
-  ),
-  tower: SVG('<path d="M6 21V9h12v12M5 9V4h3v2h2V4h4v2h2V4h3v5M10 21v-4h4v4"/>'),
-};
-
-/** The badge where an upgrade is still to come. */
-const BADGE = SVG(
-  '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z" fill="currentColor"/>',
-);
 
 function upgradeMark(upgrade: PathUpgrade, player: number): string {
   const colour = playerCssColour(player);

@@ -754,9 +754,11 @@ const CampaignSaveSchema = z.strictObject({
   (`autoFinishCannonPhase`), their guns stand silent, teammates may build for them. They may
   rejoin; a campaign never gives the seat to a bot.
 - **Colours** (the user's, 2026-11-29; protocol 45): each person chooses their colour, a slot of
-  the players' palette with its shape (`art.players`, `art.playerShapes`): in the campaign menu
-  for a solo run, in the room's seats for co-op, **each seat's its own** (a colour another seat
-  holds greyed and refused by the server; a person joining gets the lowest free). The last chosen
+  the players' palette with its shape (`art.players`, `art.playerShapes`), **where a level is set,
+  solo or co-op alike** (the user's, 2026-11-30: it had been in the campaign menu for a solo run
+  only) — a solo level's intro under "You", a co-op room's seats — **each seat's its own** (a colour
+  another seat holds dimmed, hatched and named, and refused by the server; a person joining gets the
+  lowest free). The last chosen
   is remembered on the computer (`bollfort.colour`) and asked for on coming into a room where it
   is free. In the level, **guns, shots and the HUD in each player's colour**; the team's walls,
   castles and ground in the **first player's**, on every screen — the shared island is drawn in
@@ -775,6 +777,21 @@ const CampaignSaveSchema = z.strictObject({
 - **Menu**: a **Campaign** button beside Play and the tournament's, opening the campaign screen:
   New campaign (difficulty as four cards, Solo or Co-op room),
   Resume (the saves: difficulty, level, score, date; Delete).
+  **Polished for the team release** (the user's, 2026-11-30): the choices as tiles of one size
+  whether chosen or not — the chosen shown by its edge, a tint and a tick, no longer by the main
+  button's lettering, which made it grow — each difficulty with its rank in pips and its facts from
+  the config (continues, upgrades, points, where it starts), each player count with its people.
+  Upgrades and towers as cards in equal columns, each its icon, name and one short line; a tower's
+  card its emblem and cost, and a "?" opening the tower menu's window for it (`towerInfo.ts`): the
+  preview played by the rules, against walls, and the whole of what it does to the fleet.
+  **The other screens in the same dress** (the user's, 2026-11-30): a level's intro and a co-op
+  room as a title over pills (the map's shape, the difficulty, continues, score), the path, the
+  upgrades as pills, then the map beside the fleet (each kind on a ship under its sail) and the
+  seats, the way on at the foot — every state fitting a Steam Deck's 1280 × 800 without scrolling,
+  the room's three seats and its "cleared" banner the tallest (742 px of 750); in a room an upgrade
+  to choose takes the map's place. A level lost, the campaign over and the campaign won share one
+  layout: an emblem (a broken shield, a trophy), the title, a line, pills of what the run came to —
+  won, the total large — and the campaign's path with each level's points.
 - **The campaign's graph** (the user's, 2026-11-29; `client/campaignGraph.ts`, `campaignPath` in
   the package): at the top of every level's intro and of a co-op room, the whole run as a path —
   each level a small picture of its **real map** (the seed of its stage), a check mark and its
@@ -785,8 +802,10 @@ const CampaignSaveSchema = z.strictObject({
   tower card; a tooltip names them). Laid out from the config and the save alone, so it follows any
   change to the levels or to where upgrades come.
 - **Level intro** (§10, with the continues left and the player's upgrades), **level summary** (points by
-  source and player, ships sunk by kind, grunts, and the **fleet's threat round by round** against
-  the threshold in gold, in place of the points chart, the user's, 2026-11-29; Next level),
+  source and player, and a **battle report** in place of any chart — the user's, 2026-11-30: the
+  threat chart of 2026-11-29 only ever fell, so it told nothing — a tile each for every kind of ship
+  that came, sunk of those that came on a meter, the soldiers beaten of those that landed, the
+  castles they took, and the rounds played with why the level ended; Next level),
   shown after **the enemy's retreat** (the user's, 2026-11-29): a cleared level ended at once and
   unexplained, so now a banner says why — "The enemy flees in panic!" where the threat fell under
   the line, "The enemy gives up the siege!" where the rounds held out — while every ship sails off

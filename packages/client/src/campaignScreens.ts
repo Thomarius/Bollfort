@@ -5,6 +5,7 @@ import {
   type CampaignConfig,
   type CampaignDifficulty,
   type MapShape,
+  type SpecialKind,
   type TowerVariant,
   type UpgradeKind,
   variantCost,
@@ -26,14 +27,16 @@ import {
 import type { CampaignSetup, Seat } from '@bollfort/protocol';
 
 import { campaignGraphMarkup } from './campaignGraph.js';
+import { CHECK, FACT_ICONS, MARKS, playersIcon, shipIcon, UPGRADE_ICONS } from './campaignIcons.js';
 import { colourPickerMarkup, storedColour } from './colourChoice.js';
 import { escape } from './html.js';
-import { withIcon } from './icons.js';
-import { t } from './i18n.js';
+import { ICONS, withIcon } from './icons.js';
+import { formatNumber, t } from './i18n.js';
 import type { SavedCampaign } from './campaignSaves.js';
 import { shapeSvg } from './shapes.js';
 import { playedWhen } from './tournamentText.js';
-import { campaignTowerWhat, towerCostText, towerName, variantName } from './towers.js';
+import { cannonSvg, towerSvg } from './towerIcons.js';
+import { towerCostText, towerName } from './towers.js';
 
 /**
  * The campaign's screens as markup (docs/CAMPAIGN.md §14.1): the campaign menu, a level's intro,
@@ -46,13 +49,6 @@ const DIFFICULTY_NAMES: Record<CampaignDifficulty, TextKey> = {
   normal: 'campaign.normal',
   veteran: 'campaign.veteran',
   legend: 'campaign.legend',
-};
-
-const DIFFICULTY_HINTS: Record<CampaignDifficulty, TextKey> = {
-  easy: 'campaign.easyHint',
-  normal: 'campaign.normalHint',
-  veteran: 'campaign.veteranHint',
-  legend: 'campaign.legendHint',
 };
 
 const SHAPE_NAMES: Record<MapShape, TextKey> = {
@@ -117,30 +113,103 @@ export function upgradeHint(config: CampaignConfig, kind: UpgradeKind): string {
   });
 }
 
-/** A player's upgrades in a line, their tower named, or nothing before the first. */
+/**
+ * A fact as a pill, its icon and its words (the screens' polish, 2026-11-30): the campaign's
+ * screens say where things stand in a row of these rather than in a line of small print.
+ */
+function chip(icon: string, text: string, extra = ''): string {
+  return `<span class="chip${extra}">${icon}<span>${escape(text)}</span></span>`;
+}
+
+/** A screen's head: its title, and under it a row of pills. */
+function headMarkup(title: string, chips: readonly string[]): string {
+  return `<header class="campaign-head"><h1>${escape(title)}</h1><div class="chips">${chips.join('')}</div></header>`;
+}
+
+/** The campaign where it stands, as pills: the map's shape, the difficulty, continues, score. */
+function standingChips(
+  config: CampaignConfig,
+  save: CampaignSave,
+  shape: MapShape | null,
+): string[] {
+  return [
+    ...(shape === null ? [] : [chip(MARKS.map, shapeName(shape))]),
+    chip(rank(save.difficulty), difficultyName(save.difficulty)),
+    chip(MARKS.continues, standing(config, save)),
+    chip(MARKS.points, t('campaign.score', { n: teamTotal(save) })),
+  ];
+}
+
+/** A player's upgrades as pills, each its icon — the tower's own emblem — or nothing before one. */
 function upgradesLine(save: CampaignSave, player: number): string {
   const taken = save.carry.upgrades[player] ?? [];
   const tower = save.carry.towers[player] ?? null;
-  const name = (kind: UpgradeKind): string =>
+  if (taken.length === 0) return '';
+  const pills = taken.map((kind) =>
     kind === 'tower' && tower !== null
-      ? t('campaign.towerTaken', {
-          tower: towerName(variantKind(tower)),
-          cost: towerCostText(variantCost(tower)),
-        })
-      : upgradeName(kind);
-  return taken.length === 0
-    ? ''
-    : `<p class="note campaign-upgrades">${escape(t('campaign.upgradesTaken', { list: taken.map(name).join(', ') }))}</p>`;
+      ? chip(
+          towerSvg(variantKind(tower), 'currentColor'),
+          t('campaign.towerTaken', {
+            tower: towerName(variantKind(tower)),
+            cost: towerCostText(variantCost(tower)),
+          }),
+          ' upgrade',
+        )
+      : chip(UPGRADE_ICONS[kind], upgradeName(kind), ' upgrade'),
+  );
+  return `<div class="chips campaign-upgrades"><span class="chips-label">${escape(t('campaign.yourUpgrades'))}</span>${pills.join('')}</div>`;
 }
 
-/** The towers offered after the Special tower card, as cards: the name, the cost, what it does. */
+/** Each tower's card line: a few words on what it does to the fleet, the "?" telling the rest. */
+const TOWER_SHORT: Partial<Record<SpecialKind, TextKey>> = {
+  bertha: 'campaign.towerShort.bertha',
+  architect: 'campaign.towerShort.architect',
+  lightning: 'campaign.towerShort.lightning',
+  biggest: 'campaign.towerShort.biggest',
+  laser: 'campaign.towerShort.laser',
+  subwoofer: 'campaign.towerShort.subwoofer',
+  drone: 'campaign.towerShort.drone',
+  fortified: 'campaign.towerShort.fortified',
+};
+
+/** A tower's line on its card, or nothing for one the campaign does not offer. */
+export function towerShort(variant: TowerVariant): string {
+  const key = TOWER_SHORT[variantKind(variant)];
+  return key === undefined ? '' : t(key);
+}
+
+/**
+ * A row of choice cards (the menus' polish, 2026-11-30): as many equal columns as cards, every
+ * card the row's height, so none grows with its words or its choosing.
+ */
+function cardRow(cards: readonly string[], extra = ''): string {
+  return `<div class="choice-cards${extra}" style="--cards:${cards.length}">${cards.join('')}</div>`;
+}
+
+/**
+ * The towers offered after the Special tower card, as cards: the emblem, the name, the cost and a
+ * line on what it does; the "?" in the corner opens the tower menu's preview and the whole of it
+ * (`towerInfo.ts`).
+ */
 function towerCards(offer: readonly TowerVariant[]): string {
-  return `<div class="split campaign-upgrade-cards campaign-tower-cards">${offer
-    .map(
-      (variant) =>
-        `<button class="tower-choice" data-tower="${variant}"><b>${escape(variantName(variant))}</b><small>${escape(campaignTowerWhat(variant))}</small></button>`,
-    )
-    .join('')}</div>`;
+  return cardRow(
+    offer.map((variant) => {
+      const kind = variantKind(variant);
+      const name = towerName(kind);
+      const about = escape(t('campaign.towerAbout', { tower: name }));
+      return (
+        `<div class="choice-card-wrap">` +
+        `<button type="button" class="choice-card tower-choice" data-tower="${variant}">` +
+        `<span class="card-icon">${towerSvg(kind, 'currentColor')}</span>` +
+        `<b>${escape(name)}</b>` +
+        `<span class="card-cost">${cannonSvg('currentColor')}${escape(towerCostText(variantCost(variant)))}</span>` +
+        `<small>${escape(towerShort(variant))}</small></button>` +
+        `<button type="button" class="card-info" data-info="${variant}" aria-label="${about}" data-tip="${about}">${ICONS.help}</button>` +
+        `</div>`
+      );
+    }),
+    ' tower-cards',
+  );
 }
 
 /**
@@ -164,14 +233,16 @@ export function choiceMarkup(config: CampaignConfig, save: CampaignSave, player:
   );
 }
 
-/** A player's offer as cards, each a button naming the upgrade and what it does. */
+/** A player's offer as cards, each its icon, the upgrade's name and a line on what it does. */
 function offerCards(config: CampaignConfig, offer: readonly UpgradeKind[]): string {
-  return `<div class="split campaign-upgrade-cards">${offer
-    .map(
+  return cardRow(
+    offer.map(
       (kind) =>
-        `<button class="upgrade" data-upgrade="${kind}"><b>${escape(upgradeName(kind))}</b><small>${escape(upgradeHint(config, kind))}</small></button>`,
-    )
-    .join('')}</div>`;
+        `<button type="button" class="choice-card upgrade" data-upgrade="${kind}">` +
+        `<span class="card-icon">${UPGRADE_ICONS[kind]}</span>` +
+        `<b>${escape(upgradeName(kind))}</b><small>${escape(upgradeHint(config, kind))}</small></button>`,
+    ),
+  );
 }
 
 /**
@@ -232,7 +303,56 @@ function savedRow(config: CampaignConfig, entry: SavedCampaign, confirming: bool
   );
 }
 
-/** The campaign menu: a new campaign by its difficulty, and the saved ones to go on with. */
+/** A difficulty's facts from its config: continues, upgrades, points, and where it starts. */
+function difficultyFacts(config: CampaignConfig, d: CampaignDifficulty): string {
+  const rules = config.difficulties[d];
+  const continues =
+    rules.continues === null
+      ? t('campaign.factContinuesAny')
+      : rules.continues === 0
+        ? t('campaign.factContinuesNone')
+        : t('campaign.factContinues', { n: rules.continues });
+  const first = (rules.levelOrder[0] ?? 0) + 1;
+  const start =
+    rules.startBonus > 0
+      ? t('campaign.factStartBonus', { n: first, p: rules.startBonus })
+      : t('campaign.factStart', { n: first });
+  const facts: [keyof typeof FACT_ICONS, string][] = [
+    ['continues', continues],
+    ['upgrades', t('campaign.factUpgrades', { n: rules.upgradesAfter.length })],
+    ['points', t('campaign.factPoints', { m: rules.scoreMultiplier })],
+    ['start', start],
+  ];
+  return facts
+    .map(
+      ([icon, text]) => `<span class="fact">${FACT_ICONS[icon]}<span>${escape(text)}</span></span>`,
+    )
+    .join('');
+}
+
+/**
+ * A choice's tile (the menus' polish, 2026-11-30): one size whether chosen or not — the choosing
+ * shown by its edge, its tint and a tick in its corner, never by a change of lettering, which had
+ * made the chosen one grow (the user's).
+ */
+function tile(classes: string, data: string, on: boolean, inside: string): string {
+  return (
+    `<button type="button" class="tile ${classes}${on ? ' chosen' : ''}" ${data} aria-pressed="${on}"${on ? ' data-main' : ''}>` +
+    `<span class="tile-check">${CHECK}</span>${inside}</button>`
+  );
+}
+
+/** A difficulty's rank, one to four pips: how hard it is at a glance. */
+function rank(d: CampaignDifficulty): string {
+  const level = CAMPAIGN_DIFFICULTIES.indexOf(d);
+  const pips = CAMPAIGN_DIFFICULTIES.map((_, i) => `<i${i <= level ? ' class="on"' : ''}></i>`);
+  return `<span class="rank" aria-hidden="true">${pips.join('')}</span>`;
+}
+
+/**
+ * The campaign menu: a new campaign by its difficulty and its players, and the saved ones to go on
+ * with. The colour is chosen where a level is set, solo or co-op alike (the user's, 2026-11-30).
+ */
 export function campaignMenuMarkup(
   config: CampaignConfig,
   chosen: CampaignDifficulty,
@@ -242,11 +362,29 @@ export function campaignMenuMarkup(
   /** People to play it: one alone, two or three in a co-op room (CAMPAIGN §13). */
   players = 1,
 ): string {
-  const card = (d: CampaignDifficulty): string =>
-    `<button class="difficulty${d === chosen ? ' primary' : ''}" data-difficulty="${d}">` +
-    `<b>${escape(difficultyName(d))}</b><small>${escape(t(DIFFICULTY_HINTS[d]))}</small></button>`;
-  const cards = CAMPAIGN_DIFFICULTIES.filter((d) => config.difficulties[d].offered)
-    .map(card)
+  const offered = CAMPAIGN_DIFFICULTIES.filter((d) => config.difficulties[d].offered);
+  const difficulties = offered
+    .map((d) =>
+      tile(
+        'difficulty',
+        `data-difficulty="${d}"`,
+        d === chosen,
+        `<span class="tile-head"><b>${escape(difficultyName(d))}</b>${rank(d)}</span>` +
+          `<span class="facts">${difficultyFacts(config, d)}</span>`,
+      ),
+    )
+    .join('');
+  const seats = [1, 2, 3]
+    .map((n) =>
+      tile(
+        'players',
+        `data-players="${n}"`,
+        n === players,
+        `<span class="tile-icon">${playersIcon(n)}</span>` +
+          `<b>${escape(n === 1 ? t('campaign.solo') : t('campaign.coop'))}</b>` +
+          `<small>${escape(n === 1 ? t('campaign.soloLine') : t('campaign.coopLine', { n }))}</small>`,
+      ),
+    )
     .join('');
   const done = (e: SavedCampaign): boolean => e.kind === 'ok' && e.save.finished;
   const rows = (entries: readonly SavedCampaign[]): string =>
@@ -261,14 +399,10 @@ export function campaignMenuMarkup(
       <h1>${t('campaign.title')}</h1>
       ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
       <h2>${t('campaign.new')}</h2>
-      <div class="split campaign-difficulties">${cards}</div>
-      <div class="split campaign-players">${[1, 2, 3]
-        .map(
-          (n) =>
-            `<button class="players${n === players ? ' primary' : ''}" data-players="${n}">${escape(n === 1 ? t('campaign.solo') : t('campaign.coop', { n }))}</button>`,
-        )
-        .join('')}</div>
-      ${colourPickerMarkup(storedColour())}
+      <span class="tile-label">${escape(t('campaign.difficulty'))}</span>
+      <div class="tiles campaign-difficulties" style="--tiles:${offered.length}">${difficulties}</div>
+      <span class="tile-label">${escape(t('campaign.players'))}</span>
+      <div class="tiles campaign-players" style="--tiles:3">${seats}</div>
       <button id="start-campaign" class="primary">${withIcon('play', t('campaign.start'))}</button>
       <h2>${t('campaign.resumeTitle')}</h2>
       ${list}
@@ -277,7 +411,7 @@ export function campaignMenuMarkup(
     </div>`;
 }
 
-/** The fleet a level is expected to send, kind by kind, its sail's colour beside each. */
+/** The fleet a level is expected to send, kind by kind, each on a ship under its kind's sail. */
 function fleetLine(config: CampaignConfig, save: CampaignSave, sails: readonly string[]): string {
   const level = nextLevel(config, save);
   const pool = poolFor(config, save.difficulty, level, save.players.length);
@@ -286,7 +420,7 @@ function fleetLine(config: CampaignConfig, save: CampaignSave, sails: readonly s
     .map((n, k) =>
       n === 0
         ? ''
-        : `<li><i class="sail" style="background:${escape(sails[k] ?? '#fff')}"></i>${escape(t(names[k] as TextKey))} × ${n}</li>`,
+        : `<li>${shipIcon(sails[k] ?? '#fff')}<span>${escape(t(names[k] as TextKey))}</span><b>× ${n}</b></li>`,
     )
     .join('');
   const every = config.difficulties[save.difficulty].frostshipEvery[level];
@@ -303,43 +437,85 @@ function fleetLine(config: CampaignConfig, save: CampaignSave, sails: readonly s
   return `<ul class="campaign-fleet">${kinds}${extra}${tougher}</ul>`;
 }
 
-/** A level's intro: its number, its map's shape over a preview, the fleet, and the way in. */
+/** A level's title: its place in the run, or the final battle. */
+function levelTitle(config: CampaignConfig, save: CampaignSave): string {
+  const final = save.stage === levelOrder(config, save).length - 1;
+  return final ? t('campaign.finalTitle') : stageLine(config, save);
+}
+
+/** The next level's map, in its frame. */
+const MAP_STAGE = `<div class="campaign-stage"><canvas id="campaign-map" class="campaign-map"></canvas></div>`;
+
+/**
+ * A level's intro (the screens' polish, 2026-11-30): its title over pills of where the campaign
+ * stands, the campaign's path, the upgrades, then the map beside the fleet and the person's seat,
+ * and the way in — laid out to fit a Steam Deck's 1280 × 800 without scrolling.
+ */
 export function introMarkup(
   config: CampaignConfig,
   save: CampaignSave,
   shape: MapShape,
   sails: readonly string[],
   notice: string | null,
+  /** The person's colour (protocol 45), chosen here as a co-op seat's is in its room. */
+  colour = storedColour(),
 ): string {
-  const final = save.stage === levelOrder(config, save).length - 1;
-  const score = t('campaign.score', { n: teamTotal(save) });
   return `
     <div class="menu campaign-intro">
-      <h1>${escape(final ? t('campaign.finalTitle') : stageLine(config, save))}</h1>
+      ${headMarkup(levelTitle(config, save), standingChips(config, save, shape))}
       ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
-      <p class="note">${escape(shapeName(shape))} · ${escape(difficultyName(save.difficulty))} · ${escape(standing(config, save))} · ${escape(score)}</p>
       ${campaignGraphMarkup(config, save)}
       ${upgradesLine(save, 0)}
-      <canvas id="campaign-map" class="campaign-map"></canvas>
-      <h2>${t('campaign.fleet')}</h2>
-      ${fleetLine(config, save, sails)}
-      <div class="split">
+      <div class="campaign-body">
+        ${MAP_STAGE}
+        <div class="campaign-side">
+          <h2>${t('campaign.fleet')}</h2>
+          ${fleetLine(config, save, sails)}
+          ${soloSeat(save, colour)}
+        </div>
+      </div>
+      <div class="campaign-go">
+        <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>
         <button id="play-level" class="primary">${withIcon('play', t('campaign.play'))}</button>
       </div>
-      <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>
     </div>`;
 }
 
-/** What a level brought: its points, its bonus among them, the ships and grunts. */
-function recordLines(record: LevelRecord): string {
+/** A seat's swatch: its colour's shape, in its colour. */
+function seatSwatch(colour: number): string {
+  return shapeSvg(
+    defaultArtConfig.playerShapes[colour % defaultArtConfig.playerShapes.length]!,
+    defaultArtConfig.players[colour % defaultArtConfig.players.length]!.base,
+  );
+}
+
+/**
+ * A solo level's seat, as a co-op room's: the person by their colour and name, and its picker;
+ * `soloSeatInner` alone redrawn as the colour changes, the level's map left as it is.
+ */
+function soloSeat(save: CampaignSave, colour: number): string {
+  return `<div class="campaign-you">${soloSeatInner(save, colour)}</div>`;
+}
+
+export function soloSeatInner(save: CampaignSave, colour: number): string {
+  const name = save.players[0]?.name ?? '';
+  return (
+    `<h2>${t('campaign.you')}</h2>` +
+    `<ul class="campaign-seats"><li class="seat ready"><b>${seatSwatch(colour)}${escape(name)}</b></li></ul>` +
+    colourPickerMarkup(colour)
+  );
+}
+
+/** The level just cleared, as a banner over the next one's intro: its points, ships and soldiers. */
+function clearedBanner(record: LevelRecord, n: number): string {
   const points = record.points.reduce((a, b) => a + b, 0);
-  const [raiders, transports, frost] = record.sunk;
-  return `
-      <ul class="campaign-record">
-        <li>${escape(t('campaign.points', { n: points }))}</li>
-        <li>${escape(t('campaign.sunk', { raiders, transports, frost }))}</li>
-        <li>${escape(t('campaign.grunts', { n: record.grunts }))}</li>
-      </ul>`;
+  const ships = record.sunk.reduce((a, b) => a + b, 0);
+  return (
+    `<div class="campaign-cleared"><span class="cleared-mark">${CHECK}</span><b>${escape(t('campaign.cleared', { n }))}</b>` +
+    `<div class="chips">${chip(MARKS.points, t('campaign.points', { n: points }))}` +
+    `${chip(shipIcon('#f4f1e8'), t('campaign.shipsSunk', { n: ships }))}` +
+    `${chip(MARKS.soldier, t('campaign.grunts', { n: record.grunts }))}</div></div>`
+  );
 }
 
 /**
@@ -377,53 +553,103 @@ export function levelEndButton(after: CampaignSave): TextKey {
   return 'campaign.next';
 }
 
-/** Each level cleared and its points, for a campaign's end. */
-function levelsLines(save: CampaignSave): string {
-  const levels = save.history
-    .filter((h) => h.result === 'cleared')
-    .map(
-      (h, i) =>
-        `<li>${escape(t('campaign.levelPoints', { n: i + 1, points: h.points.reduce((a, b) => a + b, 0) }))}</li>`,
-    )
-    .join('');
-  return levels === '' ? '' : `<ul class="campaign-record">${levels}</ul>`;
+/**
+ * A campaign's end or a level lost, in one layout (the screens' polish, 2026-11-30): an emblem over
+ * the title, a line, pills of what the run came to, the campaign's path with each level's points —
+ * where the run ended marked on it — and the way on.
+ */
+function endingMarkup(
+  classes: string,
+  emblem: string,
+  title: string,
+  lead: string,
+  chips: readonly string[],
+  graph: string,
+  extra: string,
+  buttons: string,
+): string {
+  return `
+    <div class="menu campaign-ending ${classes}">
+      <div class="ending-emblem">${emblem}</div>
+      <h1>${escape(title)}</h1>
+      ${lead === '' ? '' : `<p class="ending-lead">${escape(lead)}</p>`}
+      ${extra}
+      <div class="chips">${chips.join('')}</div>
+      ${graph}
+      <div class="campaign-go">${buttons}</div>
+    </div>`;
+}
+
+/** The levels cleared of the run, as a pill. */
+function clearedChip(config: CampaignConfig, save: CampaignSave): string {
+  const cleared = save.history.filter((h) => h.result === 'cleared').length;
+  return chip(
+    CHECK,
+    t('campaign.levelsCleared', { n: cleared, of: levelOrder(config, save).length }),
+  );
 }
 
 /**
  * A level lost (CAMPAIGN §9): played again from its start — free when lost in its first round,
  * else for a continue — or, with no continue left, the campaign's end, its total and each level
- * cleared.
+ * cleared on its path.
  */
 export function defeatMarkup(config: CampaignConfig, save: CampaignSave, host = true): string {
   const free = freeRetry(save);
   const label = free ? t('campaign.tryAgain') : t('campaign.continueLevel');
+  const back = (primary: boolean): string =>
+    `<button id="back" class="${primary ? 'primary' : 'quiet'}" data-back>${withIcon('back', t('campaign.menu'))}</button>`;
   // In a co-op room the choice is the host's, whose save it is; the others wait for it.
-  const button = host
-    ? `<div class="split"><button id="retry-level" class="primary">${withIcon('resume', label)}</button></div>`
-    : `<p class="note">${t('campaign.waitHost')}</p>`;
-  const next = save.finished
-    ? `<p class="note">${t('campaign.over')}</p>` +
-      `<p class="note">${escape(difficultyName(save.difficulty))} · ${escape(t('campaign.total', { n: teamTotal(save) }))}</p>` +
-      levelsLines(save)
-    : `<p class="note">${escape(free ? t('campaign.freeRetry') : standing(config, save))}</p>${button}`;
-  return `
-    <div class="menu campaign-defeat">
-      <h1>${t('campaign.lost', { n: save.stage + 1 })}</h1>
-      ${save.finished ? '' : `<p class="note">${escape(t('campaign.score', { n: teamTotal(save) }))}</p>`}
-      ${next}
-      <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>
-    </div>`;
+  const buttons = save.finished
+    ? back(true)
+    : host
+      ? `${back(false)}<button id="retry-level" class="primary">${withIcon('resume', label)}</button>`
+      : `${back(false)}<p class="note">${t('campaign.waitHost')}</p>`;
+  const chips = save.finished
+    ? [
+        chip(rank(save.difficulty), difficultyName(save.difficulty)),
+        chip(MARKS.points, t('campaign.total', { n: teamTotal(save) })),
+        clearedChip(config, save),
+      ]
+    : [
+        chip(rank(save.difficulty), difficultyName(save.difficulty)),
+        chip(MARKS.points, t('campaign.score', { n: teamTotal(save) })),
+        chip(MARKS.continues, free ? t('campaign.freeRetryShort') : standing(config, save)),
+      ];
+  return endingMarkup(
+    `campaign-defeat${save.finished ? ' over' : ''}`,
+    MARKS.broken,
+    t('campaign.lost', { n: save.stage + 1 }),
+    save.finished ? t('campaign.over') : free ? t('campaign.freeRetry') : t('campaign.lostLead'),
+    chips,
+    campaignGraphMarkup(config, save),
+    '',
+    buttons,
+  );
 }
 
-/** The campaign won: its total, and each level's points. */
-export function victoryMarkup(save: CampaignSave): string {
-  return `
-    <div class="menu campaign-victory">
-      <h1>${t('campaign.victory')}</h1>
-      <p class="note">${escape(difficultyName(save.difficulty))} · ${escape(t('campaign.total', { n: teamTotal(save) }))}</p>
-      ${levelsLines(save)}
-      <button id="back" class="primary" data-back>${withIcon('back', t('campaign.menu'))}</button>
-    </div>`;
+/** The campaign won: the trophy, its total large, what the run took, and each level on its path. */
+export function victoryMarkup(config: CampaignConfig, save: CampaignSave): string {
+  const used = save.carry.continuesUsed;
+  const total = teamTotal(save);
+  return endingMarkup(
+    'campaign-victory',
+    MARKS.trophy,
+    t('campaign.victory'),
+    t('campaign.victoryLead'),
+    [
+      chip(rank(save.difficulty), difficultyName(save.difficulty)),
+      clearedChip(config, save),
+      chip(
+        MARKS.continues,
+        used === 0 ? t('campaign.noContinueUsed') : t('campaign.continuesUsed', { n: used }),
+      ),
+      chip(MARKS.rounds, t('campaign.roundsPlayed', { n: save.carry.roundsPlayed })),
+    ],
+    campaignGraphMarkup(config, save),
+    `<p class="ending-total" data-count="${total}"><b>${escape(formatNumber(total))}</b><small>${escape(t('hud.colPoints'))}</small></p>`,
+    `<button id="back" class="primary" data-back>${withIcon('back', t('campaign.menu'))}</button>`,
+  );
 }
 
 /** A co-op campaign's room as one page sees it (CAMPAIGN §13). */
@@ -462,11 +688,7 @@ function seatsMarkup(view: CampaignRoomView): string {
           ? []
           : [t(person.ready ? 'lobby.tagReady' : 'lobby.tagNotReady')]),
     ];
-    const colour = person.colour ?? seat;
-    const swatch = shapeSvg(
-      defaultArtConfig.playerShapes[colour % defaultArtConfig.playerShapes.length]!,
-      defaultArtConfig.players[colour % defaultArtConfig.players.length]!.base,
-    );
+    const swatch = seatSwatch(person.colour ?? seat);
     return `<li class="seat${person.ready || person.playerId === view.hostId ? ' ready' : ''}"><b>${swatch}${escape(person.name)}</b><small>${escape(tags.join(' · '))}</small></li>`;
   });
   const me = view.seats.find((s) => s.playerId === view.humanPlayer);
@@ -476,7 +698,7 @@ function seatsMarkup(view: CampaignRoomView): string {
       ? ''
       : colourPickerMarkup(
           me.colour ?? me.playerId,
-          new Set(view.seats.filter((s) => s !== me).map((s) => s.colour ?? s.playerId)),
+          new Map(view.seats.filter((s) => s !== me).map((s) => [s.colour ?? s.playerId, s.name])),
         );
   return `<ul class="campaign-seats">${rows.join('')}</ul>${picker}`;
 }
@@ -509,10 +731,16 @@ export function campaignStartBlocked(view: CampaignRoomView): string | null {
   return unready > 0 ? t('lobby.waitingReady', { n: unready }) : null;
 }
 
+/** A room still waiting for the host's campaign, or for its next level. */
+function waitingRoom(): string {
+  return `<div class="menu interim campaign-room"><h1>${t('campaign.title')}</h1><p class="note">${t('campaign.waitHost')}</p><button id="leave" class="quiet" data-back>${withIcon('back', t('lobby.leave'))}</button></div>`;
+}
+
 /**
  * A co-op campaign's room: the next level's intro with the seats, the code and the way in — Start
  * for the host once everyone is here and ready, Ready for the others — or, with no level set, the
- * defeat with its retry (the host's) or the campaign's end.
+ * defeat with its retry (the host's) or the campaign's end. Laid out as the solo intro, the team in
+ * the side column; while this page has an upgrade to choose, its cards take the map's place.
  */
 export function campaignRoomMarkup(
   config: CampaignConfig,
@@ -521,26 +749,24 @@ export function campaignRoomMarkup(
 ): string {
   const { save } = view;
   const host = view.humanPlayer === view.hostId;
-  if (save === null) {
-    return `<div class="menu interim campaign-room"><h1>${t('campaign.title')}</h1><p class="note">${t('campaign.waitHost')}</p><button id="leave" class="quiet" data-back>${withIcon('back', t('lobby.leave'))}</button></div>`;
-  }
+  if (save === null) return waitingRoom();
   if (view.level === null || view.shape === null) {
-    if (save.finished && won(config, save)) return victoryMarkup(save);
+    if (save.finished && won(config, save)) return victoryMarkup(config, save);
     if (save.finished || save.defeated) return defeatMarkup(config, save, host);
-    return `<div class="menu interim campaign-room"><h1>${t('campaign.title')}</h1><p class="note">${t('campaign.waitHost')}</p><button id="leave" class="quiet" data-back>${withIcon('back', t('lobby.leave'))}</button></div>`;
+    return waitingRoom();
   }
   const record = save.history.at(-1);
   const cleared =
-    view.justCleared && record?.result === 'cleared'
-      ? `<h2>${t('campaign.cleared', { n: save.stage })}</h2>${recordLines(record)}`
-      : '';
-  const final = save.stage === levelOrder(config, save).length - 1;
-  const score = t('campaign.score', { n: teamTotal(save) });
+    view.justCleared && record?.result === 'cleared' ? clearedBanner(record, save.stage) : '';
   const me = view.seats.find((s) => s.playerId === view.humanPlayer);
   const player = roomPlayer(view);
   const blocked = campaignStartBlocked(view);
   // This page's offer, while it has one: chosen here, the host's page saving it (CAMPAIGN §10).
-  const upgrade = choiceMarkup(config, save, player) + upgradesLine(save, player);
+  const choice = choiceMarkup(config, save, player);
+  const main =
+    choice === ''
+      ? `${MAP_STAGE}<h2>${t('campaign.fleet')}</h2>${fleetLine(config, save, sails)}`
+      : `<div class="campaign-choice">${choice}</div>`;
   const go = host
     ? `<button id="start-level" class="primary"${blocked === null ? '' : ' disabled'}>${withIcon('play', t('campaign.play'))}</button>` +
       (blocked === null ? '' : `<p class="note">${escape(blocked)}</p>`)
@@ -553,17 +779,12 @@ export function campaignRoomMarkup(
   return `
     <div class="menu campaign-intro campaign-room">
       ${cleared}
-      <h1>${escape(final ? t('campaign.finalTitle') : stageLine(config, save))}</h1>
-      <p class="note">${escape(shapeName(view.shape))} · ${escape(difficultyName(save.difficulty))} · ${escape(standing(config, save))} · ${escape(score)}</p>
+      ${headMarkup(levelTitle(config, save), standingChips(config, save, view.shape))}
       ${campaignGraphMarkup(config, save)}
-      ${upgrade}
-      <div class="campaign-room-body">
-        <div>
-          <canvas id="campaign-map" class="campaign-map"></canvas>
-          <h2>${t('campaign.fleet')}</h2>
-          ${fleetLine(config, save, sails)}
-        </div>
-        <div>
+      ${upgradesLine(save, player)}
+      <div class="campaign-body">
+        <div class="campaign-main">${main}</div>
+        <div class="campaign-side">
           <h2>${t('campaign.team')}</h2>
           ${seatsMarkup(view)}
           <div class="code-chip">
@@ -571,9 +792,10 @@ export function campaignRoomMarkup(
             <button id="copy-code" class="quiet">${t('lobby.copy')}</button>
           </div>
           ${invite}
-          <div class="campaign-room-go">${go}</div>
+          <div class="campaign-room-go">${go}
+            <button id="leave" class="quiet" data-back>${withIcon('back', t('lobby.leave'))}</button>
+          </div>
         </div>
       </div>
-      <button id="leave" class="quiet" data-back>${withIcon('back', t('lobby.leave'))}</button>
     </div>`;
 }

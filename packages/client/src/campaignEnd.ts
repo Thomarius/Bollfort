@@ -1,6 +1,9 @@
-import type { CampaignConfig } from '@bollfort/config';
+import type { CampaignConfig, TextKey } from '@bollfort/config';
 import type { MatchState } from '@bollfort/sim';
 
+import { MARKS, shipIcon } from './campaignIcons.js';
+import { escape } from './html.js';
+import { t } from './i18n.js';
 import type { MatchLog } from './summary.js';
 
 /** One player's points from a campaign level, by where they came from. */
@@ -74,4 +77,75 @@ export function campaignEndView(
     gruntsBeaten: fleet.gruntsKilled,
     castlesTaken: fleet.castlesTaken,
   };
+}
+
+/** How the level ended, for the report's rounds tile: the threat beaten, the rounds held, or lost. */
+export type LevelEnding = 'threat' | 'rounds' | 'lost';
+
+/**
+ * A campaign level's battle report (the user's, 2026-11-30, in place of the threat's chart, which
+ * only ever fell): a tile for each kind of ship that came — sunk of those that came, a meter, the
+ * kind's sail on its ship — the soldiers beaten of those that landed, the castles they took, and
+ * the rounds played with why the level ended. Equal tiles in a row, as the campaign's cards.
+ */
+export function campaignReportMarkup(
+  view: CampaignEndView,
+  sails: readonly string[],
+  rounds: number,
+  ending: LevelEnding,
+): string {
+  const tile = (
+    icon: string,
+    value: string,
+    label: string,
+    share: number | null,
+    tone = '',
+  ): string =>
+    `<li class="report-tile${tone}">${icon}<b>${escape(value)}</b><small>${escape(label)}</small>` +
+    (share === null
+      ? ''
+      : `<i class="meter"><i style="width:${Math.round(Math.min(1, Math.max(0, share)) * 100)}%"></i></i>`) +
+    `</li>`;
+  const kinds: TextKey[] = [
+    'campaign.raidersSunk',
+    'campaign.transportsSunk',
+    'campaign.frostSunk',
+  ];
+  const tiles = kinds
+    .map((label, k) => ({ label, n: view.sunk[k] ?? 0, of: view.arrived[k] ?? 0, k }))
+    .filter((kind) => kind.of > 0)
+    .map((kind) =>
+      tile(
+        shipIcon(sails[kind.k] ?? '#fff'),
+        t('campaign.outOf', { n: kind.n, of: kind.of }),
+        t(kind.label),
+        kind.n / kind.of,
+      ),
+    );
+  if (view.gruntsLanded > 0) {
+    tiles.push(
+      tile(
+        MARKS.soldier,
+        t('campaign.outOf', { n: view.gruntsBeaten, of: view.gruntsLanded }),
+        t('campaign.gruntsBeaten'),
+        view.gruntsBeaten / view.gruntsLanded,
+      ),
+    );
+  }
+  tiles.push(
+    tile(
+      MARKS.castle,
+      String(view.castlesTaken),
+      t('campaign.castlesLost', { n: view.castlesTaken }),
+      null,
+      view.castlesTaken > 0 ? ' bad' : ' good',
+    ),
+  );
+  const endings: Record<LevelEnding, TextKey> = {
+    threat: 'campaign.endedThreat',
+    rounds: 'campaign.endedRounds',
+    lost: 'campaign.endedLost',
+  };
+  tiles.push(tile(MARKS.rounds, String(rounds), t(endings[ending], { n: rounds }), null));
+  return `<ul class="campaign-report" style="--tiles:${tiles.length}">${tiles.join('')}</ul>`;
 }

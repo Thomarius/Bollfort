@@ -980,8 +980,6 @@
   "campaign.start": "Kampagne beginnen",
   "campaign.normal": "Normal",
   "campaign.veteran": "Veteran",
-  "campaign.normalHint": "Zwei Fortsetzungen",
-  "campaign.veteranHint": "Eine Fortsetzung, ab Level 2, Punkte × 1,5",
   "campaign.shapeCoast": "Eine Küste",
   "campaign.shapeCorner": "Eine Landspitze",
   "campaign.shapeStrip": "Ein Landstreifen",
@@ -1007,7 +1005,6 @@
   "campaign.score": "Punkte: {n}",
   "campaign.play": "Level spielen",
   "campaign.points": "Punkte in diesem Level: {n}",
-  "campaign.sunk": "Versenkt: {raiders} Kaperschiffe, {transports} Transporter, {frost} Frostschiffe",
   "campaign.grunts": "Soldaten besiegt: {n}",
   "campaign.cleared": "Level {n} geschafft!",
   "campaign.next": "Nächstes Level",
@@ -1015,7 +1012,6 @@
   "campaign.over": "Die Kampagne ist vorbei.",
   "campaign.victory": "Kampagne gewonnen!",
   "campaign.total": "{n} Punkte insgesamt",
-  "campaign.levelPoints": "Level {n}: {points} Punkte",
   "campaign.continue": "Weiter",
   "campaign.leaveConfirm": "Level verlassen? Es wird von vorn gespielt.",
   "campaign.replayNote": "Das verlassene Level wird von vorn gespielt.",
@@ -1023,8 +1019,6 @@
   "campaign.couldNotSave": "Die Kampagne konnte nicht gespeichert werden: der Browser hat es verweigert.",
   "campaign.easy": "Leicht",
   "campaign.legend": "Legende",
-  "campaign.easyHint": "Beliebig viele Fortsetzungen, Punkte × 0,75",
-  "campaign.legendHint": "Keine Fortsetzung, ab Level 2, Punkte × 2",
   "campaign.tougher": "Ab diesem Level verträgt jedes Schiff einen Treffer mehr.",
   "campaign.shipsApproaching": "Schiffe in Sicht!",
   "campaign.troopsLanding": "Truppen landen!",
@@ -1032,7 +1026,7 @@
   "campaign.threat": "Bedrohung",
   "campaign.levelCleared": "Level geschafft!",
   "campaign.solo": "Allein",
-  "campaign.coop": "Koop: {n} Spieler",
+  "campaign.coop": "Koop",
   "campaign.waitHost": "Warten auf den Gastgeber.",
   "campaign.seatFree": "Ein Platz frei",
   "campaign.waitingFor": {
@@ -1056,9 +1050,6 @@
   "campaign.colShips": "Schiffe",
   "campaign.colGrunts": "Soldaten",
   "campaign.colBonus": "Bonus",
-  "campaign.sunkKind": "{kind} versenkt: {n} von {of}",
-  "campaign.gruntsOf": "Soldaten besiegt: {n} von {of}",
-  "campaign.castlesTaken": "Von Soldaten eingenommene Burgen: {n}",
   "campaign.campaignEnd": "Zum Ende der Kampagne",
   "howTo.section.campaign": "Kampagne",
   "howTo.ships": "Schiffe beschießen deine Mauern. Ziel, wohin sie fahren.",
@@ -1068,19 +1059,18 @@
   "campaign.upgradeTitle": "Wähle eine Verbesserung",
   "campaign.upgradeOne": "Deine letzte Verbesserung",
   "campaign.upgradeNote": "Sie bleibt dir bis zum Ende der Kampagne. Jede gibt es nur einmal.",
-  "campaign.upgradesTaken": "Deine Verbesserungen: {list}",
   "campaign.waitingUpgrades": {
     "one": "Warten, bis {n} Spieler eine Verbesserung wählt.",
     "other": "Warten, bis {n} Spieler eine Verbesserung wählen."
   },
   "campaign.upgradeShotSpeed": "Schnelle Kugeln",
-  "campaign.upgradeShotSpeedHint": "Deine Schüsse fliegen {n} % schneller.",
+  "campaign.upgradeShotSpeedHint": "Schüsse fliegen {n} % schneller.",
   "campaign.upgradeFirstHit": "Schwere Kugeln",
   "campaign.upgradeFirstHitHint": "Dein erster Treffer auf ein Schiff zählt {n}-fach.",
   "campaign.upgradeOpeningCannons": "Bereite Kanonen",
-  "campaign.upgradeOpeningCannonsHint": "{n} Kanonen mehr zu Beginn jedes Levels und {m} mehr jede Runde.",
+  "campaign.upgradeOpeningCannonsHint": "+{n} Kanonen zu Beginn jedes Levels, +{m} jede Runde.",
   "campaign.upgradeTower": "Spezialturm",
-  "campaign.upgradeTowerHint": "Wähle einen von drei Spezialtürmen, den du ab der ersten Runde jedes Levels kaufen kannst.",
+  "campaign.upgradeTowerHint": "Einer von drei Spezialtürmen, deiner in jedem Level.",
   "campaign.towerTitle": "Wähle deinen Spezialturm",
   "campaign.towerNote": {
     "one": "Statt Kanonen gekauft, einmal je Runde, höchstens drei; ab der ersten Runde jedes Levels, dort {n} Kanone billiger.",
@@ -1111,11 +1101,114 @@
   },
   "campaign.pathUpgrade": "Upgrade",
   "campaign.pathUpgradeTip": "Nach diesem Level wählt jeder Spieler ein Upgrade.",
-  "campaign.threatCaption": "Die Bedrohung durch die Flotte, Runde für Runde",
-  "campaign.threatMark": "Darunter geschafft",
-  "campaign.threatEnd": "Ende",
   "campaign.colour": "Deine Farbe",
   "campaign.colourN": "Farbe {n}",
+  "campaign.raidersSunk": "Kaperschiffe versenkt",
+  "campaign.transportsSunk": "Transporter versenkt",
+  "campaign.frostSunk": "Frostschiffe versenkt",
+  "campaign.outOf": "{n} / {of}",
+  "campaign.gruntsBeaten": "Soldaten geschlagen",
+  "campaign.castlesLost": {
+    "one": "Burg von Soldaten erobert",
+    "other": "Burgen von Soldaten erobert"
+  },
+  "campaign.endedThreat": {
+    "one": "Runde, bis die Flotte floh",
+    "other": "Runden, bis die Flotte floh"
+  },
+  "campaign.endedRounds": {
+    "one": "Runde bis zum Ende gehalten",
+    "other": "Runden bis zum Ende gehalten"
+  },
+  "campaign.endedLost": {
+    "one": "Runde gekämpft",
+    "other": "Runden gekämpft"
+  },
+  "campaign.yourUpgrades": "Deine Verbesserungen",
+  "campaign.shipsSunk": {
+    "one": "{n} Schiff versenkt",
+    "other": "{n} Schiffe versenkt"
+  },
+  "campaign.levelsCleared": {
+    "one": "{n} von {of} Levels geschafft",
+    "other": "{n} von {of} Levels geschafft"
+  },
+  "campaign.freeRetryShort": "Kostenlos nochmal",
+  "campaign.lostLead": "Die Flotte ist durchgebrochen. Spiel das Level noch einmal von vorn.",
+  "campaign.victoryLead": "Jedes Level gehalten, die feindliche Flotte für immer vertrieben.",
+  "campaign.noContinueUsed": "Keine Fortsetzung gebraucht",
+  "campaign.continuesUsed": {
+    "one": "{n} Fortsetzung gebraucht",
+    "other": "{n} Fortsetzungen gebraucht"
+  },
+  "campaign.roundsPlayed": {
+    "one": "{n} Runde gespielt",
+    "other": "{n} Runden gespielt"
+  },
+  "campaign.difficulty": "Schwierigkeit",
+  "campaign.players": "Spieler",
+  "campaign.soloLine": "Du allein gegen die Flotte",
+  "campaign.coopLine": {
+    "one": "{n} Spieler, online",
+    "other": "{n} Spieler, online"
+  },
+  "campaign.factContinuesAny": "Beliebig viele Fortsetzungen",
+  "campaign.factContinuesNone": "Keine Fortsetzung",
+  "campaign.factContinues": {
+    "one": "{n} Fortsetzung",
+    "other": "{n} Fortsetzungen"
+  },
+  "campaign.factUpgrades": {
+    "one": "{n} Verbesserung",
+    "other": "{n} Verbesserungen"
+  },
+  "campaign.factPoints": "Punkte × {m}",
+  "campaign.factStart": "Beginnt bei Level {n}",
+  "campaign.factStartBonus": "Beginnt bei Level {n}, +{p}",
+  "campaign.you": "Du",
+  "campaign.colourHeld": "Farbe von {name}",
+  "campaign.towerAbout": "Was {tower} kann",
+  "campaign.towerPreview": "So feuert er, gezeigt gegen Mauern",
+  "campaign.towerShort.bertha": "Ein Kreuz aus fünf Feldern, das jedes Schiff darunter trifft.",
+  "campaign.towerShort.architect": "Baut nach jeder Schlacht zerstörte Mauern um sich wieder auf.",
+  "campaign.towerShort.lightning": "Schlägt sofort ein und springt von Feind zu Feind.",
+  "campaign.towerShort.biggest": "Eine riesige Kugel je Schlacht: versenkt alles in der Nähe.",
+  "campaign.towerShort.laser": "Ein Strahl, sofort, durch mehrere Schiffe in einer Linie.",
+  "campaign.towerShort.subwoofer": "Eine breite Welle bis zum Kartenrand, die das Erste jeder Bahn trifft.",
+  "campaign.towerShort.drone": "Eine Drohne, die Schiffe nahe deinem letzten Schuss jagt.",
+  "campaign.towerShort.fortified": "Unzerstörbare Mauer, die wie eine Kanone feuert.",
+  "campaign.difficulty": "Schwierigkeit",
+  "campaign.players": "Spieler",
+  "campaign.soloLine": "1 Spieler",
+  "campaign.coopLine": {
+    "one": "{n} Spieler, online",
+    "other": "{n} Spieler, online"
+  },
+  "campaign.factContinuesAny": "∞ Fortsetzungen",
+  "campaign.factContinuesNone": "Keine Fortsetzung",
+  "campaign.factContinues": {
+    "one": "{n} Fortsetzung",
+    "other": "{n} Fortsetzungen"
+  },
+  "campaign.factUpgrades": {
+    "one": "{n} Verbesserung",
+    "other": "{n} Verbesserungen"
+  },
+  "campaign.factPoints": "Punkte × {m}",
+  "campaign.factStart": "Beginnt bei Level {n}",
+  "campaign.factStartBonus": "Beginnt bei Level {n}, +{p}",
+  "campaign.you": "Du",
+  "campaign.colourHeld": "Farbe von {name}",
+  "campaign.towerAbout": "Was {tower} kann",
+  "campaign.towerPreview": "So feuert er, gezeigt gegen Mauern",
+  "campaign.towerShort.bertha": "Ein Kreuz aus fünf Feldern, das jedes Schiff darunter trifft.",
+  "campaign.towerShort.architect": "Baut nach jeder Schlacht zerstörte Mauern um sich wieder auf.",
+  "campaign.towerShort.lightning": "Schlägt sofort ein und springt von Feind zu Feind.",
+  "campaign.towerShort.biggest": "Eine riesige Kugel je Schlacht: versenkt alles in der Nähe.",
+  "campaign.towerShort.laser": "Ein Strahl, sofort, durch mehrere Schiffe in einer Linie.",
+  "campaign.towerShort.subwoofer": "Eine breite Welle bis zum Kartenrand, die das Erste jeder Bahn trifft.",
+  "campaign.towerShort.drone": "Eine Drohne, die Schiffe nahe deinem letzten Schuss jagt.",
+  "campaign.towerShort.fortified": "Unzerstörbare Mauer, die wie eine Kanone feuert.",
   "campaign.retreatThreat": "Der Feind flieht in Panik!",
   "campaign.retreatRounds": "Der Feind gibt die Belagerung auf!",
   "howTo.campaignRules": "Die Kampagne: gemeinsam gegen eine Flotte, Level für Level.",

@@ -980,8 +980,6 @@
   "campaign.start": "Losgehe",
   "campaign.normal": "Normal",
   "campaign.veteran": "Alter Hase",
-  "campaign.normalHint": "Zwaa Mol weidermache",
-  "campaign.veteranHint": "Aa Mol weidermache, ab Level 2, Punkte × 1,5",
   "campaign.shapeCoast": "E Küst",
   "campaign.shapeCorner": "E Landspitz",
   "campaign.shapeStrip": "En Landstreife",
@@ -1007,7 +1005,6 @@
   "campaign.score": "Punkte: {n}",
   "campaign.play": "Level spiele",
   "campaign.points": "Punkte in dem Level: {n}",
-  "campaign.sunk": "Versenkt: {raiders} Kaperschiffe, {transports} Truppeschiffe, {frost} Frostschiffe",
   "campaign.grunts": "Soldate verkloppt: {n}",
   "campaign.cleared": "Level {n} gepackt!",
   "campaign.next": "Nächst Level",
@@ -1015,7 +1012,6 @@
   "campaign.over": "Der Feldzuch is rum.",
   "campaign.victory": "Feldzuch gewonne!",
   "campaign.total": "{n} Punkte zusamme",
-  "campaign.levelPoints": "Level {n}: {points} Punkte",
   "campaign.continue": "Weider",
   "campaign.leaveConfirm": "Level verlasse? Dann gehts vun vorne los.",
   "campaign.replayNote": "Des Level gehts vun vorne los.",
@@ -1023,8 +1019,6 @@
   "campaign.couldNotSave": "Der Feldzuch konnt net gespeichert wern: de Browser hat net gewollt.",
   "campaign.easy": "Leicht",
   "campaign.legend": "Legend",
-  "campaign.easyHint": "So oft weidermache wie de willst, Punkte × 0,75",
-  "campaign.legendHint": "Kaa Weidermache, ab Level 2, Punkte × 2",
   "campaign.tougher": "Ab dem Level hält jedes Schiff aan Treffer mehr aus.",
   "campaign.shipsApproaching": "Schiffe in Sicht!",
   "campaign.troopsLanding": "Die Soldate komme an Land!",
@@ -1032,7 +1026,7 @@
   "campaign.threat": "Bedrohung",
   "campaign.levelCleared": "Level gepackt!",
   "campaign.solo": "Allaa",
-  "campaign.coop": "Zesamme: {n} Leit",
+  "campaign.coop": "Zesamme",
   "campaign.waitHost": "Mer waade uff de Gastgeber.",
   "campaign.seatFree": "En Platz frei",
   "campaign.waitingFor": {
@@ -1056,9 +1050,6 @@
   "campaign.colShips": "Schiffe",
   "campaign.colGrunts": "Soldate",
   "campaign.colBonus": "Bonus",
-  "campaign.sunkKind": "{kind} versenkt: {n} vun {of}",
-  "campaign.gruntsOf": "Soldate verkloppt: {n} vun {of}",
-  "campaign.castlesTaken": "Burche, die die Soldate gehole hawwe: {n}",
   "campaign.campaignEnd": "Zum End vum Feldzuch",
   "howTo.section.campaign": "Feldzuch",
   "howTo.ships": "Schiffe schieße uff dei Mauern. Ziel, wo se hiefahrn.",
@@ -1068,19 +1059,18 @@
   "campaign.upgradeTitle": "Such der was aus",
   "campaign.upgradeOne": "Des Letzte fer dich",
   "campaign.upgradeNote": "Des bleibt der bis zum End vom Feldzuch. Jedes gibt's nur aamol.",
-  "campaign.upgradesTaken": "Was de schon host: {list}",
   "campaign.waitingUpgrades": {
     "one": "Mer waade, bis {n} Mitschbieler sich was aussucht.",
     "other": "Mer waade, bis {n} Mitschbieler sich was aussuche."
   },
   "campaign.upgradeShotSpeed": "Flotte Kuchele",
-  "campaign.upgradeShotSpeedHint": "Dei Schüss fliehe {n} % schneller.",
+  "campaign.upgradeShotSpeedHint": "Schüss fliehe {n} % schneller.",
   "campaign.upgradeFirstHit": "Dicke Kuchele",
   "campaign.upgradeFirstHitHint": "Dein erste Treffer uff e Schiff zählt {n}-fach.",
   "campaign.upgradeOpeningCannons": "Kanone parat",
-  "campaign.upgradeOpeningCannonsHint": "{n} Kanone mehr am Aafang vun jedem Level, unn jed Rund {m} mehr.",
+  "campaign.upgradeOpeningCannonsHint": "+{n} Kanone am Aafang vun jedem Level, +{m} jed Rund.",
   "campaign.upgradeTower": "Spezialturm",
-  "campaign.upgradeTowerHint": "Such der aan vun drei Spezialtürm aus, den kannste ab de erste Rund vun jedem Level kaafe.",
+  "campaign.upgradeTowerHint": "Aaner vun drei Spezialtürm, deiner in jedem Level.",
   "campaign.towerTitle": "Such der dein Spezialturm aus",
   "campaign.towerNote": {
     "one": "Statt Kanone gekaaft, aamol pro Rund, höchstens drei; ab de erste Rund vun jedem Level, do {n} Kanon billischer.",
@@ -1111,11 +1101,114 @@
   },
   "campaign.pathUpgrade": "Upgrade",
   "campaign.pathUpgradeTip": "Nach dem Level sucht sich jeder e Upgrade aus.",
-  "campaign.threatCaption": "Wie gefährlisch die Flott war, Rund fer Rund",
-  "campaign.threatMark": "Drunner gepackt",
-  "campaign.threatEnd": "End",
   "campaign.colour": "Dei Farb",
   "campaign.colourN": "Farb {n}",
+  "campaign.raidersSunk": "Kaperschiff versenkt",
+  "campaign.transportsSunk": "Transporter versenkt",
+  "campaign.frostSunk": "Frostschiff versenkt",
+  "campaign.outOf": "{n} / {of}",
+  "campaign.gruntsBeaten": "Soldate gehaache",
+  "campaign.castlesLost": {
+    "one": "Burg vun Soldate geholt",
+    "other": "Burgen vun Soldate geholt"
+  },
+  "campaign.endedThreat": {
+    "one": "Rund, bis die Flott abgehaache is",
+    "other": "Runde, bis die Flott abgehaache is"
+  },
+  "campaign.endedRounds": {
+    "one": "Rund bis zum End gehalte",
+    "other": "Runde bis zum End gehalte"
+  },
+  "campaign.endedLost": {
+    "one": "Rund gekämpft",
+    "other": "Runde gekämpft"
+  },
+  "campaign.yourUpgrades": "Was de schon host",
+  "campaign.shipsSunk": {
+    "one": "{n} Schiff versenkt",
+    "other": "{n} Schiff versenkt"
+  },
+  "campaign.levelsCleared": {
+    "one": "{n} vun {of} Levels gepackt",
+    "other": "{n} vun {of} Levels gepackt"
+  },
+  "campaign.freeRetryShort": "Umsonst nochemol",
+  "campaign.lostLead": "Die Flott is dorschgebroche. Mach des Level nochemol vun vorne.",
+  "campaign.victoryLead": "Jedes Level gehalte, die Flott is fer immer fort.",
+  "campaign.noContinueUsed": "Kaa Weidermache gebraucht",
+  "campaign.continuesUsed": {
+    "one": "{n} Mol weidergemacht",
+    "other": "{n} Mol weidergemacht"
+  },
+  "campaign.roundsPlayed": {
+    "one": "{n} Rund gespielt",
+    "other": "{n} Runde gespielt"
+  },
+  "campaign.difficulty": "Wie schwer",
+  "campaign.players": "Leit",
+  "campaign.soloLine": "Du allaa geesche die Flott",
+  "campaign.coopLine": {
+    "one": "{n} Leit, online",
+    "other": "{n} Leit, online"
+  },
+  "campaign.factContinuesAny": "So oft weidermache wie de willst",
+  "campaign.factContinuesNone": "Kaa Weidermache",
+  "campaign.factContinues": {
+    "one": "{n} Mol weidermache",
+    "other": "{n} Mol weidermache"
+  },
+  "campaign.factUpgrades": {
+    "one": "{n} Verbesserung",
+    "other": "{n} Verbesserunge"
+  },
+  "campaign.factPoints": "Punkte × {m}",
+  "campaign.factStart": "Fängt bei Level {n} aa",
+  "campaign.factStartBonus": "Fängt bei Level {n} aa, +{p}",
+  "campaign.you": "Du",
+  "campaign.colourHeld": "Dem {name} sei Farb",
+  "campaign.towerAbout": "Was der {tower} kann",
+  "campaign.towerPreview": "So feuert er, geesche Mauern gezeischt",
+  "campaign.towerShort.bertha": "E Kreuz aus fünf Felder, des jedes Schiff drunner trifft.",
+  "campaign.towerShort.architect": "Baut nach jeder Schlacht die kaputte Mauern um sich widder uff.",
+  "campaign.towerShort.lightning": "Schläscht gleich ei unn springt vun aam Feind zum nächste.",
+  "campaign.towerShort.biggest": "Aa riesisch Kuchel pro Schlacht: versenkt alles drumrum.",
+  "campaign.towerShort.laser": "En Strahl, sofort, dorsch e paar Schiff in aaner Reih.",
+  "campaign.towerShort.subwoofer": "E braat Well bis an de Kartenrand, trifft des Erste in jeder Bahn.",
+  "campaign.towerShort.drone": "E Drohn, die Schiff um dein letzte Schuss jagt.",
+  "campaign.towerShort.fortified": "Mauer, die kaaner kaputtkriescht, unn die wie e Kanon feuert.",
+  "campaign.difficulty": "Wie schwer",
+  "campaign.players": "Leit",
+  "campaign.soloLine": "Nur du",
+  "campaign.coopLine": {
+    "one": "{n} Leit, online",
+    "other": "{n} Leit, online"
+  },
+  "campaign.factContinuesAny": "∞ Mol weidermache",
+  "campaign.factContinuesNone": "Kaa Weidermache",
+  "campaign.factContinues": {
+    "one": "{n} Mol weidermache",
+    "other": "{n} Mol weidermache"
+  },
+  "campaign.factUpgrades": {
+    "one": "{n} Verbesserung",
+    "other": "{n} Verbesserunge"
+  },
+  "campaign.factPoints": "Punkte × {m}",
+  "campaign.factStart": "Fängt bei Level {n} aa",
+  "campaign.factStartBonus": "Fängt bei Level {n} aa, +{p}",
+  "campaign.you": "Du",
+  "campaign.colourHeld": "Dem {name} sei Farb",
+  "campaign.towerAbout": "Was der {tower} kann",
+  "campaign.towerPreview": "So feuert er, geesche Mauern gezeischt",
+  "campaign.towerShort.bertha": "E Kreuz aus fünf Felder, des jedes Schiff drunner trifft.",
+  "campaign.towerShort.architect": "Baut nach jeder Schlacht die kaputte Mauern um sich widder uff.",
+  "campaign.towerShort.lightning": "Schläscht gleich ei unn springt vun aam Feind zum nächste.",
+  "campaign.towerShort.biggest": "Aa riesisch Kuchel pro Schlacht: versenkt alles drumrum.",
+  "campaign.towerShort.laser": "En Strahl, sofort, dorsch e paar Schiff in aaner Reih.",
+  "campaign.towerShort.subwoofer": "E braat Well bis an de Kartenrand, trifft des Erste in jeder Bahn.",
+  "campaign.towerShort.drone": "E Drohn, die Schiff um dein letzte Schuss jagt.",
+  "campaign.towerShort.fortified": "Mauer, die kaaner kaputtkriescht, unn die wie e Kanon feuert.",
   "campaign.retreatThreat": "De Feind haut in Panik ab!",
   "campaign.retreatRounds": "De Feind gibt die Belagerung uff!",
   "howTo.campaignRules": "Die Kampagne: zusamme gesche e Flott, Level fer Level.",

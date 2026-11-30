@@ -36,6 +36,7 @@ import {
   introMarkup,
   levelEndButton,
   levelEndText,
+  soloSeatInner,
   upgradeMarkup,
   victoryMarkup,
 } from './campaignScreens.js';
@@ -43,6 +44,7 @@ import { t } from './i18n.js';
 import { openHowToPlay } from './howToPlay.js';
 import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
 import { saveColour, storedColour } from './colourChoice.js';
+import { wireTowerInfo } from './towerInfo.js';
 import { openCampaignRoom } from './lobbyFlow.js';
 import { readCommon } from './menu.js';
 import { runSession, type MatchExits } from './matchScreen.js';
@@ -87,9 +89,7 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
     if (button === null || !root.contains(button) || button.disabled) return;
     audio.play('select');
     const id = button.dataset.id ?? null;
-    if (button.classList.contains('colour-choice')) {
-      saveColour(Number(button.dataset.colour ?? 0));
-    } else if (button.classList.contains('players')) {
+    if (button.classList.contains('players')) {
       players = Number(button.dataset.players ?? 1);
     } else if (button.classList.contains('difficulty')) {
       chosen = (button.dataset.difficulty as CampaignDifficulty | undefined) ?? chosen;
@@ -162,12 +162,14 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
     return;
   }
   if (save.finished) {
-    app!.innerHTML = won(config, save) ? victoryMarkup(save) : defeatMarkup(config, save);
+    app!.innerHTML = won(config, save) ? victoryMarkup(config, save) : defeatMarkup(config, save);
+    drawCampaignGraph(app!, config, save);
     wire({ back: () => exits.menu() });
     return;
   }
   if (save.defeated) {
     app!.innerHTML = defeatMarkup(config, save);
+    drawCampaignGraph(app!, config, save);
     wire({
       'retry-level': () => {
         const retried = continueLevel(save, new Date().toISOString());
@@ -191,6 +193,7 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
         showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
       });
     }
+    wireTowerInfo(app!, () => audio.play('select'));
     // The towers' cards, after the Special tower card.
     for (const button of app!.querySelectorAll<HTMLButtonElement>('button.tower-choice')) {
       button.addEventListener('click', () => {
@@ -210,6 +213,16 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
   app!.innerHTML = introMarkup(config, save, rules.shape, sails, notice);
   drawMapPreview(rules, levelSetup(config, save).seed);
   drawCampaignGraph(app!, config, save);
+  // The person's colour, chosen here as a co-op seat's is in its room (the user's, 2026-11-30).
+  const you = app!.querySelector<HTMLElement>('.campaign-you');
+  you?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button.colour-choice');
+    if (button === null || button.disabled) return;
+    audio.play('select');
+    const colour = Number(button.dataset.colour ?? 0);
+    saveColour(colour);
+    you.innerHTML = soloSeatInner(save, colour);
+  });
   wire({
     'play-level': () => playLevel(save, ruleset, exits),
     back: () => exits.menu(),

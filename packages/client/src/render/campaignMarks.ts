@@ -302,7 +302,8 @@ export class CampaignMarks {
       }
       // Gone as it leaves the board: faded over its last tenth.
       const fade = Math.min(1, Math.max(0, (1 - ships) / 0.1));
-      if (!moving) return { ...mark, alpha: mark.alpha * (1 - ms / retreatMs), wake: null };
+      if (!moving)
+        return { ...mark, alpha: mark.alpha * Math.max(0, 1 - ms / retreatMs), wake: null };
       return {
         ...mark,
         x: mark.x + exit.dx * exit.distance * ships,
@@ -320,7 +321,7 @@ export class CampaignMarks {
         exit = gruntExit(state, Math.round(mark.x - 0.5), Math.round(mark.y - 0.5));
         this.gruntExits.set(key, exit);
       }
-      if (!moving) return { ...mark, alpha: mark.alpha * (1 - ms / retreatMs) };
+      if (!moving) return { ...mark, alpha: mark.alpha * Math.max(0, 1 - ms / retreatMs) };
       const fromX = Math.round(mark.x - 0.5);
       const fromY = Math.round(mark.y - 0.5);
       // A hop at each step of the way, as a grunt walks; gone into the water as it gets there.
@@ -420,7 +421,10 @@ export class FleetLayer {
     this.ships.begin();
     this.air.begin(tile);
     for (const s of frame.ships) {
-      if (s.wake !== null) this.drawWake(view, s.x, s.y, s.wake[0], s.wake[1], look.wake);
+      // Faded with its ship: a retreating ship's wake once stayed on the end screen after the ship
+      // had gone past the edge (the user's, 2026-11-30).
+      if (s.wake !== null && s.alpha > 0)
+        this.drawWake(view, s.x, s.y, s.wake[0], s.wake[1], look.wake, s.alpha);
     }
     for (const ring of frame.rings) {
       this.water.disc(
@@ -592,6 +596,7 @@ export class FleetLayer {
     dx: number,
     dy: number,
     colour: string,
+    alpha: number,
   ): void {
     const tile = view.tile;
     const length = Math.hypot(dx, dy);
@@ -602,7 +607,7 @@ export class FleetLayer {
         tileY(view, y - (dy / length) * back),
         tile * (0.12 + 0.05 * k),
         hex(colour),
-        0.45 * (1 - k / (WAKE_PUFFS + 1)),
+        0.45 * (1 - k / (WAKE_PUFFS + 1)) * alpha,
       );
     }
   }

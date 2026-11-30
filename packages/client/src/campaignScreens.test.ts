@@ -28,6 +28,7 @@ import {
   introMarkup,
   levelEndButton,
   levelEndText,
+  towerShort,
   upgradeHint,
   upgradeMarkup,
   upgradeName,
@@ -75,12 +76,22 @@ function outcome(cleared: boolean, score: number, rounds = 3): LevelOutcome {
 
 describe('the campaign screens', () => {
   it('offer the four difficulties, easiest first', () => {
-    const markup = campaignMenuMarkup(config, 'veteran', [], null, null);
+    // A number is kept with its noun by a no-break space; read here as a plain one.
+    const markup = campaignMenuMarkup(config, 'veteran', [], null, null).replace(/\u00a0/g, ' ');
     const order = [...markup.matchAll(/data-difficulty="(\w+)"/g)].map((m) => m[1]);
     expect(order).toEqual(['easy', 'normal', 'veteran', 'legend']);
-    expect(markup).toContain('class="difficulty primary" data-difficulty="veteran"');
-    expect(markup).toContain('No continue, from level 2, points × 2');
+    // Chosen by its edge and tick, in the same lettering as the rest, so it keeps its size.
+    expect(markup).toContain('class="tile difficulty chosen" data-difficulty="veteran"');
+    expect(markup).not.toMatch(/class="[^"]*primary[^"]*" data-difficulty/);
+    // Each difficulty's facts, from its config.
+    expect(markup).toContain('∞ continues');
+    expect(markup).toContain('No continues');
+    expect(markup).toContain('Points × 2');
+    expect(markup).toContain('Starts at level 2, +500');
+    expect(markup).toContain('3 upgrades');
     expect(markup).toContain('No campaign saved yet.');
+    // The colour is chosen where a level is set, not here (the user's, 2026-11-30).
+    expect(markup).not.toContain('colour-choice');
   });
 
   it('list the saves, the one played last first, and delete them', () => {
@@ -106,7 +117,7 @@ describe('the campaign screens', () => {
     const markup = introMarkup(config, campaign(), 'coast', ['#fff', '#d9a531', '#8fd3f0'], null);
     expect(markup).toContain('Level 1 of 6');
     expect(markup).toContain('A coast');
-    expect(markup).toContain('Raiders × 10');
+    expect(markup).toContain('<span>Raiders</span><b>× 10</b>');
     expect(markup).not.toContain('Transports');
     expect(markup).toContain('and another frost ship every 5 rounds');
     expect(markup).toContain('id="campaign-map"');
@@ -170,14 +181,30 @@ describe('the campaign screens', () => {
     expect(markup.indexOf('c-1')).toBeLessThan(markup.indexOf('Finished campaigns'));
   });
 
+  it('show a level lost with its retry, and the campaign over with its path', () => {
+    let save = campaign();
+    save = recordLevel(config, save, outcome(true, 1000), NOW);
+    const lost = recordLevel(config, save, outcome(false, 1400), NOW);
+    const markup = defeatMarkup(config, lost).replace(/\u00a0/g, ' ');
+    expect(markup).toContain('Level 2 lost');
+    expect(markup).toContain('id="retry-level"');
+    expect(markup).toContain('Continues left: 2');
+    expect(markup).toContain('path-stage');
+    // A teammate waits for the host's choice.
+    expect(defeatMarkup(config, lost, false)).not.toContain('id="retry-level"');
+  });
+
   it('show the victory with every level', () => {
     let save = campaign();
     for (let stage = 0; stage < 6; stage++)
       save = recordLevel(config, save, outcome(true, save.carry.scores[0] ?? 0), NOW);
-    const markup = victoryMarkup(save);
+    const markup = victoryMarkup(config, save).replace(/\u00a0/g, ' ');
     expect(markup).toContain('Campaign won!');
-    expect(markup).toContain('5750 points in all');
-    expect(markup).toContain('Level 6: 2000 points');
+    expect(markup).toContain('data-count="5750"');
+    expect(markup).toContain('6 of 6 levels cleared');
+    expect(markup).toContain('No continue used');
+    // Each level on the campaign's path, its points under it.
+    expect(markup.match(/class="path-stage/g)).toHaveLength(6);
   });
 });
 
@@ -214,8 +241,21 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
   it('offers co-op for two and three in the campaign menu', () => {
     const html = campaignMenuMarkup(config, 'normal', [], null, null, 2);
     expect(html).toContain('data-players="1"');
-    expect(html).toContain('Co-op: 2 players');
-    expect(html).toMatch(/class="players primary" data-players="2"/);
+    expect(html).toContain('2 players, online');
+    expect(html).toMatch(/class="tile players chosen" data-players="2"/);
+  });
+
+  it('offers the colour where a level is set, solo and co-op alike', () => {
+    const solo = introMarkup(config, campaign('normal', 'c-colour'), 'coast', [], null, 3);
+    expect(solo).toContain('class="colour-choice chosen" data-colour="3"');
+    const room = campaignRoomMarkup(
+      config,
+      view({ seats: [seat(0, 'Ada', true), { ...seat(1, 'Bo', true), colour: 5 }] }),
+      [],
+    );
+    // Bo's colour is not Ada's to take, and says whose it is.
+    expect(room).toMatch(/class="colour-choice taken" data-colour="5"[^>]*disabled/);
+    expect(room).toContain('data-tip="Bo&#39;s colour"');
   });
 
   it('holds the start until every seat is taken and everyone is ready', () => {
@@ -274,7 +314,8 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     expect(campaignStartBlocked(at({ save: half }))).toContain('1 player to choose an upgrade');
     const hers = campaignRoomMarkup(config, at({ save: half }), []);
     expect(hers).not.toContain('data-upgrade=');
-    expect(hers).toContain(`Your upgrades: ${upgradeName((ada ?? [])[0] as UpgradeKind)}`);
+    expect(hers).toContain('Your upgrades');
+    expect(hers).toContain(`<span>${upgradeName((ada ?? [])[0] as UpgradeKind)}</span>`);
     const both = chooseUpgrade(config, half, 1, (bo ?? [])[0] as UpgradeKind, NOW);
     expect(campaignStartBlocked(at({ save: both }))).toBeNull();
   });
@@ -290,11 +331,12 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     const cleared = recordLevel(config, solo, outcome(true, 100), NOW);
     const html = upgradeMarkup(config, cleared, 0);
     expect(html).toContain('Choose an upgrade');
-    expect(html.match(/class="upgrade"/g)).toHaveLength(2);
-    expect(upgradeHint(config, 'shotSpeed')).toBe('Your shots fly 40% faster.');
-    expect(upgradeHint(config, 'firstHit')).toBe('Your first hit on a ship counts as 2 hits.');
+    expect(html.match(/class="choice-card upgrade"/g)).toHaveLength(2);
+    expect(html).toContain('style="--cards:2"');
+    expect(upgradeHint(config, 'shotSpeed')).toBe('Shots fly 40% faster.');
+    expect(upgradeHint(config, 'firstHit')).toBe('Your first hit on a ship counts 2 times.');
     expect(upgradeHint(config, 'openingCannons')).toBe(
-      '2 cannons more at the start of every level, and 1 more every round.',
+      "+2 cannons at each level's start, +1 every round.",
     );
   });
 
@@ -316,7 +358,12 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     );
     const html = upgradeMarkup(config, card, 0);
     expect(html).toContain('Choose your special tower');
-    expect(html.match(/class="tower-choice"/g)).toHaveLength(3);
+    expect(html.match(/class="choice-card tower-choice"/g)).toHaveLength(3);
+    // Each with its line, and a "?" for the whole of it.
+    for (const variant of card.towerOffers[0] ?? []) {
+      expect(towerShort(variant)).not.toBe('');
+      expect(html).toContain(`data-info="${variant}"`);
+    }
     expect(html).toContain('1 cannon cheaper there');
     const tower = card.towerOffers[0]?.[0] as TowerVariant;
     const taken = chooseTower(card, 0, tower, NOW);

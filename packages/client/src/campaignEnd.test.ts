@@ -4,7 +4,7 @@ import { campaignRuleset, levelSetup, newCampaign } from '@bollfort/campaign';
 import { Rng, createMatch, drainEvents, step, type MatchState } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
-import { campaignEndView } from './campaignEnd.js';
+import { campaignEndView, campaignReportMarkup, type CampaignEndView } from './campaignEnd.js';
 import { MatchLog } from './summary.js';
 
 const config = defaultConfigBundle.campaign;
@@ -63,5 +63,38 @@ describe('a campaign level’s end screen (CAMPAIGN CA12)', () => {
     expect(view.rows[0]!.total).toBe(state.players[0]!.score + view.rows[0]!.bonus);
     expect(view.arrived).toEqual(view.sunk);
     expect(campaignEndView({ ...state, campaign: null }, log, config)).toBeNull();
+  });
+});
+
+describe('a campaign level’s battle report, in place of the threat’s chart (2026-11-30)', () => {
+  const view: CampaignEndView = {
+    cleared: true,
+    rows: [],
+    arrived: [13, 26, 0],
+    sunk: [13, 20, 0],
+    gruntsLanded: 0,
+    gruntsBeaten: 0,
+    castlesTaken: 1,
+  };
+
+  it('tiles each kind of ship that came, its share sunk on a meter, the soldiers only once landed', () => {
+    const html = campaignReportMarkup(view, ['#fff', '#d9a531', '#8fd3f0'], 8, 'threat');
+    expect(html).toContain('style="--tiles:4"');
+    expect(html).toContain('13 / 13');
+    expect(html).toContain('style="width:77%"');
+    expect(html).not.toContain('Frost ships sunk');
+    expect(html).not.toContain('Soldiers beaten');
+    expect(html).toContain('fill="#d9a531"');
+    // A castle lost is told in red, the rounds by why the level ended.
+    expect(html).toContain('report-tile bad');
+    expect(html).toContain('Castle taken by soldiers');
+    expect(html).toContain('Rounds, until the fleet fled');
+  });
+
+  it('tells a level held to its last round, and one lost, by their rounds', () => {
+    const held = campaignReportMarkup({ ...view, castlesTaken: 0 }, [], 12, 'rounds');
+    expect(held).toContain('report-tile good');
+    expect(held).toContain('Rounds held to the end');
+    expect(campaignReportMarkup(view, [], 5, 'lost')).toContain('Rounds fought');
   });
 });

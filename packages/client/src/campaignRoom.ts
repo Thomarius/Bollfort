@@ -21,6 +21,7 @@ import { app, audio } from './app.js';
 import { browserId } from './browserId.js';
 import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
 import { saveColour, storedColour } from './colourChoice.js';
+import { wireTowerInfo } from './towerInfo.js';
 import { writeCampaign } from './campaignSaves.js';
 import {
   campaignRoomMarkup,
@@ -142,6 +143,7 @@ export class CampaignRoom {
         link.send({ type: 'upgrade', upgrade: button.dataset.upgrade as UpgradeKind });
       });
     }
+    wireTowerInfo(app!, () => audio.play('select'));
     for (const button of app!.querySelectorAll<HTMLButtonElement>('button.tower-choice')) {
       button.addEventListener('click', () => {
         audio.play('select');
