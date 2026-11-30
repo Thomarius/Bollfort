@@ -2026,8 +2026,10 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
 
     1. **The users' online co-op session** (to be scheduled): the server rebuilt first
        (`npm run build`), its recordings now carrying the campaign's columns and tags.
-    2. **CA12, the tuning**: the bots' misses at ships fitted to the people's hit rate in the
-       session's recordings (the sweep's bots hit 85–88 %), a new sweep, then the difficulties'
+    2. **CA12, the tuning**: the bots' misses at ships fitted to the user's sessions (done
+       2026-11-30: Level 6 hits about 53 % as they did; CAMPAIGN.md CA12's aim), the co-op
+       scaling (the fleet ×2 for a pair, grunts ×2; to be swept again after the next
+       adjustments, then three players), then the difficulties'
        levers against the user's targets (CAMPAIGN.md §16) — never on bots alone. Level 2's round
        limit (one try in eight runs out) to be looked at with them.
     3. **The grunts' strength** (the user's, 2026-11-25), judged again in play after the second

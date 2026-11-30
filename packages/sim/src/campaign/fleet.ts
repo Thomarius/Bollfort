@@ -168,7 +168,12 @@ export function formWave(state: MatchState): void {
   const inLevel = roundsInLevel(state);
   const bonus = inLevel + Math.max(0, inLevel - 2);
   const left = fleet.pool[0] + fleet.pool[1] + fleet.pool[2];
-  let size = Math.min(left, fleet.cannonsGiven + rules.level + bonus);
+  // The team's cannons grow with its players already; the level's share and the rounds' bonus
+  // are scaled for it (`waveScale`), so a team's waves are as many times one player's as its pool.
+  let size = Math.min(
+    left,
+    fleet.cannonsGiven + Math.round((rules.level + bonus) * rules.fleet.waveScale),
+  );
   const rng = streamFor(state.seed, `campaign-wave:${state.round}`);
   const pool: KindCounts = [...fleet.pool];
   const wave: KindCounts = [...fleet.wave];

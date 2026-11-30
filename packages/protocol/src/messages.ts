@@ -36,9 +36,10 @@ import { SnapshotSchema } from './snapshot.js';
  * its word to the room (docs/CAMPAIGN.md §10, 2026-11-28). 44: the special towers in a campaign —
  * each player's tower in a level's setup, a person's choice of tower, a drone's missile following
  * its ship in the snapshot (CAMPAIGN §10, CA17, 2026-11-29). 45: a seat's colour in a campaign's
- * room, and a person's choice of it (2026-11-29).
+ * room, and a person's choice of it (2026-11-29). 46: a campaign fleet's waves scaled for a team
+ * (`fleet.waveScale`, 2026-11-30).
  */
-export const PROTOCOL_VERSION = 45;
+export const PROTOCOL_VERSION = 46;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

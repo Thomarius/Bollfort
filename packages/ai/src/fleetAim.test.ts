@@ -94,6 +94,8 @@ function seaPlaces(state: MatchState, tiles = 0): { x: number; y: number }[] {
 const sure = {
   ...botProfile(defaultAiConfig, { level: 10, personality: BALANCED }),
   ownAccuracy: 1,
+  fleetAccuracy: 1,
+  fleetUnledShare: 0.5,
 };
 
 describe('a bot’s aim at the fleet (CAMPAIGN CA12)', () => {

@@ -49,10 +49,11 @@ import {
  * headed for, are left be.
  *
  * It leads a ship along its present run only, which is what a person sees it do: where the run
- * ends it may turn, and the bot cannot know where. Its misses are the level's `ownAccuracy`,
- * taken as the share of shots led right; a miss is a shot not led — aimed where the ship is — or
- * led a tile off. Assumed, not measured: the sessions' recordings (hits on ships for shots at sea)
- * are what to fit them to.
+ * ends it may turn, and the bot cannot know where. A shot is led right at the level's
+ * `fleetAccuracy`; a miss is not led — aimed where the ship is — as the user's were: fitted to
+ * their sessions of 2026-11-29 (CAMPAIGN CA12), whose shells at sea hit 53 % and whose misses fell
+ * behind the ship along its course, 1.75 tiles on average. A shot at a grunt that misses is a tile
+ * off (`aim.fleetUnledShare` sets the share of misses not led).
  */
 export class FleetAim {
   constructor(
@@ -296,10 +297,10 @@ export class FleetAim {
     rng: Rng,
     at: { x: number; y: number; now?: { x: number; y: number } },
   ): { x: number; y: number } {
-    if (this.profile.ownAccuracy >= 1 || rng.nextFloat() < this.profile.ownAccuracy) {
+    if (this.profile.fleetAccuracy >= 1 || rng.nextFloat() < this.profile.fleetAccuracy) {
       return { x: at.x, y: at.y };
     }
-    if (at.now !== undefined && rng.nextFloat() < 0.5) return at.now;
+    if (at.now !== undefined && rng.nextFloat() < this.profile.fleetUnledShare) return at.now;
     const [dx, dy] = OFFSETS[rng.nextInt(OFFSETS.length)] as readonly [number, number];
     return {
       x: Math.min(state.width - 1, Math.max(0, at.x + dx)),

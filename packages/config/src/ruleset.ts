@@ -483,6 +483,11 @@ export const CampaignLevelSchema = z.strictObject({
     /** Ships afloat at once. */
     maxAfloat: z.number().int().positive(),
     /**
+     * A wave's level and round share scaled for a team, as its cannons are by their number
+     * (CAMPAIGN §5.2, the user's, 2026-11-30); 1, as before it, for a level recorded without it.
+     */
+    waveScale: z.number().positive().default(1),
+    /**
      * Rounds the fleet reckons the level already in at its start: 0 on the campaign's first level,
      * more on later ones, for its ships' speed and its waves' round bonus (§5.2–§5.3). Not shown.
      */

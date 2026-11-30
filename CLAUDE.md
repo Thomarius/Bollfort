@@ -55,7 +55,8 @@ npm start     -w @bollfort/headless -- --map --players 3 --seed 2   # print a ma
 npm start     -w @bollfort/headless -- --map --campaign 6 --players 1 --seed 2   # a campaign level's map
 npm start     -w @bollfort/headless -- --campaign all --difficulty normal --level 5,7 --matches 10   # whole campaigns by bots, solo (--players 2|3 a co-op team of bots, planning as one)
 npm start     -w @bollfort/headless -- --campaign 4 --level 7 --upgrades shotSpeed+firstHit --level-table l.csv   # one campaign level by bots
-npx tsx tools/headless/src/campaignSweep.ts --out soaks/x [--bots 2,4,6,8,10] [--levels 4,5,6] [--upgrades none,shotSpeed,...] [--matches 20]   # every level, difficulty and set of upgrades by bots, resumable; --summary, --html for the page
+npx tsx tools/headless/src/campaignSweep.ts --out soaks/x [--bots 2,4,6,8,10] [--levels 4,5,6] [--upgrades none,shotSpeed,...] [--matches 20] [--players 2]   # every level, difficulty and set of upgrades by bots, resumable; --summary, --html for the page
+npx tsx tools/headless/src/seaAim.ts recordings/<id>.jsonl ... [--bots 2,6,10 --matches 3] [--set ai.aim.fleetAccuracyAtLevel1=0.1]   # shells at the fleet: hits, misses behind or ahead, people against bots on the same levels
 npm start     -w @bollfort/headless -- --replay recordings/ --stats human.csv   # recorded human play
 npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels.csv   # campaign levels played, a row each
 npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned
@@ -209,8 +210,8 @@ Full detail in PLAN.md §1. The parts that surprise people:
 ## Status
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
-at protocol 41 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45) — a test session
+at protocol 46 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in

@@ -125,19 +125,26 @@ describe('campaignRuleset', () => {
     expect(level('veteran', 1)?.scoring.multiplier).toBe(1.5);
   });
 
-  it('scales the pool and the room afloat for co-op', () => {
-    // 1 + 0.6 for each other player, rounded per kind (CAMPAIGN §8.1).
+  it('scales the pool, the room afloat and the fleet fire for co-op', () => {
+    // A whole pool for each other player, per kind (CAMPAIGN §8.1, the user's, 2026-11-30).
     expect(poolFor(config, 'normal', 4, 1)).toEqual([2, 25, 10]);
-    expect(poolFor(config, 'normal', 4, 2)).toEqual([3, 40, 16]);
-    expect(poolFor(config, 'veteran', 4, 3)).toEqual([4, 70, 31]);
-    const afloat = campaignRuleset(config, defaultRuleset, {
-      difficulty: 'normal',
-      level: 0,
-      players: 3,
-      seed: 1,
-      carry: newCarry(config, 'normal', 3),
-    }).campaign?.fleet.maxAfloat;
-    expect(afloat).toBe(24);
+    expect(poolFor(config, 'normal', 4, 2)).toEqual([4, 50, 20]);
+    expect(poolFor(config, 'veteran', 4, 3)).toEqual([6, 96, 42]);
+    const fleet = (players: number) =>
+      campaignRuleset(config, defaultRuleset, {
+        difficulty: 'normal',
+        level: 0,
+        players,
+        seed: 1,
+        carry: newCarry(config, 'normal', players),
+      }).campaign?.fleet;
+    expect(fleet(2)?.maxAfloat).toBe(32);
+    expect(fleet(3)?.maxAfloat).toBe(48);
+    expect(fleet(2)?.waveScale).toBe(2);
+    // A target handed out twice as often for two, three times for three (CAMPAIGN §5.4).
+    expect(fleet(1)?.fire.everyMs).toBe(733);
+    expect(fleet(2)?.fire.everyMs).toBe(367);
+    expect(fleet(3)?.fire.everyMs).toBe(244);
   });
 
   it('starts a campaign with no upgrades, its continues and, on Veteran, a bonus', () => {

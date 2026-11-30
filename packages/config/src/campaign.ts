@@ -201,9 +201,16 @@ export const CampaignConfigSchema = z
     }),
     /** Castles added for every player beyond the first (CAMPAIGN §3.4). */
     castlesPerExtraPlayer: count,
-    /** Each kind's pool, scaled for co-op by 1 + this × (players − 1), rounded (CAMPAIGN §8.1). */
-    coopPoolFactor: z.number().nonnegative(),
-    /** The grunts' allowance, scaled for co-op the same way (CAMPAIGN §6.2). */
+    /**
+     * The whole fleet scaled for co-op by 1 + this × (players − 1) (the user's, 2026-11-30: a level
+     * as long in rounds for a team as for one player): each kind's pool and the level's threshold,
+     * the ships afloat at once, each wave and the fleet's rate of fire. 1 doubles it for two.
+     */
+    coopFleetFactor: z.number().nonnegative(),
+    /**
+     * The grunts' allowance, scaled for co-op the same way (CAMPAIGN §6.2): 0, the user's
+     * (2026-11-30), since a bigger fleet's transports already land more.
+     */
     coopGruntFactor: z.number().nonnegative(),
     map: z.strictObject({
       /** By player count (CAMPAIGN §3.2): the map's size is configured here, not measured. */
@@ -251,9 +258,8 @@ export const CampaignConfigSchema = z
         .min(0)
         .max(CAMPAIGN_LEVELS - 1),
       extraHits: count,
-      /** Ships afloat at once, for one player, and more for each other (CAMPAIGN §5.2). */
+      /** Ships afloat at once for one player, scaled for co-op by `coopFleetFactor` (CAMPAIGN §5.2). */
       maxAfloat: z.number().int().positive(),
-      maxAfloatPerExtraPlayer: count,
       /**
        * Every level but the campaign's first is reckoned this many rounds in from its start by the
        * fleet: its ships' speed and its waves' round bonus (CAMPAIGN §5.2–§5.3), so later levels

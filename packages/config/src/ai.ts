@@ -334,6 +334,19 @@ export const AiConfigSchema = z
       doubleShare: z.number().min(0).max(1),
       /** How recent the last shot must be for that: a person clicks twice in 150–300 ms. */
       doubleWithinMs: z.number().int().nonnegative(),
+      /**
+       * In a campaign, the chance of a shot at a ship led right, or at a grunt aimed right: a line
+       * from Level 1's to Level 10's (CAMPAIGN CA12), apart from versus play's accuracy, which it
+       * never touches. Fitted to the user's sessions: their shells at sea hit 53 %, the Level 6
+       * bot's 54 %; Level 2 hits about 35 % and Level 10 about 70 %, the spread the user chose.
+       */
+      fleetAccuracyAtLevel1: z.number().min(0).max(1),
+      fleetAccuracyAtLevel10: z.number().min(0).max(1),
+      /**
+       * Of its shots at a ship not led right, the share aimed where the ship is now, as people
+       * miss (CA12: their misses fell behind the ship, along its course); the rest led a tile off.
+       */
+      fleetUnledShare: z.number().min(0).max(1),
     }),
     /**
      * A learned scoring of where to lay the piece in hand (ARCHIVE 13zg, step 3):
@@ -406,6 +419,9 @@ export interface BotProfile extends Skill {
   fitWeights: FitWeights | null;
   /** The share of its shots that go where it aimed (`aim`); the rest miss as people do. */
   ownAccuracy: number;
+  /** In a campaign, the chance of a shot at the fleet or a grunt aimed right (`aim.fleetFactor`). */
+  fleetAccuracy: number;
+  fleetUnledShare: number;
   doubleShare: number;
   doubleWithinMs: number;
   rivalDistanceExponent: number;
@@ -423,6 +439,13 @@ export function ownAccuracyAt(ai: AiConfig, level: number): number {
   return Math.min(1, accuracyAtLevel1 + (1 - accuracyAtLevel1) * Math.max(0, t));
 }
 
+/** A level's chance of leading a ship right in a campaign: a line from Level 1's to Level 10's. */
+export function fleetAccuracyAt(ai: AiConfig, level: number): number {
+  const { fleetAccuracyAtLevel1: low, fleetAccuracyAtLevel10: high } = ai.aim;
+  const t = (Math.round(level) - MIN_LEVEL) / (MAX_LEVEL - MIN_LEVEL);
+  return Math.min(1, Math.max(0, low + (high - low) * t));
+}
+
 export function botProfile(ai: AiConfig, setup: BotSetup): BotProfile {
   const skill = skillAt(ai, setup.level);
   const risk = ai.risk[setup.personality.risk];
@@ -438,6 +461,8 @@ export function botProfile(ai: AiConfig, setup: BotSetup): BotProfile {
     widensWhenSealed: risk.widensWhenSealed,
     fitWeights: ai.fitWeights,
     ownAccuracy: ownAccuracyAt(ai, setup.level),
+    fleetAccuracy: fleetAccuracyAt(ai, setup.level),
+    fleetUnledShare: ai.aim.fleetUnledShare,
     doubleShare: ai.aim.doubleShare,
     doubleWithinMs: ai.aim.doubleWithinMs,
     rivalDistanceExponent: ai.rivalDistanceExponent,

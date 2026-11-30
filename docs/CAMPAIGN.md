@@ -230,7 +230,7 @@ sail colour**, never by a style's palette (§14.2):
   spawn point (§3.3): the fleet's spawn cursor steps on by **random(10), at least 3**, entries
   around the cyclic list, and takes the first free one from there. It fades in at the edge and
   turns its heading towards the nearest castle.
-- **At most `maxAfloat` ships at once** (16 for one player, +4 per extra player); a ship that
+- **At most `maxAfloat` ships at once** (16 for one player, scaled for co-op as the pool, §8.1); a ship that
   cannot arrive waits in the wave until a place is free.
 - Ships stay afloat from round to round until sunk.
 
@@ -452,7 +452,9 @@ shuffled deck rebuilt when empty.
 ### 8.1 The pools
 
 Ships per level, by difficulty, as counts **raider / transport / frost ship** for one player
-(`campaign.fleet.pool`), scaled for co-op by `1 + 0.6 × (players − 1)` per kind, rounded:
+(`campaign.fleet.pool`), scaled for co-op by `1 + coopFleetFactor × (players − 1)` per kind,
+rounded — ×2 for two players, ×3 for three (2026-11-30, the user's; the level's threshold, the ships
+afloat, each wave and the fleet's fire scale with it, CA12's co-op scaling below):
 
 | Difficulty         | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Final   |
 | ------------------ | ------- | ------- | ------- | ------- | ------- | ------- |
@@ -1336,8 +1338,8 @@ limit gets a row for that last battle; `levelRows` (`analysis/src/levels.ts`) su
 the match is a campaign's, ranks as the user did — a transport at the coast or bound for it, a
 grunt facing the team's wall or an unheld castle before its blow, any other ship, any other grunt
 — leads a ship along its present run, and leaves a ship its shots in the air will sink. Its misses
-are `ownAccuracy` taken as the share of shots led right, a miss not led or led a tile off: assumed,
-to be fitted to the sessions' hits on ships for shots at sea. `--campaign N` plays one level from a
+were at first `ownAccuracy` taken as the share of shots led right, a miss not led or led a tile
+off; fitted to the user's play on 2026-11-30 (below, CA12's aim). `--campaign N` plays one level from a
 fresh start (`--firepower`; the rounds before it as if each earlier level went to its limit, which
 from level 3 on puts the grunts' allowance and the ice at their ceiling); `--campaign all` whole
 campaigns through `run.ts`, a bot's stream drawn afresh for each try. `levelOutcome` moved from
@@ -1449,6 +1451,49 @@ Normal at firepower 1), perhaps because the continue's two cannons bring two mor
 first wave. Twenty seeds a cell: ±11 points at 50 %. The bots' 85–88 % of shots at sea are very
 probably above people's, so the shape is to be read, not the levels.
 
+**CA12's aim, fitted to people** (2026-11-30, the user's five levels of Normal played
+2026-11-29; `tools/headless/src/seaAim.ts` replays recordings and has bots replay the same levels —
+seed, upgrades and tower from the header — counting ordinary cannon shells only): the user's shells
+at sea hit **53 %** on levels 1–2, which had no tower, where the Level 6 bot's hit **89 %**; on
+levels 3–5 their shells hit 12–45 %, since they were fired at ships the Laser had sunk already (per
+laser shot person and bot hit alike, 1.37 ships). **How people miss**: 88 % of the user's misses at
+a ship under way fell behind it, 1.75 tiles along its course on average — not led — while half the
+bot's missed a tile off in any direction, which on a 2×2 ship mostly hit anyway: a bot never
+leading right still hit 42 %. So a miss is now always a shot not led (`aim.fleetUnledShare` 1), which
+alone hits 26 %, and a level leads right on a line of its own, apart from versus play's accuracy:
+`aim.fleetAccuracyAtLevel1` 0.06 to `fleetAccuracyAtLevel10` 0.71, the spread the user chose
+(Level 2 about 35 %, Level 10 about 70 %). Measured on the user's five levels, cannon shells at
+sea: Level 2 38 % on levels 1–2 (43 % over all five), Level 6 50 % (52 %), Level 10 78 % (65 %).
+Their shots at grunts (28 % of 43) were too few to fit apart.
+
+**The difficulty map with the fitted aim** (solo, upgrades none, 20 seeds a cell; Normal, cleared):
+the Level 6 bot 100, 100, 95, 45, 20, 10 % over the six levels, where it had 100, 100, 100, 60, 60,
+35 before (older code, so not strictly a before and after); levels 4–6 are now hard for anyone
+below Level 8. The maps are in `soaks/campaign-fitted-p1` and `-p2`, each with its `sweep.html`.
+
+**CA12's co-op scaling** (2026-11-30, the user's). With the fitted aim a pair of bots stayed far
+ahead of one: on Normal a Level 6 pair cleared level 5 95 % of the time against 20 % alone, the
+final 75 % against 10 %, a Level 4 pair as a single Level 8. Its causes, measured on Normal's
+level 5: the fleet fired on a fixed clock (13 shots a battle for one or two), the team fired 2.7×
+the shots at 1.7× the ships, and grunts landed only ×1.1 — their allowance caps them, so more
+transports land no more. Pool and grunts ×2 and the fleet's fire ×2 (`coopFireFactor`, as first
+built) brought the final close (15 % against 10 %) but stretched level 5 from 6.6 rounds to 12.4:
+the ships afloat were capped at 16 + 4 a player, so from round 3 the fleet came in only as fast as
+ships were sunk, the pair's pool lasting to round 8 where one player's was empty in 5, and a wave's
+level share and round bonus did not grow with the team. Since then **one factor scales the whole
+fleet** for a team, `coopFleetFactor` (1: ×2 for two, ×3 for three): each kind's pool, the level's
+threshold, the ships afloat (`maxAfloat` × it), each wave's level share and round bonus
+(`fleet.waveScale` in the ruleset, 1 for a level recorded before it; protocol 46) and the fleet's
+rate of fire. **The sea holds it**: with no cap, Level 10 bots and waves without end, the tightest
+map in play (the coast of level 4) held 54–63 ships at once for two and 58–65 for three, against
+caps of 32 and 48; level 1's coast holds fewer (26–38) but its pool is 10 a player. With the fleet
+×2 and grunts as one player's, a level lasted as long for a pair as alone (Level 10 bots, Normal's
+levels 3–5: 4.3 / 4.0, 5.5 / 5.3, 6.3 / 6.4 rounds) but the pair still cleared far more (Level 6:
+100, 90, 35 % on levels 4–6, against 45, 20, 10 alone) — each of a pair met half the grunts one
+player meets. So the grunts' allowance is ×2 for a pair again (`coopGruntFactor` 1), not yet swept:
+the next sweep follows the next adjustments. The maps: `soaks/campaign-coop1-p2` (pool, grunts and
+fire ×2, the cap and waves as before) and `-coop2-p2` (the fleet ×2, grunts as one player's).
+
 **A rest between runs** (2026-11-28, the user's): read again, the reference's ship-move routine
 takes one of its sixteen ship slots every quarter second, in turn, so a ship whose run ended waits
 up to 4 s for its next; its heading is fixed when it arrives, and at most seven ships are under
@@ -1511,4 +1556,5 @@ fronts dropped.
 ## 17. Open questions, to settle in play
 
 - The repair deck (§7.4), if rebuilding among grunts and ice proves too hard.
-- The co-op scaling factors (pool 0.6, grunts 0.5, castles +2 per extra player).
+- The co-op scaling (2026-11-30: the fleet ×2 for a pair, grunts ×2, castles +2 per extra player),
+  to be swept again with the next adjustments, then judged in the users' co-op session.

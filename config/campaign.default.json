@@ -125,8 +125,8 @@
     }
   },
   "castlesPerExtraPlayer": 2,
-  "coopPoolFactor": 0.6,
-  "coopGruntFactor": 0.5,
+  "coopFleetFactor": 1,
+  "coopGruntFactor": 1,
   "map": {
     "sizes": [
       {
@@ -181,7 +181,6 @@
     "toughFromLevel": 3,
     "extraHits": 1,
     "maxAfloat": 16,
-    "maxAfloatPerExtraPlayer": 4,
     "laterLevelRoundOffset": 4,
     "timing": {
       "arrivalMs": 1000,

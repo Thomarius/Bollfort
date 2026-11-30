@@ -58,7 +58,7 @@ export function startingContinues(
 
 /**
  * A level's ships, raider / transport / frostship: the difficulty's pool for one player, each kind
- * scaled for co-op by 1 + `coopPoolFactor` × (players − 1), rounded (CAMPAIGN §8.1).
+ * scaled for co-op by `coopScale`, rounded (CAMPAIGN §8.1).
  */
 export function poolFor(
   config: CampaignConfig,
@@ -68,8 +68,13 @@ export function poolFor(
 ): ShipPool {
   const pool = difficultyOf(config, difficulty).pool[level];
   if (pool === undefined) throw new RangeError(`no campaign level ${level}`);
-  const factor = 1 + config.coopPoolFactor * (players - 1);
+  const factor = coopScale(config, players);
   return pool.map((n) => Math.round(n * factor)) as ShipPool;
+}
+
+/** The fleet's scale for a team of this many: 1 + `coopFleetFactor` × (players − 1). */
+export function coopScale(config: CampaignConfig, players: number): number {
+  return 1 + config.coopFleetFactor * (players - 1);
 }
 
 /** A new campaign's carry: Veteran's start bonus to everyone, no upgrades yet. */
@@ -146,7 +151,8 @@ export function campaignRuleset(
       },
       fleet: {
         pool: poolFor(config, difficulty, level, players),
-        maxAfloat: config.fleet.maxAfloat + config.fleet.maxAfloatPerExtraPlayer * (players - 1),
+        maxAfloat: Math.round(config.fleet.maxAfloat * coopScale(config, players)),
+        waveScale: coopScale(config, players),
         // Level 1 alone starts the fleet's reckoning at nothing; Veteran, starting at level 2,
         // starts it late as every later level does.
         roundOffset: level === 0 ? 0 : config.fleet.laterLevelRoundOffset,
@@ -159,7 +165,10 @@ export function campaignRuleset(
         ) as ShipPool,
         timing: { ...config.fleet.timing, tileMs: [...config.fleet.timing.tileMs] },
         aim: { ...config.fleet.aim, base: [...config.fleet.aim.base] },
-        fire: { ...config.fleet.fire },
+        fire: {
+          ...config.fleet.fire,
+          everyMs: Math.round(config.fleet.fire.everyMs / coopScale(config, players)),
+        },
       },
       grunts: {
         allowance: [...config.grunts.allowance],
@@ -182,7 +191,7 @@ export function campaignRuleset(
         multiplier: difficultyOf(config, difficulty).scoreMultiplier,
       },
       maxRounds: entry.maxRounds,
-      threshold: entry.threshold * (1 + config.coopPoolFactor * (players - 1)),
+      threshold: entry.threshold * coopScale(config, players),
       threat: { ...config.threat },
       pieceStartRound: config.pieces.levelStartRound,
       carry: { scores: [...carry.scores] },

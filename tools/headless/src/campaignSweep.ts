@@ -26,9 +26,12 @@ import { repoRoot, usageError, wholeNumber } from './cli.js';
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x \
  *     [--bots 2,4,6,8,10] [--difficulties normal,veteran] [--levels 4,5,6] \
  *     [--upgrades none,shotSpeed,firstHit,openingCannons,shotSpeed+firstHit] \
- *     [--matches 20] [--seed 1] [--workers 4]
+ *     [--matches 20] [--seed 1] [--workers 4] [--players 1|2|3]
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x --summary
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x --html [sweep.html]
+ *
+ * `--players 2|3` seats a co-op team of bots, planning as one (CA12's co-op bots), every member
+ * with the cell's upgrades; a folder holds one count of players, so co-op is swept into its own.
  *
  * `--upgrades` lists sets of upgrades, comma between sets and `+` within one, `none` for none
  * (the default, none and each upgrade alone); an upgrade's value other than the config's as
@@ -60,6 +63,7 @@ const FLAGS = {
   matches: { type: 'string' },
   seed: { type: 'string' },
   workers: { type: 'string' },
+  players: { type: 'string' },
   summary: { type: 'boolean' },
   html: { type: 'boolean' },
 } as const;
@@ -106,6 +110,8 @@ for (const d of difficulties) {
 }
 const matches = wholeNumber('matches', values.matches ?? '20', 1);
 const seed = wholeNumber('seed', values.seed ?? '1', 0);
+const players = wholeNumber('players', values.players ?? '1', 1);
+if (players > 3) usageError('--players wants 1, 2 or 3');
 const workers = wholeNumber('workers', values.workers ?? String(cpus().length), 1);
 const config = loadConfigBundle(repoRoot).campaign;
 
@@ -143,6 +149,7 @@ for (const difficulty of difficulties) {
             ...['--campaign', String(level + 1), '--difficulty', difficulty],
             ...['--level', String(bot), '--matches', String(matches), '--seed', String(seed)],
             ...['--upgrades', upgrades],
+            ...(players === 1 ? [] : ['--players', String(players)]),
           ],
         });
       }

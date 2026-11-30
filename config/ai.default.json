@@ -184,7 +184,10 @@
     "accuracyAtLevel1": 0.6,
     "perfectFromLevel": 9,
     "doubleShare": 0.5,
-    "doubleWithinMs": 1000
+    "doubleWithinMs": 1000,
+    "fleetAccuracyAtLevel1": 0.06,
+    "fleetAccuracyAtLevel10": 0.71,
+    "fleetUnledShare": 1
   },
   "fitWeights": null
 }
