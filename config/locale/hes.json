@@ -217,6 +217,7 @@
   "looks.favourite": "Liebling: Zufall nimmt nur aus de Lieblinge",
   "looks.preview": "Vorschau: die Optik groß unn beim Spiele, mit ihrer Musik",
   "looks.favouritesHint": "Zufall nimmt nur aus de Lieblinge, odder aus alle Optike, wann's kaa gibt",
+  "looks.favourites": "Lieblinge",
   "looks.heartAll": "All",
   "looks.heartNone": "Kaa",
   "looks.done": "Ferdisch",
@@ -320,7 +321,18 @@
   },
   "lobby.freeForAll": "Jeder gesche jeden",
   "lobby.teamsOf": "Teams zu {n}",
-  "lobby.statement": "{players} Schbieler · {teams} · {rounds} Runde · {lives} Lewe, dann gewinnt, wer die meiste Punkte hot.",
+  "lobby.playersChip": {
+    "one": "{n} Schbieler",
+    "other": "{n} Schbieler"
+  },
+  "lobby.roundsChip": {
+    "one": "{n} Rund",
+    "other": "{n} Runde"
+  },
+  "lobby.livesChip": {
+    "one": "{n} Lewe",
+    "other": "{n} Lewe"
+  },
   "lobby.teams": "Teams",
   "lobby.teamSize": "Teamgröß",
   "lobby.players": "Schbieler",
@@ -545,9 +557,21 @@
   "tournament.length.short": "Korz",
   "tournament.length.medium": "Mittel",
   "tournament.length.long": "Lang",
-  "tournament.road": {
-    "one": "Wer jedes Schbiel gewinnt, schbielt {n} Schbiel.",
-    "other": "Wer jedes Schbiel gewinnt, schbielt {n} Schbiele."
+  "tournament.factMatchdays": {
+    "one": "{n} Schbieldaach",
+    "other": "{n} Schbieldaache"
+  },
+  "tournament.factRounds": {
+    "one": "{n} K.‑o.‑Rund",
+    "other": "{n} K.‑o.‑Runde"
+  },
+  "tournament.factRoad": {
+    "one": "{n} Schbiel bis zum Pokal",
+    "other": "{n} Schbiele bis zum Pokal"
+  },
+  "tournament.roundsChip": {
+    "one": "{n} Rund pro Schbiel",
+    "other": "{n} Runde pro Schbiel"
   },
   "tournament.league": "Vorrund",
   "tournament.withLeague": "Liga",
@@ -764,7 +788,6 @@
   "lobby.specialsOff": "Aus",
   "lobby.specialsOn": "An",
   "lobby.towerAria": "Dein Spezialturm",
-  "lobby.specialsStatement": "Jeder bringt en Spezialturm mit.",
   "hud.towerOffer": "Rechte Tast: {tower} fer {cost}",
   "hud.towerOfferPad": "{turn}: {tower} fer {cost}",
   "hud.towerPlacing": "{tower} werd gesetzt · rechte Tast fer e Kanon",
@@ -1055,7 +1078,9 @@
   "howTo.ships": "Schiffe schieße uff dei Mauern. Ziel, wo se hiefahrn.",
   "howTo.shipKinds": "Versenk die Truppeschiffe zuerst an de Küst. Uff Eis baut mer net.",
   "howTo.grunts": "Soldate haue aamol pro Kampf zu. Abschieße odder eimauern.",
-  "howTo.threat": "Drück die Flott unner die Linie: Level gepackt.",
+  "howTo.threat": "Drück die Flott unner die Linie odder halt dorsch.",
+  "howTo.continues": "Kaa Lewe: E verlorn Level werd nochemol geschbielt, fer aa Mol Weidermache.",
+  "howTo.upgrades": "Nach manche Level sucht sich jeder aa vun zwaa Verbesserunge aus.",
   "campaign.upgradeTitle": "Such der was aus",
   "campaign.upgradeOne": "Des Letzte fer dich",
   "campaign.upgradeNote": "Des bleibt der bis zum End vom Feldzuch. Jedes gibt's nur aamol.",
@@ -1147,38 +1172,6 @@
   },
   "campaign.difficulty": "Wie schwer",
   "campaign.players": "Leit",
-  "campaign.soloLine": "Du allaa geesche die Flott",
-  "campaign.coopLine": {
-    "one": "{n} Leit, online",
-    "other": "{n} Leit, online"
-  },
-  "campaign.factContinuesAny": "So oft weidermache wie de willst",
-  "campaign.factContinuesNone": "Kaa Weidermache",
-  "campaign.factContinues": {
-    "one": "{n} Mol weidermache",
-    "other": "{n} Mol weidermache"
-  },
-  "campaign.factUpgrades": {
-    "one": "{n} Verbesserung",
-    "other": "{n} Verbesserunge"
-  },
-  "campaign.factPoints": "Punkte × {m}",
-  "campaign.factStart": "Fängt bei Level {n} aa",
-  "campaign.factStartBonus": "Fängt bei Level {n} aa, +{p}",
-  "campaign.you": "Du",
-  "campaign.colourHeld": "Dem {name} sei Farb",
-  "campaign.towerAbout": "Was der {tower} kann",
-  "campaign.towerPreview": "So feuert er, geesche Mauern gezeischt",
-  "campaign.towerShort.bertha": "E Kreuz aus fünf Felder, des jedes Schiff drunner trifft.",
-  "campaign.towerShort.architect": "Baut nach jeder Schlacht die kaputte Mauern um sich widder uff.",
-  "campaign.towerShort.lightning": "Schläscht gleich ei unn springt vun aam Feind zum nächste.",
-  "campaign.towerShort.biggest": "Aa riesisch Kuchel pro Schlacht: versenkt alles drumrum.",
-  "campaign.towerShort.laser": "En Strahl, sofort, dorsch e paar Schiff in aaner Reih.",
-  "campaign.towerShort.subwoofer": "E braat Well bis an de Kartenrand, trifft des Erste in jeder Bahn.",
-  "campaign.towerShort.drone": "E Drohn, die Schiff um dein letzte Schuss jagt.",
-  "campaign.towerShort.fortified": "Mauer, die kaaner kaputtkriescht, unn die wie e Kanon feuert.",
-  "campaign.difficulty": "Wie schwer",
-  "campaign.players": "Leit",
   "campaign.soloLine": "Nur du",
   "campaign.coopLine": {
     "one": "{n} Leit, online",
@@ -1212,12 +1205,5 @@
   "campaign.retreatThreat": "De Feind haut in Panik ab!",
   "campaign.retreatRounds": "De Feind gibt die Belagerung uff!",
   "howTo.campaignRules": "Die Kampagne: zusamme gesche e Flott, Level fer Level.",
-  "howTo.rules.together": "Aaner bis drei Spieler verteidische zusamme aa Insel. Es gibt kaa feindlische Burge: De Feind is e Flott.",
-  "howTo.rules.levels": "Sechs Level hinnerenanner, jedes uff seiner eische Kart; des letzte is die Endschlacht.",
-  "howTo.rules.fleet": "Schiff ballern uff eure Mauern, Transporter setze Soldate ab, die Mauern kaputtmache unn Burge nemme, Frostschiff lasse Eis zurück, uff dem nix gebaut wern kann.",
-  "howTo.rules.threat": "De Balke owwe is, wie gefährlisch die Flott is. Drückt en unner die golde Mark orrer haltet bis zur letzte Rund dorsch, unn des Level is gepackt.",
-  "howTo.rules.continues": "Es gibt kaa Lewe. E verlorn Level werd vun vorn gespielt unn kost aa Fortsetzung — umsonst, wenn’s in de erste Rund verlorn gange is.",
-  "howTo.rules.upgrades": "Nach manche Level sucht sich jeder aans vun zwaa Upgrades aus, des bleibt fer die ganz Kampagne: schnellere Schüss, schwerere Kuchele, mehr Kanone orrer en Spezialturm.",
-  "howTo.rules.saved": "Die Punkte nemmt ihr vun Level zu Level mit, unn die Kampagne werd nach jedem Level gespeichert, fer später weiterzuspiele.",
   "menu.campaignRules": "Die Regele vun de Kampagne"
 }

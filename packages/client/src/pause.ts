@@ -144,21 +144,22 @@ export class PauseControls {
     this.button.dataset.tipSide = 'right';
     this.overlay.innerHTML =
       `<div class="panel"><strong>${t('pause.title')}</strong><p class="who"></p>` +
-      `<button class="resume" data-main>${t('pause.resume')}</button>` +
-      // The buttons in a row of their own under the settings and volumes, which are a column
-      // as the menu's Options lays them out: in one long row they nearly filled the screen.
+      // Resume across the panel, the windows under it in equal columns, each with its icon, and
+      // Leave below a rule (the menus' polish, 2026-11-30): every button one size whatever it
+      // says, Leave too when it asks to be sure — its growing had been the campaign's complaint.
+      `<button class="resume" data-main>${withIcon('play', t('pause.resume'))}</button>` +
       `<div class="actions">` +
-      `<button class="options-open quiet">${t('menu.options')}</button>` +
+      `<button class="options-open quiet">${withIcon('gear', t('menu.options'))}</button>` +
       (actions.looks === undefined
         ? ''
-        : `<button class="looks quiet">${t('pause.looks')}</button>`) +
+        : `<button class="looks quiet">${withIcon('gallery', t('pause.looks'))}</button>`) +
       (actions.howToPlay === undefined
         ? ''
-        : `<button class="how-to quiet">${t('menu.howToPlay')}</button>`) +
+        : `<button class="how-to quiet">${withIcon('help', t('menu.howToPlay'))}</button>`) +
       `</div>` +
       // Invite back, a button for each player away (S3.6): written as they come and go.
       `<div class="actions invites" hidden></div>` +
-      `<button class="leave-match quiet">${t('pause.leave')}</button>` +
+      `<button class="leave-match quiet">${withIcon('power', t('pause.leave'))}</button>` +
       `<small class="esc-hint"></small></div>`;
     this.line = this.overlay.querySelector<HTMLParagraphElement>('.who')!;
     this.leaving = this.overlay.querySelector<HTMLButtonElement>('.leave-match')!;
@@ -220,7 +221,7 @@ export class PauseControls {
         padText((marks) => t('pause.escHintPad', marks)) ?? escape(t('pause.escHint'));
     if (this.leaving.classList.contains('confirm')) {
       const key = this.actions.leaveConfirm ?? 'pause.leaveConfirm';
-      this.leaving.textContent = t(pads.active ? (LEAVE_PAD[key] ?? key) : key);
+      this.leaving.innerHTML = withIcon('power', t(pads.active ? (LEAVE_PAD[key] ?? key) : key));
     }
   }
 
@@ -256,7 +257,7 @@ export class PauseControls {
     if (opening) {
       // As the menu opens: the leave asked for afresh.
       this.leaving.classList.remove('confirm');
-      this.leaving.textContent = t('pause.leave');
+      this.leaving.innerHTML = withIcon('power', t('pause.leave'));
     }
   }
 

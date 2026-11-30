@@ -2,6 +2,7 @@ import { HOST_TEAM, stepsOf, type Progress, type Save } from '@bollfort/tourname
 
 import { escape } from './html.js';
 import { formatNumber, t } from './i18n.js';
+import { withIcon } from './icons.js';
 import { bracketLayout, type BracketNode } from './tournamentBracket.js';
 import { stageName } from './tournamentText.js';
 
@@ -192,7 +193,7 @@ export function openTournamentWindow(kind: string, inner: string, click: () => v
   root.className = `how-to-play tournament-window ${kind}`;
   root.innerHTML =
     `<div class="panel">${inner}` +
-    `<button class="close quiet" data-back>${escape(t('howTo.close'))}</button></div>`;
+    `<button class="close quiet" data-back>${withIcon('close', escape(t('howTo.close')))}</button></div>`;
   document.body.append(root);
   root.querySelector('.close')?.addEventListener('click', () => {
     click();

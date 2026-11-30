@@ -69,8 +69,6 @@ export function openNewTournament(common: Common, exits: TournamentExits): void 
     switch (target.id || target.classList[0]) {
       case 'team-size':
         return change({ teamSize: number(target) });
-      case 'length':
-        return change({ length: (target as HTMLSelectElement).value as TournamentForm['length'] });
       case 'league':
         return change({ league: (target as HTMLSelectElement).value === 'yes' });
       case 'knockout':
@@ -114,7 +112,11 @@ export function openNewTournament(common: Common, exits: TournamentExits): void 
   const onClick = (event: Event): void => {
     const target = (event.target as HTMLElement).closest('button');
     if (target === null || !root.contains(target)) return;
-    if (target.classList.contains('mate-tower')) {
+    if (target.classList.contains('length')) {
+      audio.play('select');
+      const length = target.dataset.length as TournamentForm['length'];
+      if (length !== form.length) change({ length });
+    } else if (target.classList.contains('mate-tower')) {
       // A teammate's tower, fixed for the tournament: Random until chosen, drawn as it is made.
       audio.play('select');
       const mate = Number(target.dataset.mate);

@@ -21,6 +21,8 @@ import { PREVIEW_ASPECT } from './preview.js';
 import { teamLetter } from './scores.js';
 import { shapeSvg } from './shapes.js';
 import { escape } from './html.js';
+import { MARKS, playersIcon, UPGRADE_ICONS } from './campaignIcons.js';
+import { chip } from './menuParts.js';
 import { avatarImg, avatarUrl } from './steam/avatars.js';
 import { cannonSvg, dieSvg, towerSvg } from './towerIcons.js';
 import { towerName, towerWhat } from './towers.js';
@@ -96,6 +98,8 @@ export type LobbyTab = 'match' | 'tournament';
 export interface TournamentTab {
   /** The tournament tab's content: where the tournament stands. */
   markup: string;
+  /** Beside the title: the settings that shape the tournament, as pills (`settingsChips`). */
+  chips: string;
   /** Above both tabs: the host's team's road through the tournament, and what the next match decides. */
   header: string;
   /** The tab shown. */
@@ -182,7 +186,7 @@ export function addedSeats(before: LobbyView | null, after: LobbyView): number[]
  * meaning in a hover text, as the level pips have theirs (PLAN §11 item 4, UP3).
  */
 function tableControls(view: LobbyView, isHost: boolean): string {
-  const { maxRounds, teamSize, continues } = view.settings;
+  const { maxRounds, teamSize } = view.settings;
   const teamName = (size: number): string =>
     size === 1 ? t('lobby.freeForAll') : t('lobby.teamsOf', { n: size });
   if (view.tournament) {
@@ -190,21 +194,13 @@ function tableControls(view: LobbyView, isHost: boolean): string {
       stage: view.tournament.stage,
       n: maxRounds,
     });
-    if (view.tournamentTab?.lastMatch !== true) {
-      return `<p class="note settings">${escape(statement)}</p>`;
-    }
+    // The rounds are a pill under the title and the stage lit on the road above (the menus'
+    // polish, 2026-11-30); only the last match says so here, framed in gold.
+    if (view.tournamentTab?.lastMatch !== true) return '';
     return `<div class="settings last-match"><p class="note">${escape(statement)}</p><p class="last-line">${escape(t('tournament.lastMatch'))}</p></div>`;
   }
-  if (!isHost) {
-    const statement = t('lobby.statement', {
-      players: view.playerCount,
-      teams: teamName(teamSize),
-      rounds: maxRounds,
-      lives: continues + 1,
-    });
-    const towers = view.settings.specials ? ` ${t('lobby.specialsStatement')}` : '';
-    return `<p class="note settings">${statement}${towers}</p>`;
-  }
+  // A guest reads the table from the pills under the title (`tableChips`).
+  if (!isHost) return '';
   const counts = playerCountsFor(view);
   // No rounds or lives: the defaults, 10 and 3, were never changed in play, so they stay in
   // the config and off the screen (the user's, 2026-10-28).
@@ -219,6 +215,39 @@ function tableControls(view: LobbyView, isHost: boolean): string {
       ${specialsSwitch(view.settings.specials)}
     </div>`;
 }
+
+/**
+ * The table as pills beside the title (the menus' polish, 2026-11-30), as the campaign's rooms say
+ * where they stand: the rounds and lives the config sets — no longer offered, so read nowhere
+ * else — and for a guest, who has no controls, the teams, the players and the towers too. Beside
+ * the title, so the lobby keeps the height it was measured at. A tournament's are its
+ * own, above its road (`settingsChips`).
+ */
+export function tableChips(view: LobbyView): string {
+  if (view.tournament) return view.tournamentTab?.chips ?? '';
+  const { maxRounds, teamSize, continues, specials } = view.settings;
+  // The host has the teams, the players and the towers in controls just below.
+  const guest = view.humanPlayer !== view.hostId;
+  const chips = [
+    ...(guest
+      ? [
+          chip(
+            playersIcon(Math.min(3, teamSize)),
+            teamSize === 1 ? t('lobby.freeForAll') : t('lobby.teamsOf', { n: teamSize }),
+          ),
+          chip(playersIcon(3), t('lobby.playersChip', { n: view.playerCount })),
+        ]
+      : []),
+    chip(MARKS.rounds, t('lobby.roundsChip', { n: maxRounds })),
+    chip(LIFE, t('lobby.livesChip', { n: continues + 1 })),
+    ...(guest && specials ? [chip(UPGRADE_ICONS.tower, t('lobby.specials'))] : []),
+  ];
+  return `<div class="chips table-chips">${chips.join('')}</div>`;
+}
+
+/** A life, as the scores' dots count them: a heart. */
+const LIFE =
+  '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
 
 /** The host's switch for special towers, under the table's other settings. */
 export function specialsSwitch(on: boolean): string {
@@ -539,7 +568,7 @@ export function lobbyMarkup(view: LobbyView): string {
       ? `<p class="note">${escape(t('tournament.roomNote'))}</p>`
       : '';
 
-  const chip =
+  const codeChip =
     view.code === null
       ? ''
       : `<div class="code-chip">
@@ -587,8 +616,11 @@ export function lobbyMarkup(view: LobbyView): string {
   return `
     <div class="menu lobby${view.tournament ? ' tournament-lobby' : ''}">
       <div class="lobby-head">
-        <h1>${view.tournament ? escape(t('lobby.tournament', { team: view.tournament.teamNames[view.tournament.seats.find((s) => s.level === null)?.team ?? 0] ?? '' })) : view.code === null ? t('lobby.table') : t('lobby.room')}</h1>
-        ${chip}
+        <div class="lobby-title">
+          <h1>${view.tournament ? escape(t('lobby.tournament', { team: view.tournament.teamNames[view.tournament.seats.find((s) => s.level === null)?.team ?? 0] ?? '' })) : view.code === null ? t('lobby.table') : t('lobby.room')}</h1>
+          ${tableChips(view)}
+        </div>
+        ${codeChip}
       </div>
       ${view.notice ? `<p class="note warn">${escape(view.notice)}</p>` : ''}
       ${code}

@@ -15,7 +15,8 @@ import {
 } from '@bollfort/tournament';
 
 import { escape } from './html.js';
-import { withIcon } from './icons.js';
+import { ICONS, withIcon } from './icons.js';
+import { rankPips, tile } from './menuParts.js';
 import { t } from './i18n.js';
 import { rangeOptions, specialsSwitch, towerFace } from './lobby.js';
 import { dieSvg } from './towerIcons.js';
@@ -272,6 +273,48 @@ function teamRows(form: TournamentForm, hostName: string): string {
   return `${heading}<ul class="seats">${host}${mates}</ul>`;
 }
 
+/**
+ * What a length comes to with the settings as they stand: the league's matchdays, the knockout's
+ * rounds — fewer where the cap on the field cuts them — and the matches a champion plays.
+ */
+export function lengthFacts(
+  form: TournamentForm,
+  length: TournamentLength,
+): { matchdays: number; rounds: number; road: number } {
+  const settings = { ...form, length };
+  const road = unbeatenRoad(settings, bundle.tournament);
+  const matchdays = form.league ? bundle.tournament.lengths[length].leagueMatchdays : 0;
+  return { matchdays, rounds: road - matchdays - (form.knockout === 'double' ? 1 : 0), road };
+}
+
+/**
+ * The length as tiles (the menus' polish, 2026-11-30), as the campaign's difficulties: each its
+ * rank in pips and what it comes to — the league's matchdays, the knockout's rounds, the matches
+ * to the title — so the choice is read rather than guessed from a word and a line under it.
+ */
+function lengthTiles(form: TournamentForm): string {
+  const tiles = TOURNAMENT_LENGTHS.map((length, i) => {
+    const { matchdays, rounds, road } = lengthFacts(form, length);
+    const fact = (icon: string, text: string, extra = ''): string =>
+      `<span class="fact${extra}">${icon}<span>${escape(text)}</span></span>`;
+    return tile(
+      'length',
+      `data-length="${length}"`,
+      length === form.length,
+      `<span class="tile-head"><b>${escape(t(`tournament.length.${length}`))}</b>${rankPips(i, TOURNAMENT_LENGTHS.length)}</span>` +
+        `<span class="facts">` +
+        (form.league ? fact(ICONS.table, t('tournament.factMatchdays', { n: matchdays })) : '') +
+        fact(ICONS.bracket, t('tournament.factRounds', { n: rounds })) +
+        fact(ICONS.trophy, t('tournament.factRoad', { n: road }), ' road') +
+        `</span>`,
+    );
+  }).join('');
+  return (
+    `<div class="length-choice"><span class="tile-label">${tipped(t('tournament.length'), t('tournament.tip.length'))}</span>` +
+    `<div class="tiles lengths" style="--tiles:${TOURNAMENT_LENGTHS.length}">${tiles}</div></div>`
+  );
+}
+
 export function setupMarkup(form: TournamentForm, hostName: string): string {
   const { teamSize: sizes } = TOURNAMENT_LIMITS;
   const teamName =
@@ -292,7 +335,6 @@ export function setupMarkup(form: TournamentForm, hostName: string): string {
   const levelTop = form.archnemesis ? MAX_LEVEL - 1 : MAX_LEVEL;
   // Always there, only disabled without him, so the panel keeps its size (the user's, 2026-10-28).
   const archName = `<label${form.archnemesis ? '' : ' class="off"'}>${t('tournament.archName')}<input id="arch-name" type="text" maxlength="16" value="${escape(form.archName)}"${form.archnemesis ? '' : ' disabled'} /></label>`;
-  const road = unbeatenRoad(form, bundle.tournament);
   const finalNote =
     form.knockout === 'double' && form.matchTeams.min > 2
       ? `<p class="note">${escape(t('tournament.finalNote'))}</p>`
@@ -320,8 +362,7 @@ export function setupMarkup(form: TournamentForm, hostName: string): string {
         <section class="setup-shape">
           <h2>${t('tournament.shape')}</h2>
           <div class="settings">
-            <label>${tipped(t('tournament.length'), t('tournament.tip.length'))}${choice('length', t('tournament.length'), TOURNAMENT_LENGTHS, form.length, (l) => t(`tournament.length.${l}`), 'seg')}</label>
-            <p class="note road">${escape(t('tournament.road', { n: road }))}</p>
+            ${lengthTiles(form)}
             <label>${tipped(t('tournament.league'), t('tournament.tip.league'))}${choice('league', t('tournament.league'), ['yes', 'no'] as const, form.league ? 'yes' : 'no', (v) => (v === 'yes' ? t('tournament.withLeague') : t('tournament.noLeague')), 'seg')}</label>
             <label>${tipped(t('tournament.knockout'), t('tournament.tip.knockout'))}${choice('knockout', t('tournament.knockout'), ['single', 'double'] as const, form.knockout, (v) => (v === 'single' ? t('tournament.single') : t('tournament.double')), 'seg')}</label>
             ${finalNote}

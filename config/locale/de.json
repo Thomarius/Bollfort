@@ -217,6 +217,7 @@
   "looks.favourite": "Favorit: Zufall wählt nur aus den Favoriten",
   "looks.preview": "Vorschau: die Optik groß und im Spiel, mit ihrer Musik",
   "looks.favouritesHint": "Zufall wählt nur aus den Favoriten, oder aus allen Optiken, wenn es keine gibt",
+  "looks.favourites": "Favoriten",
   "looks.heartAll": "Alle",
   "looks.heartNone": "Keine",
   "looks.done": "Fertig",
@@ -320,7 +321,18 @@
   },
   "lobby.freeForAll": "Jeder gegen jeden",
   "lobby.teamsOf": "Teams zu {n}",
-  "lobby.statement": "{players} Spieler · {teams} · {rounds} Runden · {lives} Leben, dann gewinnt die höchste Punktzahl.",
+  "lobby.playersChip": {
+    "one": "{n} Spieler",
+    "other": "{n} Spieler"
+  },
+  "lobby.roundsChip": {
+    "one": "{n} Runde",
+    "other": "{n} Runden"
+  },
+  "lobby.livesChip": {
+    "one": "{n} Leben",
+    "other": "{n} Leben"
+  },
   "lobby.teams": "Teams",
   "lobby.teamSize": "Teamgröße",
   "lobby.players": "Spieler",
@@ -545,9 +557,21 @@
   "tournament.length.short": "Kurz",
   "tournament.length.medium": "Mittel",
   "tournament.length.long": "Lang",
-  "tournament.road": {
-    "one": "Wer jedes Spiel gewinnt, spielt {n} Spiel.",
-    "other": "Wer jedes Spiel gewinnt, spielt {n} Spiele."
+  "tournament.factMatchdays": {
+    "one": "{n} Spieltag",
+    "other": "{n} Spieltage"
+  },
+  "tournament.factRounds": {
+    "one": "{n} K.‑o.‑Runde",
+    "other": "{n} K.‑o.‑Runden"
+  },
+  "tournament.factRoad": {
+    "one": "{n} Spiel zum Titel",
+    "other": "{n} Spiele zum Titel"
+  },
+  "tournament.roundsChip": {
+    "one": "{n} Runde pro Spiel",
+    "other": "{n} Runden pro Spiel"
   },
   "tournament.league": "Vorrunde",
   "tournament.withLeague": "Liga",
@@ -764,7 +788,6 @@
   "lobby.specialsOff": "Aus",
   "lobby.specialsOn": "An",
   "lobby.towerAria": "Dein Spezialturm",
-  "lobby.specialsStatement": "Jeder bringt einen Spezialturm mit.",
   "hud.towerOffer": "Rechte Taste: {tower} für {cost}",
   "hud.towerOfferPad": "{turn}: {tower} für {cost}",
   "hud.towerPlacing": "{tower} wird gesetzt · rechte Taste für eine Kanone",
@@ -1055,7 +1078,9 @@
   "howTo.ships": "Schiffe beschießen deine Mauern. Ziel, wohin sie fahren.",
   "howTo.shipKinds": "Versenk Transporter zuerst an der Küste. Eis blockiert das Bauen.",
   "howTo.grunts": "Soldaten schlagen einmal pro Kampf zu. Abschießen oder einmauern.",
-  "howTo.threat": "Drück die Flotte unter die Linie: Level geschafft.",
+  "howTo.threat": "Drück die Flotte unter die Linie oder halte durch.",
+  "howTo.continues": "Keine Leben: Ein verlorenes Level wird wiederholt, für eine Fortsetzung.",
+  "howTo.upgrades": "Nach manchen Leveln wählt jeder eine von zwei Verbesserungen.",
   "campaign.upgradeTitle": "Wähle eine Verbesserung",
   "campaign.upgradeOne": "Deine letzte Verbesserung",
   "campaign.upgradeNote": "Sie bleibt dir bis zum Ende der Kampagne. Jede gibt es nur einmal.",
@@ -1147,38 +1172,6 @@
   },
   "campaign.difficulty": "Schwierigkeit",
   "campaign.players": "Spieler",
-  "campaign.soloLine": "Du allein gegen die Flotte",
-  "campaign.coopLine": {
-    "one": "{n} Spieler, online",
-    "other": "{n} Spieler, online"
-  },
-  "campaign.factContinuesAny": "Beliebig viele Fortsetzungen",
-  "campaign.factContinuesNone": "Keine Fortsetzung",
-  "campaign.factContinues": {
-    "one": "{n} Fortsetzung",
-    "other": "{n} Fortsetzungen"
-  },
-  "campaign.factUpgrades": {
-    "one": "{n} Verbesserung",
-    "other": "{n} Verbesserungen"
-  },
-  "campaign.factPoints": "Punkte × {m}",
-  "campaign.factStart": "Beginnt bei Level {n}",
-  "campaign.factStartBonus": "Beginnt bei Level {n}, +{p}",
-  "campaign.you": "Du",
-  "campaign.colourHeld": "Farbe von {name}",
-  "campaign.towerAbout": "Was {tower} kann",
-  "campaign.towerPreview": "So feuert er, gezeigt gegen Mauern",
-  "campaign.towerShort.bertha": "Ein Kreuz aus fünf Feldern, das jedes Schiff darunter trifft.",
-  "campaign.towerShort.architect": "Baut nach jeder Schlacht zerstörte Mauern um sich wieder auf.",
-  "campaign.towerShort.lightning": "Schlägt sofort ein und springt von Feind zu Feind.",
-  "campaign.towerShort.biggest": "Eine riesige Kugel je Schlacht: versenkt alles in der Nähe.",
-  "campaign.towerShort.laser": "Ein Strahl, sofort, durch mehrere Schiffe in einer Linie.",
-  "campaign.towerShort.subwoofer": "Eine breite Welle bis zum Kartenrand, die das Erste jeder Bahn trifft.",
-  "campaign.towerShort.drone": "Eine Drohne, die Schiffe nahe deinem letzten Schuss jagt.",
-  "campaign.towerShort.fortified": "Unzerstörbare Mauer, die wie eine Kanone feuert.",
-  "campaign.difficulty": "Schwierigkeit",
-  "campaign.players": "Spieler",
   "campaign.soloLine": "1 Spieler",
   "campaign.coopLine": {
     "one": "{n} Spieler, online",
@@ -1212,12 +1205,5 @@
   "campaign.retreatThreat": "Der Feind flieht in Panik!",
   "campaign.retreatRounds": "Der Feind gibt die Belagerung auf!",
   "howTo.campaignRules": "Die Kampagne: gemeinsam gegen eine Flotte, Level für Level.",
-  "howTo.rules.together": "Ein bis drei Spieler verteidigen gemeinsam eine Insel. Es gibt keine gegnerischen Burgen: Der Feind ist eine Flotte.",
-  "howTo.rules.levels": "Sechs Level nacheinander, jedes auf einer eigenen Karte; das letzte ist die Entscheidungsschlacht.",
-  "howTo.rules.fleet": "Schiffe beschießen eure Mauern, Transporter setzen Soldaten ab, die Mauern einreißen und Burgen nehmen, Frostschiffe hinterlassen Eis, auf dem nichts gebaut werden kann.",
-  "howTo.rules.threat": "Der Balken oben ist die Bedrohung durch die Flotte. Drückt sie unter die goldene Marke oder haltet bis zur letzten Runde durch, und das Level ist geschafft.",
-  "howTo.rules.continues": "Es gibt keine Leben. Ein verlorenes Level wird von vorn gespielt und kostet eine Fortsetzung des Schwierigkeitsgrads — umsonst, wenn es in der ersten Runde verloren ging.",
-  "howTo.rules.upgrades": "Nach manchen Leveln wählt jeder Spieler eines von zwei Upgrades, das für die ganze Kampagne bleibt: schnellere Schüsse, schwerere Kugeln, mehr Kanonen oder ein Spezialturm.",
-  "howTo.rules.saved": "Punkte werden von Level zu Level mitgenommen, und die Kampagne wird nach jedem Level gespeichert, um später weiterzuspielen.",
   "menu.campaignRules": "Die Regeln der Kampagne"
 }

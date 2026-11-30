@@ -217,6 +217,7 @@
   "looks.favourite": "Favourite: Random draws only from the favourites",
   "looks.preview": "Preview: the style large and in play, with its music",
   "looks.favouritesHint": "Random draws only from the favourites, or from every style when there are none",
+  "looks.favourites": "Favourites",
   "looks.heartAll": "All",
   "looks.heartNone": "None",
   "looks.done": "Done",
@@ -323,7 +324,18 @@
   },
   "lobby.freeForAll": "Free-for-all",
   "lobby.teamsOf": "Teams of {n}",
-  "lobby.statement": "{players} players · {teams} · {rounds} rounds · {lives} lives, then the best score wins.",
+  "lobby.playersChip": {
+    "one": "{n} player",
+    "other": "{n} players"
+  },
+  "lobby.roundsChip": {
+    "one": "{n} round",
+    "other": "{n} rounds"
+  },
+  "lobby.livesChip": {
+    "one": "{n} life",
+    "other": "{n} lives"
+  },
   "lobby.teams": "Teams",
   "lobby.teamSize": "Team size",
   "lobby.players": "Players",
@@ -548,9 +560,21 @@
   "tournament.length.short": "Short",
   "tournament.length.medium": "Medium",
   "tournament.length.long": "Long",
-  "tournament.road": {
-    "one": "Win every match and it is {n} match.",
-    "other": "Win every match and it is {n} matches."
+  "tournament.factMatchdays": {
+    "one": "{n} matchday",
+    "other": "{n} matchdays"
+  },
+  "tournament.factRounds": {
+    "one": "{n} knockout round",
+    "other": "{n} knockout rounds"
+  },
+  "tournament.factRoad": {
+    "one": "{n} match to the title",
+    "other": "{n} matches to the title"
+  },
+  "tournament.roundsChip": {
+    "one": "{n} round a match",
+    "other": "{n} rounds a match"
   },
   "tournament.league": "League stage",
   "tournament.withLeague": "League",
@@ -767,7 +791,6 @@
   "lobby.specialsOff": "Off",
   "lobby.specialsOn": "On",
   "lobby.towerAria": "Your special tower",
-  "lobby.specialsStatement": "Each player brings a special tower.",
   "hud.towerOffer": "Right button: {tower} for {cost}",
   "hud.towerOfferPad": "{turn}: {tower} for {cost}",
   "hud.towerPlacing": "Placing {tower} · right button for a cannon",
@@ -1058,7 +1081,9 @@
   "howTo.ships": "Ships shoot your walls. Aim where they are going.",
   "howTo.shipKinds": "Sink transports at the coast first. Ice blocks building.",
   "howTo.grunts": "Soldiers strike once a battle. Shoot or wall them in.",
-  "howTo.threat": "Sink the fleet below the line to clear the level.",
+  "howTo.threat": "Push the fleet below the line, or outlast it.",
+  "howTo.continues": "No lives: a lost level is replayed, for a continue.",
+  "howTo.upgrades": "After some levels each player picks one of two upgrades.",
   "campaign.upgradeTitle": "Choose an upgrade",
   "campaign.upgradeOne": "Your last upgrade",
   "campaign.upgradeNote": "Yours to the campaign's end. Each upgrade is taken once at most.",
@@ -1150,38 +1175,6 @@
   },
   "campaign.difficulty": "Difficulty",
   "campaign.players": "Players",
-  "campaign.soloLine": "Just you against the fleet",
-  "campaign.coopLine": {
-    "one": "{n} player, online",
-    "other": "{n} players, online"
-  },
-  "campaign.factContinuesAny": "Unlimited continues",
-  "campaign.factContinuesNone": "No continues",
-  "campaign.factContinues": {
-    "one": "{n} continue",
-    "other": "{n} continues"
-  },
-  "campaign.factUpgrades": {
-    "one": "{n} upgrade",
-    "other": "{n} upgrades"
-  },
-  "campaign.factPoints": "Points × {m}",
-  "campaign.factStart": "Starts at level {n}",
-  "campaign.factStartBonus": "Starts at level {n}, +{p}",
-  "campaign.you": "You",
-  "campaign.colourHeld": "{name}'s colour",
-  "campaign.towerAbout": "What the {tower} does",
-  "campaign.towerPreview": "How it fires, shown against walls",
-  "campaign.towerShort.bertha": "A five-tile cross that hammers every ship under it.",
-  "campaign.towerShort.architect": "Rebuilds broken walls around it after each battle.",
-  "campaign.towerShort.lightning": "Strikes at once, then jumps from foe to foe.",
-  "campaign.towerShort.biggest": "One huge shell a battle: sinks everything near it.",
-  "campaign.towerShort.laser": "An instant beam through several ships in a line.",
-  "campaign.towerShort.subwoofer": "A wide wave to the map's edge, hitting the first in each lane.",
-  "campaign.towerShort.drone": "A drone that hunts ships near your last shot.",
-  "campaign.towerShort.fortified": "Unbreakable wall that fires like a cannon.",
-  "campaign.difficulty": "Difficulty",
-  "campaign.players": "Players",
   "campaign.soloLine": "1 player",
   "campaign.coopLine": {
     "one": "{n} player, online",
@@ -1215,12 +1208,5 @@
   "campaign.retreatThreat": "The enemy flees in panic!",
   "campaign.retreatRounds": "The enemy gives up the siege!",
   "howTo.campaignRules": "The campaign: together against a fleet, level by level.",
-  "howTo.rules.together": "One to three players defend one island together. There are no opponents' castles: the enemy is a fleet of ships.",
-  "howTo.rules.levels": "Six levels in a row, each on a map of its own; the last one is the final battle.",
-  "howTo.rules.fleet": "Ships shoot your walls, transports land soldiers who smash walls and take castles, frost ships leave ice nothing can be built on.",
-  "howTo.rules.threat": "The bar at the top is the fleet's threat. Push it below the gold mark, or hold out until the last round, and the level is cleared.",
-  "howTo.rules.continues": "There are no lives. A lost level is played again from its start, spending one of the difficulty's continues — free if it was lost in its first round.",
-  "howTo.rules.upgrades": "After some levels each player chooses one of two upgrades, kept for the whole campaign: faster shots, heavier shells, more guns or a special tower.",
-  "howTo.rules.saved": "Points carry over from level to level, and the campaign is saved after each one, to go on later.",
   "menu.campaignRules": "The campaign's rules"
 }

@@ -11,6 +11,7 @@ import {
 import { isStyle } from './styles/registry.js';
 
 import { t } from './i18n.js';
+import { withIcon } from './icons.js';
 import { escape } from './html.js';
 import { lookName } from './looks.js';
 
@@ -102,8 +103,8 @@ export function creditsHtml(audio: AudioManifest): string {
   const shared = music.filter((file) => trackStyle(file.path) === null);
   return `
     <div class="panel">
-      <h2>${t('credits.title')}</h2>
       <div class="made-by">
+        <h2>${t('credits.title')}</h2>
         <p class="game">Bollfort</p>
         <p class="byline">${escape(t('credits.byline', { name: GAME_AUTHOR }))}</p>
         <dl>
@@ -119,7 +120,7 @@ export function creditsHtml(audio: AudioManifest): string {
         ${group(t('credits.sfx'), sfx.map(item))}
         ${group(t('credits.fonts'), FONTS.map(fontItem))}
       </div>
-      <button class="close quiet" data-back>${t('credits.close')}</button>
+      <button class="close quiet" data-back>${withIcon('close', t('credits.close'))}</button>
     </div>`;
 }
 

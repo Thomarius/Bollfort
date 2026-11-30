@@ -1,6 +1,11 @@
 import { stepsOf, type Save, type Step, type TournamentSettings } from '@bollfort/tournament';
 
+import { TOURNAMENT_LENGTHS } from '@bollfort/config';
+
+import { MARKS, playersIcon, UPGRADE_ICONS } from './campaignIcons.js';
 import { language, t } from './i18n.js';
+import { ICONS } from './icons.js';
+import { chip, rankPips } from './menuParts.js';
 
 /** A tournament in words, for the resume list, the standings and the end. */
 
@@ -80,4 +85,30 @@ export function playedWhen(iso: string, now: Date = new Date()): string {
     ...(sameYear ? {} : { year: 'numeric' }),
   }).format(date);
   return `${when}, ${time}`;
+}
+
+/**
+ * The settings that shape a tournament as pills beside its title (the menus' polish, 2026-11-30),
+ * as the campaign's screens say where they stand: its length by its pips, the team size, the
+ * league, the knockout, the rounds a match, and the towers where they are played.
+ */
+export function settingsChips(settings: TournamentSettings): string {
+  const length = TOURNAMENT_LENGTHS.indexOf(settings.length);
+  const chips = [
+    chip(rankPips(length, TOURNAMENT_LENGTHS.length), t(`tournament.length.${settings.length}`)),
+    chip(
+      playersIcon(Math.min(3, settings.teamSize)),
+      settings.teamSize === 1
+        ? t('lobby.freeForAll')
+        : t('lobby.teamsOf', { n: settings.teamSize }),
+    ),
+    ...(settings.league ? [chip(ICONS.table, t('tournament.withLeague'))] : []),
+    chip(
+      ICONS.bracket,
+      settings.knockout === 'double' ? t('tournament.double') : t('tournament.single'),
+    ),
+    chip(MARKS.rounds, t('tournament.roundsChip', { n: settings.maxRounds })),
+    ...(settings.specials ? [chip(UPGRADE_ICONS.tower, t('lobby.specials'))] : []),
+  ];
+  return `<div class="chips tournament-chips">${chips.join('')}</div>`;
 }

@@ -13201,3 +13201,45 @@ rolled-out tournament's, the finished tree with its champion. No save format or 
 German's heading for a tournament lost is now "Aus dem Turnier": "Ausgeschieden" stood over
 "Ausgeschieden: Verliererrunde 2.". Five texts of the old table gone. Looked at in English and
 German at 1400 × 900, from saves made by the tournament core and put in the page's storage.
+
+## 16zj. The menus polished after the campaign's screens (2026-11-30)
+
+The campaign's screens had been reworked that morning (CAMPAIGN §14.1, its polish of 2026-11-30):
+choices as tiles of one size, the chosen shown by edge, tint and tick; a screen's state as pills by
+its title; every state within a Steam Deck's 1280 × 800. The rest of the menus were looked over
+against it and the findings triaged with the user. Declined: filling the new tournament's team
+column, which is full at a team of four, and the lobby's empty seat column, which is room for
+eight players — a panel should not change with the player count (the user's). Done:
+
+- **Shared parts**: `menuParts.ts` (`tile`, `chip`, `rankPips`), moved out of the campaign's
+  screens; `ICONS` gained the league table, the bracket and Close.
+- **New tournament**: the length as three tiles, each its pips and what it comes to with the
+  settings as they stand — matchdays, knockout rounds (fewer where the field's cap cuts them) and
+  the matches to the title (`lengthFacts`) — in place of a segmented choice and a line under it.
+  The rows a little closer; the panel's fixed height measured afresh at 688 to 744px, the tallest
+  English's double elimination with its note, in 752.
+- **A tournament between matches**: its settings as pills by the title (`settingsChips`) in place
+  of a grey line at the foot and the stage line under the map; the road's stops joined as a path,
+  the way come in the accent; the tabs segmented as How to play's and the Options' (underlined tabs
+  had been a second kind); the other matches' teams with their level, the rest a line under them.
+- **Lobby**: the rounds and lives as pills by the title — no longer offered, so read nowhere — and
+  for a guest the teams, players and towers too, in place of its sentence. On the title's line,
+  so the lobby keeps the height it was measured at.
+- **Pause**: Resume across the panel, the windows in equal columns with their icons, Leave below a
+  rule, every button one size — Leave's asking again had made it grow.
+- **How to play's Campaign tab**: pictures in place of the page of words — the team and the six
+  levels' path, continues (a level lost, the way back, a pip going out), upgrades (two cards, one
+  picked) — 21 pages now; the threat's caption says "or outlast it". The page-of-words support
+  went with it.
+- **Small**: Find a game's ring with a refresh arrow in it (alone, still, it read as an empty radio
+  button) and its empty states an icon in a disc over the words; the name window's Continue across
+  the panel as the tutorial offer's buttons; the menu's "new" mark a pulsing dot, since an accent
+  edge now means chosen; the home menu's unavailable buttons dashed; the gallery's waiting cards a
+  blank picture, not a broken image's edge, and its All/None named Favourites; Credits' title a
+  small label over the game's name; every window's Close with its icon, as every screen's Back
+  has its arrow.
+
+The locales had a block of the campaign's texts twice since the morning, the first copy shadowed
+by the second; the first went. Three texts nothing shows went (`lobby.statement`,
+`lobby.specialsStatement`, `tournament.road`) and the seven rules lines. Looked at in German and
+English at 1400 × 900 and 1280 × 800.

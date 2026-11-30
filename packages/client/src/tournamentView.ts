@@ -13,7 +13,7 @@ import { ICONS } from './icons.js';
 import { formatNumber, ordinal, t } from './i18n.js';
 import type { LobbyTab, TournamentTab } from './lobby.js';
 import { rankMoves, roadOf, stakesOf, type RoadStop } from './tournamentRoad.js';
-import { isLastStep, settingsLine, stageName } from './tournamentText.js';
+import { isLastStep, settingsChips, stageName } from './tournamentText.js';
 
 /**
  * A tournament between its matches, as markup (TOURNAMENT §1.8): where it stands — the
@@ -274,17 +274,35 @@ function leagueTable(save: Save, progress: Progress): string {
   );
 }
 
-/** Matches as small cards, the teams of each one under another; at most six, then a count. */
+/** A team's strength as its bots play: their level, the mean where there are several. */
+function teamLevel(save: Save, id: number): number | null {
+  const levels = (save.teams[id]?.members ?? [])
+    .map((m) => m.level)
+    .filter((l): l is number => l !== null);
+  if (levels.length === 0) return null;
+  return Math.round(levels.reduce((a, b) => a + b, 0) / levels.length);
+}
+
+/**
+ * Matches as small cards, the teams of each one under another, each with its level as the lobby's
+ * seats show a bot's (the menus' polish, 2026-11-30); at most six, then a line with the rest.
+ */
 function matchCards(save: Save, matches: readonly (readonly number[])[]): string {
   if (matches.length === 0) return '';
-  const shown = matches
-    .slice(0, 6)
-    .map((m) => `<li>${m.map((id) => `<span>${teamLabel(save, id)}</span>`).join('')}</li>`);
+  const row = (id: number): string => {
+    const level = teamLevel(save, id);
+    const tag =
+      level === null
+        ? ''
+        : `<span class="level-tag">${escape(t('lobby.level', { n: level }))}</span>`;
+    return `<span class="team-row"><span class="team-name">${teamLabel(save, id)}</span>${tag}</span>`;
+  };
+  const shown = matches.slice(0, 6).map((m) => `<li>${m.map(row).join('')}</li>`);
   const more =
     matches.length > shown.length
-      ? `<li class="more">${escape(t('tournament.moreMatches', { n: matches.length - shown.length }))}</li>`
+      ? `<p class="note more-matches">${escape(t('tournament.moreMatches', { n: matches.length - shown.length }))}</p>`
       : '';
-  return `<h3>${t('tournament.otherMatches')}</h3><ul class="other-matches">${shown.join('')}${more}</ul>`;
+  return `<h3>${t('tournament.otherMatches')}</h3><ul class="other-matches">${shown.join('')}</ul>${more}`;
 }
 
 /** The next step's matches the host's team is not in. */
@@ -393,11 +411,11 @@ export function tournamentTab(save: Save, progress: Progress, open: LobbyTab): T
       <section class="standings">
         <h2><span>${inLeague ? t('tournament.league') : t('tournament.knockout')}</span>${inLeague ? leagueButton() : bracketButton()}</h2>
         ${standings}
-      </section>
-      <p class="note subtitle">${escape(settingsLine(save.settings))}</p>`;
+      </section>`;
   const match = progress.next?.matches[progress.hostMatch] ?? [];
   return {
     markup,
+    chips: settingsChips(save.settings),
     header: `${roadStrip(save, progress)}${stakesLine(save, progress)}`,
     open,
     lastMatch: isLastStep(save, progress.done),

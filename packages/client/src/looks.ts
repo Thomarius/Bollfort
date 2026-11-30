@@ -258,14 +258,18 @@ export function galleryMarkup(
       return (
         // The chosen one is where a controller's focus starts (`padMenus.ts`).
         `<button class="card${chosen}" data-choice="${choice}"${hint}${chosen === '' ? '' : ' data-main'}>` +
-        `<img alt="" data-preview="${choice}" />` +
+        // A blank picture until its own comes: an image with no source drew a broken one's edge
+        // across the waiting light (the menus' polish, 2026-11-30).
+        `<img alt="" src="${BLANK_PICTURE}" data-preview="${choice}" />` +
         `<span class="name">${escape(lookName(choice))}</span>${badges}${mark}${tag}${zoom}</button>`
       );
     })
     .join('');
   return (
     `<div class="panel"><div class="head"><h2>${t('looks.title')}</h2>` +
+    // Named, so All and None say what they mark (the menus' polish, 2026-11-30).
     `<div class="hearts" data-tip="${escape(t('looks.favouritesHint'))}">` +
+    `<span class="hearts-label">${t('looks.favourites')}</span>` +
     `<button class="hearts-all">${heart(true)} ${t('looks.heartAll')}</button>` +
     `<button class="hearts-none">${heart(false)} ${t('looks.heartNone')}</button></div></div>` +
     `<div class="tabs">${tab('build', t('looks.build'))}${tab('combat', t('looks.combat'))}</div>` +
@@ -273,6 +277,10 @@ export function galleryMarkup(
     `<button class="done" data-back>${t('looks.done')}</button></div>`
   );
 }
+
+/** A transparent pixel, a card's picture until the style's own is made. */
+const BLANK_PICTURE =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /** A choice's picture: the style's own, rendered on first asking, or the die for random. */
 export function lookPicture(choice: LookChoice): Promise<string> {

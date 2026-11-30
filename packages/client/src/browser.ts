@@ -4,7 +4,7 @@ import { escape } from './html.js';
 import type { TextKey } from '@bollfort/config';
 
 import { t } from './i18n.js';
-import { withIcon } from './icons.js';
+import { ICONS, withIcon } from './icons.js';
 
 /**
  * The games browser (STEAM.md §4): the Find a game window's list of open rooms, each with a
@@ -101,6 +101,24 @@ export function filtersMarkup(filters: BrowserFilters): string {
  * and the one button that hosts a public single match, as the menu's Single match does, for
  * others to find here (STEAM.md §4).
  */
+/**
+ * The list's empty states' mark, an icon in a disc over the words (the menus' polish, 2026-11-30):
+ * a grey sentence alone in the window had read as something missing.
+ */
+export function emptyMark(icon: string): string {
+  return `<span class="empty-mark">${icon}</span>`;
+}
+
+/** No server to ask: the window says so under a globe, keeping its shape. */
+export function noServerMarkup(): string {
+  return `<div class="browser-empty">${emptyMark(ICONS.globe)}<p class="note">${t('menu.noServer')}</p></div>`;
+}
+
+/** Asked and not yet answered. */
+export function lookingMarkup(): string {
+  return `<div class="browser-empty">${emptyMark(ICONS.search)}<p class="note">${t('menu.lookingForServer')}</p></div>`;
+}
+
 export function gamesMarkup(
   rooms: readonly RoomListing[],
   filters: BrowserFilters = NO_FILTERS,
@@ -109,7 +127,7 @@ export function gamesMarkup(
   if (shown.length === 0) {
     const none = rooms.length === 0 ? t('browser.none') : t('browser.noneMatching');
     return (
-      `<div class="browser-empty"><p class="note">${none}</p>` +
+      `<div class="browser-empty">${emptyMark(ICONS.search)}<p class="note">${none}</p>` +
       `<button id="host-public" class="primary">${withIcon('play', t('browser.hostPublic'))}</button>` +
       `<p class="note">${t('browser.hostPublicNote')}</p></div>`
     );

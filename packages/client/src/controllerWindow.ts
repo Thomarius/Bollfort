@@ -2,6 +2,7 @@ import { DEFAULT_BINDINGS, type PadAction } from './gamepad.js';
 import { glyphHtml } from './glyphs.js';
 import { escape } from './html.js';
 import { t } from './i18n.js';
+import { withIcon } from './icons.js';
 import { enhanceChoices } from './choices.js';
 import {
   CURSOR_SPEEDS,
@@ -82,7 +83,7 @@ export function openController(click: () => void): void {
           <label data-tip="${escape(t('controller.cursorTitle'))}">${t('controller.cursor')} <select class="cursor-speed" data-ui="seg">${speeds}</select></label>
         </div>
         <button type="button" class="restore quiet">${t('controller.restore')}</button>
-        <button class="close quiet" data-back>${t('credits.close')}</button>
+        <button class="close quiet" data-back>${withIcon('close', t('credits.close'))}</button>
       </div>`;
     const speed = root.querySelector<HTMLSelectElement>('.cursor-speed')!;
     speed.value = storedCursorSpeed();

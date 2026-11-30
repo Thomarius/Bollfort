@@ -199,7 +199,7 @@ describe('lobby', () => {
     expect(html).toContain('&lt;img');
   });
 
-  it('gives the host the table controls, bounded by the rules, and guests a statement', () => {
+  it('gives the host the table controls, bounded by the rules, and guests the table as pills', () => {
     const host = lobbyMarkup(
       view({ settings: { maxRounds: 12, teamSize: 1, continues: 2, specials: false } }),
     );
@@ -208,6 +208,10 @@ describe('lobby', () => {
     expect(host).not.toContain('id="lives"');
     expect(host).toContain('id="team-size"');
     expect(host).toContain('id="player-count"');
+    // The host's pills only what no control shows: the rounds and lives.
+    expect(host).toContain('12\u00a0rounds');
+    expect(host).toContain('3\u00a0lives');
+    expect(host).not.toContain('4\u00a0players');
 
     const guest = lobbyMarkup(
       view({
@@ -217,7 +221,8 @@ describe('lobby', () => {
       }),
     );
     expect(guest).not.toContain('id="max-rounds"');
-    expect(guest).toContain('12 rounds');
+    expect(guest).toContain('12\u00a0rounds');
+    expect(guest).toContain('4\u00a0players');
     expect(guest).toContain('Free-for-all');
   });
 

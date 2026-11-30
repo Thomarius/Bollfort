@@ -4,13 +4,15 @@ import {
   REFRESH_MS,
   filtersMarkup,
   gamesMarkup,
+  lookingMarkup,
+  noServerMarkup,
   parseFilters,
   parseRoomList,
   type BrowserFilters,
 } from './browser.js';
 import { enhanceChoices } from './choices.js';
 import { escape } from './html.js';
-import { withIcon } from './icons.js';
+import { ICONS, withIcon } from './icons.js';
 import { t } from './i18n.js';
 import { store, stored } from './storage.js';
 
@@ -57,29 +59,29 @@ export function openFindGames(actions: FindGamesActions): void {
         <h2>${t('browser.title')}</h2>
         <button class="refresh-games quiet" data-tip="${escape(t('browser.refreshTip'))}"
           aria-label="${escape(t('browser.refreshTip'))}" style="--refresh-ms: ${REFRESH_MS}ms">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle class="track" cx="12" cy="12" r="8" />
-            <circle class="fill" cx="12" cy="12" r="8" pathLength="100" />
+          <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="track" cx="12" cy="12" r="10" />
+            <circle class="fill" cx="12" cy="12" r="10" pathLength="100" />
           </svg>
+          ${ICONS.resume}
         </button>
       </div>
       ${actions.notice ? `<p class="notice">${escape(actions.notice)}</p>` : ''}
       ${filtersMarkup(filters)}
-      <div id="open-games"><p class="note">${t('menu.lookingForServer')}</p></div>
+      <div id="open-games">${lookingMarkup()}</div>
       <div class="split join-row">
         <input id="code" type="text" maxlength="8" spellcheck="false" autocomplete="off"
           aria-label="${escape(t('menu.codePlaceholder'))}" placeholder="${escape(t('menu.codePlaceholder'))}" />
         <button id="join">${withIcon('join', t('menu.join'))}</button>
       </div>
-      <button class="close quiet" data-back>${t('credits.close')}</button>
+      <button class="close quiet" data-back>${withIcon('close', t('credits.close'))}</button>
     </div>`;
   enhanceChoices(root);
   const list = root.querySelector<HTMLElement>('#open-games')!;
 
   const draw = (): void => {
     if (rooms === undefined) return;
-    const html =
-      rooms === null ? `<p class="note">${t('menu.noServer')}</p>` : gamesMarkup(rooms, filters);
+    const html = rooms === null ? noServerMarkup() : gamesMarkup(rooms, filters);
     // Only when it changed, so a Join button is not replaced under a pressed mouse.
     if (html !== shown) list.innerHTML = shown = html;
   };

@@ -11,6 +11,7 @@ import {
 
 import { escape } from './html.js';
 import { t } from './i18n.js';
+import { withIcon } from './icons.js';
 import { padText, pads } from './pads.js';
 
 /** The captions that speak of the wheel, and theirs where it zooms (`mouseWheelSetting.ts`). */
@@ -59,11 +60,6 @@ export interface HowToPage {
   loopMs: number;
   stillMs: number;
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, ms: number): void;
-  /**
-   * A page of words in place of the picture: its lines as a list, where rules need more than a
-   * caption (the campaign's, the user's, 2026-11-29).
-   */
-  text?: readonly TextKey[];
 }
 
 const art = defaultArtConfig;
@@ -1713,24 +1709,249 @@ const threatPage: HowToPage = {
   },
 };
 
+/** A person, head and shoulders, in a player's colour: the campaign's team. */
+function drawPerson(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  colour: string,
+): void {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.arc(x, y - size * 0.35, size * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x, y + size * 0.42, size * 0.5, size * 0.4, 0, Math.PI, 0);
+  ctx.fill();
+}
+
+/** A level on the campaign's path: a small island, cleared, lost, next or ahead. */
+function drawLevel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  state: 'cleared' | 'lost' | 'next' | 'ahead',
+): void {
+  ctx.fillStyle = state === 'ahead' ? pal.waterMid : RED.dark;
+  ctx.strokeStyle =
+    state === 'cleared' ? GOOD : state === 'lost' ? BAD : state === 'next' ? ACCENT : pal.rockMid;
+  ctx.lineWidth = state === 'next' ? 3 : 2;
+  ctx.setLineDash(state === 'ahead' ? [4, 4] : []);
+  ctx.beginPath();
+  ctx.roundRect(x - size / 2, y - size / 2, size, size, size * 0.22);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (state === 'cleared') verdict(ctx, true, x, y, size * 0.55);
+  if (state === 'lost') verdict(ctx, false, x, y, size * 0.5);
+}
+
+/** A crown in the accent, over the final level. */
+function drawFinalCrown(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  ctx.fillStyle = ACCENT;
+  ctx.beginPath();
+  ctx.moveTo(x - size / 2, y + size * 0.3);
+  ctx.lineTo(x - size / 2, y - size * 0.25);
+  ctx.lineTo(x - size / 4, y);
+  ctx.lineTo(x, y - size * 0.35);
+  ctx.lineTo(x + size / 4, y);
+  ctx.lineTo(x + size / 2, y - size * 0.25);
+  ctx.lineTo(x + size / 2, y + size * 0.3);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** The six levels' path across the picture, `cleared` of them done, the next lit. */
+function drawPath(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  y: number,
+  size: number,
+  states: readonly ('cleared' | 'lost' | 'next' | 'ahead')[],
+): number[] {
+  const xs = states.map((_, k) => w * (0.12 + (0.76 * k) / (states.length - 1)));
+  ctx.lineWidth = 2;
+  xs.slice(1).forEach((x, k) => {
+    ctx.strokeStyle = states[k] === 'cleared' ? GOOD : pal.rockMid;
+    ctx.setLineDash(states[k] === 'cleared' ? [] : [4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xs[k]! + size * 0.6, y);
+    ctx.lineTo(x - size * 0.6, y);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  states.forEach((state, k) => {
+    const last = k === states.length - 1;
+    drawLevel(ctx, xs[k]!, y, last ? size * 1.25 : size, state);
+  });
+  drawFinalCrown(ctx, xs.at(-1)!, y - size * 1.15, size * 0.55);
+  return xs;
+}
+
 /**
- * The campaign's rules first (the user's, 2026-11-29): how it differs from versus play and how a
- * run goes, in words, before the pictures of the fleet.
+ * The campaign (the menus' polish, 2026-11-30, in place of a page of words): one to three people
+ * together, and six levels on a path, cleared one after another to the final under its crown,
+ * while the fleet sails by.
  */
-const campaignRulesPage: HowToPage = {
+const campaignPage: HowToPage = {
   caption: 'howTo.campaignRules',
-  loopMs: 1000,
-  stillMs: 0,
-  draw() {},
-  text: [
-    'howTo.rules.together',
-    'howTo.rules.levels',
-    'howTo.rules.fleet',
-    'howTo.rules.threat',
-    'howTo.rules.continues',
-    'howTo.rules.upgrades',
-    'howTo.rules.saved',
-  ],
+  loopMs: 6400,
+  stillMs: 4700,
+  draw(ctx, w, h, ms) {
+    const t = Math.round(h / 10);
+    // The team, one more each beat to three.
+    const people = 1 + Math.min(2, Math.floor(ms / 900));
+    const colours = [RED.base, BLUE.base, art.players[2]!.base];
+    for (let k = 0; k < 3; k++) {
+      ctx.globalAlpha = k < people ? 1 : 0.2;
+      drawPerson(ctx, w / 2 + (k - 1) * t * 1.3, h * 0.17, t, colours[k]!);
+    }
+    ctx.globalAlpha = 1;
+    // The levels, one cleared every beat after the team is in.
+    const cleared = Math.max(0, Math.min(6, Math.floor((ms - 1200) / 600)));
+    const states = Array.from({ length: 6 }, (_, k) =>
+      k < cleared ? 'cleared' : k === cleared ? 'next' : 'ahead',
+    ) as ('cleared' | 'next' | 'ahead')[];
+    drawPath(ctx, w, h * 0.5, t * 1.2, states);
+    // The fleet sailing by beneath.
+    const x = w * (-0.1 + 1.2 * ((ms % 6400) / 6400));
+    drawShip(ctx, 'raider', x, h * 0.82, t, Math.PI / 2);
+    drawShip(ctx, 'transport', x - t * 2.6, h * 0.82, t, Math.PI / 2);
+    drawShip(ctx, 'frostship', x - t * 5.2, h * 0.82, t, Math.PI / 2);
+  },
+};
+
+/**
+ * No lives: a lost level is played again from its start, and a continue goes for it — three pips,
+ * one going out, and the level back to be played.
+ */
+const continuesPage: HowToPage = {
+  caption: 'howTo.continues',
+  loopMs: 5200,
+  stillMs: 3300,
+  draw(ctx, w, h, ms) {
+    const t = Math.round(h / 10);
+    const lost = ms >= 900 && ms < 2600;
+    const states = [0, 1, 2, 3, 4, 5].map((k) =>
+      k < 2 ? 'cleared' : k === 2 ? (lost ? 'lost' : 'next') : 'ahead',
+    ) as ('cleared' | 'lost' | 'next' | 'ahead')[];
+    const xs = drawPath(ctx, w, h * 0.62, t * 1.2, states);
+    // The way back to the level's start, an arrow round to it.
+    if (ms >= 1700) {
+      ctx.globalAlpha = span(ms, 1700, 2100);
+      text(ctx, '\u21BB', xs[2]!, h * 0.62 + t * 1.6, t * 1.4, ACCENT);
+      ctx.globalAlpha = 1;
+    }
+    // The continues, three pips, one spent as the level begins again.
+    const spent = span(ms, 2300, 2900);
+    for (let k = 0; k < 3; k++) {
+      const x = w / 2 + (k - 1) * t * 1.1;
+      const out = k === 2 ? spent : 0;
+      ctx.fillStyle = out > 0.5 ? pal.rockDark : ACCENT;
+      ctx.strokeStyle = pal.rockMid;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, h * 0.2, t * 0.38 * (1 - 0.25 * out), 0, Math.PI * 2);
+      ctx.fill();
+      if (out > 0.5) ctx.stroke();
+    }
+  },
+};
+
+/** An upgrade's card, its mark drawn in it, picked or passed over. */
+function drawCard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  state: 'open' | 'picked' | 'passed',
+  mark: (x: number, y: number, size: number) => void,
+): void {
+  ctx.globalAlpha = state === 'passed' ? 0.35 : 1;
+  ctx.fillStyle = pal.waterMid;
+  ctx.strokeStyle = state === 'picked' ? ACCENT : pal.rockMid;
+  ctx.lineWidth = state === 'picked' ? 3 : 2;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  mark(x, y - h * 0.05, h * 0.45);
+  if (state === 'picked') {
+    ctx.fillStyle = ACCENT;
+    ctx.beginPath();
+    ctx.arc(x + w / 2 - 14, y - h / 2 + 14, 9, 0, Math.PI * 2);
+    ctx.fill();
+    // The tick dark on the accent's disc, as a chosen tile's.
+    const cx = x + w / 2 - 14;
+    const cy = y - h / 2 + 14;
+    ctx.strokeStyle = pal.waterDeep;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 4, cy);
+    ctx.lineTo(cx - 1, cy + 3);
+    ctx.lineTo(cx + 4.5, cy - 3.5);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Upgrades: after a level two cards, faster shots and more guns; the mouse goes to one and picks
+ * it, the other passed over, kept for the whole campaign.
+ */
+const upgradesPage: HowToPage = {
+  caption: 'howTo.upgrades',
+  loopMs: 5000,
+  stillMs: 3000,
+  draw(ctx, w, h, ms) {
+    const t = Math.round(h / 10);
+    const picked = ms >= 2000;
+    const cardW = w * 0.3;
+    const cardH = h * 0.6;
+    const left = { x: w * 0.32, y: h * 0.48 };
+    const right = { x: w * 0.68, y: h * 0.48 };
+    // Faster shots: a ball with its speed lines.
+    drawCard(ctx, left.x, left.y, cardW, cardH, picked ? 'passed' : 'open', (x, y, size) => {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(x + size * 0.15, y, size * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (const dy of [-0.22, 0, 0.22]) {
+        ctx.beginPath();
+        ctx.moveTo(x - size * 0.6, y + dy * size);
+        ctx.lineTo(x - size * 0.25, y + dy * size);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    });
+    // More guns: a cannon and a plus.
+    drawCard(ctx, right.x, right.y, cardW, cardH, picked ? 'picked' : 'open', (x, y, size) => {
+      ctx.fillStyle = RED.base;
+      ctx.beginPath();
+      ctx.arc(x - size * 0.1, y + size * 0.1, size * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = RED.dark;
+      ctx.beginPath();
+      ctx.arc(x - size * 0.1, y + size * 0.1, size * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      text(ctx, '+1', x + size * 0.42, y - size * 0.3, size * 0.4, ACCENT);
+    });
+    // The mouse from below to the right card, pressed as it picks.
+    const go = ease(span(ms, 400, 1700));
+    const px = w * 0.5 + (right.x - w * 0.5) * go;
+    const py = h * 0.95 + (right.y + cardH * 0.1 - h * 0.95) * go;
+    const pressed = ms >= 1850 && ms < 2150;
+    if (pressed) drawFlash(ctx, px, py, t, span(ms, 1850, 2150));
+    drawPointer(ctx, px, py, t * (pressed ? 0.9 : 1));
+  },
 };
 
 /** A section of the pages, a tab of its own. */
@@ -1763,7 +1984,15 @@ export const HOW_TO_PLAY: readonly HowToChapter[] = [
   {
     id: 'campaign',
     title: 'howTo.section.campaign',
-    pages: [campaignRulesPage, shipsPage, kindsPage, gruntsPage, threatPage],
+    pages: [
+      campaignPage,
+      shipsPage,
+      kindsPage,
+      gruntsPage,
+      threatPage,
+      continuesPage,
+      upgradesPage,
+    ],
   },
 ];
 
@@ -1820,7 +2049,6 @@ export function openHowToPlay(
           `<button class="tab" data-section="${chapter.id}">${t(chapter.title)}</button>`,
       ).join('')}</div>
       <canvas width="480" height="300"></canvas>
-      <ul class="rules" hidden></ul>
       <p class="caption"></p>
       <div class="nav">
         <button class="back" aria-label="${t('howTo.back')}">‹</button>
@@ -1832,12 +2060,11 @@ export function openHowToPlay(
           .join('')}</span>
         <button class="next" aria-label="${t('howTo.next')}" data-main>›</button>
       </div>
-      <button class="close quiet" data-back>${t('howTo.close')}</button>
+      <button class="close quiet" data-back>${withIcon('close', t('howTo.close'))}</button>
     </div>`;
   document.body.append(root);
   const canvas = root.querySelector('canvas')!;
   const caption = root.querySelector<HTMLElement>('.caption')!;
-  const rules = root.querySelector<HTMLElement>('.rules')!;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.tab')];
   const dots = [...root.querySelectorAll<HTMLButtonElement>('.dot')];
   const back = root.querySelector<HTMLButtonElement>('.back')!;
@@ -1872,10 +2099,6 @@ export function openHowToPlay(
       pages.map((p) => p.page.caption),
     );
     writeCaption();
-    // A page of words shows them in the picture's place.
-    rules.hidden = page.text === undefined;
-    canvas.hidden = page.text !== undefined;
-    rules.innerHTML = (page.text ?? []).map((key) => `<li>${escape(t(key))}</li>`).join('');
     for (const tab of tabs) tab.classList.toggle('on', tab.dataset.section === chapter.id);
     // The dots of the section shown only, its page's lit.
     dots.forEach((dot, i) => {

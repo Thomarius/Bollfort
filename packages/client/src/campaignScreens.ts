@@ -30,6 +30,7 @@ import { campaignGraphMarkup } from './campaignGraph.js';
 import { CHECK, FACT_ICONS, MARKS, playersIcon, shipIcon, UPGRADE_ICONS } from './campaignIcons.js';
 import { colourPickerMarkup, storedColour } from './colourChoice.js';
 import { escape } from './html.js';
+import { chip, rankPips, tile } from './menuParts.js';
 import { ICONS, withIcon } from './icons.js';
 import { formatNumber, t } from './i18n.js';
 import type { SavedCampaign } from './campaignSaves.js';
@@ -111,14 +112,6 @@ export function upgradeHint(config: CampaignConfig, kind: UpgradeKind): string {
           : u.openingCannons,
     m: u.roundCannons,
   });
-}
-
-/**
- * A fact as a pill, its icon and its words (the screens' polish, 2026-11-30): the campaign's
- * screens say where things stand in a row of these rather than in a line of small print.
- */
-function chip(icon: string, text: string, extra = ''): string {
-  return `<span class="chip${extra}">${icon}<span>${escape(text)}</span></span>`;
 }
 
 /** A screen's head: its title, and under it a row of pills. */
@@ -330,23 +323,9 @@ function difficultyFacts(config: CampaignConfig, d: CampaignDifficulty): string 
     .join('');
 }
 
-/**
- * A choice's tile (the menus' polish, 2026-11-30): one size whether chosen or not — the choosing
- * shown by its edge, its tint and a tick in its corner, never by a change of lettering, which had
- * made the chosen one grow (the user's).
- */
-function tile(classes: string, data: string, on: boolean, inside: string): string {
-  return (
-    `<button type="button" class="tile ${classes}${on ? ' chosen' : ''}" ${data} aria-pressed="${on}"${on ? ' data-main' : ''}>` +
-    `<span class="tile-check">${CHECK}</span>${inside}</button>`
-  );
-}
-
 /** A difficulty's rank, one to four pips: how hard it is at a glance. */
 function rank(d: CampaignDifficulty): string {
-  const level = CAMPAIGN_DIFFICULTIES.indexOf(d);
-  const pips = CAMPAIGN_DIFFICULTIES.map((_, i) => `<i${i <= level ? ' class="on"' : ''}></i>`);
-  return `<span class="rank" aria-hidden="true">${pips.join('')}</span>`;
+  return rankPips(CAMPAIGN_DIFFICULTIES.indexOf(d), CAMPAIGN_DIFFICULTIES.length);
 }
 
 /**

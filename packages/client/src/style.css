@@ -696,7 +696,7 @@ button svg.icon {
    (ARCHIVE 15f). */
 .how-to-play.credits .panel {
   width: min(34rem, 90vw);
-  height: min(40rem, 85vh);
+  height: min(36rem, 85vh);
   align-items: stretch;
 }
 
@@ -723,6 +723,17 @@ button svg.icon {
 
 .how-to-play.credits .made-by p {
   margin: 0;
+}
+
+/* "Credits" a small label over the game's name (the menus' polish, 2026-11-30): two headings of a
+   size, one over the other, had read as a title said twice. */
+.how-to-play.credits .made-by h2 {
+  margin-bottom: 0.2rem;
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .how-to-play.credits .made-by .game {
@@ -916,12 +927,26 @@ button svg.icon {
   border-radius: 50%;
 }
 
-.find-games .refresh-games svg {
-  width: 1.3rem;
-  height: 1.3rem;
+.find-games .refresh-games svg.ring {
+  grid-area: 1 / 1;
+  width: 1.7rem;
+  height: 1.7rem;
   fill: none;
-  stroke-width: 2.5;
+  stroke-width: 2;
   transform: rotate(-90deg);
+}
+
+/* A refresh arrow inside the ring (the menus' polish, 2026-11-30): the ring alone, still while
+   nothing answered, read as an empty radio button. */
+.find-games .refresh-games svg.icon {
+  grid-area: 1 / 1;
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--muted);
+}
+
+.find-games button.refresh-games:hover svg.icon {
+  color: var(--ink);
 }
 
 .find-games .refresh-games .track {
@@ -1033,7 +1058,24 @@ body.reduced-motion .find-games .refresh-games .fill {
   flex-direction: column;
   gap: 0.6rem;
   align-items: center;
-  padding-top: 2rem;
+  padding: 1.6rem 1.5rem 0;
+}
+
+/* The empty list's mark: its icon in a disc over the words. */
+.find-games .empty-mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--muted);
+}
+
+.find-games .empty-mark svg.icon {
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 /* Host a single match: the window's main way on when there is nothing to join. */
@@ -3026,9 +3068,19 @@ body.reduced-motion.in-match #corner > button {
 
 /* How to play (howToPlay.ts): pages of pictures over the menu, a line of words each. The
    menu's button stands out until the pages have been opened once. */
+/* Marked by a pulsing dot beside its words (the menus' polish, 2026-11-30): an accent edge had
+   read as the chosen one, which is how the tiles show a choice. */
 .menu button.quiet.fresh {
-  border-color: var(--accent);
-  color: var(--accent);
+  position: relative;
+  color: var(--ink);
+}
+
+.menu button.quiet.fresh::after {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
   animation: fresh-pulse 1600ms ease-in-out infinite alternate;
 }
 
@@ -3037,11 +3089,11 @@ body.reduced-motion.in-match #corner > button {
     box-shadow: 0 0 0 0 transparent;
   }
   to {
-    box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 0 6px 2px color-mix(in srgb, var(--accent) 60%, transparent);
   }
 }
 
-body.reduced-motion .menu button.quiet.fresh {
+body.reduced-motion .menu button.quiet.fresh::after {
   animation: none;
 }
 
@@ -3070,32 +3122,6 @@ body.reduced-motion .menu button.quiet.fresh {
   display: block;
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
-}
-
-.how-to-play canvas[hidden] {
-  display: none;
-}
-
-/* A page of words (the campaign's rules), in the picture's place and size. */
-.how-to-play .rules {
-  box-sizing: border-box;
-  width: 480px;
-  max-width: 100%;
-  height: 300px;
-  margin: 0;
-  padding: 0.8rem 1rem 0.8rem 2rem;
-  overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: rgb(0 0 0 / 18%);
-  color: var(--ink);
-  font-size: 0.8rem;
-  line-height: 1.3;
-  text-align: left;
-}
-
-.how-to-play .rules li + li {
-  margin-top: 0.3rem;
 }
 
 .how-to-play .caption {
@@ -3508,11 +3534,46 @@ body.reduced-motion .connection-overlay .blocks i {
   margin: 0.2rem 0 0.4rem;
 }
 
+/* The windows in equal columns across the panel, as wide as Resume above them (the menus' polish,
+   2026-11-30); the invites one a row. */
 .pause-overlay .actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 0.6rem;
+  align-self: stretch;
+}
+
+.pause-overlay .actions.invites {
+  grid-auto-flow: row;
+}
+
+.pause-overlay .actions.invites[hidden] {
+  display: none;
+}
+
+.pause-overlay .resume,
+.pause-overlay button.leave-match {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
   justify-content: center;
+  align-self: stretch;
+}
+
+.pause-overlay .actions button.quiet {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pause-overlay button.quiet svg.icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
 }
 
 .pause-overlay button.quiet {
@@ -3534,9 +3595,21 @@ body.reduced-motion .connection-overlay .blocks i {
 /* In the warning colour from the start, faintly, so it does not read as one of the menu's
    ordinary ways on (2026-10-28); asking once more in full before the match is left. */
 .pause-overlay button.leave-match {
-  margin-top: 0.3rem;
+  position: relative;
+  margin-top: 1rem;
   border-color: rgb(255 90 98 / 35%);
   color: #ff9da2;
+  white-space: nowrap;
+}
+
+/* The rule between the ways on and the way out. */
+.pause-overlay button.leave-match::before {
+  position: absolute;
+  top: calc(-0.8rem - 1px);
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--edge);
+  content: '';
 }
 
 .pause-overlay button.leave-match:hover {
@@ -6185,6 +6258,16 @@ body.hud-mythology .embers i {
 .look-gallery .hearts {
   display: flex;
   gap: 0.4rem;
+  align-items: center;
+}
+
+.look-gallery .hearts-label {
+  margin-right: 0.2rem;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .look-gallery .hearts button {
@@ -6475,16 +6558,24 @@ body.reduced-motion .look-gallery .card img {
   cursor: var(--game-cursor);
 }
 
+/* The home menu's ways in, dashed when there is nothing behind one (the menus' polish,
+   2026-11-30): Resume with nothing saved had looked nearly as live as New beside it. */
+.menu.home .split > button:disabled {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
 /* The new tournament's settings: the team on one side, the tournament's shape on the other. */
 .tournament-setup .lobby-body {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-/* One size whatever is chosen, as the lobby (the user's, 2026-10-28): measured over every team
-   size, length, league, knockout, teams a match, archnemesis and towers, in both languages, at
-   651 to 674px, the tallest a double elimination's note on its final. */
+/* One size whatever is chosen, as the lobby (the user's, 2026-10-28). With the length as tiles
+   (2026-11-30) measured at 688 to 744px over the league, the knockout and every team size, in
+   English and German, the tallest English's double elimination with its note on the final —
+   within a Steam Deck's 752. */
 .menu.lobby.tournament-setup {
-  min-height: min(42.125rem, 94vh);
+  min-height: min(46.5rem, 94vh);
 }
 
 @media (max-width: 760px) {
@@ -6537,6 +6628,44 @@ body.reduced-motion .look-gallery .card img {
 
 .tournament-setup .note {
   margin: -0.35rem 0 0.75rem;
+}
+
+/* The length as tiles (the menus' polish, 2026-11-30), as the campaign's difficulties. */
+/* Measured at a Steam Deck's 1280 × 800 over every team size in English, German and Hessian:
+   English's knockout rounds take two lines, and the panel had to stay within 752px. */
+.tournament-setup .length-choice {
+  margin-bottom: 0.6rem;
+}
+
+.menu.tournament-setup .tile .facts {
+  gap: 0.2rem;
+}
+
+/* The rows a little closer than the menus' own, to make room for the tiles. */
+.tournament-setup .settings label {
+  margin-bottom: 0.5rem;
+}
+
+.tournament-setup .length-choice .tile-label {
+  margin-top: 0;
+}
+
+.tournament-setup .length-choice .tile-label .tipped {
+  text-transform: uppercase;
+}
+
+.menu.tournament-setup button.tile {
+  gap: 0.4rem;
+  padding: 0.55rem 0.65rem;
+}
+
+.menu .tile .fact.road {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.menu .tile.chosen .fact.road {
+  color: var(--accent);
 }
 
 /* The archnemesis's name while there is none: kept in place, faded. */
@@ -6625,30 +6754,40 @@ body.reduced-motion .look-gallery .card img {
   color: #f0a0a0;
 }
 
-/* A tournament's lobby: the match in one tab, the tournament in the other (lobby.ts). */
+/* A tournament's lobby: the match in one tab, the tournament in the other (lobby.ts). Segmented, as
+   How to play's sections and the Options' pages are (the menus' polish, 2026-11-30): underlined
+   tabs had been a second kind of tab in the game. */
 .lobby-tabs {
   display: flex;
-  gap: 0.25rem;
+  width: min(22rem, 100%);
   margin-top: 1rem;
-  border-bottom: 1px solid var(--edge);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--field);
 }
 
 .menu .lobby-tabs .tab {
+  flex: 1;
   width: auto;
-  margin: 0 0 -1px;
-  padding: 0.45rem 1.2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.3rem 0.8rem;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 7px;
+  background: transparent;
   color: var(--muted);
+  font-size: 13px;
 }
 
 .menu .lobby-tabs .tab.on {
-  border-bottom-color: var(--accent);
+  background: var(--surface-3);
   color: var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
 }
 
-.menu .lobby-tabs .tab:hover {
-  background: none;
+.menu .lobby-tabs .tab:hover:not(.on) {
+  background: transparent;
   color: var(--ink);
 }
 
@@ -6733,10 +6872,35 @@ body.reduced-motion .look-gallery .card img {
 
 .road-part ol {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.7rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The stops joined into a path, as the campaign's levels are (the menus' polish, 2026-11-30): the
+   way already come in the accent, the way ahead dashed. */
+.road-part .stop {
+  position: relative;
+}
+
+.road-part .stop + .stop::before {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 1px);
+  width: 0.7rem;
+  border-top: 2px solid var(--line);
+  content: '';
+}
+
+.road-part .stop.played + .stop::before,
+.road-part .stop.played + .stop.next::before {
+  border-top-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.road-part .stop.later + .stop::before,
+.road-part .stop.next + .stop::before {
+  border-top-style: dashed;
 }
 
 .road-part .stop small {
@@ -7026,10 +7190,32 @@ body.reduced-motion .look-gallery .card img {
   color: var(--ink);
 }
 
-.other-matches li.more {
-  justify-content: center;
-  border-style: dashed;
+/* A team's name with its level on the right, as a seat's bot is shown in the lobby. */
+.other-matches .team-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.other-matches .team-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.other-matches .level-tag {
+  flex: none;
   color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.menu .note.more-matches {
+  margin: 0.4rem 0 0;
 }
 
 /* The league's table, cut down to its top, the host's neighbourhood and the cut. */
@@ -8575,6 +8761,16 @@ body.reduced-motion #menu-corner {
   margin: 0;
 }
 
+/* The table's pills beside the title (the menus' polish, 2026-11-30), on its line so the lobby
+   keeps the height it was measured at; the room's code on the right. */
+.lobby-head .lobby-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  min-width: 0;
+}
+
 .code-chip {
   display: inline-flex;
   flex: none;
@@ -9862,6 +10058,16 @@ img.avatar {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Its heading close over its line, and Continue across the panel, as the tutorial's offer after
+   it has its buttons (the menus' polish, 2026-11-30): the two first-start windows one design. */
+.how-to-play.name-ask h2 {
+  margin: 0;
+}
+
+.how-to-play.name-ask .panel button {
+  width: 100%;
 }
 
 .how-to-play.name-ask input {

@@ -815,11 +815,11 @@ const CampaignSaveSchema = z.strictObject({
   `art.campaign.retreatMs` (4 s), before the end screen. Drawn only (`client/render/retreat.ts`):
   the match is over and its state still, so no rule, hash or message changes; under reduced
   motion they fade where they stand.
-- **How to play's Campaign tab** opens with **the campaign's rules** in words (the user's,
-  2026-11-29): one to three players on one island against a fleet, six levels, what ships, soldiers
-  and frost ships do, the threat bar, continues in place of lives, upgrades, points carried and the
-  save; then the pictures of the fleet. The menu's Campaign button has a "?" beside it that opens
-  it there. **upgrade** (after some levels: the
+- **How to play's Campaign tab** opens with **the campaign's rules** (the user's, 2026-11-29),
+  first in words; since 2026-11-30 in pictures as every other page, the page of words having been a
+  wall of text (the user's): the team of one to three and the six levels' path to the final, then
+  the fleet's pages, the threat's line "or outlast it", continues in place of lives, and the
+  upgrades' two cards. The menu's Campaign button has a "?" beside it that opens it there. **upgrade** (after some levels: the
   offer's two cards, §10), **defeat** (Play the level again when
   lost in its first round; else Continue, with the continues left; or the campaign's
   end, its total and levels, once none is left), **victory** (the campaign's total, levels with their

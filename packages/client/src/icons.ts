@@ -49,6 +49,11 @@ export const ICONS = {
     '<circle cx="10.5" cy="10.5" r="7"/><path d="M21 21l-5.5-5.5M10.5 7.5v6M7.5 10.5h6"/>',
   ),
   zoomOut: stroke('<circle cx="10.5" cy="10.5" r="7"/><path d="M21 21l-5.5-5.5M7.5 10.5h6"/>'),
+  // A window's way out: every window's Close carries it, as every screen's Back its arrow.
+  close: stroke('<path d="M6 6l12 12M18 6 6 18"/>'),
+  // A tournament's league table and knockout tree, as their windows' buttons draw them.
+  table: stroke('<path d="M3 4h18v16H3zM3 9h18M3 14h18M9 4v16"/>'),
+  bracket: stroke('<path d="M3 4h5v6H3M3 14h5v6H3M8 7h4v10H8M12 12h4M16 12h5"/>'),
   eye: stroke(
     '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   ),
