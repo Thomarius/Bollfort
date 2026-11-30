@@ -678,6 +678,55 @@ above, the cost-2 Subwoofer and Big Bertha below; the cheap one of a pair is the
 of two at the opening, tried on four: Laser 2 +23.2, Architect 3 +21.3, Big Bertha 2 +20.5,
 Subwoofer 3 +14.5 — a cost-2 tower free at the opening, too much (the user's: one for all).
 
+### 10.1 Candidate upgrades (CA18, not built)
+
+Chosen by the user on 2026-11-30 from a brainstorm, the designs theirs; none is built yet. Each is
+the taking player's own, as every upgrade is: their shots, their pieces. Each is built and measured
+as CA16's were (Normal's levels 4–6, the Level 4 and Level 6 bots, 100 seeds a cell, its gain over
+no upgrade) before it joins the offer.
+
+**Sea mines and the Spyglass answer the same thing**, a person's difficulty hitting a moving ship.
+Both are to be tried, and **probably only one kept**.
+
+- **Sea mines**: a shot of the player's that misses lands in the water and **stays there as a
+  mine**, which hits the next ship that sails onto it. Every mine is cleared at the end of the
+  battle. Open questions: what "onto it" is, best the hit test of §5.6 (the footprint grown by half
+  a tile) checked as a ship's interpolated position passes, so a mine and a shell agree; whether a
+  hit by a mine counts as the player's for Heavy shells' first hit and for the sink's points (the
+  player's, by the rule that it is their shell); whether a miss only next to a ship (a near miss)
+  or every shot into empty water makes one; who sees the mines (everyone, since a teammate may
+  want to steer nothing, but the fleet does not avoid them). Deterministic: a mine is the shot's
+  landing tile, kept in the campaign state, hashed, checked in id order. **Bots can measure it**,
+  since their misses are fitted to people's (CA12's aim, 2026-11-30).
+- **Spyglass**: the player **sees the ships' movement** — each ship's run as it is planned. Ideally
+  an **aim indicator**: for every ship near the cursor, where to click so that a shot from the gun
+  that would fire (`findReadyCannon` for the tile under the cursor, with its flight by
+  `shotFlightTicks`, the player's Quick shells included) lands on the ship where it will be; a ship
+  resting or whose run ends before the shot lands is predicted to its run's end and its rest. Also,
+  perhaps, **the hits a ship still needs to sink** (`hitsToSink` + the level's extra − `hits`, as
+  pips), for this player's shells, Heavy shells counted. **No rule changes**: runs are planned
+  deterministically as a battle opens or a rest ends, so the client can draw them from the state it
+  holds — the upgrade only switches the drawing on for its owner. **Bots cannot measure it** (they
+  aim with the lead already): its worth is judged in people's play, or estimated by the bots with
+  their fitted misses narrowed to the lead error alone.
+- **Crushing walls**: the player's pieces may be placed **on grunts and on ice**: a grunt under a
+  piece dies (its points to the player, as walling one in does, §6.2), a frozen tile under it
+  thaws and takes the wall. It counters the campaign's two main difficulties at once, so it is
+  likely very strong: **to be measured first**, with levers ready if it is far ahead (ice only,
+  grunts only, or a piece crushing at most one of them). Placement's `frozen` rejection and the
+  grunt check (`placement.ts`) need the placer's upgrade; a bot's planning must know its own
+  pieces may cover them (its rollout does, through the sim).
+- **Repair kit**: the player is dealt from **the repair deck** (§7.4: the small band of sizes 1–3)
+  **until their own main castle is sealed**. Simple solo: the deck, held in reserve as
+  `campaign.pieces.repairDeck`, becomes the player's upgrade rather than a switch for everyone.
+  **Co-op is to be thought through**: the main castle is each player's own (§6.1), so the condition
+  is too, but a main castle taken by grunts stays lost for the level (§6.5) — then the kit would
+  last the rest of the level (perhaps right: that player is in the worst trouble), or should follow
+  any castle dealt to them at the resolution instead. Also open: when "sealed" is read — the
+  enclosure as it stands at each piece dealt, refreshed by placements and as a build phase opens;
+  and the stream it draws from, its own per player (`campaign-repair:<player>`), so that the
+  regular schedule is not shifted by the kit's pieces and resumes where it was.
+
 ## 11. Points
 
 Per player, summed for the team, × the difficulty's multiplier:
@@ -1532,6 +1581,11 @@ fronts dropped.
   **Built and measured** (2026-11-29): all nine built together, then tuned by three sweeps against
   the stat upgrades (§10's table), with campaign-only levers where needed; the Lullaby dropped, the
   opening's discount kept at one. **Left**: the users' play, and a drone's missile drawn following its ship.
+- **CA18, candidate upgrades** (the user's, 2026-11-30; §10.1, not to be built yet): Sea mines,
+  the Spyglass, Crushing walls and the Repair kit, each built and measured against the others
+  before it joins the offer. Sea mines and the Spyglass both ease aiming at ships: both tried, one
+  kept. Crushing walls measured first, since it counters both grunts and ice. The Repair kit's
+  co-op rule settled with the user before building.
 
 | #    | Package                                                                                                                                                                                                                                     | Done when                                                              |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -1552,9 +1606,11 @@ fronts dropped.
 | CA15 | **Other styles' ships and grunts** — **done** 2026-11-27, the supporter styles' too, the fleet firing each style's own cannonballs                                                                                                          | per style, as time allows                                              |
 | CA16 | **Stat upgrades** in place of firepower (§9–§10): per-player upgrades, offers, the upgrade screen solo and in rooms, the sweep by upgrade                                                                                                   | every upgrade lifts a hard level by about as much as the others        |
 | CA17 | **Special towers as an upgrade** (§10): the card, the inner choice, each tower against the fleet with its bots' aim, one by one                                                                                                             | **the user's play**, each tower measured against the stat upgrades     |
+| CA18 | **Candidate upgrades** (§10.1): Sea mines, the Spyglass, Crushing walls, the Repair kit; not to be built yet                                                                                                                                | each measured; one of Sea mines and the Spyglass kept                  |
 
 ## 17. Open questions, to settle in play
 
-- The repair deck (§7.4), if rebuilding among grunts and ice proves too hard.
+- The repair deck (§7.4), if rebuilding among grunts and ice proves too hard — now a candidate
+  upgrade, the Repair kit (§10.1), its co-op rule open.
 - The co-op scaling (2026-11-30: the fleet ×2 for a pair, grunts ×2, castles +2 per extra player),
   to be swept again with the next adjustments, then judged in the users' co-op session.

@@ -2048,7 +2048,13 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
        placement); left: the users' play, the sweep again once the bots' misses are fitted, Easy's
        pools made easier; **CA17** the special towers as an upgrade card, eight of them (no
        Frost, no Lullaby), built and set by bot sweeps (2026-11-29); left: the users' play, a
-       drone's missile drawn following its ship. CA14's fronts are dropped.
+       drone's missile drawn following its ship. CA14's fronts are dropped. **CA18**, candidate
+       upgrades (the user's, 2026-11-30; CAMPAIGN.md §10.1), not to be built yet: Sea mines (a
+       missed shot stays as a mine for the battle), the Spyglass (the ships' runs, an aim
+       indicator for the gun that would fire, the hits a ship still needs), Crushing walls (pieces
+       on grunts and ice) and the Repair kit (the repair deck until the player's main castle is
+       sealed); one of Sea mines and the Spyglass kept, Crushing walls measured first, the Repair
+       kit's co-op rule settled first.
     7. The open questions of CAMPAIGN.md §17, settled in play.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
