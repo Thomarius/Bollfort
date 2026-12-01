@@ -23,6 +23,7 @@ import {
 import { PHASES, type Phase } from '@bollfort/sim';
 
 import { app, audio, params, showError } from './app.js';
+import { chooseWithShine } from './campaignMotion.js';
 import {
   deleteCampaign,
   loadCampaign,
@@ -188,9 +189,11 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
       button.addEventListener('click', () => {
         audio.play('select');
         const kind = button.dataset.upgrade as UpgradeKind;
-        const chosen = chooseUpgrade(config, save, 0, kind, new Date().toISOString());
-        const saved = writeCampaign(chosen);
-        showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
+        chooseWithShine(button, () => {
+          const chosen = chooseUpgrade(config, save, 0, kind, new Date().toISOString());
+          const saved = writeCampaign(chosen);
+          showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
+        });
       });
     }
     wireTowerInfo(app!, () => audio.play('select'));
@@ -199,9 +202,11 @@ function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string |
       button.addEventListener('click', () => {
         audio.play('select');
         const tower = button.dataset.tower as TowerVariant;
-        const chosen = chooseTower(save, 0, tower, new Date().toISOString());
-        const saved = writeCampaign(chosen);
-        showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
+        chooseWithShine(button, () => {
+          const chosen = chooseTower(save, 0, tower, new Date().toISOString());
+          const saved = writeCampaign(chosen);
+          showCampaign(chosen, exits, saved ? notice : t('campaign.couldNotSave'));
+        });
       });
     }
     wire({ back: () => exits.menu() });

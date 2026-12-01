@@ -609,7 +609,7 @@ export class EndScreen {
       level.cleared ? retreatReason(state) : 'lost',
     );
     return (
-      `<div class="banner summary campaign-end">` +
+      `<div class="banner summary campaign-end${level.cleared ? ' cleared' : ''}">` +
       `<h2 class="headline">${text}</h2>` +
       (this.context === null ? '' : `<p class="campaign-line">${escape(this.context)}</p>`) +
       `<table class="final campaign-points">${head}${rows}${team}</table>` +

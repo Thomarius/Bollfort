@@ -29,6 +29,7 @@ import {
   levelEndText,
   type CampaignRoomView,
 } from './campaignScreens.js';
+import { chooseWithShine } from './campaignMotion.js';
 import type { MatchExits } from './matchScreen.js';
 import { ServerConnection } from './net/connection.js';
 
@@ -140,14 +141,16 @@ export class CampaignRoom {
     for (const button of app!.querySelectorAll<HTMLButtonElement>('button.upgrade')) {
       button.addEventListener('click', () => {
         audio.play('select');
-        link.send({ type: 'upgrade', upgrade: button.dataset.upgrade as UpgradeKind });
+        const upgrade = button.dataset.upgrade as UpgradeKind;
+        chooseWithShine(button, () => link.send({ type: 'upgrade', upgrade }));
       });
     }
     wireTowerInfo(app!, () => audio.play('select'));
     for (const button of app!.querySelectorAll<HTMLButtonElement>('button.tower-choice')) {
       button.addEventListener('click', () => {
         audio.play('select');
-        link.send({ type: 'towerChoice', tower: button.dataset.tower as TowerVariant });
+        const tower = button.dataset.tower as TowerVariant;
+        chooseWithShine(button, () => link.send({ type: 'towerChoice', tower }));
       });
     }
     for (const button of app!.querySelectorAll<HTMLButtonElement>('button.colour-choice')) {

@@ -173,6 +173,26 @@ export function castleBreath(timeMs: number, periodMs: number): number {
  */
 export const PREVIEW_ASPECT = 0.97;
 
+/** Between one island starting to rise from the sea and the next (a flourish, `riseOf`). */
+export const RISE_EVERY_MS = 90;
+/** How long an island takes to rise. */
+export const RISE_MS = 460;
+
+/**
+ * How far the `k`th island has risen from the sea, `sinceMs` after the map changed: 0 not yet
+ * begun, 1 risen (PLAN §11 item 15, AN3). They rise one after another, in island order.
+ */
+export function riseOf(k: number, sinceMs: number): number {
+  return Math.min(1, Math.max(0, (sinceMs - k * RISE_EVERY_MS) / RISE_MS));
+}
+
+/** An island's size as it rises: from small, a little past whole, then whole. */
+export function riseScale(progress: number): number {
+  const c = 1.9;
+  const t = progress - 1;
+  return 0.35 + 0.65 * (1 + (c + 1) * t * t * t + c * t * t);
+}
+
 /** The canvas's size for a map of `width` x `height` pixels: `PREVIEW_ASPECT`, around it. */
 export function previewBox(width: number, height: number): { width: number; height: number } {
   return height > width * PREVIEW_ASPECT
@@ -182,7 +202,9 @@ export function previewBox(width: number, height: number): { width: number; heig
 
 /**
  * `timeMs` animates the surf and the castles (`surfAt`, `castleBreath`); left at 0 —
- * under reduced motion — the map is still.
+ * under reduced motion — the map is still. `riseFrom`, the moment the map changed, has its
+ * islands rise from the sea one after another (`riseOf`), their castles, labels and surf
+ * coming as each is risen; null, as at Graphics Low and under Reduced motion, has them there.
  */
 export function drawPreview(
   canvas: HTMLCanvasElement,
@@ -192,6 +214,7 @@ export function drawPreview(
   maxWidthPx: number,
   ink: ArtConfig = art,
   timeMs = 0,
+  riseFrom: number | null = null,
 ): void {
   const { terrain } = preview;
   const scale = Math.max(2, Math.floor(maxWidthPx / terrain.width));
@@ -218,11 +241,37 @@ export function drawPreview(
   // The sea and the land change only with the table, so they are painted once and copied;
   // the map is drawn every frame the lobby is open, and painting them was a rectangle a tile.
   const still = stillLayer(preview, seatOfIsland, art, scale);
-  ctx.drawImage(still.canvas, 0, 0);
+  // Rising: each island's part of the sea and the land, scaled about its middle and faded in.
+  // The sea round it is the sea's one colour, so only the land is seen to grow.
+  const risen = new Map<number, number>();
+  if (riseFrom !== null) {
+    [...still.boxes.keys()]
+      .sort((a, b) => a - b)
+      .forEach((island, k) => risen.set(island, riseOf(k, timeMs - riseFrom)));
+  }
+  const rising = [...risen.values()].some((p) => p < 1);
+  const up = (island: number): boolean => !rising || (risen.get(island) ?? 1) >= 1;
+  if (rising) {
+    for (const [island, box] of still.boxes) {
+      const p = risen.get(island) ?? 1;
+      if (p <= 0) continue;
+      const w = (box.x1 - box.x0 + 1) * scale;
+      const h = (box.y1 - box.y0 + 1) * scale;
+      const s = riseScale(p);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p * 2.5);
+      ctx.translate(box.x0 * scale + w / 2, box.y0 * scale + h / 2);
+      ctx.scale(s, s);
+      ctx.drawImage(still.canvas, box.x0 * scale, box.y0 * scale, w, h, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+  } else {
+    ctx.drawImage(still.canvas, 0, 0);
+  }
 
-  // Surf on the sea tiles beside land, breathing.
+  // Surf on the sea tiles beside land, breathing: none while anything rises.
   ctx.fillStyle = art.palette.waterFoam;
-  for (const i of still.surf) {
+  for (const i of rising ? [] : still.surf) {
     const x = i % terrain.width;
     const y = (i - x) / terrain.width;
     ctx.globalAlpha = 0.15 + 0.4 * surfAt(x, y, timeMs, art.menu.mapSurfMs);
@@ -233,6 +282,7 @@ export function drawPreview(
   // Castles, breathing together: brightened toward white and back.
   const breath = castleBreath(timeMs, art.menu.mapCastleMs);
   for (const castle of terrain.castles) {
+    if (!up(castle.islandId)) continue;
     const seat = seatOfIsland.get(castle.islandId);
     ctx.fillStyle = (seat === undefined ? undefined : preview.colourOfSeat[seat]?.light) ?? '#fff';
     ctx.fillRect(castle.x * scale, castle.y * scale, castle.w * scale, castle.h * scale);
@@ -246,7 +296,7 @@ export function drawPreview(
   ctx.font = `700 ${figure}px ui-monospace, Menlo, Consolas, monospace`;
   for (const [island, centre] of still.spots) {
     const seat = seatOfIsland.get(island);
-    if (seat === undefined) continue;
+    if (seat === undefined || !up(island)) continue;
     const cx = (centre.x + 0.5) * scale;
     const cy = (centre.y + 0.5) * scale;
     ctx.fillStyle = 'rgb(10 10 18 / 60%)';
@@ -265,7 +315,7 @@ export function drawPreview(
 
   // The viewer's island, outlined, so "where am I" needs no looking up.
   const mine = preview.playerOfSeat[viewerSeat];
-  if (mine === undefined) return;
+  if (mine === undefined || !up(mine + 1)) return;
   ctx.fillStyle = ink.palette.uiAccent;
   for (let i = 0; i < terrain.terrain.length; i++) {
     if (terrain.islandId[i] !== mine + 1 || terrain.terrain[i] !== Terrain.Land) continue;
@@ -300,6 +350,8 @@ interface StillLayer {
   canvas: HTMLCanvasElement;
   /** Sea tiles beside land. */
   surf: number[];
+  /** Each island's land, its first and last column and row, by island id, for its rising. */
+  boxes: Map<number, { x0: number; y0: number; x1: number; y1: number }>;
   spots: ReturnType<typeof labelSpots>;
 }
 
@@ -359,7 +411,25 @@ function stillLayer(
     up: 0.5 * figure,
     down: 1.55 * figure,
   });
-  const layer = { key, canvas, surf, spots };
+  const boxes =
+    kept?.boxes ?? new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
+  if (kept === undefined) {
+    for (let i = 0; i < terrain.terrain.length; i++) {
+      const island = terrain.islandId[i] as number;
+      if (island === 0 || terrain.terrain[i] !== Terrain.Land) continue;
+      const x = i % terrain.width;
+      const y = (i - x) / terrain.width;
+      const box = boxes.get(island);
+      if (box === undefined) boxes.set(island, { x0: x, y0: y, x1: x, y1: y });
+      else {
+        box.x0 = Math.min(box.x0, x);
+        box.y0 = Math.min(box.y0, y);
+        box.x1 = Math.max(box.x1, x);
+        box.y1 = Math.max(box.y1, y);
+      }
+    }
+  }
+  const layer = { key, canvas, surf, spots, boxes };
   stillLayers.set(terrain, layer);
   return layer;
 }

@@ -13306,3 +13306,35 @@ reduced motion either; at Graphics Low and under Reduced motion the menus are as
 
 Looked at in headless Chrome: the menu's first showing, Options growing from its button, the
 sweep, the sea with a ship and gulls, Single match into the table.
+
+## 16zm. Flourishes, AN3: the lobby and the campaign's screens (2026-12-01, PLAN §11 item 15)
+
+Under `body.flourishes` and the system's motion, as AN2's (16zl); none at Graphics Low or under
+Reduced motion. Looked for first: the lobby's seats already slid in and glowed as somebody sat
+down, the map's surf and castles breathed, and a cleared level already had its fireworks over the
+board and a victory's emblem its own entrance; nothing else on these screens moved.
+
+- **The map's islands rising**: a new map — another seed, count of players or teams — has its
+  islands rise from the sea one after another on the lobby's canvas, 90 ms apart, each in 460 ms,
+  from 35% of its size to a little past whole and back (`riseOf`, `riseScale`, tested); each
+  island's castles, number, shape and surf come as it is risen. The lobby drawn again for anything
+  else keeps the map standing.
+- **A seat taken**: as a person sits down at an online table, their seat's number and shape are
+  stamped onto the card, beside the glow it had. Not looked at: no server ran under the dev page.
+- **The upgrades' cards**: dealt from below one after another as the window arrives, face down
+  (a back drawn in the accent, the `::before`), and each turned face up; a choice makes its card
+  shine and lift while the others fall back, for 520 ms before the next screen (`chooseWithShine`,
+  in a co-op room before the choice is sent). Only as the window arrives (`.menu.entering`), so a
+  co-op room drawn again at every change does not deal again.
+- **The ship on the route**: a small ship, the menu's sea's, parked over the level to be played
+  next on the campaign's route, sailing there from the level last cleared the first time the route
+  is shown so (`sailRoute`, keyed by the campaign and its stage).
+- **A level cleared**: its headline stamped down onto the summary, a light running across its
+  letters, and rays turning and fading behind it.
+
+Looked at in headless Chrome: the map rising at six players, two campaign levels played out by
+`&snapshot=game_over` with the cleared level's summary, the route's ship, and the upgrade's cards
+dealt, turned and one chosen. **Dropped** (the user's, 2026-12-01): a countdown as a match starts:
+a match's opening already holds four seconds — the camera on the player's island, "You are here",
+the phase's banner — and online the server starts the match's clock, which a countdown on the
+page could only hold back by delaying the start itself.

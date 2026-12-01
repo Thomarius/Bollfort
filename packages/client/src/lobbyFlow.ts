@@ -26,6 +26,7 @@ import { joinRefusedNotice, refusalText } from './browser.js';
 import { t } from './i18n.js';
 import { roomColours } from './campaignScreens.js';
 import { motionReduced } from './motion.js';
+import { flourishes } from './graphics.js';
 import { drawPreview, tablePreview } from './preview.js';
 import { ServerConnection } from './net/connection.js';
 import { NetworkMatch } from './net/networkMatch.js';
@@ -112,6 +113,9 @@ let touched: string | null = null;
  * `REMOVE_ARMED_MS`: by seat and name, so a seat changing hands is not removed by mistake.
  */
 let armed: { seat: number; name: string } | null = null;
+/** The map last shown, and when it began to rise from the sea (null: standing), for `riseOf`. */
+let shownMap = '';
+let risingFrom: number | null = null;
 const REMOVE_ARMED_MS = 4000;
 
 /** Draws the lobby and wires its controls to whichever backend holds the table. */
@@ -167,13 +171,31 @@ export function drawLobby(view: LobbyView, on: LobbyHandlers): void {
   const look = styleArt(art, chosen === 'random' ? defaultArtConfig.styles.build : chosen);
   const map = tablePreview(view.seed, view.playerCount, view.teams, look, terrain);
   const canvas = document.querySelector<HTMLCanvasElement>('#map-preview');
+  // A new map — a new seed, another count of players or teams — has its islands rise from the
+  // sea one after another (a flourish, PLAN §11 item 15, AN3); the lobby redrawn for anything
+  // else keeps it standing.
+  const mapKey = `${view.seed}|${view.playerCount}|${view.teams.join()}`;
+  if (mapKey !== shownMap) {
+    shownMap = mapKey;
+    risingFrom = flourishes() ? performance.now() : null;
+  }
+  const riseFrom = risingFrom;
   if (canvas !== null) {
     // Alive while the lobby is open (PLAN 11.11 W7): redrawn each frame until the canvas
     // is replaced — every change to the table redraws the lobby — or the lobby goes. Still
     // under reduced motion.
     const frame = (now: number): void => {
       if (!canvas.isConnected) return;
-      drawPreview(canvas, map, view.humanPlayer, look, 320, art, motionReduced() ? 0 : now);
+      drawPreview(
+        canvas,
+        map,
+        view.humanPlayer,
+        look,
+        320,
+        art,
+        motionReduced() ? 0 : now,
+        motionReduced() ? null : riseFrom,
+      );
       if (!motionReduced()) requestAnimationFrame(frame);
     };
     frame(performance.now());

@@ -304,7 +304,7 @@ export function installBackdrop(art: ArtConfig): void {
 }
 
 /** A sailing ship seen from above, bow to the right, on a grid of 24 by 12 pixels. */
-const SHIP =
+export const SHIP =
   '<svg viewBox="0 0 24 12" shape-rendering="crispEdges" aria-hidden="true">' +
   '<g fill="#a8cbe8" opacity="0.55"><rect x="0" y="1" width="3" height="1"/>' +
   '<rect x="2" y="2" width="3" height="1"/><rect x="4" y="3" width="2" height="1"/>' +

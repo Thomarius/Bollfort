@@ -2058,7 +2058,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
        (+6 to +10), accepted for now. Left: the users' play.
     7. The open questions of CAMPAIGN.md §17, settled in play.
 
-15. **Flourishes** (agreed 2026-12-01, the user's, from a survey of what already animates): new
+15. **Flourishes — done** (agreed 2026-12-01, the user's, from a survey of what already animates): new
     animations in a match and the menus, for a more professional finish. Display only — no sim,
     ruleset or protocol change. **Every new one is off at Graphics Low and under Reduced motion;
     the existing effects are the core and stay at every level** (the user's). One check,
@@ -2077,8 +2077,8 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
       sweeping on hover and a kick when pressed; the backdrop livelier at no cost, in CSS only — a
       ship crossing now and then, flashes of guns far off on the horizon, gulls (the demo behind
       the menu stays declined, 16zc).
-    - **AN3 — The lobby and the campaign's screens**: the map's islands rising from the sea one by
-      one as the player count changes, a seat taken stamped, a short countdown as the match starts;
+    - **AN3 — The lobby and the campaign's screens — built** (ARCHIVE 16zm); the countdown as a match starts dropped (the user's, 2026-12-01): the map's islands rising from the sea one by
+      one as the player count changes, a seat taken stamped;
       the upgrade cards dealt and turned, a shine over the one chosen, a ship sailing the route to
       the next level, a level cleared with a fanfare — after checking what those screens do already.
 

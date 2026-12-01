@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 
 import { matchPalette } from './colours.js';
 import { LocalMatch } from './localMatch.js';
-import { castleBreath, islandCentres, labelSpots, surfAt, tablePreview } from './preview.js';
+import {
+  castleBreath,
+  islandCentres,
+  labelSpots,
+  RISE_EVERY_MS,
+  RISE_MS,
+  riseOf,
+  riseScale,
+  surfAt,
+  tablePreview,
+} from './preview.js';
 import { matchShapes } from './shapes.js';
 
 describe('the table preview', () => {
@@ -127,5 +137,23 @@ describe('the lobby map breathing', () => {
     expect(castleBreath(0, 2200)).toBe(0);
     expect(castleBreath(1100, 2200)).toBeCloseTo(1);
     expect(castleBreath(2200, 2200)).toBeCloseTo(0);
+  });
+});
+
+describe('riseOf', () => {
+  it('raises the islands one after another, each over the same time', () => {
+    expect(riseOf(0, 0)).toBe(0);
+    expect(riseOf(0, RISE_MS / 2)).toBeCloseTo(0.5);
+    expect(riseOf(0, RISE_MS)).toBe(1);
+    // The second begins a beat later, and is never ahead of the first.
+    expect(riseOf(1, RISE_EVERY_MS)).toBe(0);
+    expect(riseOf(1, RISE_MS)).toBeLessThan(riseOf(0, RISE_MS));
+    expect(riseOf(7, 7 * RISE_EVERY_MS + RISE_MS)).toBe(1);
+  });
+
+  it('grows from small to a little past whole and back to whole', () => {
+    expect(riseScale(0)).toBeCloseTo(0.35);
+    expect(riseScale(1)).toBeCloseTo(1);
+    expect(Math.max(...[0.6, 0.7, 0.8, 0.9].map(riseScale))).toBeGreaterThan(1);
   });
 });

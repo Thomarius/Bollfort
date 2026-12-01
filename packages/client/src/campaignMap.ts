@@ -4,6 +4,7 @@ import { campaignRuleset, levelSetup, type CampaignSave } from '@bollfort/campai
 import { Terrain, generateCampaignTerrain } from '@bollfort/sim';
 
 import { app } from './app.js';
+import { sailRoute } from './campaignMotion.js';
 
 /** The level's real map, small: land, sea and castles, from the seed it will be played on. */
 export function drawMapPreview(rules: CampaignLevelRules, seed: number): void {
@@ -49,4 +50,6 @@ export function drawCampaignGraph(
       .campaign as CampaignLevelRules;
     drawMapOn(canvas, rules, setup.seed, 2);
   }
+  // The ship on the route, sailed from the level last cleared to the next (a flourish, AN3).
+  sailRoute(root, `${save.id}:${save.stage}`);
 }
