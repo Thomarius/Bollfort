@@ -724,8 +724,12 @@ as every upgrade is: their shots, their pieces.
   A bot with mines **lays them on purpose** (`ai.aim.laysMines`): a shot at a ship it would miss
   goes two tiles further along the ship's run than where it would meet it, so the ship sails onto
   it, rather than behind the ship as people's misses fall. Off, its misses become mines only by
-  chance. **Open**: the mines drawn as the style's own shot, shrunk and bobbing or glowing (the
-  user's idea, 2026-12-01), stamped, since a level may hold some ninety.
+  chance. **Drawn as the style's own cannonball** (the user's, 2026-12-01): each mine is handed to
+  every style as a shot at rest — no owner, so no player's marks, halfway through a flight from its
+  tile to its tile, so no arc — at 0.6 of a cannon's size (`drawScale`, which `shotScale` honours
+  in every style) and bobbing 0.06 of a tile every 2.4 s on its own beat (`art.campaign.mine`; none
+  with reduced motion), so no style needs drawing of its own; a thin ring in its layer's colour
+  round it (`render/seaMarks.ts`) tells whose it is.
 - **Icebreaker** (Crushing walls on ice alone, the user's: with grunts too strong): the player's
   pieces may go **on ice**, which thaws under them and takes the wall. Grunts still refuse a piece.
   A bot with it plans over ice (`coverage.ts`, `building.ts`).
@@ -1644,8 +1648,8 @@ fronts dropped.
   stat upgrades and the towers, all again on the same seeds. **Kept and offered**: Sea mines and the
   Icebreaker (Crushing walls on ice alone), the offer grown to three cards, Legend's always holding
   the Special tower. **Dropped**: the Crow's nest, its health pips kept for everyone (§14.2), and
-  the Repair kit. **Left**: the mines drawn as the style's shot, the towers weighed against the stat
-  upgrades now that they stand above them, and the users' play.
+  the Repair kit. The towers' lead over the stat upgrades accepted for now (the user's). **Left**: the users'
+  play.
 
 | #    | Package                                                                                                                                                                                                                                     | Done when                                                              |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |

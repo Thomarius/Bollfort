@@ -7,10 +7,13 @@ import { playerColour, tileX, tileY, type ViewTransform } from './theme.js';
 
 /**
  * The campaign's marks at sea (docs/CAMPAIGN.md §10.1, §14), one layer over both looks, the same in
- * every style as the towers' marks are: the players' Sea mines, which everyone sees in their
- * layer's colour, and each ship's health as pips over it. The pips began as the Crow's nest's,
+ * every style as the towers' marks are: the ring that marks a Sea mine as its layer's, and each
+ * ship's health as pips over it. The pips began as the Crow's nest's,
  * an upgrade dropped for its noise (the user's, 2026-12-01); they stayed, for everyone.
  */
+
+/** A mine's ring, its radius in tiles: just clear of the cannonball inside it. */
+const RING = 0.36;
 
 /** The pips' fill: light, ringed dark, on every sea. */
 const PIP = 0xf4f1e8;
@@ -30,7 +33,11 @@ export class SeaMarks {
     this.root.addChild(this.mines, this.health);
   }
 
-  /** The mines as they lie: a dark ball with spikes, ringed in its layer's colour. */
+  /**
+   * Whose each mine is: a thin ring on the water round it, in its layer's colour. The mine itself
+   * is the style's own cannonball, drawn by the style (`minesAsShots`); the ring is what tells a
+   * team's mines apart, and a mine from a shell still in the air.
+   */
   drawMines(state: MatchState, view: ViewTransform, art: ArtConfig, tickFraction: number): void {
     this.tickFraction = tickFraction;
     const mines = state.campaign?.mines ?? [];
@@ -39,23 +46,14 @@ export class SeaMarks {
     this.minesKey = key;
     const g = this.mines;
     clearDrawn(g);
-    const r = view.tile * 0.2;
     for (const mine of mines) {
       const x = mine.tile % state.width;
       const y = (mine.tile - x) / state.width;
-      const cx = tileX(view, x + 0.5);
-      const cy = tileY(view, y + 0.5);
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 4;
-        const dx = Math.cos(a) * r * 1.6;
-        const dy = Math.sin(a) * r * 1.6;
-        g.moveTo(cx - dx, cy - dy).lineTo(cx + dx, cy + dy);
-      }
-      g.stroke({ color: 0x1b1f24, width: Math.max(1, view.tile * 0.06) });
-      g.circle(cx, cy, r).fill({ color: 0x1b1f24 });
-      g.circle(cx, cy, r).stroke({
+      g.circle(tileX(view, x + 0.5), tileY(view, y + 0.5), view.tile * RING);
+      g.stroke({
         color: playerColour(art, mine.owner, 'light'),
-        width: Math.max(1, view.tile * 0.07),
+        width: Math.max(1, view.tile * 0.06),
+        alpha: 0.85,
       });
     }
   }

@@ -20,7 +20,7 @@ import { release } from './release.js';
 import { FortifiedDisplay } from './fortified.js';
 import { TowerMarks } from './towerMarks.js';
 import { SeaMarks } from './seaMarks.js';
-import { CampaignMarks, FleetLayer, fleetShotsAsShots } from './campaignMarks.js';
+import { CampaignMarks, FleetLayer, fleetShotsAsShots, minesAsShots } from './campaignMarks.js';
 import { DroneMarks } from './drones.js';
 import {
   hex,
@@ -868,7 +868,7 @@ export class Scene {
    * the ships (`withFleetShots`, CA15).
    */
   private drawnState(state: MatchState): MatchState {
-    return withFleetShots(withoutInstantShots(this.fortified.state(state)));
+    return withFleetShots(withoutInstantShots(this.fortified.state(state)), this.art);
   }
 
   /**
@@ -1195,11 +1195,20 @@ export class Scene {
 
 /**
  * A campaign's fleet shots added to the players' (`fleetShotsAsShots`): with no owner and no gun,
- * so no player's marks are drawn for one, only the style's cannonball in flight.
+ * so no player's marks are drawn for one, only the style's cannonball in flight. The Sea mines
+ * too, as the style's cannonball at rest (`minesAsShots`).
  */
-function withFleetShots(state: MatchState): MatchState {
-  if (state.campaign === null || state.campaign.shots.length === 0) return state;
-  return { ...state, shots: [...state.shots, ...fleetShotsAsShots(state)] };
+function withFleetShots(state: MatchState, art: ArtConfig): MatchState {
+  const fleet = state.campaign;
+  if (fleet === null || (fleet.shots.length === 0 && fleet.mines.length === 0)) return state;
+  return {
+    ...state,
+    shots: [
+      ...minesAsShots(state, art, performance.now()),
+      ...state.shots,
+      ...fleetShotsAsShots(state),
+    ],
+  };
 }
 
 /**

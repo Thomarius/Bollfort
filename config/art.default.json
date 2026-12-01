@@ -1541,7 +1541,8 @@
     "wake": "#e8f4ff",
     "grunt": { "tunic": "#7a1e1e", "skin": "#e0b48a", "club": "#5a3b22" },
     "fadeMs": 800,
-    "retreatMs": 4000
+    "retreatMs": 4000,
+    "mine": { "scale": 0.6, "bobTiles": 0.06, "bobMs": 2400 }
   },
   "effects": {
     "sealFloodTilesPerSecond": 16,

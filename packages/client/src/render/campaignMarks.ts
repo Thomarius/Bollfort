@@ -723,6 +723,46 @@ const FACING_STEPS: readonly (readonly [number, number])[] = [
  * cannonballs (`Scene.drawnState`, CA15): tiles where the fleet's are in 1/256, the ship's middle read as a gun's is (half a
  * tile in from its footprint's corner), and no owner — no player's target ring is drawn for one.
  */
+/**
+ * The players' Sea mines as every style's own cannonball at rest (CAMPAIGN §10.1, the user's,
+ * 2026-12-01): a shot with no owner and no gun, as the fleet's are, so no player's marks are drawn
+ * for it; going nowhere, halfway through a flight that never ends, so it has no arc; drawn smaller
+ * (`drawScale`, which `shotScale` honours in every style) and bobbing on the water, each mine on
+ * its own beat. `nowMs` is the page's clock: the bob is a picture, not the match's.
+ */
+export function minesAsShots(state: MatchState, art: ArtConfig, nowMs: number): Shot[] {
+  const mines = state.campaign?.mines ?? [];
+  if (mines.length === 0) return [];
+  const { scale, bobTiles, bobMs } = art.campaign.mine;
+  return mines.map((mine) => {
+    const x = mine.tile % state.width;
+    const y = (mine.tile - x) / state.width;
+    // A beat of its own from its tile, so the mines do not bob together.
+    const phase = ((mine.tile * 0.618034) % 1) * 2 * Math.PI;
+    const bob = motionReduced() ? 0 : bobTiles * Math.sin((2 * Math.PI * nowMs) / bobMs + phase);
+    const shot: Shot & { drawScale: number } = {
+      id: MINE_SHOT_IDS - mine.tile,
+      cannonId: -1,
+      owner: -1,
+      kind: 'cannon',
+      cost: 1,
+      fromX: x,
+      fromY: y + bob,
+      toX: x,
+      toY: y + bob,
+      launchTick: state.tick - MINE_FLIGHT,
+      impactTick: state.tick + MINE_FLIGHT,
+      drawScale: scale,
+    };
+    return shot;
+  });
+}
+
+/** Mines' shots' ids, below the fleet's (`-1 - id`), one a tile. */
+const MINE_SHOT_IDS = -1_000_000;
+/** Half a flight that never ends, in ticks: a mine is always halfway. */
+const MINE_FLIGHT = 1_000_000;
+
 export function fleetShotsAsShots(state: MatchState): Shot[] {
   const fleet = state.campaign;
   if (fleet === null || fleet.shots.length === 0) return [];

@@ -2053,8 +2053,9 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
        mines (a missed shell stays as a mine for the level) and the Icebreaker (pieces on ice)
        kept and offered, the offer grown to three cards, Legend's always holding the Special tower;
        the Crow's nest dropped, its ships' health pips kept for everyone; Crushing walls on grunts
-       and the Repair kit dropped. Left: the mines drawn as the style's shot, the towers (+15.2 on
-       average, re-measured) weighed against the stat upgrades (+6 to +10), the users' play.
+       and the Repair kit dropped. The mines are drawn as each style's own cannonball at rest,
+       shrunk and bobbing. The towers (+15.2 on average, re-measured) stand above the stat upgrades
+       (+6 to +10), accepted for now. Left: the users' play.
     7. The open questions of CAMPAIGN.md §17, settled in play.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old

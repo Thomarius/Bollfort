@@ -1181,6 +1181,15 @@ export const ArtConfigSchema = z
        * ships sail off the map's nearest edge, the grunts walk to the water, over this long.
        */
       retreatMs: z.number().int().nonnegative(),
+      /**
+       * A Sea mine (CAMPAIGN §10.1, the user's, 2026-12-01): the style's own cannonball lying in
+       * the water, `scale` of a cannon's shot, bobbing `bobTiles` up and down every `bobMs`.
+       */
+      mine: z.strictObject({
+        scale: z.number().positive(),
+        bobTiles: z.number().nonnegative(),
+        bobMs: z.number().int().positive(),
+      }),
     }),
     effects: z.strictObject({
       /** How fast newly sealed ground floods out from the castle. */
