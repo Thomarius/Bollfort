@@ -35,6 +35,7 @@ export function upgradeRules(
     tower,
     towerDiscount: tower === null ? 0 : config.upgrades.tower.discount,
     seaMines: has('seaMines') ? config.upgrades.seaMines.battles : null,
+    seaMinesMax: config.upgrades.seaMines.maxPerPlayer,
     icebreaker: has('icebreaker'),
   };
 }

@@ -157,6 +157,12 @@ export const FleetAimSchema = z.strictObject({
   perGuarded: z.number(),
   perStruck: z.number(),
   skipRecent: z.number().int().nonnegative(),
+  /**
+   * A Fortified Tower's stone aimed at once a battle a tile (the user's, 2026-12-01, a lever to
+   * try): a shot landing on it counts it struck this battle, so the fleet passes it after, and
+   * spreads its fire from beside it as from a breach. Absent from a level recorded before.
+   */
+  stoneOncePerBattle: z.boolean().default(false),
 });
 export type FleetAim = z.infer<typeof FleetAimSchema>;
 
@@ -338,7 +344,14 @@ export const CampaignConfigSchema = z
        * It lasts `battles` battles, 0 for the rest of the level (the user's, 2026-12-01: persistent
        * first); one a tile, a mine for a tile already mined going to its first free neighbour.
        */
-      seaMines: z.strictObject({ battles: count }),
+      seaMines: z.strictObject({
+        battles: count,
+        /**
+         * Mines a player may have lying at once; a new one beyond it clears their oldest (the
+         * user's, 2026-12-01: a bound on what the styles draw each frame).
+         */
+        maxPerPlayer: z.number().int().positive(),
+      }),
       tower: z.strictObject({
         choices: z.number().int().min(1),
         kinds: z.array(z.string()).min(1),

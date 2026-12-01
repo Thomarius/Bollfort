@@ -11,7 +11,8 @@ import { upgradesOf, type CampaignState, type Mine } from './state.js';
  * that reach — the ship's footprint grown by half a tile, as a shell's, so a mine and a shell agree
  * — as one of the player's shells would: Heavy shells' first hit and the sink's points theirs. A
  * tile holds one mine; a shell landing on one lays its mine on the first free neighbour, north,
- * east, south, west, so a fast salvo is not wasted, and with all four mined it is.
+ * east, south, west, so a fast salvo is not wasted, and with all four mined it is. A player has at
+ * most `seaMinesMax` lying at once (30), a new one clearing their oldest.
  */
 
 function fleetOf(state: MatchState): CampaignState {
@@ -42,12 +43,17 @@ export function mineTile(state: MatchState, tile: number): number | null {
  */
 export function layMine(state: MatchState, shot: Shot): void {
   if (shot.kind !== 'cannon' || shot.homing !== undefined) return;
-  if (upgradesOf(state.ruleset, shot.owner).seaMines === null) return;
+  const upgrades = upgradesOf(state.ruleset, shot.owner);
+  if (upgrades.seaMines === null) return;
   const tile = mineTile(state, shot.toY * state.width + shot.toX);
   if (tile === null) return;
   const fleet = fleetOf(state);
   const mine: Mine = { tile, owner: shot.owner, round: state.round };
-  fleet.mines = [...fleet.mines, mine];
+  // At most so many of the player's at once: a new one beyond clears their oldest.
+  const own = fleet.mines.filter((m) => m.owner === shot.owner);
+  const over = own.length + 1 - upgrades.seaMinesMax;
+  const gone = new Set(own.slice(0, Math.max(0, over)));
+  fleet.mines = [...fleet.mines.filter((m) => !gone.has(m)), mine];
   const x = tile % state.width;
   state.events.push({ kind: 'mine_laid', tick: state.tick, ...mineEvent(state, mine, x) });
 }

@@ -31,7 +31,8 @@ import { repoRoot, usageError, wholeNumber } from './cli.js';
  *   npx tsx tools/headless/src/campaignSweep.ts --out soaks/campaign-x --html [sweep.html]
  *
  * `--ai-set path=json` (again for more) sets a lever of the bots' for every cell, such as
- * `aim.laysMines=false` (CAMPAIGN §10.1); into a folder of its own, as cells' names omit it.
+ * `aim.laysMines=false` (CAMPAIGN §10.1), and `--campaign-set` the campaign config's, such as
+ * `fleet.aim.stoneOncePerBattle=true`; each into a folder of its own, as cells' names omit them.
  *
  * `--players 2|3` seats a co-op team of bots, planning as one (CA12's co-op bots), every member
  * with the cell's upgrades; a folder holds one count of players, so co-op is swept into its own.
@@ -68,6 +69,7 @@ const FLAGS = {
   workers: { type: 'string' },
   players: { type: 'string' },
   'ai-set': { type: 'string', multiple: true },
+  'campaign-set': { type: 'string', multiple: true },
   summary: { type: 'boolean' },
   html: { type: 'boolean' },
 } as const;
@@ -120,6 +122,7 @@ const workers = wholeNumber('workers', values.workers ?? String(cpus().length), 
 // The bots' levers for every cell (`--ai-set aim.laysMines=false`): a folder of its own, since a
 // cell's name does not carry them.
 const aiSet = values['ai-set'] ?? [];
+const campaignSet = values['campaign-set'] ?? [];
 const config = loadConfigBundle(repoRoot).campaign;
 
 const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: repoRoot })
@@ -158,6 +161,7 @@ for (const difficulty of difficulties) {
             ...['--upgrades', upgrades],
             ...(players === 1 ? [] : ['--players', String(players)]),
             ...aiSet.flatMap((v) => ['--ai-set', v]),
+            ...campaignSet.flatMap((v) => ['--campaign-set', v]),
           ],
         });
       }

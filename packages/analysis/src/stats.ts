@@ -136,6 +136,9 @@ export interface CampaignColumns {
   teamFleetShots: number;
   /** Walls the fleet's shots cleared. */
   teamWallsShot: number;
+  /** Fleet shots on a Fortified Tower, and those again on a tile it struck this round. */
+  teamStoneShot: number;
+  teamStoneAgain: number;
   teamGruntsLanded: number;
   teamGruntsAlive: number;
   teamWallsSmashed: number;
@@ -176,6 +179,8 @@ export const NO_CAMPAIGN: Readonly<CampaignColumns> = {
   teamFrostshipsAfloat: 0,
   teamFleetShots: 0,
   teamWallsShot: 0,
+  teamStoneShot: 0,
+  teamStoneAgain: 0,
   teamGruntsLanded: 0,
   teamGruntsAlive: 0,
   teamWallsSmashed: 0,
@@ -420,9 +425,17 @@ export class RoundStats {
       case 'fleet_fired':
         team.fleetShots++;
         return;
-      case 'fleet_landed':
+      case 'fleet_landed': {
         if (event.destroyed !== null) team.wallsShot++;
+        // On a Fortified Tower, which takes the shot for nothing (CAMPAIGN §10).
+        const tile = event.y * state.width + event.x;
+        if (event.destroyed === null && state.structure[tile] === Structure.Stone) {
+          team.stoneShot++;
+          if (team.stoneTiles.has(tile)) team.stoneAgain++;
+          team.stoneTiles.add(tile);
+        }
         return;
+      }
       case 'grunt_landed':
         team.gruntsLanded++;
         return;
@@ -571,6 +584,8 @@ export class RoundStats {
       teamFrostshipsAfloat: afloat('frostship'),
       teamFleetShots: team.fleetShots,
       teamWallsShot: team.wallsShot,
+      teamStoneShot: team.stoneShot,
+      teamStoneAgain: team.stoneAgain,
       teamGruntsLanded: team.gruntsLanded,
       teamGruntsAlive: fleet.grunts.length,
       teamWallsSmashed: team.wallsSmashed,
@@ -612,6 +627,10 @@ interface TeamCounts {
   recycled: number;
   fleetShots: number;
   wallsShot: number;
+  /** Fleet shots on a Fortified Tower, and of them those on a tile already struck this round. */
+  stoneShot: number;
+  stoneAgain: number;
+  stoneTiles: Set<number>;
   gruntsLanded: number;
   wallsSmashed: number;
   castlesTaken: number;
@@ -623,6 +642,9 @@ const teamCounts = (): TeamCounts => ({
   recycled: 0,
   fleetShots: 0,
   wallsShot: 0,
+  stoneShot: 0,
+  stoneAgain: 0,
+  stoneTiles: new Set(),
   gruntsLanded: 0,
   wallsSmashed: 0,
   castlesTaken: 0,

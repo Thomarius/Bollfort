@@ -643,9 +643,14 @@ player the one their upgrades name. How each works against the fleet (the user's
   reach — in the campaign the walls ships' shots and grunts' blows broke, which are noted for it as
   players' shots are (`noteLostWall`) — thaws the ice in that reach, and kills the grunts there for
   its owner's points.
-- **Fortified Tower**: as in versus play. It is stone, not wall: the fleet's aim never picks it, a
-  grunt's blow on it does nothing. Its cost-3 variant, 3 × 3, may find no room in the opening ring
-  beside the castle; then it waits for a later round.
+- **Fortified Tower**: as in versus play: stone, which no shot or blow clears. **The fleet aims at
+  it as at wall** (the user's, 2026-12-01): its stone counts as a wall tile and as a wall
+  neighbour in the fleet's aim (§5.5), and a shot landing on it is lost, as a grunt's blow on it is
+  — so it draws fire from the rest of the ring, as it draws strikes in versus play. Before, the aim
+  passed it by, and it was the weakest tower (+7.2 at cost 2, +4.2 at cost 3). Each of its tiles
+  is aimed at once a battle (`fleet.aim.stoneOncePerBattle`, on), a shot on it counting it struck. Grunts already met it as wall: they slide along it and their blow on it
+  falls on nothing. Its cost-3 variant, 3 × 3, may find no room in the opening ring beside the
+  castle; then it waits for a later round.
 
 **The Lullaby Tower was tried and dropped** (the user's, 2026-11-29): its shot hit as a cannon's and
 put the ships nearest to sleep, standing still and holding fire. Passing a sleeping ship's turn to
@@ -696,8 +701,15 @@ upgrades (+6.3 to +9.8 there), +15.2 on average:
 | Big Bertha          | +4.5   | +13.6  |
 | Fortified Tower     | +7.2   | +4.2   |
 
-The card is worth more than its average, since its taker picks the best of three. Not tuned yet:
-the user's to weigh against a three-card offer.
+The card is worth more than its average, since its taker picks the best of three. Accepted for
+now (the user's, 2026-12-01).
+
+**The Fortified Tower aimed at** (2026-12-01, `soaks/candidates-2`, `-2-once`; the base of
+`candidates-1`, its seeds): the fleet's aim picking its stone as wall, of some 100 shots a level it
+took 21 at cost 2 and 46 at cost 3 (10 of them on a tile struck already that battle), and gained
+**+12.0 and +26.8** — the cost-3 one beside the Laser. With each tile aimed at once a battle
+(`stoneOncePerBattle`), it took 15 and 33 and gained **+11.7 and +17.2**, in the towers' band and
+the dearer above the cheaper: **switched on** (the user's, 2026-12-01).
 
 ### 10.1 CA18's upgrades: Sea mines and the Icebreaker
 
@@ -718,7 +730,10 @@ as every upgrade is: their shots, their pieces.
   sink's points. **One mine a tile** (the user's): a shell landing on a mined tile lays its mine on
   the first free sea neighbour, north, east, south, west, and with all four mined it is lost.
   **Mines last the level** (`upgrades.seaMines.battles` 0, the user's: one battle seemed too
-  weak), cleared as a build phase opens once their battles are over. Everyone sees them, ringed in
+  weak), cleared as a build phase opens once their battles are over. **At most 30 a player**
+  (`upgrades.seaMines.maxPerPlayer`, the user's: a bound on what the styles draw), a new one
+  clearing the player's oldest; measured again with it, +7.5 against +8.0 without (`candidates-2`,
+  within the noise: of 62 laid a level, 40 struck). Everyone sees them, ringed in
   the layer's colour; the fleet takes no notice. In the state, hashed only where any lies, and in
   the snapshot (protocol 47). The card's hint tells a person to fire ahead of a ship.
   A bot with mines **lays them on purpose** (`ai.aim.laysMines`): a shot at a ship it would miss

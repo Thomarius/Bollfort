@@ -198,7 +198,8 @@
       "base": [-10, 0, 10, 15, 0],
       "perGuarded": 5,
       "perStruck": 12,
-      "skipRecent": 8
+      "skipRecent": 8,
+      "stoneOncePerBattle": true
     },
     "fire": {
       "everyMs": 733,
@@ -230,7 +231,7 @@
     "firstHitExtra": 1,
     "openingCannons": 2,
     "roundCannons": 1,
-    "seaMines": { "battles": 0 },
+    "seaMines": { "battles": 0, "maxPerPlayer": 30 },
     "tower": {
       "choices": 3,
       "kinds": [

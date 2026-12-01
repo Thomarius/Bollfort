@@ -34,6 +34,7 @@ function rules(
           tower,
           towerDiscount: 1,
           seaMines: null,
+          seaMinesMax: 30,
           icebreaker: false,
         },
       ],

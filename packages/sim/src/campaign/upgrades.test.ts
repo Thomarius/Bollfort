@@ -31,6 +31,7 @@ function rules(change: Partial<Upgrades>): Ruleset {
           tower: null,
           towerDiscount: 0,
           seaMines: null,
+          seaMinesMax: 30,
           icebreaker: false,
           ...change,
         },
@@ -84,6 +85,21 @@ describe('Sea mines', () => {
     // Never on land.
     expect(mineTile(state, 2 * state.width + 12)).toBeNull();
     expect(state.events.filter((e) => e.kind === 'mine_laid')).toHaveLength(3);
+  });
+
+  it('keeps at most so many of a player’s, the oldest going for a new one', () => {
+    const state = stateFromAscii(SEA, rules({ seaMines: 0, seaMinesMax: 2 }));
+    shootAt(state, 6, 1);
+    shootAt(state, 6, 3);
+    shootAt(state, 6, 7);
+    const at = (m: { tile: number }): number[] => [
+      m.tile % state.width,
+      Math.floor(m.tile / state.width),
+    ];
+    expect(fleet(state).mines.map(at)).toEqual([
+      [6, 3],
+      [6, 7],
+    ]);
   });
 
   it('lays nothing without the upgrade, nor where the shell strikes a ship', () => {

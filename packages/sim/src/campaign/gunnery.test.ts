@@ -82,6 +82,50 @@ describe("the fleet's guns", () => {
     expect(state.events.map((e) => e.kind)).toEqual(['fleet_fired', 'fleet_fired', 'fleet_landed']);
   });
 
+  it('aims at a Fortified Tower as at wall, and its shot there clears nothing', () => {
+    // The ring's west side beside the gun is the tower's stone.
+    const state = stateFromAscii(
+      `
+  ..........,,,,,,,,,
+  SS........,######,,
+  SS........,#,,,,#,,
+  ..........,#,@@,#,,
+  ..SS......,#,@@,#,,
+  ..SS......,K**,,#,,
+  ..........,K**,,#,,
+  ..........,######,,
+  ..........,,,,,,,,,
+`,
+      rules(),
+    );
+    expect(xy(state, fleetTarget(state))).toEqual([11, 5]);
+    state.phaseEndTick = 300;
+    openFire(state);
+    for (let t = 1; t <= 22; t++) {
+      state.tick = t;
+      fireFleet(state);
+    }
+    const shot = fleet(state).shots[0];
+    state.tick = shot?.impactTick as number;
+    landFleetShots(state);
+    expect(state.structure[5 * state.width + 11]).toBe(Structure.Stone);
+    expect(state.events.find((e) => e.kind === 'fleet_landed')).toMatchObject({ destroyed: null });
+    // Struck for this battle: passed by from now on, even once the last aimed at are forgotten.
+    expect(fleet(state).struck).toEqual([5 * state.width + 11]);
+    fleet(state).aimed = [];
+    expect(xy(state, fleetTarget(state))).not.toEqual([11, 5]);
+    // Without the rule, it may be aimed at again as soon as it is no longer among the last.
+    const rules0 = state.ruleset.campaign as CampaignLevelRules;
+    state.ruleset = {
+      ...state.ruleset,
+      campaign: {
+        ...rules0,
+        fleet: { ...rules0.fleet, aim: { ...rules0.fleet.aim, stoneOncePerBattle: false } },
+      },
+    };
+    expect(xy(state, fleetTarget(state))).toEqual([11, 5]);
+  });
+
   it('holds its fire outside a battle', () => {
     const state = stateFromAscii(BOARD, rules());
     state.phase = 'build';
@@ -141,6 +185,7 @@ describe("the fleet's guns", () => {
             tower: null,
             towerDiscount: 0,
             seaMines: null,
+            seaMinesMax: 30,
             icebreaker: false,
           },
         ],

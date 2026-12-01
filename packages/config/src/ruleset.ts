@@ -541,6 +541,8 @@ export const CampaignLevelSchema = z.strictObject({
          * battles a mine of the player's lasts, 0 for the level; null for none.
          */
         seaMines: z.number().int().nonnegative().nullable().default(null),
+        /** Mines the player may have lying at once, the oldest cleared for a new one. */
+        seaMinesMax: z.number().int().positive().default(30),
         /** The Icebreaker: the player's pieces may go on ice, which thaws under them. */
         icebreaker: z.boolean().default(false),
       }),

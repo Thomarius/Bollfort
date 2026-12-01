@@ -18,6 +18,7 @@ import {
   type BotSetup,
   type CampaignDifficulty,
   AiConfigSchema,
+  CampaignConfigSchema,
   type CampaignLevelRules,
   type ConfigBundle,
   type Personality,
@@ -128,6 +129,8 @@ interface Args {
   set: string[];
   /** The bots' config values to override, `path=json` each (`--ai-set`). */
   aiSet: string[];
+  /** The campaign config's values to override, `path=json` each (`--campaign-set`). */
+  campaignSet: string[];
 }
 
 /**
@@ -141,7 +144,8 @@ function withOverrides(ruleset: Ruleset, overrides: readonly string[]): Ruleset 
 
 /**
  * Values written over a config file's, `path=json` each, checked by its schema: the ruleset's
- * (`--set`), or the bots' (`--ai-set aim.laysMines=false`, CAMPAIGN §10.1).
+ * (`--set`), the bots' (`--ai-set aim.laysMines=false`, CAMPAIGN §10.1), or the campaign's
+ * (`--campaign-set fleet.aim.stoneOncePerBattle=true`).
  */
 function overridden<T>(
   config: T,
@@ -310,6 +314,7 @@ function parseArgs(argv: string[]): Args {
     plans: values.plans?.split(',').map((v) => v.trim() === '1') ?? [bundle.ai.planning.enabled],
     set: values.set ?? [],
     aiSet: values['ai-set'] ?? [],
+    campaignSet: values['campaign-set'] ?? [],
   };
 }
 
@@ -333,6 +338,7 @@ const FLAGS = {
   'fail-on-purpose': { type: 'string' },
   set: { type: 'string', multiple: true },
   'ai-set': { type: 'string', multiple: true },
+  'campaign-set': { type: 'string', multiple: true },
   stats: { type: 'string' },
   'level-table': { type: 'string' },
   outcomes: { type: 'string' },
@@ -463,6 +469,12 @@ const bundle = loadConfigBundle(repoRoot);
 const args = parseArgs(process.argv.slice(2));
 bundle.ruleset = withOverrides(bundle.ruleset, args.set);
 bundle.ai = overridden(bundle.ai, AiConfigSchema, args.aiSet, '--ai-set');
+bundle.campaign = overridden(
+  bundle.campaign,
+  CampaignConfigSchema,
+  args.campaignSet,
+  '--campaign-set',
+);
 
 const problems = validateConfigBundle(bundle);
 if (problems.length > 0) {
@@ -916,7 +928,7 @@ function withUpgradeValues(
       openingCannons: values.openingCannons ?? u.openingCannons,
       roundCannons: values.roundCannons ?? u.roundCannons,
       // Sea mines' lifetime in battles, 0 for the level (CAMPAIGN §10.1): `seaMines@1`.
-      seaMines: { battles: values.seaMines ?? u.seaMines.battles },
+      seaMines: { ...u.seaMines, battles: values.seaMines ?? u.seaMines.battles },
       tower: { ...u.tower, discount: values.tower ?? u.tower.discount },
     },
   };

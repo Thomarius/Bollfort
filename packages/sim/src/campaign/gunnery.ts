@@ -11,7 +11,7 @@ import { NEIGHBOURS_4 } from '../grid.js';
 import { flightTicks } from '../shots.js';
 import { craterTilesOf, noteLostWall } from '../specials.js';
 import { ticksFor } from '../match.js';
-import { Structure, type MatchState, type PlayerState, type Shot } from '../types.js';
+import { Structure, isWallLike, type MatchState, type PlayerState, type Shot } from '../types.js';
 import { SHIP_SIZE, shipPosition } from './fleet.js';
 import { freezeFromFleet } from './ice.js';
 import { upgradesOf, type CampaignState, type FleetShot, type Ship } from './state.js';
@@ -32,13 +32,15 @@ function fleetOf(state: MatchState): CampaignState {
 
 /**
  * The tile the fleet would aim at now (CAMPAIGN §5.5), or null with no wall left: every team
- * wall tile scored by its wall neighbours — the middle of a run, where one hit breaches it, above
+ * wall tile — a Fortified Tower's stone among them, aimed at as wall though no shot clears it (the
+ * user's, 2026-12-01: ignored, the tower drew none of the fire it draws in versus play) — scored
+ * by its wall neighbours — the middle of a run, where one hit breaches it, above
  * a stub or a thick wall's inside — and by the castles and guns beside it, less the neighbours
  * struck this battle, so the fire spreads rather than widening one hole. The tiles aimed at last
  * are skipped; ties go to the first in columns left to right, each top to bottom.
  */
 export function fleetTarget(state: MatchState): number | null {
-  const { base, perGuarded, perStruck, skipRecent } = rulesOf(state).fleet.aim;
+  const { base, perGuarded, perStruck, skipRecent, stoneOncePerBattle } = rulesOf(state).fleet.aim;
   const fleet = fleetOf(state);
   const recent = new Set(fleet.aimed.slice(-skipRecent));
   const struck = new Set(fleet.struck);
@@ -48,7 +50,11 @@ export function fleetTarget(state: MatchState): number | null {
   for (let x = 0; x < w; x++) {
     for (let y = 0; y < h; y++) {
       const i = y * w + x;
-      if (state.structure[i] !== Structure.Wall || state.owner[i] === 0 || recent.has(i)) continue;
+      if (!isWallLike(state.structure[i] as number) || state.owner[i] === 0 || recent.has(i)) {
+        continue;
+      }
+      // Stone struck once this battle is passed, where the lever says so.
+      if (stoneOncePerBattle && state.structure[i] === Structure.Stone && struck.has(i)) continue;
       let walls = 0;
       let guarded = 0;
       let near = 0;
@@ -58,7 +64,7 @@ export function fleetTarget(state: MatchState): number | null {
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const n = ny * w + nx;
         const s = state.structure[n];
-        if (s === Structure.Wall) walls++;
+        if (isWallLike(s as number)) walls++;
         else if (s === Structure.Castle || s === Structure.Cannon) guarded++;
         if (struck.has(n)) near++;
       }
@@ -143,6 +149,12 @@ export function landFleetShots(state: MatchState): void {
       // For the Architects' repair after the battle (CAMPAIGN §10).
       noteLostWall(state, i);
       destroyed = i;
+    } else if (
+      state.structure[i] === Structure.Stone &&
+      rulesOf(state).fleet.aim.stoneOncePerBattle
+    ) {
+      // A Fortified Tower's stone takes it for nothing, struck once for this battle.
+      fleet.struck = [...fleet.struck, i];
     }
     // A frost ship's shot freezes where it lands, the wall it cleared too (CAMPAIGN §7).
     if (shot.kind === 'frostship') freezeFromFleet(state, shot);

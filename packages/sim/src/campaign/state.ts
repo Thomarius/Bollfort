@@ -144,6 +144,7 @@ const NO_UPGRADES: CampaignLevelRules['upgrades'][number] = {
   tower: null,
   towerDiscount: 0,
   seaMines: null,
+  seaMinesMax: 30,
   icebreaker: false,
 };
 

@@ -57,6 +57,7 @@ describe('campaignRuleset', () => {
           tower: null,
           towerDiscount: 0,
           seaMines: null,
+          seaMinesMax: 30,
           icebreaker: false,
         },
       ],
@@ -188,6 +189,7 @@ describe('campaignRuleset', () => {
         tower: null,
         towerDiscount: 0,
         seaMines: null,
+        seaMinesMax: 30,
         icebreaker: false,
       },
       {
@@ -199,6 +201,7 @@ describe('campaignRuleset', () => {
         tower: null,
         towerDiscount: 0,
         seaMines: null,
+        seaMinesMax: 30,
         icebreaker: false,
       },
     ]);

@@ -373,7 +373,13 @@ export function campaignLevelRuleset(ruleset: Ruleset = defaultRuleset): Ruleset
         weights: [7, 18, 20],
         frostshipEvery: null,
         hitsToSink: [2, 3, 5],
-        aim: { base: [-10, 0, 10, 15, 0], perGuarded: 5, perStruck: 12, skipRecent: 8 },
+        aim: {
+          base: [-10, 0, 10, 15, 0],
+          perGuarded: 5,
+          perStruck: 12,
+          skipRecent: 8,
+          stoneOncePerBattle: true,
+        },
         fire: { everyMs: 733, flightFactor: 1 },
       },
       grunts: {

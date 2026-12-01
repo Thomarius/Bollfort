@@ -37,6 +37,9 @@ export interface LevelRow {
   shipsRecycled: number;
   fleetShots: number;
   wallsShot: number;
+  /** Fleet shots on a Fortified Tower, and those again on a tile struck in the same battle. */
+  stoneShot: number;
+  stoneAgain: number;
   gruntsLanded: number;
   gruntsShot: number;
   gruntsWalled: number;
@@ -78,6 +81,8 @@ const LEVEL_COLUMNS: (keyof LevelRow)[] = [
   'shipsRecycled',
   'fleetShots',
   'wallsShot',
+  'stoneShot',
+  'stoneAgain',
   'gruntsLanded',
   'gruntsShot',
   'gruntsWalled',
@@ -151,6 +156,8 @@ function levelOf(config: CampaignConfig, rows: readonly StatRow[]): LevelRow {
     shipsRecycled: team((r) => r.teamShipsRecycled),
     fleetShots: team((r) => r.teamFleetShots),
     wallsShot: team((r) => r.teamWallsShot),
+    stoneShot: team((r) => r.teamStoneShot),
+    stoneAgain: team((r) => r.teamStoneAgain),
     gruntsLanded: team((r) => r.teamGruntsLanded),
     gruntsShot: sum((r) => r.gruntsShot),
     gruntsWalled: sum((r) => r.gruntsWalled),

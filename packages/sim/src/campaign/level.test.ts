@@ -238,6 +238,7 @@ describe('a campaign level', () => {
       tower: null,
       towerDiscount: 0,
       seaMines: null,
+      seaMinesMax: 30,
       icebreaker: false,
     };
     const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
@@ -273,6 +274,7 @@ describe('a campaign level', () => {
       tower: null,
       towerDiscount: 0,
       seaMines: null,
+      seaMinesMax: 30,
       icebreaker: false,
     };
     const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
