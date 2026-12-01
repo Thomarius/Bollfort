@@ -347,6 +347,13 @@ export const AiConfigSchema = z
        * miss (CA12: their misses fell behind the ship, along its course); the rest led a tile off.
        */
       fleetUnledShare: z.number().min(0).max(1),
+      /**
+       * Whether a bot with Sea mines lays them on purpose (§10.1): a shot at a ship it would miss
+       * goes onto the water ahead on the ship's run, where it lies as a mine the ship will sail
+       * onto, rather than behind the ship, where no ship comes back. Off, its misses fall as
+       * people's do and become mines only by chance.
+       */
+      laysMines: z.boolean(),
     }),
     /**
      * A learned scoring of where to lay the piece in hand (ARCHIVE 13zg, step 3):
@@ -422,6 +429,8 @@ export interface BotProfile extends Skill {
   /** In a campaign, the chance of a shot at the fleet or a grunt aimed right (`aim.fleetFactor`). */
   fleetAccuracy: number;
   fleetUnledShare: number;
+  /** Whether it lays its Sea mines ahead of ships on purpose (§10.1). */
+  laysMines: boolean;
   doubleShare: number;
   doubleWithinMs: number;
   rivalDistanceExponent: number;
@@ -462,6 +471,7 @@ export function botProfile(ai: AiConfig, setup: BotSetup): BotProfile {
     fitWeights: ai.fitWeights,
     ownAccuracy: ownAccuracyAt(ai, setup.level),
     fleetAccuracy: fleetAccuracyAt(ai, setup.level),
+    laysMines: ai.aim.laysMines,
     fleetUnledShare: ai.aim.fleetUnledShare,
     doubleShare: ai.aim.doubleShare,
     doubleWithinMs: ai.aim.doubleWithinMs,

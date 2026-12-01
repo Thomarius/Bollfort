@@ -267,12 +267,13 @@ export function strikeShip(
  * one for an ordinary shot, as many as three for Big Bertha's cross over a ship (the user's,
  * 2026-11-28) — each tile hitting the lowest id of the ships in its reach. The Allerdickste
  * Bertha's blast sinks every ship it reaches outright. A Drone Tower's missile follows its ship
- * and strikes it wherever it has sailed, if it is still afloat (the user's, 2026-11-29).
+ * and strikes it wherever it has sailed, if it is still afloat (the user's, 2026-11-29). Whether
+ * it struck any ship, for Sea mines.
  */
-export function hitShips(state: MatchState, shot: Shot): void {
+export function hitShips(state: MatchState, shot: Shot): boolean {
   if (shot.homing !== undefined) {
     strikeShip(state, shot.owner, shot.homing);
-    return;
+    return true;
   }
   const counts = new Map<number, number>();
   // Big Bertha's tiles may each count for more than one hit in a campaign (CAMPAIGN §10).
@@ -299,6 +300,7 @@ export function hitShips(state: MatchState, shot: Shot): void {
   for (const id of [...counts.keys()].sort((a, b) => a - b)) {
     strikeShip(state, shot.owner, id, counts.get(id) as number, shot.kind === 'biggest');
   }
+  return counts.size > 0;
 }
 
 /** As a battle opens: nothing struck yet, and the first target handed out after a beat. */

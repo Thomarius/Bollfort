@@ -19,6 +19,7 @@ import type { ThemeMaker } from '../styles/definition.js';
 import { release } from './release.js';
 import { FortifiedDisplay } from './fortified.js';
 import { TowerMarks } from './towerMarks.js';
+import { SeaMarks } from './seaMarks.js';
 import { CampaignMarks, FleetLayer, fleetShotsAsShots } from './campaignMarks.js';
 import { DroneMarks } from './drones.js';
 import {
@@ -229,6 +230,8 @@ export class Scene {
    * kept last under the camera as looks come and go.
    */
   private readonly towers = new TowerMarks();
+  /** A campaign's Sea mines and ships' health (CAMPAIGN §10.1), over both looks. */
+  private readonly sea = new SeaMarks();
   /**
    * A campaign's ships and grunts as they move, shared by both looks; each look draws them in
    * its own `FleetLayer`, so a wipe changes their style only as its banner passes over them.
@@ -268,6 +271,7 @@ export class Scene {
     this.app.ticker.stop();
     this.app.stage.addChild(this.cameraRoot);
     this.cameraRoot.addChild(this.towers.root);
+    this.towers.root.addChild(this.sea.root);
 
     const build = await this.slotFor(looks.build);
     const combat = looks.combat === looks.build ? build : await this.slotFor(looks.combat);
@@ -754,6 +758,8 @@ export class Scene {
     this.towers.draw(state, this.view, art, humanPlayer);
     this.towers.drawWaves(state, this.view, art, tickFraction);
     this.towers.drawEffects(this.view, deltaMs);
+    this.sea.drawMines(state, this.view, art, tickFraction);
+    this.sea.drawHealth(state, this.view);
     const fleet = this.campaign.advance(
       state,
       tickFraction,

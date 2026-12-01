@@ -1096,6 +1096,10 @@
   "campaign.upgradeOpeningCannonsHint": "+{n} Kanonen zu Beginn jedes Levels, +{m} jede Runde.",
   "campaign.upgradeTower": "Spezialturm",
   "campaign.upgradeTowerHint": "Einer von drei Spezialtürmen, deiner in jedem Level.",
+  "campaign.upgradeSeaMines": "Seeminen",
+  "campaign.upgradeSeaMinesHint": "Ein Fehlschuss bleibt als Mine im Wasser. Schieß vor ein Schiff, und es fährt hinein.",
+  "campaign.upgradeIcebreaker": "Eisbrecher",
+  "campaign.upgradeIcebreakerHint": "Deine Teile gehen auf Eis, das unter ihnen taut.",
   "campaign.towerTitle": "Wähle deinen Spezialturm",
   "campaign.towerNote": {
     "one": "Statt Kanonen gekauft, einmal je Runde, höchstens drei; ab der ersten Runde jedes Levels, dort {n} Kanone billiger.",

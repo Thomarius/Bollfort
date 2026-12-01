@@ -151,6 +151,9 @@ export interface CampaignColumns {
   gruntsShot: number;
   /** Grunts walled in by a piece the player laid. */
   gruntsWalled: number;
+  /** The player's Sea mines laid, and those that struck a ship (§10.1); their hits are in `shipHits`. */
+  minesLaid: number;
+  mineHits: number;
   /** For hits on ships and sinking them, the difficulty's factor in it. */
   shipPoints: number;
   gruntKillPoints: number;
@@ -185,6 +188,8 @@ export const NO_CAMPAIGN: Readonly<CampaignColumns> = {
   frostshipsSunk: 0,
   gruntsShot: 0,
   gruntsWalled: 0,
+  minesLaid: 0,
+  mineHits: 0,
   shipPoints: 0,
   gruntKillPoints: 0,
 };
@@ -455,6 +460,12 @@ export class RoundStats {
         own.gruntKillPoints += event.points;
         return;
       }
+      case 'mine_laid':
+        this.ownOf(event.player).minesLaid++;
+        return;
+      case 'mine_struck':
+        this.ownOf(event.player).mineHits++;
+        return;
       default:
         return;
     }
@@ -572,6 +583,8 @@ export class RoundStats {
       frostshipsSunk: own.sunk[2] as number,
       gruntsShot: own.gruntsShot,
       gruntsWalled: own.gruntsWalled,
+      minesLaid: own.minesLaid,
+      mineHits: own.mineHits,
       shipPoints: own.shipPoints,
       gruntKillPoints: own.gruntKillPoints,
     };
@@ -624,6 +637,8 @@ interface PlayerCounts {
   sunk: number[];
   gruntsShot: number;
   gruntsWalled: number;
+  minesLaid: number;
+  mineHits: number;
   shipPoints: number;
   gruntKillPoints: number;
 }
@@ -634,6 +649,8 @@ const playerCounts = (): PlayerCounts => ({
   sunk: [0, 0, 0],
   gruntsShot: 0,
   gruntsWalled: 0,
+  minesLaid: 0,
+  mineHits: 0,
   shipPoints: 0,
   gruntKillPoints: 0,
 });

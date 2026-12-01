@@ -40,6 +40,9 @@ export interface LevelRow {
   gruntsLanded: number;
   gruntsShot: number;
   gruntsWalled: number;
+  /** Sea mines laid, and those that struck a ship (CAMPAIGN §10.1). */
+  minesLaid: number;
+  mineHits: number;
   wallsSmashed: number;
   castlesTaken: number;
   iceLaid: number;
@@ -78,6 +81,8 @@ const LEVEL_COLUMNS: (keyof LevelRow)[] = [
   'gruntsLanded',
   'gruntsShot',
   'gruntsWalled',
+  'minesLaid',
+  'mineHits',
   'wallsSmashed',
   'castlesTaken',
   'iceLaid',
@@ -149,6 +154,8 @@ function levelOf(config: CampaignConfig, rows: readonly StatRow[]): LevelRow {
     gruntsLanded: team((r) => r.teamGruntsLanded),
     gruntsShot: sum((r) => r.gruntsShot),
     gruntsWalled: sum((r) => r.gruntsWalled),
+    minesLaid: sum((r) => r.minesLaid),
+    mineHits: sum((r) => r.mineHits),
     wallsSmashed: team((r) => r.teamWallsSmashed),
     castlesTaken: team((r) => r.teamCastlesTaken),
     iceLaid: team((r) => r.teamIceLaid),

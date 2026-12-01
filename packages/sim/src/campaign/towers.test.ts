@@ -33,6 +33,8 @@ function rules(
           ...(campaign.upgrades[0] as CampaignLevelRules['upgrades'][number]),
           tower,
           towerDiscount: 1,
+          seaMines: null,
+          icebreaker: false,
         },
       ],
     },

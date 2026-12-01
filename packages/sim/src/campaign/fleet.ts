@@ -5,6 +5,7 @@ import { streamFor } from '../rng.js';
 import { Terrain, type MatchState } from '../types.js';
 import type { CampaignState, KindCounts, Run, Ship } from './state.js';
 import { fireFleet, openFire } from './gunnery.js';
+import { detonateMines, expireMines } from './mines.js';
 import { openGruntsBattle, openGruntsBuild } from './grunts.js';
 
 /**
@@ -382,6 +383,7 @@ export function openBuild(state: MatchState): void {
   }
   formWave(state);
   openGruntsBuild(state, roundsInLevel(state));
+  expireMines(state);
 }
 
 /** The fleet's part of a tick: arrivals, runs ending, and its guns. */
@@ -389,5 +391,6 @@ export function advanceFleet(state: MatchState): void {
   if (state.campaign === null) return;
   sail(state);
   arrive(state);
+  detonateMines(state);
   fireFleet(state);
 }

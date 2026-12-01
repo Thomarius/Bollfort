@@ -1096,6 +1096,10 @@
   "campaign.upgradeOpeningCannonsHint": "+{n} Kanone am Aafang vun jedem Level, +{m} jed Rund.",
   "campaign.upgradeTower": "Spezialturm",
   "campaign.upgradeTowerHint": "Aaner vun drei Spezialtürm, deiner in jedem Level.",
+  "campaign.upgradeSeaMines": "Seemine",
+  "campaign.upgradeSeaMinesHint": "E Fehlschuss bleibt als Mine im Wasser. Schieß vor e Schiff, unn es fährt druff.",
+  "campaign.upgradeIcebreaker": "Eisbrecher",
+  "campaign.upgradeIcebreakerHint": "Dei Teile gehe uff Eis, des unner ne taut.",
   "campaign.towerTitle": "Such der dein Spezialturm aus",
   "campaign.towerNote": {
     "one": "Statt Kanone gekaaft, aamol pro Rund, höchstens drei; ab de erste Rund vun jedem Level, do {n} Kanon billischer.",

@@ -2,6 +2,7 @@ import {
   Structure,
   Terrain,
   isFrozen,
+  upgradesOf,
   pieceById,
   poolForRound,
   type MatchState,
@@ -67,6 +68,8 @@ export function coverable(
   const island = player.islandId;
   const tx = i % width;
   const ty = (i - tx) / width;
+  // The Icebreaker: the player's pieces go on ice (CAMPAIGN §10.1).
+  const onIce = upgradesOf(state.ruleset, playerId).icebreaker;
   for (const offsets of coveringsFor(state.ruleset, player.pieceRound)) {
     let fits = true;
     for (let k = 0; k < offsets.length && fits; k += 2) {
@@ -82,7 +85,7 @@ export function coverable(
         state.terrain[j] === Terrain.Land &&
         structure[j] === Structure.Empty &&
         state.islandId[j] === island &&
-        !isFrozen(state, j);
+        (onIce || !isFrozen(state, j));
     }
     if (fits) return true;
   }

@@ -210,8 +210,8 @@ Full detail in PLAN.md §1. The parts that surprise people:
 ## Status
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
-at protocol 46 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46) — a test session
+at protocol 47 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -274,7 +274,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   How to play's Campaign tab); **upgrades in place of firepower** (2026-11-28, CAMPAIGN §9–§10:
   continues only replay; each player chooses one of two upgrades after certain levels; CA16 the
   stat upgrades built and set by bot sweeps; CA17 eight special towers as an upgrade card, built
-  and set by bot sweeps, the Lullaby dropped); the users' online co-op session next, its recordings to fit the bots'
+  and set by bot sweeps, the Lullaby dropped; CA18 Sea mines and the Icebreaker
+  added, three cards an offer, the ships' health pips for everyone, CAMPAIGN §10.1); the users' online co-op session next, its recordings to fit the bots'
   aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
   hashes. Where the design lacks a number, the local reference notes it names are the fallback.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games

@@ -87,6 +87,8 @@ const UPGRADE_NAMES: Record<UpgradeKind, TextKey> = {
   firstHit: 'campaign.upgradeFirstHit',
   openingCannons: 'campaign.upgradeOpeningCannons',
   tower: 'campaign.upgradeTower',
+  seaMines: 'campaign.upgradeSeaMines',
+  icebreaker: 'campaign.upgradeIcebreaker',
 };
 
 const UPGRADE_HINTS: Record<UpgradeKind, TextKey> = {
@@ -94,6 +96,8 @@ const UPGRADE_HINTS: Record<UpgradeKind, TextKey> = {
   firstHit: 'campaign.upgradeFirstHitHint',
   openingCannons: 'campaign.upgradeOpeningCannonsHint',
   tower: 'campaign.upgradeTowerHint',
+  seaMines: 'campaign.upgradeSeaMinesHint',
+  icebreaker: 'campaign.upgradeIcebreakerHint',
 };
 
 export function upgradeName(kind: UpgradeKind): string {

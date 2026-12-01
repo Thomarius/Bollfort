@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultCampaignConfig as config,
   defaultRuleset,
-  UPGRADE_KINDS,
   variantCost,
   variantKind,
   type TowerVariant,
@@ -34,6 +33,11 @@ import {
 } from './upgrades.js';
 import { campaignRuleset } from './ruleset.js';
 import type { CampaignSave } from './save.js';
+
+/** The upgrades the offers draw from: CA18's candidates are not among them yet (§10.1). */
+const OFFERED = config.upgrades.offeredKinds;
+/** Cards an offer holds: three of six (the user's, 2026-12-01). */
+const CARDS = config.upgrades.offered;
 
 const NOW = '2026-11-25T12:00:00.000Z';
 
@@ -176,12 +180,12 @@ describe('a campaign run', () => {
     expect(awaitingUpgrades(save)).toBe(true);
     const [ada, bo] = save.offers;
     const first = save.offers;
-    expect(ada).toHaveLength(2);
-    expect(bo).toHaveLength(2);
+    expect(ada).toHaveLength(CARDS);
+    expect(bo).toHaveLength(CARDS);
     // The same campaign offers the same again: drawn from its seed, never at random.
     expect(recordLevel(config, two, outcome(true, [5, 5]), NOW).offers).toEqual(save.offers);
     // A choice not on the offer changes nothing; one on it is the player's, their offer gone.
-    const other = UPGRADE_KINDS.find((k) => !(ada as string[]).includes(k)) as UpgradeKind;
+    const other = OFFERED.find((k) => !(ada as string[]).includes(k)) as UpgradeKind;
     expect(chooseUpgrade(config, save, 0, other, NOW)).toBe(save);
     // A stat card each, so nothing is left to choose: the Special tower card opens a choice of its own.
     const stat = (offer: UpgradeKind[] | null | undefined): UpgradeKind =>
@@ -198,30 +202,43 @@ describe('a campaign run', () => {
     expect(save.offers).toEqual([null, null]);
     save = continueLevel(recordLevel(config, save, outcome(false, [0, 0]), NOW), NOW);
     expect(save.offers).toEqual([null, null]);
-    // The 3rd brings two more, never one already taken.
+    // The 3rd brings three more, never one already taken.
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     for (const [player, offer] of save.offers.entries()) {
-      expect(offer).toHaveLength(2);
+      expect(offer).toHaveLength(CARDS);
       for (const kind of offer ?? []) expect(save.carry.upgrades[player]).not.toContain(kind);
     }
-    // The 3rd offers the two the 1st did not: every upgrade seen before any comes again.
+    // The 3rd offers the three the 1st did not: every upgrade seen before any comes again.
     expect(save.offers.map((o, p) => [...(o ?? []), ...(first[p] ?? [])].sort())).toEqual([
-      [...UPGRADE_KINDS].sort(),
-      [...UPGRADE_KINDS].sort(),
+      [...OFFERED].sort(),
+      [...OFFERED].sort(),
     ]);
     save = settle(save);
-    // The 5th: the two not chosen.
+    // The 5th: three of the four not chosen.
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     for (const [player, offer] of save.offers.entries()) {
-      const notTaken = UPGRADE_KINDS.filter((k) => !save.carry.upgrades[player]?.includes(k));
-      expect([...(offer ?? [])].sort()).toEqual([...notTaken].sort());
+      const notTaken = OFFERED.filter((k) => !save.carry.upgrades[player]?.includes(k));
+      expect(offer).toHaveLength(CARDS);
+      for (const kind of offer ?? []) expect(notTaken).toContain(kind);
     }
     expect(levelSetup(config, settle(save)).carry.upgrades[0]).toHaveLength(3);
     // The final battle cleared, nothing is offered: the campaign is won.
     const won6 = recordLevel(config, settle(save), outcome(true, [0, 0]), NOW);
     expect(won6.finished).toBe(true);
     expect(won6.offers).toEqual([null, null]);
+  });
+
+  it("always offers Legend's one offer the Special tower, beside two drawn", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const offer = drawOffer(config, seed, 0, 0, [], config.difficulties.legend.alwaysOffered);
+      expect(offer?.[0]).toBe('tower');
+      expect(offer).toHaveLength(CARDS);
+      expect(new Set(offer).size).toBe(CARDS);
+    }
+    // Taken already, it gives its place back to the walk.
+    const later = drawOffer(config, 1, 1, 0, ['tower'], ['tower']);
+    expect(later).not.toContain('tower');
   });
 
   it('opens a choice of three towers with the Special tower card, then brings the one chosen', () => {

@@ -72,7 +72,18 @@ export class FleetAim {
       const best = this.towerTarget(state, tower);
       if (best !== null) return this.missed(state, rng, best);
     }
-    const candidates: { tier: number; order: number; at: { x: number; y: number } }[] = [];
+    const candidates: {
+      tier: number;
+      order: number;
+      at: {
+        x: number;
+        y: number;
+        now?: { x: number; y: number };
+        ahead?: { x: number; y: number };
+      };
+    }[] = [];
+    const mining =
+      this.profile.laysMines && upgradesOf(state.ruleset, this.playerId).seaMines !== null;
     // The team's shots, not this bot's alone (the user's, 2026-11-29): co-op bots leave a ship to a
     // teammate whose shots will sink it, as people calling targets to each other would.
     const flying = state.shots.filter((s) => sameTeam(state, this.playerId, s.owner));
@@ -85,7 +96,12 @@ export class FleetAim {
       if (led === null) continue;
       const atCoast = besideLand(state, ship) || besideLand(state, runEnd(ship));
       const tier = ship.kind === 'transport' && atCoast ? 0 : 2;
-      candidates.push({ tier, order: needed * 10_000 + led.flight, at: led });
+      const ahead = mining ? aheadOf(ship, state.tick + led.flight) : null;
+      candidates.push({
+        tier,
+        order: needed * 10_000 + led.flight,
+        at: ahead === null ? led : { ...led, ahead },
+      });
     }
 
     for (const grunt of fleet.grunts) {
@@ -291,15 +307,20 @@ export class FleetAim {
     return castle !== undefined && !castle.enclosed;
   }
 
-  /** The tile as fired: led right at the level's accuracy, else not led, or led a tile off. */
+  /**
+   * The tile as fired: led right at the level's accuracy, else not led, or led a tile off. A bot
+   * laying Sea mines puts a shot it would miss ahead on the ship's run instead, to lie there as a
+   * mine (CAMPAIGN §10.1).
+   */
   private missed(
     state: MatchState,
     rng: Rng,
-    at: { x: number; y: number; now?: { x: number; y: number } },
+    at: { x: number; y: number; now?: { x: number; y: number }; ahead?: { x: number; y: number } },
   ): { x: number; y: number } {
     if (this.profile.fleetAccuracy >= 1 || rng.nextFloat() < this.profile.fleetAccuracy) {
       return { x: at.x, y: at.y };
     }
+    if (at.ahead !== undefined) return at.ahead;
     if (at.now !== undefined && rng.nextFloat() < this.profile.fleetUnledShare) return at.now;
     const [dx, dy] = OFFSETS[rng.nextInt(OFFSETS.length)] as readonly [number, number];
     return {
@@ -325,6 +346,24 @@ function middleTile(corner: { x: number; y: number }): { x: number; y: number } 
   const half = (SHIP_SIZE * 256) / 2;
   return { x: Math.floor((corner.x + half) / 256), y: Math.floor((corner.y + half) / 256) };
 }
+
+/**
+ * Where a mine would lie in a ship's way (Sea mines, CAMPAIGN §10.1): the tile under its middle
+ * two tiles further along its run than where a shot landing at `impact` meets it, so the shell
+ * lands clear of it and the ship sails onto it; null where the run ends before then, or there is
+ * none.
+ */
+function aheadOf(ship: Ship, impact: number): { x: number; y: number } | null {
+  const run = ship.run;
+  if (run === null) return null;
+  const end = run.startTick + run.tiles * run.ticksPerTile;
+  const tick = impact + MINE_LEAD_TILES * run.ticksPerTile;
+  if (tick > end) return null;
+  return middleTile(shipPosition(ship, tick));
+}
+
+/** How far ahead of a ship's meeting point a bot lays a mine, in tiles along its run. */
+const MINE_LEAD_TILES = 2;
 
 /** The ship as it will stand at its present run's end. */
 function runEnd(ship: Ship): Ship {

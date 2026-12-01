@@ -220,6 +220,7 @@ export function createMatch(options: MatchOptions): MatchState {
       gruntsKilled: 0,
       castlesTaken: 0,
       wonInBattle: false,
+      mines: [],
       sea,
       spawnPoints: generated.spawnPoints,
     };

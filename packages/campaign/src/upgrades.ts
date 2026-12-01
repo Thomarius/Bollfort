@@ -34,6 +34,8 @@ export function upgradeRules(
     roundCannons: has('openingCannons') ? config.upgrades.roundCannons : 0,
     tower,
     towerDiscount: tower === null ? 0 : config.upgrades.tower.discount,
+    seaMines: has('seaMines') ? config.upgrades.seaMines.battles : null,
+    icebreaker: has('icebreaker'),
   };
 }
 
@@ -68,10 +70,12 @@ export function drawTowerOffer(
  * user's, 2026-11-29: offers balanced). Each player's upgrades are put in an order drawn once from
  * the campaign's seed and the player, and the offers walk through it: the first offers its first
  * `offered`, the second the next, so every upgrade is seen before any is offered again; once all
- * have been, the offer is those not taken. Upgrades taken are never offered. So with four upgrades
- * and two cards, A and B first, C and D second, and a third the two not chosen. A save resumed
- * offers the same, and every page of a co-op room agrees. Null where nothing is left to offer; one
- * card where one is.
+ * have been, the offer is those not taken. Upgrades taken are never offered. So with six upgrades
+ * and three cards (the user's, 2026-12-01), A, B and C first, D, E and F second — every upgrade
+ * offered once on Normal and Veteran — and Easy's third three of the four not chosen. `always`
+ * names cards every offer holds while not taken, first, in place of the walk's last: Legend's one
+ * offer always holds the Special tower. A save resumed offers the same, and every page of a co-op
+ * room agrees. Null where nothing is left to offer; fewer cards where fewer are left.
  */
 export function drawOffer(
   config: CampaignConfig,
@@ -79,14 +83,21 @@ export function drawOffer(
   index: number,
   player: number,
   taken: readonly UpgradeKind[],
+  always: readonly UpgradeKind[] = [],
 ): UpgradeKind[] | null {
   const n = config.upgrades.offered;
-  const order = streamFor(seed, `campaign-upgrade:${player}`).shuffle([...UPGRADE_KINDS]);
+  // The offered kinds in their canonical order, whatever order the config lists them in.
+  const kinds = UPGRADE_KINDS.filter((kind) => config.upgrades.offeredKinds.includes(kind));
+  const order = streamFor(seed, `campaign-upgrade:${player}`).shuffle(kinds);
   const left = (kinds: readonly UpgradeKind[]): UpgradeKind[] =>
     kinds.filter((kind) => !taken.includes(kind));
   const fresh = left(order.slice(index * n));
   const seen = left(order.slice(0, index * n));
-  const offer = [...fresh, ...seen].slice(0, n);
+  const drawn = [...fresh, ...seen];
+  // The difficulty's sure cards (Legend's Special tower) first while not taken, the drawn after
+  // them, so the walk is otherwise the same.
+  const sure = always.filter((kind) => kinds.includes(kind) && !taken.includes(kind));
+  const offer = [...sure, ...drawn.filter((kind) => !sure.includes(kind))].slice(0, n);
   return offer.length === 0 ? null : offer;
 }
 
@@ -118,7 +129,14 @@ export function offersAfter(
   return save.players.map((_, player) =>
     index === null
       ? null
-      : drawOffer(config, save.seed, index, player, save.carry.upgrades[player] ?? []),
+      : drawOffer(
+          config,
+          save.seed,
+          index,
+          player,
+          save.carry.upgrades[player] ?? [],
+          config.difficulties[save.difficulty].alwaysOffered,
+        ),
   );
 }
 

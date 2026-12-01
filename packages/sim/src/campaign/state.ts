@@ -74,6 +74,18 @@ export interface FleetShot {
   impactTick: number;
 }
 
+/**
+ * A player's shell lying in the sea as a mine (Sea mines, CAMPAIGN §10.1), until a ship comes
+ * within reach of it — as a shell's reach, the ship's footprint grown by half a tile — or its
+ * battles are over.
+ */
+export interface Mine {
+  tile: number;
+  owner: number;
+  /** The round it was laid in, which its lifetime counts from. */
+  round: number;
+}
+
 export interface CampaignState {
   /** Ships still to come, not yet drawn into a wave (CAMPAIGN §5.2). */
   pool: KindCounts;
@@ -111,6 +123,8 @@ export interface CampaignState {
   /** Ships sunk this level by kind, and grunts killed, for its summary. */
   sunk: KindCounts;
   gruntsKilled: number;
+  /** The players' mines in the sea, oldest first, at most one a tile (CAMPAIGN §10.1). */
+  mines: Mine[];
   /** Open sea, by tile: from the terrain, never changed, so not hashed. */
   sea: Uint8Array;
   /** Around the map's edge, clockwise: from the terrain too. */
@@ -129,6 +143,8 @@ const NO_UPGRADES: CampaignLevelRules['upgrades'][number] = {
   roundCannons: 0,
   tower: null,
   towerDiscount: 0,
+  seaMines: null,
+  icebreaker: false,
 };
 
 /** A player's upgrades in a campaign level (CAMPAIGN §10); none outside one. */
@@ -186,6 +202,12 @@ export function hashCampaign(h: Hasher, campaign: CampaignState): void {
     h.i32(g.id).i32(g.x).i32(g.y).i32(g.facing);
     h.i32(g.nextStepTick).i32(g.nextActTick).i32(g.nextBreedTick);
   }
+  // Sea mines (CAMPAIGN §10.1): hashed only where any lies, so a level without them keeps the
+  // fingerprints it was recorded with.
+  if (campaign.mines.length > 0) {
+    h.u32(campaign.mines.length);
+    for (const m of campaign.mines) h.i32(m.tile).i32(m.owner).i32(m.round);
+  }
 }
 
 /**
@@ -204,5 +226,6 @@ export function copyCampaign(campaign: CampaignState): CampaignState {
     struck: [...campaign.struck],
     grunts: campaign.grunts.map((g) => ({ ...g })),
     sunk: [...campaign.sunk],
+    mines: campaign.mines.map((m) => ({ ...m })),
   };
 }

@@ -309,14 +309,16 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     for (const kind of ada ?? []) expect(host).toContain(`data-upgrade="${kind}"`);
     const guest = campaignRoomMarkup(config, at({ humanPlayer: 1 }), []);
     for (const kind of bo ?? []) expect(guest).toContain(`data-upgrade="${kind}"`);
-    // Ada chose; Bo still to.
-    const half = chooseUpgrade(config, cleared, 0, (ada ?? [])[0] as UpgradeKind, NOW);
+    // Ada chose; Bo still to. A card other than the Special tower's, which opens a choice of its own.
+    const plain = (offer: UpgradeKind[] | null | undefined): UpgradeKind =>
+      (offer ?? []).find((k) => k !== 'tower') as UpgradeKind;
+    const half = chooseUpgrade(config, cleared, 0, plain(ada), NOW);
     expect(campaignStartBlocked(at({ save: half }))).toContain('1 player to choose an upgrade');
     const hers = campaignRoomMarkup(config, at({ save: half }), []);
     expect(hers).not.toContain('data-upgrade=');
     expect(hers).toContain('Your upgrades');
-    expect(hers).toContain(`<span>${upgradeName((ada ?? [])[0] as UpgradeKind)}</span>`);
-    const both = chooseUpgrade(config, half, 1, (bo ?? [])[0] as UpgradeKind, NOW);
+    expect(hers).toContain(`<span>${upgradeName(plain(ada))}</span>`);
+    const both = chooseUpgrade(config, half, 1, plain(bo), NOW);
     expect(campaignStartBlocked(at({ save: both }))).toBeNull();
   });
 
@@ -331,8 +333,8 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     const cleared = recordLevel(config, solo, outcome(true, 100), NOW);
     const html = upgradeMarkup(config, cleared, 0);
     expect(html).toContain('Choose an upgrade');
-    expect(html.match(/class="choice-card upgrade"/g)).toHaveLength(2);
-    expect(html).toContain('style="--cards:2"');
+    expect(html.match(/class="choice-card upgrade"/g)).toHaveLength(3);
+    expect(html).toContain('style="--cards:3"');
     expect(upgradeHint(config, 'shotSpeed')).toBe('Shots fly 40% faster.');
     expect(upgradeHint(config, 'firstHit')).toBe('Your first hit on a ship counts 2 times.');
     expect(upgradeHint(config, 'openingCannons')).toBe(

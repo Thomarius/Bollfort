@@ -37,9 +37,10 @@ import { SnapshotSchema } from './snapshot.js';
  * each player's tower in a level's setup, a person's choice of tower, a drone's missile following
  * its ship in the snapshot (CAMPAIGN §10, CA17, 2026-11-29). 45: a seat's colour in a campaign's
  * room, and a person's choice of it (2026-11-29). 46: a campaign fleet's waves scaled for a team
- * (`fleet.waveScale`, 2026-11-30).
+ * (`fleet.waveScale`, 2026-11-30). 47: CA18's upgrades, Sea mines and the Icebreaker — their kinds,
+ * each player's in a level's ruleset, the mines in the snapshot (CAMPAIGN §10.1, 2026-12-01).
  */
-export const PROTOCOL_VERSION = 46;
+export const PROTOCOL_VERSION = 47;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

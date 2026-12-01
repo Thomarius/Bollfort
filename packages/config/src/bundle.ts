@@ -152,6 +152,11 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
       problems.push(`campaign: upgrades.tower.kinds names "${kind}", which is retired.`);
     }
   }
+  // The offers draw each upgrade once (CAMPAIGN §10).
+  const offered = bundle.campaign.upgrades.offeredKinds;
+  if (new Set(offered).size !== offered.length) {
+    problems.push('campaign: upgrades.offeredKinds names an upgrade twice.');
+  }
   if (new Set(towers.kinds).size < towers.choices) {
     problems.push(`campaign: upgrades.tower.choices is ${towers.choices}, but kinds offers fewer.`);
   }

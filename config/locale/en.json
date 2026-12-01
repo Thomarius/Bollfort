@@ -1099,6 +1099,10 @@
   "campaign.upgradeOpeningCannonsHint": "+{n} cannons at each level's start, +{m} every round.",
   "campaign.upgradeTower": "Special tower",
   "campaign.upgradeTowerHint": "One of three special towers, yours in every level.",
+  "campaign.upgradeSeaMines": "Sea mines",
+  "campaign.upgradeSeaMinesHint": "A shot that misses stays in the water as a mine. Fire ahead of a ship and it sails onto it.",
+  "campaign.upgradeIcebreaker": "Icebreaker",
+  "campaign.upgradeIcebreakerHint": "Your pieces go on ice, which thaws under them.",
   "campaign.towerTitle": "Choose your special tower",
   "campaign.towerNote": {
     "one": "Bought instead of cannons, once a round, three at most; from the first round of every level, {n} cannon cheaper there.",

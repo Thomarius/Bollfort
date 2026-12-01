@@ -56,6 +56,8 @@ describe('campaignRuleset', () => {
           roundCannons: 0,
           tower: null,
           towerDiscount: 0,
+          seaMines: null,
+          icebreaker: false,
         },
       ],
       pieceStartRound: 3,
@@ -185,6 +187,8 @@ describe('campaignRuleset', () => {
         roundCannons: 1,
         tower: null,
         towerDiscount: 0,
+        seaMines: null,
+        icebreaker: false,
       },
       {
         taken: [],
@@ -194,6 +198,8 @@ describe('campaignRuleset', () => {
         roundCannons: 0,
         tower: null,
         towerDiscount: 0,
+        seaMines: null,
+        icebreaker: false,
       },
     ]);
   });

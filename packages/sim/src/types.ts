@@ -415,6 +415,23 @@ export type MatchEvent =
       how: 'shot' | 'walled';
     }
   | {
+      /** A player's shell has come to lie in the sea as a mine (Sea mines, CAMPAIGN §10.1). */
+      kind: 'mine_laid';
+      tick: number;
+      x: number;
+      y: number;
+      player: number;
+    }
+  | {
+      /** A ship has come within a mine's reach and taken its hit; the hit's own event follows. */
+      kind: 'mine_struck';
+      tick: number;
+      shipId: number;
+      x: number;
+      y: number;
+      player: number;
+    }
+  | {
       /** A grunt has smashed the wall it faced (§6.4). */
       kind: 'wall_smashed';
       tick: number;

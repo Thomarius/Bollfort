@@ -12,6 +12,7 @@ import { applyEnclosure } from './enclosure.js';
 import { pieceAt, pieceCells } from './pieces.js';
 import { isFrozen } from './frost.js';
 import { gruntAt } from './campaign/grunts.js';
+import { upgradesOf } from './campaign/state.js';
 import { iced } from './campaign/ice.js';
 import { footprintOf, placedBarrels, specialRefusal, towerPrice } from './specials.js';
 
@@ -99,6 +100,8 @@ export function cellsRefusal(
   x: number,
   y: number,
 ): Rejection | null {
+  // The Icebreaker (CAMPAIGN §10.1): the player's pieces go on ice.
+  const onIce = upgradesOf(state.ruleset, player.id).icebreaker;
   for (const [ox, oy] of cells) {
     const tx = x + ox;
     const ty = y + oy;
@@ -106,7 +109,7 @@ export function cellsRefusal(
     const i = ty * state.width + tx;
     if (state.terrain[i] !== Terrain.Land) return 'not_land';
     if (state.structure[i] !== Structure.Empty) return 'occupied';
-    if (isFrozen(state, i)) return 'frozen';
+    if (!onIce && isFrozen(state, i)) return 'frozen';
     if (gruntAt(state, i) !== null) return 'grunt';
     if (
       state.ruleset.build.restrictToOwnIsland &&
@@ -143,6 +146,13 @@ export function placePiece(
   }
   player.pieceIndex++;
   if (state.overtime) player.overtimeSpent = true;
+  // The Icebreaker: the ice under the piece thaws (CAMPAIGN §10.1).
+  if (
+    upgradesOf(state.ruleset, playerId).icebreaker &&
+    state.frozen.some((f) => cells.includes(f.tile))
+  ) {
+    state.frozen = state.frozen.filter((f) => !cells.includes(f.tile));
+  }
 
   state.events.push({
     kind: 'piece_placed',

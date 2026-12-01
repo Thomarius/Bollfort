@@ -33,9 +33,18 @@ export const CAMPAIGN_MAX_PLAYERS = 3;
 /**
  * The upgrades a player may take between levels (docs/CAMPAIGN.md §10), each once at most: the
  * stat upgrades, firepower's three effects taken one at a time (CA16). The special tower's card
- * joins them with CA17.
+ * joins them with CA17, and CA18's two kept (§10.1) after it, Sea mines and the Icebreaker. The
+ * offers draw from `upgrades.offeredKinds`, so a kind can be known to the rules, for a sweep to
+ * give bots, before it is offered.
  */
-export const UPGRADE_KINDS = ['shotSpeed', 'firstHit', 'openingCannons', 'tower'] as const;
+export const UPGRADE_KINDS = [
+  'shotSpeed',
+  'firstHit',
+  'openingCannons',
+  'tower',
+  'seaMines',
+  'icebreaker',
+] as const;
 export const UpgradeKindSchema = z.enum(UPGRADE_KINDS);
 export type UpgradeKind = z.infer<typeof UpgradeKindSchema>;
 
@@ -93,6 +102,11 @@ const DifficultySchema = z.strictObject({
    * in `levelOrder`, from 0, by the order played — Easy and Normal after the 1st, 3rd and 5th.
    */
   upgradesAfter: z.array(count),
+  /**
+   * Upgrades always among a player's cards while not taken (CAMPAIGN §10): Legend's one offer
+   * always holds the Special tower, the most interesting card (the user's, 2026-12-01).
+   */
+  alwaysOffered: z.array(UpgradeKindSchema),
   /** The grunts' allowance, as a factor (CAMPAIGN §6.2). */
   gruntFactor: z.number().positive(),
   /** Every point earned, as a factor (CAMPAIGN §11). */
@@ -299,6 +313,11 @@ export const CampaignConfigSchema = z
      */
     upgrades: z.strictObject({
       offered: z.number().int().positive(),
+      /**
+       * The upgrades the offers draw from (CAMPAIGN §10). CA18's candidates are rules a sweep can
+       * give a bot, not yet cards, until each is measured and chosen (§10.1).
+       */
+      offeredKinds: z.array(UpgradeKindSchema).min(1),
       shotSpeed: z.number().min(1),
       firstHitExtra: count,
       openingCannons: count,
@@ -313,6 +332,13 @@ export const CampaignConfigSchema = z
        * by a coin flip — and the one chosen may be bought from each level's opening, `discount`
        * cannons cheaper there.
        */
+      /**
+       * Sea mines (CAMPAIGN §10.1): a player's shell landing in open sea with no ship in reach stays
+       * there as a mine, which strikes the next ship to come within reach of it, as a shell would.
+       * It lasts `battles` battles, 0 for the rest of the level (the user's, 2026-12-01: persistent
+       * first); one a tile, a mine for a tile already mined going to its first free neighbour.
+       */
+      seaMines: z.strictObject({ battles: count }),
       tower: z.strictObject({
         choices: z.number().int().min(1),
         kinds: z.array(z.string()).min(1),

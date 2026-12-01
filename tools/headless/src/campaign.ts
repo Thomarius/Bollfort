@@ -272,7 +272,8 @@ export function summariseLevels(levels: readonly LevelRow[]): void {
         `  sunk ${l.raidersSunk}/${l.transportsSunk}/${l.frostshipsSunk}` +
         ` of ${l.raidersArrived}/${l.transportsArrived}/${l.frostshipsArrived}` +
         `  grunts ${l.gruntsShot + l.gruntsWalled}/${l.gruntsLanded}` +
-        `  castles taken ${l.castlesTaken}  hits ${l.shipHits}/${l.shotsAtSea} (${aim})`,
+        `  castles taken ${l.castlesTaken}  hits ${l.shipHits}/${l.shotsAtSea} (${aim})` +
+        (l.minesLaid === 0 ? '' : `  mines ${l.mineHits}/${l.minesLaid}`),
     );
   }
 

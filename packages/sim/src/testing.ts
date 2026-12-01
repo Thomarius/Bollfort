@@ -236,6 +236,7 @@ export function stateFromAscii(
       gruntsKilled: 0,
       castlesTaken: 0,
       wonInBattle: false,
+      mines: [],
       sea,
       spawnPoints: spawnPointsOf(sea, width, height),
     };

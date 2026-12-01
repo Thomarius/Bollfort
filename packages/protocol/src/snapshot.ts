@@ -210,6 +210,10 @@ const CampaignSnapshotSchema = z.strictObject({
   wonInBattle: z.boolean(),
   sunk: counts,
   gruntsKilled: int.nonnegative(),
+  /** The players' Sea mines (CAMPAIGN §10.1, protocol 47). */
+  mines: z.array(
+    z.strictObject({ tile: int.nonnegative(), owner: int.nonnegative(), round: int.nonnegative() }),
+  ),
 });
 
 export const SnapshotSchema = z

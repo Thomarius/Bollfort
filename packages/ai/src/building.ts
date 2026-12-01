@@ -6,6 +6,7 @@ import {
   buildRefusal,
   cellsRefusal,
   isFrozen,
+  upgradesOf,
   currentPieceId,
   pieceById,
   pieceCells,
@@ -250,8 +251,10 @@ export class Builder {
       this.frozenOut.delete(i);
       this.unreachable.delete(i);
     }
+    // The Icebreaker: ice takes the bot's pieces, so it shuts nothing out (CAMPAIGN §10.1).
+    const onIce = upgradesOf(state.ruleset, this.playerId).icebreaker;
     for (const f of state.frozen) {
-      if (state.islandId[f.tile] !== island || !isFrozen(state, f.tile)) continue;
+      if (onIce || state.islandId[f.tile] !== island || !isFrozen(state, f.tile)) continue;
       if (!this.unreachable.has(f.tile)) this.frozenOut.add(f.tile);
       this.unreachable.add(f.tile);
     }

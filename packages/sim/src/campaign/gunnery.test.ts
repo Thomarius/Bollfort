@@ -140,6 +140,8 @@ describe("the fleet's guns", () => {
             roundCannons: 0,
             tower: null,
             towerDiscount: 0,
+            seaMines: null,
+            icebreaker: false,
           },
         ],
       })),

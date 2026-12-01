@@ -17,6 +17,7 @@ import {
   type AiConfig,
   type BotSetup,
   type CampaignDifficulty,
+  AiConfigSchema,
   type CampaignLevelRules,
   type ConfigBundle,
   type Personality,
@@ -125,6 +126,8 @@ interface Args {
   failOnPurpose: boolean[] | null;
   /** Ruleset values to override, `path=json` each (`--set`). */
   set: string[];
+  /** The bots' config values to override, `path=json` each (`--ai-set`). */
+  aiSet: string[];
 }
 
 /**
@@ -133,29 +136,44 @@ interface Args {
  * tries a lever without editing config/, which a soak running beside it would read.
  */
 function withOverrides(ruleset: Ruleset, overrides: readonly string[]): Ruleset {
-  const out = structuredClone(ruleset) as unknown as Record<string, unknown>;
+  return overridden(ruleset, RulesetSchema, overrides, '--set');
+}
+
+/**
+ * Values written over a config file's, `path=json` each, checked by its schema: the ruleset's
+ * (`--set`), or the bots' (`--ai-set aim.laysMines=false`, CAMPAIGN §10.1).
+ */
+function overridden<T>(
+  config: T,
+  schema: {
+    safeParse(value: unknown): { success: true; data: T } | { success: false; error: Error };
+  },
+  overrides: readonly string[],
+  flag: string,
+): T {
+  const out = structuredClone(config) as unknown as Record<string, unknown>;
   for (const override of overrides) {
     const eq = override.indexOf('=');
-    if (eq < 1) usageError(`--set wants path=value, not ${override}`);
+    if (eq < 1) usageError(`${flag} wants path=value, not ${override}`);
     const path = override.slice(0, eq).split('.');
     let value: unknown;
     try {
       value = JSON.parse(override.slice(eq + 1));
     } catch {
-      usageError(`--set ${override}: the value is not JSON`);
+      usageError(`${flag} ${override}: the value is not JSON`);
     }
     let node = out;
     for (const key of path.slice(0, -1)) {
       const next = node[key];
-      if (typeof next !== 'object' || next === null) usageError(`--set: no ${path.join('.')}`);
+      if (typeof next !== 'object' || next === null) usageError(`${flag}: no ${path.join('.')}`);
       node = next as Record<string, unknown>;
     }
     const last = path.at(-1) as string;
-    if (!(last in node)) usageError(`--set: no ${path.join('.')}`);
+    if (!(last in node)) usageError(`${flag}: no ${path.join('.')}`);
     node[last] = value;
   }
-  const parsed = RulesetSchema.safeParse(out);
-  if (!parsed.success) usageError(`--set: ${parsed.error.message}`);
+  const parsed = schema.safeParse(out);
+  if (!parsed.success) usageError(`${flag}: ${parsed.error.message}`);
   return parsed.data;
 }
 
@@ -291,6 +309,7 @@ function parseArgs(argv: string[]): Args {
     failOnPurpose: values['fail-on-purpose']?.split(',').map((v) => v.trim() === '1') ?? null,
     plans: values.plans?.split(',').map((v) => v.trim() === '1') ?? [bundle.ai.planning.enabled],
     set: values.set ?? [],
+    aiSet: values['ai-set'] ?? [],
   };
 }
 
@@ -313,6 +332,7 @@ const FLAGS = {
   'min-guns': { type: 'string' },
   'fail-on-purpose': { type: 'string' },
   set: { type: 'string', multiple: true },
+  'ai-set': { type: 'string', multiple: true },
   stats: { type: 'string' },
   'level-table': { type: 'string' },
   outcomes: { type: 'string' },
@@ -442,6 +462,7 @@ if (process.argv[2] === '--tournament') {
 const bundle = loadConfigBundle(repoRoot);
 const args = parseArgs(process.argv.slice(2));
 bundle.ruleset = withOverrides(bundle.ruleset, args.set);
+bundle.ai = overridden(bundle.ai, AiConfigSchema, args.aiSet, '--ai-set');
 
 const problems = validateConfigBundle(bundle);
 if (problems.length > 0) {
@@ -894,6 +915,8 @@ function withUpgradeValues(
       firstHitExtra: values.firstHit ?? u.firstHitExtra,
       openingCannons: values.openingCannons ?? u.openingCannons,
       roundCannons: values.roundCannons ?? u.roundCannons,
+      // Sea mines' lifetime in battles, 0 for the level (CAMPAIGN §10.1): `seaMines@1`.
+      seaMines: { battles: values.seaMines ?? u.seaMines.battles },
       tower: { ...u.tower, discount: values.tower ?? u.tower.discount },
     },
   };

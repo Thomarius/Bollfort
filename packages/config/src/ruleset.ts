@@ -536,6 +536,13 @@ export const CampaignLevelSchema = z.strictObject({
         tower: TowerVariantSchema.nullable(),
         /** Cannons off the tower's price at the level's opening placement. */
         towerDiscount: z.number().int().nonnegative(),
+        /**
+         * CA18's (CAMPAIGN §10.1), each absent from a level recorded before them. Sea mines: the
+         * battles a mine of the player's lasts, 0 for the level; null for none.
+         */
+        seaMines: z.number().int().nonnegative().nullable().default(null),
+        /** The Icebreaker: the player's pieces may go on ice, which thaws under them. */
+        icebreaker: z.boolean().default(false),
       }),
     )
     .min(1)

@@ -20,6 +20,7 @@ import {
 } from './specials.js';
 import { sameTeam } from './teams.js';
 import { hitShips } from './campaign/gunnery.js';
+import { layMine } from './campaign/mines.js';
 import { hitGrunts } from './campaign/grunts.js';
 import { upgradesOf } from './campaign/state.js';
 import { Structure, type Cannon, type MatchState, type Shot } from './types.js';
@@ -376,7 +377,8 @@ export function resolveImpacts(state: MatchState): void {
     // A campaign's ship near where it lands takes the hit (docs/CAMPAIGN.md §5.6), and a grunt
     // where it lands dies (§6.2).
     if (state.campaign !== null) {
-      hitShips(state, shot);
+      // A shell that struck no ship may stay in the sea as a mine (Sea mines, §10.1).
+      if (!hitShips(state, shot)) layMine(state, shot);
       hitGrunts(state, shot, crater);
     }
   }

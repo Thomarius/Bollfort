@@ -19,6 +19,14 @@ export const UPGRADE_ICONS: Record<UpgradeKind, string> = {
     '<circle cx="8" cy="16" r="4"/><path d="M10.5 13 18 7.5"/><path d="M19 2v6M16 5h6"/>',
   ),
   tower: SVG('<path d="M6 21V9h12v12M5 9V4h3v2h2V4h4v2h2V4h3v5M10 21v-4h4v4"/>'),
+  // A spiked mine on the waterline.
+  seaMines: SVG(
+    '<circle cx="12" cy="11" r="5"/><path d="M12 3v3M12 16v0M5 11h2M17 11h2M7 6l1.5 1.5M17 6l-1.5 1.5M2 20c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0 3.5-1 5 0"/>',
+  ),
+  // An ice crystal split by a block.
+  icebreaker: SVG(
+    '<path d="M12 2v20M4 7l16 10M20 7 4 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/><path d="M14 9l-3 3 3 3" stroke-width="2.5"/>',
+  ),
 };
 
 /** The badge where an upgrade is still to come: a star. */
