@@ -323,6 +323,14 @@ export class MatchAudio {
    * The looks changed from the pause menu: the span under way chooses again as its look would
    * have, if that look's style changed — against the track before it, as it did.
    */
+  /**
+   * A player out: their guns going up one after another, at tiles `xs` (a flourish, PLAN §11
+   * item 15), each as a shot landing, a little quieter.
+   */
+  gunsGoingUp(xs: readonly number[], everyMs: number): void {
+    xs.forEach((x, k) => this.audio.play('shot_impact', 0.6, k * everyMs, this.pan(x)));
+  }
+
   restyled(): void {
     const span = this.span;
     if (span === null || this.styles === null) return;

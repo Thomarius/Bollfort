@@ -26,12 +26,12 @@ import {
 } from './towerIcons.js';
 import { defaultArtConfig, variantCost, variantKind } from '@bollfort/config';
 import { bannersFor, type LifeLost, type PointsGained } from './banners.js';
-import { matchPalette, playerCssColour, useMatchPalette } from './colours.js';
+import { matchPalette, playerCssColour, playerLightTint, useMatchPalette } from './colours.js';
 import { matchShapes, playerShape, useMatchShapes } from './shapes.js';
 import { NetworkBadge } from './network.js';
 import { ConnectionNotice, noticeFor } from './connectionNotice.js';
 import { WatchingStrip } from './watching.js';
-import { onGraphics, storedGraphics } from './graphics.js';
+import { flourishes, onGraphics, storedGraphics } from './graphics.js';
 import { LookRotation, openLookGallery } from './looks.js';
 import { openStyleShowcase, showcaseOpen } from './styleShowcase.js';
 import { t } from './i18n.js';
@@ -227,6 +227,7 @@ export async function runSession(
   const bannerRoot = document.querySelector<HTMLElement>('#banner');
   const preparing = document.querySelector<HTMLElement>('#preparing');
   if (!canvas || !hudRoot || !bannerRoot) throw new Error('missing stage');
+  const stageCanvas: HTMLCanvasElement = canvas;
   await shownOnScreen();
 
   const scene = new Scene();
@@ -835,6 +836,126 @@ export async function runSession(
     hud.labels.showPlaceIcons(scene.screenAt(ghost.tile.x + w + 0.3, ghost.tile.y), icons, hint);
   }
 
+  // The flourishes (PLAN §11 item 15, `render/flourishes.ts`): each asked for only while
+  // `flourishes()` allows, none at Graphics Low or under Reduced motion.
+  const flourishTune = defaultConfigBundle.art.effects.flourishes;
+  /** Players whose points were banked in this batch of events, flown once the ground is counted. */
+  const sparksDue: number[] = [];
+  /** The round whose guns have flown to the cursor's icons, so they fly once a cannon phase. */
+  let gunsFlownRound = -1;
+
+  /** A point in the page's pixels as the canvas's, which the stage is drawn in. */
+  function toCanvas(page: { x: number; y: number } | null): { x: number; y: number } | null {
+    if (page === null) return null;
+    const rect = stageCanvas.getBoundingClientRect();
+    return { x: page.x - rect.left, y: page.y - rect.top };
+  }
+
+  /** The roster's entry a player's points go into: their team's in a team match. */
+  function scoreKey(player: number): string {
+    const p = session.state.players[player];
+    return isTeamMatch(session.state) && p !== undefined ? `t${p.team}` : `p${player}`;
+  }
+
+  /** A player's banked points flying from their ground into their score, as it counts up. */
+  function flyPoints(player: number): void {
+    const { width } = session.state;
+    const territory = board.live.territory;
+    const theirs: number[] = [];
+    for (let i = 0; i < territory.length; i++) if (territory[i] === player + 1) theirs.push(i);
+    const from: { x: number; y: number }[] = [];
+    for (let k = 0; k < Math.min(flourishTune.pointSparks, theirs.length); k++) {
+      const i = theirs[Math.floor(Math.random() * theirs.length)] as number;
+      const x = i % width;
+      from.push(scene.screenAt(x, (i - x) / width));
+    }
+    const centre = islandCentre.get(player);
+    if (from.length === 0 && centre !== undefined) from.push(scene.screenAt(centre.x, centre.y));
+    const key = scoreKey(player);
+    scene.flourishes.sparks(
+      from,
+      () => toCanvas(hud.scoreSpot(key)),
+      playerLightTint(player),
+      flourishTune.pointSparks,
+      defaultConfigBundle.art.effects.tallyMs * 0.6,
+      () => hud.pulseScore(key),
+    );
+  }
+
+  /**
+   * The person's guns for this cannon phase flying from their sealed castles into the icons by
+   * the cursor, once the icons first show.
+   */
+  function flyGuns(): void {
+    const state = session.state;
+    const human = session.humanPlayer;
+    if (state.phase !== 'cannon_place' || gunsFlownRound === state.round || human < 0) return;
+    const target = hud.labels.placeIconsSpot();
+    if (target === null) return;
+    gunsFlownRound = state.round;
+    const n = Math.min(placeableCannons(state, human), 6);
+    const island = state.players[human]?.islandId;
+    const from = state.castles
+      .filter((c) => c.islandId === island && board.live.castleEnclosed[c.id] === true)
+      .map((c) => scene.screenAt(c.x + c.w / 2 - 0.5, c.y + c.h / 2 - 0.5));
+    if (n <= 0 || from.length === 0) return;
+    const px = placeIconPx();
+    scene.flourishes.guns(
+      from,
+      () => toCanvas(hud.labels.placeIconsSpot()),
+      scene.cannonTexture(human, px),
+      px,
+      n,
+      () => hud.labels.pulsePlaceIcons(),
+    );
+  }
+
+  /** A ring breaking out from each of the person's castles just sealed while building. */
+  function ringSealed(before: readonly boolean[], after: readonly boolean[]): void {
+    const state = session.state;
+    if (state.phase !== 'build') return;
+    const human = session.humanPlayer;
+    const island = state.players[human]?.islandId;
+    if (island === undefined) return;
+    for (const c of state.castles) {
+      if (c.islandId !== island || after[c.id] !== true || before[c.id] === true) continue;
+      scene.flourishes.sealRing(c.x + c.w / 2, c.y + c.h / 2, playerLightTint(human));
+    }
+  }
+
+  /**
+   * A player out: their guns going up one after another as the style's own explosions, and
+   * smoke rising from their castles; the island greys as before.
+   */
+  function goOut(player: number): void {
+    const state = session.state;
+    const { width, islandId } = state;
+    const every = flourishTune.eliminationGunEveryMs;
+    const guns = state.cannons.filter((c) => c.owner === player).slice(0, 12);
+    guns.forEach((c, k) => {
+      const debris: { x: number; y: number; owner: number }[] = [];
+      for (let dy = 0; dy < c.h; dy++) {
+        for (let dx = 0; dx < c.w; dx++) {
+          const x = c.x + dx;
+          const y = c.y + dy;
+          debris.push({ x, y, owner: (islandId[y * width + x] as number) - 1 });
+        }
+      }
+      scene.flourishes.later(k * every, () =>
+        scene.noteImpact(Math.floor(c.x + c.w / 2), Math.floor(c.y + c.h / 2), debris),
+      );
+    });
+    matchAudio?.gunsGoingUp(
+      guns.map((c) => c.x + c.w / 2),
+      every,
+    );
+    const island = state.players[player]?.islandId;
+    for (const c of state.castles) {
+      if (c.islandId !== island) continue;
+      scene.flourishes.smokeColumn(c.x + c.w / 2, c.y + c.h / 2, flourishTune.eliminationSmokeMs);
+    }
+  }
+
   function applyEvents(events: readonly MatchEvent[]): void {
     matchLog.note(events, session.state);
     if (markEffects) markTowerEffects(events);
@@ -998,7 +1119,20 @@ export async function runSession(
           for (let dy = 0; dy < h; dy++) {
             for (let dx = 0; dx < w; dx++) cells.push({ x: event.x + dx, y: event.y + dy });
           }
-          scene.noteLanding(cells, event.player);
+          // Dropped in from above where the flourishes are on (PLAN §11 item 15): an ordinary
+          // gun only, whose picture the style draws as its icon; the towers set down as before.
+          if (flourishes() && event.cannonKind === 'cannon') {
+            const id = event.cannonId;
+            board.noteFalling(id);
+            scene.flourishes.dropCannon(
+              { x: event.x, y: event.y, w, h },
+              scene.cannonTexture(event.player, Math.max(w, h) * scene.tilePx()),
+              () => scene.noteLanding(cells, event.player),
+              () => board.landed(id),
+            );
+          } else {
+            scene.noteLanding(cells, event.player);
+          }
           structuresChanged = true;
           break;
         }
@@ -1019,6 +1153,9 @@ export async function runSession(
               guns: result.cannonsAwarded,
             });
             if (result.territoryPoints > 0) board.noteTally(result.player);
+            if (result.territoryPoints + result.gunPoints + result.damagePoints > 0) {
+              sparksDue.push(result.player);
+            }
           }
           resolvedSinceAnnounce = true;
           structuresChanged = true;
@@ -1026,6 +1163,7 @@ export async function runSession(
           break;
         }
         case 'player_eliminated':
+          if (flourishes()) goOut(event.player);
           structuresChanged = true;
           territoryChanged = true;
           break;
@@ -1062,6 +1200,8 @@ export async function runSession(
           structuresChanged = true;
           break;
         case 'phase_changed':
+          // A gun still falling as its phase ends lands at once: combat fires it.
+          scene.flourishes.landAll();
           controls.resetRotation();
           territoryChanged = true;
           structuresChanged = true;
@@ -1072,11 +1212,18 @@ export async function runSession(
     }
     // A rejoin's snapshot replaced the board: everything drawn from the old one again.
     if (session.takeResynced?.() === true) {
+      scene.flourishes.landAll();
       structuresChanged = true;
       territoryChanged = true;
     }
     const sealing = board.refresh(structuresChanged, territoryChanged);
+    // The points banked fly into the roster from the ground as now counted.
+    if (sparksDue.length > 0) {
+      if (flourishes()) for (const player of sparksDue) flyPoints(player);
+      sparksDue.length = 0;
+    }
     if (sealing !== null) {
+      if (flourishes()) ringSealed(sealing.sealedBefore, sealing.sealedAfter);
       matchAudio?.sealed(session.state, sealing.sealedBefore, sealing.sealedAfter);
       if (markEffects) markSealed(sealing.sealedBefore, sealing.sealedAfter);
       hints = buildHints(session.state, session.humanPlayer, board.live);
@@ -1520,6 +1667,7 @@ export async function runSession(
         : shown;
     scene.drawOverlay(session.state, ghost, session.humanPlayer);
     drawCounters(ghost);
+    if (flourishes()) flyGuns();
     perf.end('overlay');
     if (first) scene.warmUp();
     perf.beforeRender();

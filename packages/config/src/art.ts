@@ -1243,6 +1243,28 @@ export const ArtConfigSchema = z
        * corner pieces hurry too. 0 keeps the climax to overtime and the final round alone.
        */
       climaxBuildSeconds: z.number().nonnegative(),
+      /**
+       * The flourishes (PLAN §11 item 15): drawn over every style, and none at Graphics Low or
+       * under Reduced motion (`flourishes()`), where the effects above all stay.
+       */
+      flourishes: z.strictObject({
+        /** A cannon dropped in from above: its fall, and how high it starts, in tiles. */
+        dropMs: z.number().int().positive(),
+        dropHeightTiles: z.number().positive(),
+        /** Its squash as it lands, before the style's own gun takes its place. */
+        squashMs: z.number().int().positive(),
+        /** The ring breaking out from a castle of the person's as it seals, and how far. */
+        sealRingMs: z.number().int().positive(),
+        sealRingTiles: z.number().positive(),
+        /** Sparks of an island's banked points flying into its score in the HUD. */
+        pointSparks: z.number().int().nonnegative(),
+        sparkFlightMs: z.number().int().positive(),
+        /** The person's guns flying from their castles to the icons by the cursor. */
+        gunFlightMs: z.number().int().positive(),
+        /** A player out: their guns going up one after another, and the smoke after. */
+        eliminationGunEveryMs: z.number().int().positive(),
+        eliminationSmokeMs: z.number().int().positive(),
+      }),
       towerShotScale: z.strictObject({
         bertha: z.number().positive(),
         biggest: z.number().positive(),

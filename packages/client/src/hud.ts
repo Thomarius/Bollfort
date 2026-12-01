@@ -375,6 +375,28 @@ export class Hud {
   /** Scores counting up, by the same keys. */
   private readonly counts = new Map<string, { from: number; to: number; since: number }>();
 
+  /**
+   * The middle of a score in the roster, in the page's pixels, for the sparks of points flying
+   * into it (`flourishes.ts`): the team's in a team match, the player's otherwise. Null when the
+   * roster does not show it.
+   */
+  scoreSpot(key: string): { x: number; y: number } | null {
+    const node = this.entries.get(key)?.score ?? null;
+    if (node === null || !node.isConnected) return null;
+    const rect = node.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return null;
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  /** A spark landing on a score: it jumps, the jump started again by each. */
+  pulseScore(key: string): void {
+    const node = this.entries.get(key)?.score ?? null;
+    if (node === null) return;
+    node.classList.remove('spark-hit');
+    void node.offsetWidth;
+    node.classList.add('spark-hit');
+  }
+
   /** The phase label's width as last measured, so the roster is told only of a change. */
   private phaseWidth = 0;
 

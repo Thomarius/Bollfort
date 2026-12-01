@@ -56,3 +56,9 @@ export function playerCssColour(player: number): string {
   const entry = active[player % active.length];
   return entry ? entry.base : '#ffffff';
 }
+
+/** A player's light shade as a number, for the flourishes drawn over every style (`flourishes.ts`). */
+export function playerLightTint(player: number): number {
+  const entry = active[player % active.length];
+  return entry ? Number.parseInt(entry.light.slice(1), 16) : 0xffffff;
+}

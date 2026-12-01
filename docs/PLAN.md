@@ -2058,6 +2058,30 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
        (+6 to +10), accepted for now. Left: the users' play.
     7. The open questions of CAMPAIGN.md §17, settled in play.
 
+15. **Flourishes** (agreed 2026-12-01, the user's, from a survey of what already animates): new
+    animations in a match and the menus, for a more professional finish. Display only — no sim,
+    ruleset or protocol change. **Every new one is off at Graphics Low and under Reduced motion;
+    the existing effects are the core and stay at every level** (the user's). One check,
+    `flourishes()` in `graphics.ts`, cached as `motionReduced()` is. Each drawn once in a shared
+    layer in the style's colours, never once per style, and checked with `&perf=1` at eight
+    players. Declined (the user's): a slow replay of the deciding shot (there rarely is one), an
+    impact punch of zoom and flash on heavy hits (no more shake or zoom in combat: it must stay
+    clear), and the screen's edges pulsing in a build phase's last seconds (too much). Packages:
+    - **AN1 — In a match — built** (ARCHIVE 16zk), for the user to try: the points and guns a resolution banks flying from the island into
+      the HUD's score and the cannon count; a ring and the crown's pop when the person's own
+      castle seals; a cannon dropped in from above, its shadow growing, squashed as it lands; and
+      an elimination as a moment — the island's guns going up one after another, the island
+      greying, smoke rising.
+    - **AN2 — The menus**: the next screen sliding in from the side of the button that opened it,
+      the menu's buttons arriving one after another on first showing; the primary button's light
+      sweeping on hover and a kick when pressed; the backdrop livelier at no cost, in CSS only — a
+      ship crossing now and then, flashes of guns far off on the horizon, gulls (the demo behind
+      the menu stays declined, 16zc).
+    - **AN3 — The lobby and the campaign's screens**: the map's islands rising from the sea one by
+      one as the player count changes, a seat taken stamped, a short countdown as the match starts;
+      the upgrade cards dealt and turned, a shine over the one chosen, a ship sailing the route to
+      the next level, a level cleared with a fanfare — after checking what those screens do already.
+
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the
 UI polish, all in ARCHIVE 11h; 11.11 the second visual pass and 11.12 the first

@@ -2182,6 +2182,30 @@ table.final tr.you td {
   height: 1.3rem;
 }
 
+/* A gun flying in from a castle landing among the icons (a flourish, PLAN §11 item 15); a
+   spark of points landing on a score in the roster, which is a flex item and so takes a
+   transform. Neither is ever set at Graphics Low or under Reduced motion. */
+.place-icons .row.gun-hit {
+  animation: gun-hit 220ms ease-out;
+}
+
+@keyframes gun-hit {
+  35% {
+    transform: scale(1.15);
+  }
+}
+
+.roster .score.spark-hit {
+  animation: spark-hit 260ms ease-out;
+}
+
+@keyframes spark-hit {
+  30% {
+    transform: scale(1.2);
+    filter: brightness(1.7);
+  }
+}
+
 .place-icons .row b {
   margin-left: 0.15rem;
   font-size: 0.8rem;

@@ -13243,3 +13243,41 @@ The locales had a block of the campaign's texts twice since the morning, the fir
 by the second; the first went. Three texts nothing shows went (`lobby.statement`,
 `lobby.specialsStatement`, `tournament.road`) and the seven rules lines. Looked at in German and
 English at 1400 × 900 and 1280 × 800.
+
+## 16zk. Flourishes, AN1: in a match (2026-12-01, PLAN §11 item 15)
+
+A survey of what already animates found most of what a polish pass would suggest already built
+(as GL2 had, 16zb), and the user chose from what was missing: AN1 in a match, AN2 the menus, AN3 the
+lobby and the campaign's screens. Declined: a slow replay of the deciding shot (there rarely is
+one), a zoom and flash on heavy hits (combat must stay clear: no more shake nor zoom), and the
+screen's edges pulsing in a build phase's last seconds. **Every new flourish is off at Graphics
+Low and under Reduced motion; the existing effects stay at every level** (the user's) — one check,
+`flourishes()` in `graphics.ts`.
+
+They are drawn once over every style, in a shared layer (`render/flourishes.ts`): its board part
+last under the camera, over the towers' marks; its screen part on the stage, over the board, for
+what flies to the HUD. Tunables in `art.effects.flourishes`.
+
+- **A cannon dropped in**: an ordinary gun falls three tiles under gravity as the style's own
+  cannon icon (`Scene.cannonTexture`, rendered on the GPU at the camera's zoom and kept per look,
+  never read back as the cursor's image is), its shadow growing, and squashes as it lands; the
+  style's dust as it touches, its own gun drawn in its place as the squash ends. Until then the
+  board as drawn leaves it out (`withoutFalling`, tested), so the style's gun never stands under
+  the falling one. Towers set down as before. A phase change or a rejoin's snapshot lands every
+  gun still falling at once.
+- **The points flying into the HUD**: at a resolution, sparks of each player's light colour from
+  their ground, as just counted, into their score in the roster (the team's in a team match),
+  launched over the first 60% of the tally; each landing makes the score jump.
+- **The guns flying to the cursor**: as a cannon phase's icons first show by the cursor, the
+  person's guns (up to six) fly from their sealed castles into them, as the style's gun, the row
+  jumping as each lands. The person's only: nobody else has the icons.
+- **The seal's ring**: a castle of the person's newly sealed while building sends out two rings in
+  their colour and a four-pointed glint over it, as the fanfare plays.
+- **A player out**: their guns (up to twelve) go up one after another as the style's own impacts,
+  a shot's sound each, quieter, and smoke rises from their castles for five seconds; the island
+  greys as before.
+
+Looked at in headless Chrome with the GPU, by bursts of screenshots of watched and autopiloted
+matches: the drop in Flat, the sparks in Pixel at four players, the guns in Flat, the elimination
+in Pixel, the ring in Parchment. Frame time at eight players not yet measured with `&perf=1` on
+the integrated GPU: the user's to try.

@@ -1563,6 +1563,18 @@
     "finalStampMs": 2600,
     "finalEmberCount": 18,
     "climaxBuildSeconds": 5,
+    "flourishes": {
+      "dropMs": 260,
+      "dropHeightTiles": 3,
+      "squashMs": 150,
+      "sealRingMs": 750,
+      "sealRingTiles": 6,
+      "pointSparks": 12,
+      "sparkFlightMs": 800,
+      "gunFlightMs": 700,
+      "eliminationGunEveryMs": 220,
+      "eliminationSmokeMs": 5000
+    },
     "towerShotScale": {
       "bertha": 1.5,
       "biggest": 2.2

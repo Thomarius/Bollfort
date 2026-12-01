@@ -1,6 +1,14 @@
 import { defaultArtConfig, type ArtConfig, type ArtStyle } from '@bollfort/config';
 import { firesItself, strikesOnFiring, type MatchState, type Ship, type Shot } from '@bollfort/sim';
-import { Application, BigPool, Container, Graphics, Rectangle, RenderTexture } from 'pixi.js';
+import {
+  Application,
+  BigPool,
+  Container,
+  Graphics,
+  Rectangle,
+  RenderTexture,
+  type Texture,
+} from 'pixi.js';
 // The text pipe, registered before any renderer starts: Pixi registers it as `Text` is first
 // imported, which is now as a style using it is fetched (`StyleDefinition.theme`), after the renderer
 // was made — and that renderer, without the pipe, threw at the first text it drew (ARCHIVE 15zf).
@@ -18,6 +26,7 @@ import { styleDefinition } from '../styles/registry.js';
 import type { ThemeMaker } from '../styles/definition.js';
 import { release } from './release.js';
 import { FortifiedDisplay } from './fortified.js';
+import { Flourishes } from './flourishes.js';
 import { TowerMarks } from './towerMarks.js';
 import { SeaMarks } from './seaMarks.js';
 import { CampaignMarks, FleetLayer, fleetShotsAsShots, minesAsShots } from './campaignMarks.js';
@@ -239,6 +248,11 @@ export class Scene {
   private readonly campaign = new CampaignMarks();
   /** The Fortified Towers as the styles draw them: wall with small guns on top. */
   private readonly fortified = new FortifiedDisplay();
+  /**
+   * The flourishes over every look (PLAN §11 item 15, `flourishes.ts`): its board layer last
+   * under the camera, its screen layer over everything on the stage.
+   */
+  readonly flourishes = new Flourishes(defaultArtConfig.effects.flourishes);
   /** The camera as applied: zoom, and the screen offset of the board under it. */
   private camera = { zoom: 1, x: 0, y: 0 };
 
@@ -272,6 +286,8 @@ export class Scene {
     this.app.stage.addChild(this.cameraRoot);
     this.cameraRoot.addChild(this.towers.root);
     this.towers.root.addChild(this.sea.root);
+    this.cameraRoot.addChild(this.flourishes.board);
+    this.app.stage.addChild(this.flourishes.screen);
 
     const build = await this.slotFor(looks.build);
     const combat = looks.combat === looks.build ? build : await this.slotFor(looks.combat);
@@ -314,6 +330,8 @@ export class Scene {
    * until emptied (PLAN 11.23). Only free items go, so whatever is still drawing keeps its.
    */
   private drop(slot: Slot): void {
+    for (const texture of this.gunTextures.get(slot.theme)?.values() ?? []) texture.destroy(true);
+    this.gunTextures.delete(slot.theme);
     slot.theme.destroy();
     slot.fleet.destroy();
     slot.drones.destroy();
@@ -782,6 +800,7 @@ export class Scene {
         drain: this.lookOf(slot) === 'build' ? drain : [],
       });
     }
+    this.flourishes.draw(this.view);
   }
 
   /** What the last frame's effects were drawn from, for a look primed before it is seen. */
@@ -926,6 +945,45 @@ export class Scene {
     const url = canvas.toDataURL?.('image/png') ?? '';
     made.set(key, url);
     return url;
+  }
+
+  /** Each look's guns as textures by player and size, for the flourishes (`cannonTexture`). */
+  private readonly gunTextures = new Map<Theme, Map<string, Texture>>();
+
+  /**
+   * This player's gun as the look in front draws its cannon icon, `sizePx` square, as a texture
+   * for the flourishes to drop and fly (`flourishes.ts`): rendered on the GPU and kept there, no
+   * reading back as `cannonIcon`'s image needs, at the camera's zoom so a gun dropped onto the
+   * zoomed island is as sharp as the style's own.
+   */
+  cannonTexture(player: number, sizePx: number, look: Look = this.shown.to): Texture {
+    const theme = this.slots[look].theme;
+    let made = this.gunTextures.get(theme);
+    if (made === undefined) {
+      made = new Map();
+      this.gunTextures.set(theme, made);
+    }
+    const size = Math.max(4, Math.round(sizePx));
+    const resolution = this.app.renderer.resolution * Math.max(1, this.camera.zoom);
+    const key = `${player}:${size}:${resolution}:${bloomWanted()}:${theme.iconKey?.() ?? ''}`;
+    const known = made.get(key);
+    if (known !== undefined) return known;
+    const root = new Container();
+    theme.drawCannonIcon(root, size, player);
+    const texture = this.app.renderer.generateTexture({
+      target: root,
+      frame: new Rectangle(0, 0, size, size),
+      resolution,
+      clearColor: [0, 0, 0, 0],
+    });
+    const filtered = (node: Container): void => {
+      for (const filter of node.filters ?? []) filter.destroy();
+      node.children.forEach(filtered);
+    };
+    filtered(root);
+    release(root);
+    made.set(key, texture);
+    return texture;
   }
 
   /** The Architects' reach shown in every phase, for the tower menu's preview. */
@@ -1185,6 +1243,7 @@ export class Scene {
    */
   destroy(): void {
     this.destroyed = true;
+    this.flourishes.destroy();
     this.generation++;
     this.pending = {};
     this.warmTarget?.destroy(true);

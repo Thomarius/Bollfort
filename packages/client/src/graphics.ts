@@ -1,5 +1,6 @@
 import { escape } from './html.js';
 import { t } from './i18n.js';
+import { motionReduced } from './motion.js';
 import { store, stored } from './storage.js';
 
 /**
@@ -64,6 +65,16 @@ export function saveGraphics(chosen: GraphicsLevel): void {
 export function onGraphics(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/**
+ * The flourishes (PLAN §11 item 15): what was added for a finish over the effects that are the
+ * game's core — a cannon dropped in, the person's seal's ring, points and guns flying into the
+ * HUD, a player's going out, the menus' movements. All of them go at Low, where the core stays
+ * whole (the user's, 2026-12-01), and under Reduced motion, being motion and nothing else.
+ */
+export function flourishes(chosen: GraphicsLevel = storedGraphics()): boolean {
+  return chosen !== 'low' && !motionReduced();
 }
 
 /** The dark styles' glow bloomed by a blur filter (`render/bloom.ts`). */

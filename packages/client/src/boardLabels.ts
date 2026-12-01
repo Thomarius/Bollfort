@@ -228,6 +228,26 @@ export class BoardLabels {
     node.style.top = `${at.y}px`;
   }
 
+  /**
+   * The middle of the guns' icons by the cursor, in the page's pixels, for the guns flying into
+   * them (`flourishes.ts`); null while they are not shown.
+   */
+  placeIconsSpot(): { x: number; y: number } | null {
+    const row = this.placeIcons?.row;
+    if (row === undefined || !row.isConnected || row.childElementCount === 0) return null;
+    const rect = row.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  /** A gun landing among the icons: the row jumps, the jump started again by each. */
+  pulsePlaceIcons(): void {
+    const row = this.placeIcons?.row;
+    if (row === undefined) return;
+    row.classList.remove('gun-hit');
+    void row.offsetWidth;
+    row.classList.add('gun-hit');
+  }
+
   /** Live banner nodes by player, kept across frames so their animation survives. */
   private readonly islandBanners = new Map<number, HTMLElement>();
 

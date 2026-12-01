@@ -1,5 +1,5 @@
 import { defaultConfigBundle } from '@bollfort/config';
-import { computeEnclosure, type MatchState } from '@bollfort/sim';
+import { computeEnclosure, Structure, type MatchState } from '@bollfort/sim';
 
 import type { Scene } from './render/scene.js';
 import type { Choice } from './render/theme.js';
@@ -51,6 +51,11 @@ export class BoardEffects {
   private ruins: Ruin[] = [];
   /** The structure layer as last drawn, beside the owners, to find what a wipe took. */
   private drawnStructure: Uint8Array;
+  /**
+   * Cannons still falling onto the board (`Flourishes.dropCannon`), left out of the board as drawn
+   * until each has landed, so the style's own gun appears as the falling one goes.
+   */
+  private readonly falling = new Set<number>();
   /** Castles chosen lately, for the burst each choice sets off; see `drawChoices`. */
   private choices: { castleId: number; owner: number; at: number }[] = [];
 
@@ -117,10 +122,24 @@ export class BoardEffects {
 
   /** Walls, castles and cannons, with any swept or ruined wall still standing put back. */
   drawBoard(): void {
-    const board = boardWithStanding(this.state, [...this.swept, ...this.ruins]);
+    const board = withoutFalling(
+      this.state,
+      boardWithStanding(this.state, [...this.swept, ...this.ruins]),
+      this.falling,
+    );
     this.scene.drawStructures({ ...this.state, ...board });
     this.drawnOwner = board.owner.slice();
     this.drawnStructure = board.structure.slice();
+  }
+
+  /** A cannon falling, left off the board until `landed`. */
+  noteFalling(cannonId: number): void {
+    this.falling.add(cannonId);
+  }
+
+  /** A falling cannon down: the style's own gun drawn in its place. */
+  landed(cannonId: number): void {
+    if (this.falling.delete(cannonId)) this.drawBoard();
   }
 
   /** Takes down each ruined block as its moment comes. */
@@ -333,4 +352,32 @@ export class BoardEffects {
     this.swept = standing;
     this.drawBoard();
   }
+}
+
+/**
+ * The board without the cannons still falling onto it: neither in the list the styles draw guns
+ * from nor on the tiles they stand on. A fresh copy only when one is falling.
+ */
+export function withoutFalling(
+  state: Pick<MatchState, 'cannons' | 'width'>,
+  board: { structure: Uint8Array; owner: Uint8Array },
+  falling: ReadonlySet<number>,
+): { structure: Uint8Array; owner: Uint8Array; cannons?: MatchState['cannons'] } {
+  if (falling.size === 0) return board;
+  const gone = state.cannons.filter((c) => falling.has(c.id));
+  if (gone.length === 0) return board;
+  const structure = board.structure.slice();
+  for (const c of gone) {
+    for (let dy = 0; dy < c.h; dy++) {
+      for (let dx = 0; dx < c.w; dx++) {
+        const i = (c.y + dy) * state.width + c.x + dx;
+        if (structure[i] === Structure.Cannon) structure[i] = Structure.Empty;
+      }
+    }
+  }
+  return {
+    structure,
+    owner: board.owner,
+    cannons: state.cannons.filter((c) => !falling.has(c.id)),
+  };
 }
