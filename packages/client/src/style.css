@@ -8675,6 +8675,371 @@ body.reduced-motion .ui-choice.switch button::after {
   animation: window-in 220ms ease-out;
 }
 
+/* The menus' flourishes (PLAN §11 item 15, AN2): only under `body.flourishes`, which Graphics Low
+   and Reduced motion take away (`applyFlourishes`), and never under the system's reduced motion.
+   A window grows out from the side of the button that opened it (`--from-x`, `--from-y`, set by
+   `menuMotion.ts` for a moment after a click; from the middle otherwise). No fill mode: a
+   transform held after the animation would make the window a containing block for whatever in it
+   is fixed. */
+@keyframes window-from {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--from-x, 0px) * 0.4), calc(var(--from-y, 0px) * 0.4)) scale(0.82);
+  }
+
+  55% {
+    opacity: 1;
+  }
+}
+
+/* The menu's buttons and looks arriving one after another at its first showing (`first`). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+/* A button let go: in, then a little past its size, and back (`menuMotion.ts`, `kicked`). */
+@keyframes button-kick {
+  0% {
+    transform: scale(0.93);
+  }
+
+  55% {
+    transform: scale(1.04);
+  }
+}
+
+/* A light sweeping across the main button as the pointer comes onto it. */
+@keyframes button-sweep {
+  from {
+    transform: translateX(-110%) skewX(-20deg);
+  }
+
+  to {
+    transform: translateX(110%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.flourishes .menu.entering,
+  body.flourishes .how-to-play .panel,
+  body.flourishes .look-gallery .panel,
+  body.flourishes .tower-menu .panel {
+    animation: window-from 340ms cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  }
+
+  body.flourishes .menu.home.first .home-main > :not(.title),
+  body.flourishes .menu.home.first .home-looks > * {
+    animation: rise-in 440ms cubic-bezier(0.2, 0.9, 0.3, 1.12) backwards;
+    animation-delay: calc(160ms + var(--n, 0) * 55ms);
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(2) {
+    --n: 0;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(3) {
+    --n: 1;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(4) {
+    --n: 2;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(5) {
+    --n: 3;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(6) {
+    --n: 4;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(7) {
+    --n: 5;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(8) {
+    --n: 6;
+  }
+
+  body.flourishes .menu.home.first .home-main > :nth-child(n + 9) {
+    --n: 7;
+  }
+
+  body.flourishes .menu.home.first .home-looks > :nth-child(1) {
+    --n: 1;
+  }
+
+  body.flourishes .menu.home.first .home-looks > :nth-child(2) {
+    --n: 2;
+  }
+
+  body.flourishes .menu.home.first .home-looks > :nth-child(3) {
+    --n: 3;
+  }
+
+  body.flourishes button.kicked {
+    animation: button-kick 220ms ease-out;
+  }
+
+  body.flourishes .menu button.primary,
+  body.flourishes .how-to-play button.primary {
+    position: relative;
+    overflow: hidden;
+  }
+
+  body.flourishes .menu button.primary::after,
+  body.flourishes .how-to-play button.primary::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 45%) 50%, transparent);
+    transform: translateX(-110%) skewX(-20deg);
+    pointer-events: none;
+  }
+
+  body.flourishes .menu button.primary:hover:not(:disabled)::after,
+  body.flourishes .how-to-play button.primary:hover:not(:disabled)::after {
+    animation: button-sweep 600ms ease-out;
+  }
+
+  body.flourishes .backdrop-life {
+    display: block;
+  }
+}
+
+/* Life on the menu's sea (`decor.ts`): none but under the flourishes, and none under a match,
+   which covers the sea, so nothing in it is moved for nothing. */
+.backdrop-life {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body.in-match .backdrop-life {
+  display: none !important;
+}
+
+.backdrop-life i,
+.backdrop-life b {
+  position: absolute;
+  display: block;
+}
+
+.backdrop-life svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Two ships, crossing each way now and then, rocking a little on the swell. */
+.bd-ship {
+  left: 0;
+  width: 72px;
+  height: 36px;
+  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / 25%));
+}
+
+.bd-ship.one {
+  top: 13%;
+  animation: ship-east 96s linear infinite;
+}
+
+.bd-ship.two {
+  top: 82%;
+  animation: ship-west 128s linear infinite;
+  animation-delay: -52s;
+}
+
+@keyframes ship-east {
+  from {
+    transform: translate(-120px, 0) rotate(-1deg);
+  }
+
+  25% {
+    transform: translate(calc(25vw - 30px), 6px) rotate(1deg);
+  }
+
+  50% {
+    transform: translate(calc(50vw), 0) rotate(-1deg);
+  }
+
+  75% {
+    transform: translate(calc(75vw + 30px), 6px) rotate(1deg);
+  }
+
+  /* Out of sight until the cycle starts again. */
+  80%,
+  to {
+    transform: translate(calc(100vw + 120px), 0) rotate(-1deg);
+  }
+}
+
+@keyframes ship-west {
+  from {
+    transform: translate(calc(100vw + 120px), 0) scaleX(-1);
+  }
+
+  70%,
+  to {
+    transform: translate(-120px, -8px) scaleX(-1);
+  }
+}
+
+/* Gulls gliding over on long curves, their wings beating now and then. */
+.bd-gull {
+  left: 0;
+  top: 0;
+  width: 27px;
+  height: 12px;
+  filter: drop-shadow(14px 22px 0 rgb(0 0 0 / 22%));
+}
+
+.bd-gull b {
+  inset: 0;
+  animation: gull-flap 2.6s steps(1) infinite;
+}
+
+.bd-gull.one {
+  animation: gull-a 34s linear infinite;
+}
+
+.bd-gull.two {
+  animation: gull-a 34s linear infinite;
+  animation-delay: -1.2s;
+  margin: 26px 0 0 -30px;
+}
+
+.bd-gull.three {
+  animation: gull-b 47s linear infinite;
+  animation-delay: -20s;
+}
+
+@keyframes gull-flap {
+  0%,
+  30%,
+  50%,
+  70% {
+    transform: scaleY(1);
+  }
+
+  20%,
+  40%,
+  60% {
+    transform: scaleY(-0.6);
+  }
+}
+
+@keyframes gull-a {
+  from {
+    transform: translate(-60px, 70vh) rotate(-30deg);
+  }
+
+  30% {
+    transform: translate(30vw, 40vh) rotate(-20deg);
+  }
+
+  60%,
+  to {
+    transform: translate(calc(100vw + 60px), 8vh) rotate(-35deg);
+  }
+}
+
+@keyframes gull-b {
+  from {
+    transform: translate(calc(100vw + 60px), 30vh) rotate(200deg);
+  }
+
+  40% {
+    transform: translate(62vw, 58vh) rotate(170deg);
+  }
+
+  70%,
+  to {
+    transform: translate(-60px, 92vh) rotate(150deg);
+  }
+}
+
+/* Guns far off beyond the edges: a glow flaring and dying, at long uneven intervals, sometimes
+   twice. Under the sea's darkening towards the edges, so they are faint, as far guns are. */
+.bd-flash {
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 236 190 / 100%),
+    rgb(255 160 70 / 55%) 28%,
+    transparent 68%
+  );
+  opacity: 0;
+}
+
+.bd-flash.one {
+  left: 2%;
+  top: 30%;
+  animation: far-gun 11s linear infinite;
+  animation-delay: 3s;
+}
+
+.bd-flash.two {
+  left: 97%;
+  top: 64%;
+  animation: far-gun-twice 17s linear infinite;
+  animation-delay: 8s;
+}
+
+.bd-flash.three {
+  left: 70%;
+  top: 99%;
+  animation: far-gun 23s linear infinite;
+  animation-delay: 14s;
+}
+
+@keyframes far-gun {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  0.6% {
+    opacity: 0.9;
+  }
+
+  5% {
+    opacity: 0;
+  }
+}
+
+@keyframes far-gun-twice {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  0.4% {
+    opacity: 0.85;
+  }
+
+  3% {
+    opacity: 0;
+  }
+
+  4.5% {
+    opacity: 0.7;
+  }
+
+  8% {
+    opacity: 0;
+  }
+}
+
 /* Small motions in the menus (2026-10-28), none under reduced motion: the main button pressed
    in, a seat the table has just gained sliding in (`addedSeats`), and a setting another one
    changed glowing a moment (`nudgedSettings`). */

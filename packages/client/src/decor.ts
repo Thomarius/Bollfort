@@ -299,5 +299,43 @@ export function installBackdrop(art: ArtConfig): void {
   backdrop.id = 'backdrop';
   backdrop.style.backgroundImage = `url(${sheet.canvas.toDataURL()})`;
   backdrop.style.backgroundSize = `${size * frames * 3}px ${size * 3}px`;
+  backdrop.innerHTML = BACKDROP_LIFE;
   document.body.prepend(backdrop);
 }
+
+/** A sailing ship seen from above, bow to the right, on a grid of 24 by 12 pixels. */
+const SHIP =
+  '<svg viewBox="0 0 24 12" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<g fill="#a8cbe8" opacity="0.55"><rect x="0" y="1" width="3" height="1"/>' +
+  '<rect x="2" y="2" width="3" height="1"/><rect x="4" y="3" width="2" height="1"/>' +
+  '<rect x="0" y="10" width="3" height="1"/><rect x="2" y="9" width="3" height="1"/>' +
+  '<rect x="4" y="8" width="2" height="1"/></g>' +
+  '<rect x="6" y="3" width="13" height="6" fill="#5a3c22"/>' +
+  '<rect x="19" y="4" width="2" height="4" fill="#5a3c22"/>' +
+  '<rect x="21" y="5" width="2" height="2" fill="#5a3c22"/>' +
+  '<rect x="7" y="4" width="12" height="4" fill="#8a6238"/>' +
+  '<rect x="9" y="1" width="2" height="10" fill="#ece6d6"/>' +
+  '<rect x="14" y="2" width="2" height="8" fill="#ece6d6"/>' +
+  '<rect x="18" y="5" width="1" height="2" fill="#c8283c"/></svg>';
+
+/** A gull seen from above, wings out, on a grid of 9 by 4 pixels. */
+const GULL =
+  '<svg viewBox="0 0 9 4" shape-rendering="crispEdges" aria-hidden="true" fill="#f4f4f0">' +
+  '<rect x="0" y="2" width="1" height="1"/><rect x="1" y="1" width="2" height="1"/>' +
+  '<rect x="3" y="2" width="3" height="1"/><rect x="6" y="1" width="2" height="1"/>' +
+  '<rect x="8" y="2" width="1" height="1"/><rect x="4" y="3" width="1" height="1" fill="#e8a33c"/></svg>';
+
+/**
+ * Life on the menu's sea (a flourish, PLAN §11 item 15, AN2): two ships crossing now and then,
+ * gulls, and the flashes of guns far off beyond the edges. The stylesheet's alone, moved by
+ * transforms and opacity, which the compositor runs without the page; shown only under
+ * `body.flourishes`, and still under a match (`style.css`, `.backdrop-life`). Under the sea's
+ * darkening towards the edges, so the flashes there are far off.
+ */
+const BACKDROP_LIFE =
+  `<div class="backdrop-life" aria-hidden="true">` +
+  `<i class="bd-ship one">${SHIP}</i><i class="bd-ship two">${SHIP}</i>` +
+  `<i class="bd-gull one"><b>${GULL}</b></i><i class="bd-gull two"><b>${GULL}</b></i>` +
+  `<i class="bd-gull three"><b>${GULL}</b></i>` +
+  `<i class="bd-flash one"></i><i class="bd-flash two"></i><i class="bd-flash three"></i>` +
+  `</div>`;

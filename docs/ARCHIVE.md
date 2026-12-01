@@ -13281,3 +13281,28 @@ Looked at in headless Chrome with the GPU, by bursts of screenshots of watched a
 matches: the drop in Flat, the sparks in Pixel at four players, the guns in Flat, the elimination
 in Pixel, the ring in Parchment. Frame time at eight players not yet measured with `&perf=1` on
 the integrated GPU: the user's to try.
+
+## 16zl. Flourishes, AN2: the menus (2026-12-01, PLAN §11 item 15)
+
+The menus' flourishes are the stylesheet's, under a class of the page, `body.flourishes`
+(`applyFlourishes`, kept as the Graphics and the Motion change), and never under the system's
+reduced motion either; at Graphics Low and under Reduced motion the menus are as they were.
+
+- **A window grows out from the button that opened it**: every window (`.menu.entering`) and every
+  panel over one (Options, How to play, Find a game, the Credits, the looks' gallery, the tower
+  menu) comes in from 40% of the way towards where the click was, scaled up from 82%, with a
+  slight overshoot. `menuMotion.ts` keeps the click's place on the page's root for 900 ms
+  (`--from-x`, `--from-y`), the button's middle for a controller's press (`clickOffset`,
+  tested); a window opened later, by a server's answer, comes from the middle. No fill mode: a
+  transform held after it would make the window a containing block for whatever in it is fixed.
+- **The menu's first showing**: its rows and the looks' cards arrive one after another, 55 ms
+  apart, as the title screen fades (`first`, once a page).
+- **The buttons**: a light sweeps across the main button as the pointer comes onto it, and every
+  button in the menus kicks as it is let go — in, a little past its size, and back.
+- **The menu's sea**: two ships, drawn as pixel art from above, cross each way now and then (96 s
+  and 128 s cycles), gulls glide over in pairs on long curves, their wings beating, and guns far
+  off flash beyond the edges at uneven intervals, sometimes twice. All by transforms and opacity
+  under the sea's darkening towards the edges, so they are faint; none under a match.
+
+Looked at in headless Chrome: the menu's first showing, Options growing from its button, the
+sweep, the sea with a ship and gulls, Single match into the table.

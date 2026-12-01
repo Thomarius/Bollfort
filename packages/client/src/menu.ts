@@ -54,6 +54,12 @@ export interface Common {
  */
 const PICTURES_AFTER_MS = 600;
 
+/**
+ * Whether the menu has been shown since the page loaded: its first showing has its buttons
+ * arrive one after another (`first`, a flourish, PLAN §11 item 15), and no later one.
+ */
+let menuShown = false;
+
 /** The menu's two looks as they stand, or null with no menu shown. */
 let menuChoices: LookChoices | null = null;
 
@@ -219,8 +225,10 @@ export function tournamentExits(isPublic: boolean): TournamentExits {
 export function showMenu(notice: string | null = null, findGame = false): void {
   audio.music('music_menu');
   showTitle(null);
+  const first = menuShown ? '' : ' first';
+  menuShown = true;
   app!.innerHTML = `
-    <div class="menu home">
+    <div class="menu home${first}">
       <section class="home-main">
       <h1 class="title"><span class="title-split" id="title"></span></h1>
       <div class="split play-row">

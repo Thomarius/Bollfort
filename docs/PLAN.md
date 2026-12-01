@@ -2072,7 +2072,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
       castle seals; a cannon dropped in from above, its shadow growing, squashed as it lands; and
       an elimination as a moment — the island's guns going up one after another, the island
       greying, smoke rising.
-    - **AN2 — The menus**: the next screen sliding in from the side of the button that opened it,
+    - **AN2 — The menus — built** (ARCHIVE 16zl), for the user to try: the next screen sliding in from the side of the button that opened it,
       the menu's buttons arriving one after another on first showing; the primary button's light
       sweeping on hover and a kick when pressed; the backdrop livelier at no cost, in CSS only — a
       ship crossing now and then, flashes of guns far off on the horizon, gulls (the demo behind

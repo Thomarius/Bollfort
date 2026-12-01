@@ -9,7 +9,9 @@ import { builtVersion, versionLabel } from './version.js';
 import { withIcon } from './icons.js';
 import { installBackdrop } from './decor.js';
 import { backgroundMuteSetting } from './displaySettings.js';
-import { applyMotion } from './motion.js';
+import { applyMotion, onMotion } from './motion.js';
+import { applyFlourishes, onGraphics } from './graphics.js';
+import { installMenuMotion } from './menuMotion.js';
 import { perf } from './perf.js';
 
 /**
@@ -35,6 +37,12 @@ setLanguage(startingLanguage(new URLSearchParams(globalThis.location.search).get
 installBackdrop(defaultConfigBundle.art);
 
 applyMotion();
+
+// The menus' flourishes (PLAN §11 item 15, AN2), as the Graphics and the Motion allow.
+applyFlourishes();
+onGraphics(applyFlourishes);
+onMotion(applyFlourishes);
+installMenuMotion();
 
 /**
  * Surfaces failures on the page — a renderer that throws otherwise looks like a black screen —

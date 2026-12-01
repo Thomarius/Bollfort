@@ -77,6 +77,14 @@ export function flourishes(chosen: GraphicsLevel = storedGraphics()): boolean {
   return chosen !== 'low' && !motionReduced();
 }
 
+/**
+ * The page's class for the menus' flourishes (`menuMotion.ts`, `style.css`), which the stylesheet
+ * also holds back under the system's reduced motion.
+ */
+export function applyFlourishes(): void {
+  globalThis.document?.body?.classList.toggle('flourishes', flourishes());
+}
+
 /** The dark styles' glow bloomed by a blur filter (`render/bloom.ts`). */
 export function bloomWanted(chosen: GraphicsLevel = storedGraphics()): boolean {
   return chosen === 'high';

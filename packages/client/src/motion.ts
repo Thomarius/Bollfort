@@ -37,10 +37,18 @@ globalThis.addEventListener?.('storage', (event) => {
   if (event.key === KEY) motion = null;
 });
 
+const listeners = new Set<() => void>();
+
 export function saveMotion(chosen: Motion): void {
   motion = chosen;
   store(KEY, chosen);
   applyMotion(chosen);
+  for (const listener of listeners) listener();
+}
+
+/** Called as the choice changes: the flourishes' class follows it (`graphics.ts`). */
+export function onMotion(listener: () => void): void {
+  listeners.add(listener);
 }
 
 /** Motion is reduced when the player chose so, or their system asks for it. */
