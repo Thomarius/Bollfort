@@ -1,10 +1,15 @@
+import { campaignRuleset, newCarry } from '@bollfort/campaign';
 import {
   COUNTED_KINDS,
   SPECIAL_KINDS,
+  UPGRADE_KINDS,
   defaultAchievements,
+  defaultConfigBundle,
   defaultRuleset,
   type AchievementsConfig,
+  type CampaignDifficulty,
   type SpecialKind,
+  type UpgradeKind,
 } from '@bollfort/config';
 import {
   Structure,
@@ -13,15 +18,20 @@ import {
   type MatchEvent,
   type MatchState,
   type Phase,
+  type Ship,
   type Shot,
+  type Strike,
 } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
 import {
   AchievementWatcher,
+  CAMPAIGN_ONLY,
+  VERSUS_ONLY,
   statAchievements,
   towersBoughtCount,
   tournamentAchievements,
+  upgradesTakenCount,
 } from './achievements.js';
 
 /** Two islands, each a castle in a sealed ring: player 0's on the left, player 1's on the right. */
@@ -340,7 +350,7 @@ describe('the special towers', () => {
   it('count one shot’s walls for the Berthas, a strike’s and a beam’s', () => {
     const state = stateFromAscii(THREE);
     const watcher = new AchievementWatcher(
-      config({ BIG_BANG: { walls: 2 }, HEAVYWEIGHT: { walls: 3 } }),
+      config({ BIG_BANG: { walls: 2, hits: 4 }, HEAVYWEIGHT: { walls: 3, ships: 2 } }),
       seat,
     );
     watcher.observe(state, [phase('combat')]);
@@ -606,7 +616,7 @@ describe('across matches', () => {
     expect(COUNTED_KINDS).toHaveLength(10);
     expect(COUNTED_KINDS).toContain('fortified');
     expect(COUNTED_KINDS).not.toContain('rapid');
-    const totals = { castles_sealed: 0, walls_destroyed: 0 };
+    const totals = { castles_sealed: 0, walls_destroyed: 0, ships_sunk: 0, upgrades_taken: 0 };
     expect(statAchievements(defaultAchievements, { ...totals, towers_bought: ten })).toEqual([
       'ALL_TOWERS',
     ]);
@@ -623,6 +633,8 @@ describe('across matches', () => {
         castles_sealed: 199,
         walls_destroyed: 2500,
         towers_bought: all,
+        ships_sunk: 0,
+        upgrades_taken: 0,
       }),
     ).toEqual(['DEMOLITION_CREW', 'ALL_TOWERS']);
     expect(
@@ -631,6 +643,8 @@ describe('across matches', () => {
         walls_destroyed: 0,
         // One played tower short.
         towers_bought: all & ~(1 << SPECIAL_KINDS.indexOf('drone')),
+        ships_sunk: 0,
+        upgrades_taken: 0,
       }),
     ).toEqual(['SEAL_OF_APPROVAL']);
   });
@@ -648,5 +662,247 @@ describe('across matches', () => {
       'CHAMPION',
       'INVINCIBLE',
     ]);
+  });
+});
+
+/**
+ * A campaign level for these players on the three-island board: only its ruleset's section is
+ * read (its level, difficulty, script and each player's upgrades), never its map.
+ */
+function campaignLevel(
+  players: number,
+  options: { level?: number; difficulty?: CampaignDifficulty; upgrades?: UpgradeKind[] } = {},
+): MatchState {
+  const config = defaultConfigBundle.campaign;
+  const difficulty = options.difficulty ?? 'normal';
+  const carry = newCarry(config, difficulty, players);
+  carry.upgrades[0] = options.upgrades ?? [];
+  const state = stateFromAscii(players === 1 ? '1111' : players === 2 ? '1111.2222' : THREE);
+  state.ruleset = campaignRuleset(config, defaultRuleset, {
+    difficulty,
+    level: options.level ?? 1,
+    players,
+    seed: 1,
+    carry,
+  });
+  for (const p of state.players) p.team = 0;
+  return state;
+}
+
+const vessel = (id: number, kind: Ship['kind'] = 'raider'): Ship => ({ id, kind }) as Ship;
+
+/** A player's strike on a ship: its hits now, sunk or not. */
+function shipHit(player: number, ship: Ship, hits: number, by: Strike, sunk = false): MatchEvent[] {
+  const events: MatchEvent[] = [
+    { kind: 'ship_hit', tick: 0, shipId: ship.id, player, hits, sunk, by },
+  ];
+  if (sunk) {
+    events.push({ kind: 'ship_sunk', tick: 0, ship, x: 0, y: 0, player, points: 0, by });
+  }
+  return events;
+}
+
+function gruntKilled(player: number, gruntId: number, by: Strike, tick = 0): MatchEvent {
+  return {
+    kind: 'grunt_killed',
+    tick,
+    gruntId,
+    x: 0,
+    y: 0,
+    player,
+    points: 0,
+    how: by.kind === 'piece' ? 'walled' : 'shot',
+    by,
+  };
+}
+
+function levelOver(state: MatchState, endedBy: 'level_cleared' | 'level_lost'): MatchEvent {
+  state.winners = endedBy === 'level_cleared' ? state.players.map((p) => p.id) : [];
+  state.draw = false;
+  state.endedBy = endedBy;
+  return { kind: 'game_over', tick: 0, winners: state.winners, draw: false, endedBy };
+}
+
+const CANNON: Strike = { kind: 'cannon', id: 1 };
+
+describe('a campaign level', () => {
+  const solo = { seat: 0, levels: [null] };
+
+  it('keeps each mode’s own apart, and every achievement in one list or none', () => {
+    for (const id of VERSUS_ONLY) expect(CAMPAIGN_ONLY.has(id), id).toBe(false);
+    expect(CAMPAIGN_ONLY.size).toBe(13);
+  });
+
+  it('counts a level cleared, and none of versus play’s results', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(defaultAchievements, solo);
+    watcher.observe(state, [phase('combat')]);
+    watcher.observe(state, [levelOver(state, 'level_cleared')]);
+    expect(watcher.unlocked).toEqual(['FIRST_MATCH', 'LEVEL_CLEARED']);
+  });
+
+  it('counts a level lost as finished, nothing more', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(defaultAchievements, solo);
+    watcher.observe(state, [levelOver(state, 'level_lost')]);
+    expect(watcher.unlocked).toEqual(['FIRST_MATCH']);
+  });
+
+  it('counts the final battle cleared as the campaign won, by its difficulty', () => {
+    const won = (difficulty: CampaignDifficulty): readonly string[] => {
+      const state = campaignLevel(1, { level: 5, difficulty });
+      const watcher = new AchievementWatcher(defaultAchievements, solo);
+      watcher.observe(state, [levelOver(state, 'level_cleared')]);
+      return watcher.unlocked.filter((id) => id.startsWith('CAMPAIGN_'));
+    };
+    expect(won('easy')).toEqual(['CAMPAIGN_WON']);
+    expect(won('normal')).toEqual(['CAMPAIGN_WON']);
+    expect(won('veteran')).toEqual(['CAMPAIGN_WON', 'CAMPAIGN_VETERAN']);
+    expect(won('legend')).toEqual(['CAMPAIGN_WON', 'CAMPAIGN_VETERAN', 'CAMPAIGN_LEGEND']);
+  });
+
+  it('gives All hands on deck to every person at a co-op level cleared', () => {
+    const state = campaignLevel(2);
+    for (const seat of [0, 1]) {
+      const watcher = new AchievementWatcher(defaultAchievements, { seat, levels: [null, null] });
+      watcher.observe(state, [levelOver(state, 'level_cleared')]);
+      expect(watcher.unlocked).toContain('ALL_HANDS');
+      expect(watcher.unlocked).toContain('AMONG_FRIENDS');
+    }
+  });
+
+  it('counts the upgrades the seat brings, for Fully rigged', () => {
+    const state = campaignLevel(1, { upgrades: ['seaMines', 'shotSpeed'] });
+    const watcher = new AchievementWatcher(defaultAchievements, solo);
+    watcher.observe(state, []);
+    const bit = (kind: UpgradeKind): number => 1 << UPGRADE_KINDS.indexOf(kind);
+    expect(watcher.stats.upgrades_taken).toBe(bit('seaMines') | bit('shotSpeed'));
+    expect(upgradesTakenCount(watcher.stats.upgrades_taken)).toBe(2);
+  });
+
+  it('counts the ships the seat sank, and what kind they were', () => {
+    const state = campaignLevel(2);
+    const watcher = new AchievementWatcher(defaultAchievements, { seat: 0, levels: [null, null] });
+    watcher.observe(state, [phase('combat')]);
+    // A teammate's sinking is theirs.
+    watcher.observe(state, shipHit(1, vessel(1, 'frostship'), 5, CANNON, true));
+    expect(watcher.unlocked).toEqual([]);
+    watcher.observe(state, shipHit(0, vessel(2, 'frostship'), 5, CANNON, true));
+    expect(watcher.unlocked).toEqual(['FROST_SUNK']);
+    // A transport that put a grunt ashore is no return to sender; one that did not is.
+    watcher.observe(state, [
+      { kind: 'grunt_landed', tick: 0, grunt: { id: 1 } as never, from: 3 },
+      // A grunt brought beside another names no ship.
+      { kind: 'grunt_landed', tick: 0, grunt: { id: 2 } as never, from: null },
+    ]);
+    watcher.observe(state, shipHit(0, vessel(3, 'transport'), 3, CANNON, true));
+    expect(watcher.unlocked).not.toContain('RETURN_TO_SENDER');
+    watcher.observe(state, shipHit(0, vessel(4, 'transport'), 3, CANNON, true));
+    expect(watcher.unlocked).toContain('RETURN_TO_SENDER');
+    watcher.observe(state, shipHit(0, vessel(5), 2, { kind: 'mine', id: -1 }, true));
+    expect(watcher.unlocked).toContain('MIND_THE_MINE');
+    watcher.observe(state, shipHit(0, vessel(6), 2, { kind: 'drone', id: 9 }, true));
+    expect(watcher.unlocked).toContain('HANDS_FREE');
+    expect(watcher.stats.ships_sunk).toBe(5);
+  });
+
+  it('asks Broadside for its ships in one combat phase', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(config({ BROADSIDE: { ships: 3 } }), solo);
+    watcher.observe(state, [phase('combat')]);
+    watcher.observe(state, shipHit(0, vessel(1), 2, CANNON, true));
+    watcher.observe(state, shipHit(0, vessel(2), 2, CANNON, true));
+    watcher.observe(state, [phase('build'), phase('combat')]);
+    watcher.observe(state, shipHit(0, vessel(3), 2, CANNON, true));
+    watcher.observe(state, shipHit(0, vessel(4), 2, CANNON, true));
+    expect(watcher.unlocked).toEqual([]);
+    watcher.observe(state, shipHit(0, vessel(5), 2, CANNON, true));
+    expect(watcher.unlocked).toEqual(['BROADSIDE']);
+  });
+
+  it('asks Kettled for its grunts walled in by one piece', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(config({ KETTLED: { grunts: 3 } }), solo);
+    const piece: Strike = { kind: 'piece', id: -1 };
+    watcher.observe(state, [gruntKilled(0, 1, piece, 5), gruntKilled(0, 2, piece, 5)]);
+    watcher.observe(state, [gruntKilled(0, 3, piece, 9), gruntKilled(0, 4, piece, 9)]);
+    // Shot, they are not walled in.
+    watcher.observe(state, [gruntKilled(0, 5, CANNON, 9)]);
+    expect(watcher.unlocked).toEqual([]);
+    watcher.observe(state, [gruntKilled(0, 6, piece, 9)]);
+    expect(watcher.unlocked).toEqual(['KETTLED']);
+  });
+
+  it('reads the towers’ achievements at sea, one strike at a time', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(defaultAchievements, solo);
+    watcher.observe(state, [phase('combat')]);
+    // Two bolts of two targets each are not one of three.
+    const bolt = (id: number): Strike => ({ kind: 'lightning', id });
+    watcher.observe(state, [...shipHit(0, vessel(1), 1, bolt(1)), gruntKilled(0, 1, bolt(1))]);
+    watcher.observe(state, [...shipHit(0, vessel(2), 1, bolt(2)), gruntKilled(0, 2, bolt(2))]);
+    expect(watcher.unlocked).toEqual([]);
+    watcher.observe(state, [
+      ...shipHit(0, vessel(3), 1, bolt(3)),
+      ...shipHit(0, vessel(4), 1, bolt(3)),
+      gruntKilled(0, 3, bolt(3)),
+    ]);
+    expect(watcher.unlocked).toEqual(['CHAIN_REACTION']);
+    // A beam and a wave the same, each its own.
+    const beam: Strike = { kind: 'laser', id: 4 };
+    watcher.observe(state, [
+      ...shipHit(0, vessel(5), 1, beam),
+      ...shipHit(0, vessel(6), 1, beam),
+      gruntKilled(0, 4, beam),
+    ]);
+    const wave: Strike = { kind: 'subwoofer', id: 1 };
+    watcher.observe(state, [
+      ...shipHit(0, vessel(7), 1, wave),
+      ...shipHit(0, vessel(8), 1, wave),
+      ...shipHit(0, vessel(9), 1, wave),
+    ]);
+    expect(watcher.unlocked).toEqual(['CHAIN_REACTION', 'STRAIGHT_THROUGH', 'BASS_DROP']);
+  });
+
+  it('counts the hits a Bertha deals, ships hit before included, and the ships the biggest sinks', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(defaultAchievements, solo);
+    watcher.observe(state, [phase('combat')]);
+    // A ship already hit once, then struck twice more by one shell: two hits, not three.
+    watcher.observe(state, shipHit(0, vessel(1, 'frostship'), 1, CANNON));
+    const shell: Strike = { kind: 'bertha', id: 7 };
+    watcher.observe(state, shipHit(0, vessel(1, 'frostship'), 3, shell));
+    watcher.observe(state, [gruntKilled(0, 1, shell)]);
+    expect(watcher.unlocked).toEqual([]);
+    watcher.observe(state, shipHit(0, vessel(2), 1, shell));
+    expect(watcher.unlocked).toEqual(['BIG_BANG']);
+    const biggest: Strike = { kind: 'biggest', id: 8 };
+    watcher.observe(state, shipHit(0, vessel(3), 2, biggest, true));
+    expect(watcher.unlocked).not.toContain('HEAVYWEIGHT');
+    watcher.observe(state, shipHit(0, vessel(4), 2, biggest, true));
+    expect(watcher.unlocked).toContain('HEAVYWEIGHT');
+  });
+
+  it('counts the campaign’s training for nothing here', () => {
+    const state = campaignLevel(1);
+    const level = state.ruleset.campaign!;
+    state.ruleset = { ...state.ruleset, campaign: { ...level, script: {} as never } };
+    const watcher = new AchievementWatcher(defaultAchievements, solo);
+    watcher.observe(state, shipHit(0, vessel(1, 'frostship'), 5, CANNON, true));
+    watcher.observe(state, [levelOver(state, 'level_cleared')]);
+    expect(watcher.unlocked).toEqual([]);
+    expect(watcher.stats.ships_sunk).toBe(0);
+  });
+});
+
+describe('versus play', () => {
+  it('earns none of the campaign’s', () => {
+    const state = stateFromAscii(THREE);
+    const watcher = new AchievementWatcher(defaultAchievements, { seat: 0, levels: [null, 5, 5] });
+    watcher.observe(state, [phase('combat')]);
+    watcher.observe(state, shipHit(0, vessel(1, 'frostship'), 5, CANNON, true));
+    watcher.observe(state, [gameOver(state, [0])]);
+    expect(watcher.unlocked.filter((id) => CAMPAIGN_ONLY.has(id))).toEqual([]);
+    expect(watcher.unlocked).toContain('FIRST_WIN');
   });
 });

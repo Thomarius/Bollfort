@@ -316,7 +316,7 @@ export function repairWalls(state: MatchState): void {
       if (state.campaign !== null) {
         const doomed = gruntsWhere(state, inReach).map((g) => g.y * state.width + g.x);
         if (doomed.length > 0) {
-          killGrunts(state, player.id, doomed);
+          killGrunts(state, player.id, doomed, { kind: 'architect', id: cannon.id });
           towers++;
           continue;
         }

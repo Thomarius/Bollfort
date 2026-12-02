@@ -86,7 +86,7 @@ export function detonateMines(state: MatchState): void {
       shipId: ship.id,
       ...mineEvent(state, mine, x),
     });
-    strikeShip(state, mine.owner, ship.id);
+    strikeShip(state, mine.owner, ship.id, { kind: 'mine', id: -1 });
   }
 }
 

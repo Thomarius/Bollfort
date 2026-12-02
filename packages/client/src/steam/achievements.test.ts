@@ -19,6 +19,18 @@ const NONE: SteamStats = {
   walls_destroyed: 0,
   towers_bought: 0,
   towers_bought_count: 0,
+  ships_sunk: 0,
+  upgrades_taken: 0,
+  upgrades_taken_count: 0,
+};
+
+/** What a match adds, none of it unless named. */
+const ADDS = {
+  castles_sealed: 0,
+  walls_destroyed: 0,
+  towers_bought: 0,
+  ships_sunk: 0,
+  upgrades_taken: 0,
 };
 
 function gameOver(state: MatchState, winners: number[]): MatchEvent {
@@ -59,10 +71,22 @@ describe('which matches count', () => {
   });
 
   it('counts nothing with the developer’s parameters in the address', () => {
-    for (const query of ['snapshot=build', 'speed=10', 'autopilot=1', 'round=5', 'watch=1']) {
+    for (const query of [
+      'snapshot=build',
+      'speed=10',
+      'autopilot=1',
+      'round=5',
+      'watch=1',
+      'campaign=1',
+      'campaign=1&level=4',
+      'upgrades=shotSpeed',
+      'tower=laser2',
+    ]) {
       expect(matchCounts(params(query), 0, false), query).toBe(false);
     }
     expect(matchCounts(params('lang=de&seed=3'), 0, false)).toBe(true);
+    // The campaign's screens opened from the address lead on to its real levels.
+    expect(matchCounts(params('campaign=menu'), 0, false)).toBe(true);
   });
 });
 
@@ -113,8 +137,23 @@ describe('Steam’s stats after a match', () => {
   it('adds the counts, ORs the towers and counts them', () => {
     const { totals } = settleStats(
       defaultAchievements,
-      { castles_sealed: 10, walls_destroyed: 100, towers_bought: 0b101, towers_bought_count: 2 },
-      { castles_sealed: 5, walls_destroyed: 30, towers_bought: 0b110 },
+      {
+        ...NONE,
+        castles_sealed: 10,
+        walls_destroyed: 100,
+        towers_bought: 0b101,
+        towers_bought_count: 2,
+        ships_sunk: 40,
+        upgrades_taken: 0b11,
+        upgrades_taken_count: 2,
+      },
+      {
+        castles_sealed: 5,
+        walls_destroyed: 30,
+        towers_bought: 0b110,
+        ships_sunk: 12,
+        upgrades_taken: 0b110,
+      },
     );
     // The third bit is the Rapid Cannon's, retired (2026-11-20): kept in the mask, not counted.
     expect(totals).toEqual({
@@ -122,14 +161,27 @@ describe('Steam’s stats after a match', () => {
       walls_destroyed: 130,
       towers_bought: 0b111,
       towers_bought_count: 2,
+      ships_sunk: 52,
+      upgrades_taken: 0b111,
+      upgrades_taken_count: 3,
     });
+  });
+
+  it('unlocks Fully rigged with the sixth upgrade, and Davy Jones at its count', () => {
+    const { unlock, progress } = settleStats(
+      defaultAchievements,
+      { ...NONE, ships_sunk: 290, upgrades_taken: 0b011111, upgrades_taken_count: 5 },
+      { ...ADDS, ships_sunk: 10, upgrades_taken: 0b100000 },
+    );
+    expect(unlock).toEqual(['DAVY_JONES', 'FULLY_RIGGED']);
+    expect(progress).toEqual([]);
   });
 
   it('unlocks a stat’s achievement as its total arrives', () => {
     const { unlock } = settleStats(
       defaultAchievements,
       { ...NONE, castles_sealed: 195 },
-      { castles_sealed: 10, walls_destroyed: 0, towers_bought: 0 },
+      { ...ADDS, castles_sealed: 10 },
     );
     expect(unlock).toEqual(['SEAL_OF_APPROVAL']);
   });
@@ -138,19 +190,19 @@ describe('Steam’s stats after a match', () => {
     const crossed = settleStats(
       defaultAchievements,
       { ...NONE, walls_destroyed: 600 },
-      { castles_sealed: 0, walls_destroyed: 100, towers_bought: 0 },
+      { ...ADDS, walls_destroyed: 100 },
     );
     expect(crossed.progress).toEqual([{ id: 'DEMOLITION_CREW', current: 700, max: 2500 }]);
     const within = settleStats(
       defaultAchievements,
       { ...NONE, walls_destroyed: 700 },
-      { castles_sealed: 0, walls_destroyed: 100, towers_bought: 0 },
+      { ...ADDS, walls_destroyed: 100 },
     );
     expect(within.progress).toEqual([]);
     const arrived = settleStats(
       defaultAchievements,
       { ...NONE, walls_destroyed: 2400 },
-      { castles_sealed: 0, walls_destroyed: 200, towers_bought: 0 },
+      { ...ADDS, walls_destroyed: 200 },
     );
     expect(arrived.progress).toEqual([]);
     expect(arrived.unlock).toEqual(['DEMOLITION_CREW']);

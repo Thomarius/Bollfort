@@ -97,3 +97,26 @@ Joining:
 - [ ] The **icon** shows in Steam's library, on the taskbar or dock, and on the window.
 - [ ] The build is the **commit** meant: the one the Steam job packaged, noted with the results.
 - [ ] **No recordings** are written by the packaged build.
+
+## 7. Achievements (STEAM_ACHIEVEMENTS.md AC5)
+
+Once, as they are entered, from `assets/steam/achievements.md` (written by `write.ts achievements`):
+
+- [ ] The **seven stats** entered as the sheet lists them, INT, increment only, set by the client.
+- [ ] The **50 achievements** in the sheet's order, API names exactly, none hidden, the five stats'
+      achievements linked to their stat and range; both icons each from
+      `assets/steam/achievements/`.
+- [ ] The **German texts**: the localisation file exported, `write.ts achievement-texts --from` it,
+      uploaded; Steam's page shows the German names. If the export's shape differs from the
+      writer's, fix the writer, not the file.
+- [ ] Published, then tried on the beta branch with `BOLLFORT_ACHIEVEMENTS` unset (our App ID):
+
+Every build after:
+
+- [ ] **A versus match** against bots driven from the menu: Breaking ground pops up in the overlay,
+      and the stats rise (`castles_sealed` in Steam's stats for the account).
+- [ ] **A campaign level** from New campaign: Hold the shore on clearing it, and `ships_sunk` rises.
+- [ ] **A co-op campaign level** on two accounts: All hands on deck on both.
+- [ ] A stat's achievement shows its **progress** at a quarter (Steam's toast), and unlocks at its
+      count.
+- [ ] **Steam not running**: nothing breaks, nothing unlocks.

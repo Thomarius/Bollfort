@@ -46,6 +46,7 @@ npm run credits                     # CREDITS.md, from the audio manifest's cred
 npm run licences                    # THIRD_PARTY_LICENSES.md, from what the builds bundle
 npm run supporter:check             # the private supporter package, where checked out (npm run check runs it)
 npx tsx tools/steamworks/src/write.ts presence   # rich presence's files for Steamworks, from config/locale/
+npx tsx tools/steamworks/src/write.ts achievements   # the achievements' entry sheet for Steamworks (assets/steam/achievements.md)
 npm run soak                        # the weekend soak again (ARCHIVE 12h), resumable; --list, --trial, --summary
 npm run build                       # client + server bundles, both needed by the image
 npm run dev   -w @bollfort/client   # play offline at http://localhost:5173
@@ -59,7 +60,7 @@ npx tsx tools/headless/src/campaignSweep.ts --out soaks/x [--bots 2,4,6,8,10] [-
 npx tsx tools/headless/src/seaAim.ts recordings/<id>.jsonl ... [--bots 2,6,10 --matches 3] [--set ai.aim.fleetAccuracyAtLevel1=0.1]   # shells at the fleet: hits, misses behind or ahead, people against bots on the same levels
 npm start     -w @bollfort/headless -- --replay recordings/ --stats human.csv   # recorded human play
 npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels.csv   # campaign levels played, a row each
-npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned
+npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned (with --campaign, bots' campaign levels)
 npm start     -w @bollfort/headless -- --matches 4 --level 6 --record /tmp/rec   # bot matches as recordings
 npx tsx tools/headless/src/placements.ts [/tmp/rec]   # where each piece's cells ended, people or bots
 npm start     -w @bollfort/headless -- --tournament --count 400 --league --double  # tournaments by rolls
@@ -287,7 +288,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,
   no DLC (the user's, 2026-11-03). Done: N, R, K, B, T, C, S1–S3.6 (ARCHIVE 15zh–15zw), the store's
   material (15zn, 15zo, `docs/STORE_PAGE.md`), and achievements AC1–AC4 (15zz–16c,
-  `docs/STEAM_ACHIEVEMENTS.md`). **Waiting on Valve's answer to the Steamworks registration**
+  `docs/STEAM_ACHIEVEMENTS.md`), AC6 the campaign's (16zr: 50, either mode's where they read
+  alike). **Waiting on Valve's answer to the Steamworks registration**
   (2026-11-11) for S4 — the fee, the App ID, the release job's Steam upload switched on (STEAM.md
   §9.2), the store page typed in — and AC5. Until then everything runs on App ID 480:
   `BOLLFORT_STEAM=1` builds the Steam app (`steamMain.ts`, into `release/steam/`);

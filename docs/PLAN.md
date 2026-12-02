@@ -1887,7 +1887,8 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
    Tower (2026-11-22), named and their thresholds
    from the recordings (ARCHIVE 15zz), and packages AC1–AC5 in
    [`STEAM_ACHIEVEMENTS.md`](./STEAM_ACHIEVEMENTS.md); AC1, AC2, AC4 and AC3 done (ARCHIVE 16a–16c, AC3
-   tried on 480), AC5 waiting for the App ID.
+   tried on 480), AC5 waiting for the App ID. AC6 (2026-12-02, ARCHIVE 16zr): the campaign's
+   thirteen and eighteen of versus play's counting in either mode, 50 in all.
 
 9. **The dearest styles made cheaper** (agreed 2026-11-21, from a measurement of all 34 styles,
    ARCHIVE 16v–16w): every style holds 60 fps at eight players here, but the five dearest cost
@@ -2035,9 +2036,10 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     3. **The grunts' strength** (the user's, 2026-11-25), judged again in play after the second
        playtest's changes: `grunts.allowance`, the difficulties' `gruntFactor`, `grunts.timing`,
        `threat.perGrunt`, the transports in the pools.
-    4. **CA13's rest**: campaign achievements, not yet designed, to be proposed in
-       `docs/STEAM_ACHIEVEMENTS.md` — among them one for finishing the campaign's training (the
-       user's, 2026-12-02); new sound cues (a ship's bell, grunts landing, freezing), each credited.
+    4. **CA13's rest**: new sound cues (a ship's bell, grunts landing, freezing), each credited.
+       The campaign's achievements are built (2026-12-02, STEAM_ACHIEVEMENTS.md AC6, ARCHIVE
+       16zr); their thresholds to be checked against the users' first recorded campaign levels
+       (`--replay recordings/ --achievements`).
     5. **Co-op's colours** (CA10–CA11): walls, ground and castles drawn in the first player's
        colour, since every style colours them by island and the island is the team's; a design
        question for the user first (a team colour, or each castle its holder's).

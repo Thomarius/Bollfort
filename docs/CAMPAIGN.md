@@ -1066,9 +1066,9 @@ seal's fanfare; new cues (ship bell, grunts landing, freezing) later, each credi
   (CA12, §16).
 - **Headless**: `--campaign N --difficulty D`, the versus bots with a gunner for the fleet (CA12,
   §16; the scripted defender first planned here was dropped for them).
-- **Achievements**: campaign matches excluded from the existing achievements' counting
-  (`matchCounts`); campaign achievements (a level cleared, the campaign won per difficulty, a
-  frost ship sunk) proposed later in `docs/STEAM_ACHIEVEMENTS.md`.
+- **Achievements**: built (2026-12-02, `docs/STEAM_ACHIEVEMENTS.md` §4.2–§4.3, AC6): eighteen of
+  versus play's count in campaign levels too, the towers' read at sea, and thirteen are the
+  campaign's own.
 - **Locale**: every new text in `en`, `de` and `hes` (`locale.test.ts`).
 - **Docs**: PLAN §11 a new item pointing here, §12's "singleplayer campaign" deferral removed;
   CLAUDE.md's Status and layout updated as packages land.
@@ -1294,7 +1294,8 @@ its retry, the victory) and `campaignFlow.ts` (the save written as a level ends,
 a level left is played again from its start). The main menu's Campaign button stands behind
 `campaign.menuButton` (the user's, 2026-11-25: early work, one switch to take it out);
 `?campaign=menu` opens the screen either way, and `&snapshot=game_over` plays each level out at once.
-Campaign levels count for none of versus play's achievements. Texts in every locale.
+Campaign levels count for none of versus play's achievements (until AC6, 2026-12-02: those of
+both modes, STEAM_ACHIEVEMENTS.md §4.2). Texts in every locale.
 
 **After the first campaign played** (the user's, 2026-11-25; lost at level 5: "very fun and
 playable", grunts and frost ships "very annoying, as they should"). Fixed, every change in the

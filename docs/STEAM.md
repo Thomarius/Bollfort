@@ -1209,9 +1209,10 @@ in progress are lost once, and the desktop app's old data folder stays behind.
 ## 10. Later, perhaps
 
 A small paid DLC of new things, if the game is received well: the supporter pack of five styles,
-designed (§6.1), not planned. Achievements: 36, designed with packages AC1–AC5, all but the
-last buildable before the App ID ([`STEAM_ACHIEVEMENTS.md`](./STEAM_ACHIEVEMENTS.md), 2026-11-12,
-ARCHIVE 15zz).
+designed (§6.1), not planned. Achievements: 50, both modes', designed with packages AC1–AC6, all
+but AC5 built before the App ID, and AC5's files ready (`assets/steam/achievements.md`)
+([`STEAM_ACHIEVEMENTS.md`](./STEAM_ACHIEVEMENTS.md), 2026-11-12 and 2026-12-02, ARCHIVE 15zz,
+16zr).
 Steam Cloud for tournament saves. Quick match (still PLAN §12). The host handed to a guest when
 the host leaves (weighed 2026-11-11, ARCHIVE 15zw: feasible, every page replaying the match, some
 two to three sessions; decided after the first test rounds, by how often hosts leave). Joining a running match by taking over a bot's seat, so the browser could list

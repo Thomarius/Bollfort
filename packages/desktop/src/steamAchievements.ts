@@ -28,12 +28,15 @@ export interface StatsApi {
   indicateProgress(name: string, current: number, max: number): boolean;
 }
 
-/** Steam's stats, as the page knows them (`StatTotals` with the towers' count). */
+/** Steam's stats, as the page knows them (`StatTotals` with the towers' and upgrades' counts). */
 export const STAT_NAMES = [
   'castles_sealed',
   'walls_destroyed',
   'towers_bought',
   'towers_bought_count',
+  'ships_sunk',
+  'upgrades_taken',
+  'upgrades_taken_count',
 ] as const;
 export type StatName = (typeof STAT_NAMES)[number];
 export type Stats = Record<StatName, number>;

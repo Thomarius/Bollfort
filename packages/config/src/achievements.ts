@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
 import { MAX_LEVEL } from './ai.js';
-import type { Ruleset } from './ruleset.js';
+import { UPGRADE_KINDS } from './campaign.js';
+import { COUNTED_KINDS, type Ruleset } from './ruleset.js';
 
 /**
- * Steam achievements (docs/STEAM_ACHIEVEMENTS.md §4): the 35 the user chose (2026-11-12) and Rock solid (2026-11-22), each
- * under its API name — the name Steam and the code know it by, fixed once published — with the
+ * Steam achievements (docs/STEAM_ACHIEVEMENTS.md §4): the 35 the user chose (2026-11-12), Rock
+ * solid and Basic training (2026-11-22), and the campaign's thirteen (2026-12-02), each under its API name — the name Steam and the code know it by, fixed once published — with the
  * numbers it is earned at. The thresholds come from the recordings (ARCHIVE 15zz); every one is
  * here rather than in the detector, and every achievement is listed, so a new one cannot be
  * forgotten in either place: the schema names each key, and an unknown or missing one is an error.
@@ -46,10 +47,13 @@ export const AchievementsConfigSchema = z.strictObject({
   SPECIAL_DELIVERY: None,
   /** Every special kind bought once (the stat `towers_bought`, a bitmask, and its count). */
   ALL_TOWERS: None,
-  /** Walls one Big Bertha shot destroys. */
-  BIG_BANG: z.strictObject({ walls: Count }),
-  /** Walls the Allerdickste Bertha's one shell destroys. */
-  HEAVYWEIGHT: z.strictObject({ walls: Count }),
+  /**
+   * Walls one Big Bertha shot destroys; in a campaign, the hits it deals ships and the grunts it
+   * kills. Each tower's achievement counts in either mode (§4.2, the user's, 2026-12-02).
+   */
+  BIG_BANG: z.strictObject({ walls: Count, hits: Count }),
+  /** Walls the Allerdickste Bertha's one shell destroys; in a campaign, the ships it sinks. */
+  HEAVYWEIGHT: z.strictObject({ walls: Count, ships: Count }),
   /** Architects owned at once, no tile within the reach of two of them. */
   ARCHITECT_ZONING: z.strictObject({ towers: Count }),
   /**
@@ -57,15 +61,18 @@ export const AchievementsConfigSchema = z.strictObject({
    * Rapid fire, retired with the Rapid Cannon.
    */
   HANDS_FREE: None,
-  /** Walls one Lightning strike destroys, the first tile and its jumps. */
-  CHAIN_REACTION: z.strictObject({ walls: Count }),
-  /** Walls one Laser beam clears. */
-  STRAIGHT_THROUGH: z.strictObject({ walls: Count }),
+  /**
+   * Walls one Lightning strike destroys, the first tile and its jumps; in a campaign, the ships and
+   * grunts it strikes.
+   */
+  CHAIN_REACTION: z.strictObject({ walls: Count, targets: Count }),
+  /** Walls one Laser beam clears; in a campaign, the ships and grunts it pierces. */
+  STRAIGHT_THROUGH: z.strictObject({ walls: Count, targets: Count }),
   COLD_SHOULDER: None,
   /** Guns one Lullaby shot puts to sleep. */
   SWEET_DREAMS: z.strictObject({ guns: Count }),
-  /** Walls one Subwoofer wave clears, a lane a wall. */
-  BASS_DROP: z.strictObject({ walls: Count }),
+  /** Walls one Subwoofer wave clears, a lane a wall; in a campaign, the ships and grunts it meets. */
+  BASS_DROP: z.strictObject({ walls: Count, targets: Count }),
   /**
    * Fortified Towers owned at once, each laid over at least `walls` of its owner's wall blocks
    * (the user's, 2026-11-22).
@@ -76,6 +83,33 @@ export const AchievementsConfigSchema = z.strictObject({
   AMONG_FRIENDS: None,
   /** The tutorial played to its end (docs/TUTORIAL.md §6, 2026-11-22, the user's). */
   TUTORIAL: None,
+  // The campaign's (§4.3, the user's, 2026-12-02).
+  /** The campaign's training played to its end (docs/CAMPAIGN_TUTORIAL.md §6). */
+  CAMPAIGN_TRAINING: None,
+  /** A campaign level cleared. */
+  LEVEL_CLEARED: None,
+  /** A campaign won: its final battle cleared, on any difficulty. */
+  CAMPAIGN_WON: None,
+  /** On Veteran or Legend. */
+  CAMPAIGN_VETERAN: None,
+  /** On Legend. */
+  CAMPAIGN_LEGEND: None,
+  /** A campaign level cleared with another person at the table: every person seated earns it. */
+  ALL_HANDS: None,
+  /** A frost ship sunk by the player's strike. */
+  FROST_SUNK: None,
+  /** A transport sunk by the player's strike before it put any grunt ashore. */
+  RETURN_TO_SENDER: None,
+  /** Grunts the player walled in with one piece. */
+  KETTLED: z.strictObject({ grunts: Count }),
+  /** Ships the player sank in one combat phase, its shots landing after included. */
+  BROADSIDE: z.strictObject({ ships: Count }),
+  /** A ship sunk by one of the player's sea mines. */
+  MIND_THE_MINE: None,
+  /** Ships sunk, summed across campaign levels (the stat `ships_sunk`). */
+  DAVY_JONES: z.strictObject({ ships: Count }),
+  /** Every upgrade card taken once (the stat `upgrades_taken`, a bitmask, and its count). */
+  FULLY_RIGGED: None,
 });
 
 export type AchievementsConfig = z.infer<typeof AchievementsConfigSchema>;
@@ -87,14 +121,34 @@ export const ACHIEVEMENT_IDS = Object.keys(AchievementsConfigSchema.shape) as Ac
 /**
  * The stats Steam keeps for them (§4.1), integers all. `towers_bought` is a bitmask by
  * `SPECIAL_KINDS`, so a tower counts once; its count is what Steam shows as progress.
+ * `upgrades_taken` is the same by `UPGRADE_KINDS`.
  */
 export const ACHIEVEMENT_STATS = [
   'castles_sealed',
   'walls_destroyed',
   'towers_bought',
   'towers_bought_count',
+  'ships_sunk',
+  'upgrades_taken',
+  'upgrades_taken_count',
 ] as const;
 export type AchievementStat = (typeof ACHIEVEMENT_STATS)[number];
+
+/**
+ * The stats' achievements (§4.1), each with the stat Steam shows as its progress bar and the count
+ * it is earned at: what the page pops up at a stat's quarters, and what Steamworks is told (AC5).
+ */
+export function achievementProgress(
+  config: AchievementsConfig,
+): { id: AchievementId; stat: AchievementStat; max: number }[] {
+  return [
+    { id: 'SEAL_OF_APPROVAL', stat: 'castles_sealed', max: config.SEAL_OF_APPROVAL.castles },
+    { id: 'DEMOLITION_CREW', stat: 'walls_destroyed', max: config.DEMOLITION_CREW.walls },
+    { id: 'ALL_TOWERS', stat: 'towers_bought_count', max: COUNTED_KINDS.length },
+    { id: 'DAVY_JONES', stat: 'ships_sunk', max: config.DAVY_JONES.ships },
+    { id: 'FULLY_RIGGED', stat: 'upgrades_taken_count', max: UPGRADE_KINDS.length },
+  ];
+}
 
 /**
  * What the ruleset makes impossible, which no schema of this file alone can see: more towers
@@ -118,15 +172,18 @@ export function achievementProblems(config: AchievementsConfig, ruleset: Ruleset
     const values = [kind?.['2'], kind?.['3']].filter((v): v is T => v !== undefined).map(of);
     return values.length === 0 ? null : Math.max(...values);
   };
+  const pierce = most(specials.laser, (v) => Math.ceil(v.pierce));
+  const lanes = most(specials.subwoofer, (v) => v.waveWidth);
+  // The tile struck, then each jump.
+  const chain = most(specials.lightning, (v) => v.jumps + 1);
+  // A campaign's towers are versus play's but for levers neither of these reads (CAMPAIGN §10).
   const limits: [AchievementId, number, number | null][] = [
-    [
-      'STRAIGHT_THROUGH',
-      config.STRAIGHT_THROUGH.walls,
-      most(specials.laser, (v) => Math.ceil(v.pierce)),
-    ],
-    ['BASS_DROP', config.BASS_DROP.walls, most(specials.subwoofer, (v) => v.waveWidth)],
-    // The tile struck, then each jump.
-    ['CHAIN_REACTION', config.CHAIN_REACTION.walls, most(specials.lightning, (v) => v.jumps + 1)],
+    ['STRAIGHT_THROUGH', config.STRAIGHT_THROUGH.walls, pierce],
+    ['STRAIGHT_THROUGH', config.STRAIGHT_THROUGH.targets, pierce],
+    ['BASS_DROP', config.BASS_DROP.walls, lanes],
+    ['BASS_DROP', config.BASS_DROP.targets, lanes],
+    ['CHAIN_REACTION', config.CHAIN_REACTION.walls, chain],
+    ['CHAIN_REACTION', config.CHAIN_REACTION.targets, chain],
     ['SWEET_DREAMS', config.SWEET_DREAMS.guns, most(specials.lullaby, (v) => v.targets)],
     // Laid over wall on every tile at most.
     [

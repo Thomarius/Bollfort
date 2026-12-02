@@ -1,3 +1,4 @@
+import { CAMPAIGN_ONLY } from '@bollfort/analysis';
 import { ACHIEVEMENT_IDS, COUNTED_KINDS, type AchievementId } from '@bollfort/config';
 
 import { EMBLEMS } from './towerIcons.js';
@@ -9,7 +10,8 @@ import { EMBLEMS } from './towerIcons.js';
  * marks where one fits (the towers' emblems, the menus' trophy) on the menus' 24-unit grid.
  * Filled shapes and heavy lines, since Steam shows them at 64 px and smaller. Opaque, as Steam
  * wants; the grey icon for a locked achievement is made from the coloured one by the page
- * that renders them (`achievementSheet.ts`). Not drawn in any of the looks (§5).
+ * that renders them (`achievementSheet.ts`). Not drawn in any of the looks (§5). The campaign's
+ * own (§4.3) stand on a field of sea rather than slate, so they read as a set.
  */
 
 export type Tier = 'easy' | 'medium' | 'hard' | 'stat';
@@ -53,6 +55,19 @@ export const ACHIEVEMENT_TIERS: Record<AchievementId, Tier> = {
   TOWERING_VICTORY: 'medium',
   AMONG_FRIENDS: 'easy',
   TUTORIAL: 'easy',
+  CAMPAIGN_TRAINING: 'easy',
+  LEVEL_CLEARED: 'easy',
+  CAMPAIGN_WON: 'medium',
+  CAMPAIGN_VETERAN: 'hard',
+  CAMPAIGN_LEGEND: 'hard',
+  ALL_HANDS: 'easy',
+  FROST_SUNK: 'medium',
+  RETURN_TO_SENDER: 'easy',
+  KETTLED: 'medium',
+  BROADSIDE: 'medium',
+  MIND_THE_MINE: 'easy',
+  DAVY_JONES: 'stat',
+  FULLY_RIGGED: 'stat',
 };
 
 /** The rim's metal, light to dark, by tier. */
@@ -196,6 +211,66 @@ const heart = (cx: number, cy: number, scale: number, fill = FIRE): string =>
   `<g transform="translate(${cx} ${cy}) scale(${scale}) translate(-12 -13.5)">` +
   shape('M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', fill) +
   `</g>`;
+
+const FOAM = '#bfe6ff';
+const SEA = '#3a8cc4';
+
+/** A line of waves across the picture at height `y`. */
+const waves = (y: number, colour = FOAM, width = 1.6): string =>
+  line(`M0.4 ${y}q1.5 -1.6 3 0` + 't3 0'.repeat(7), colour, width);
+
+/**
+ * A ship, the campaign's one design (CAMPAIGN §14.2): hull, mast and a sail, `w` wide with its
+ * hull's deck at `y` and its middle at `cx`, turned `tilt` degrees about the deck's middle.
+ */
+function ship(cx: number, y: number, w: number, sail = INK, tilt = 0, hull = SHADE): string {
+  const h = w * 0.3;
+  const body =
+    shape(`M${cx - w / 2} ${y}h${w}l${-w * 0.16} ${h}h${-w * 0.68}z`, hull) +
+    line(`M${cx} ${y}V${y - w * 0.95}`, INK, w * 0.07) +
+    shape(
+      `M${cx + w * 0.06} ${y - w * 0.9}q${w * 0.42} ${w * 0.38} ${w * 0.04} ${w * 0.78}z`,
+      sail,
+    ) +
+    shape(
+      `M${cx - w * 0.06} ${y - w * 0.7}q${-w * 0.3} ${w * 0.3} ${-w * 0.03} ${w * 0.58}z`,
+      sail,
+    );
+  return tilt === 0 ? body : `<g transform="rotate(${tilt} ${cx} ${y})">${body}</g>`;
+}
+
+/** A grunt's helmet, as the campaign's callouts draw one, centred on `cx, cy`. */
+const helmet = (cx: number, cy: number, r: number, fill = FIRE): string =>
+  shape(`M${cx - r} ${cy + r * 0.3}a${r} ${r} 0 0 1 ${2 * r} 0z`, fill) +
+  rect(cx - r * 1.25, cy + r * 0.3, r * 2.5, r * 0.42, fill, r * 0.2);
+
+/** A ship's anchor, its ring at `cx, top`, `h` tall. */
+function anchor(cx: number, top: number, h: number, fill = INK): string {
+  const w = h * 0.07;
+  return (
+    `<circle cx="${cx}" cy="${top + h * 0.08}" r="${h * 0.08}" fill="none" stroke="${fill}" stroke-width="${w}"/>` +
+    line(`M${cx} ${top + h * 0.16}V${top + h}`, fill, w * 1.2) +
+    line(`M${cx - h * 0.22} ${top + h * 0.32}h${h * 0.44}`, fill, w) +
+    line(
+      `M${cx - h * 0.4} ${top + h * 0.66}q0 ${h * 0.34} ${h * 0.4} ${h * 0.34}q${h * 0.4} 0 ${h * 0.4} ${-h * 0.34}`,
+      fill,
+      w,
+    )
+  );
+}
+
+/** A sea mine, spiked, centred on `cx, cy`. */
+const mine = (cx: number, cy: number, r: number, fill = DARK, spikes = INK): string =>
+  [0, 45, 90, 135]
+    .map(
+      (a) =>
+        `<g transform="rotate(${a} ${cx} ${cy})">` +
+        line(`M${cx - r * 1.45} ${cy}H${cx + r * 1.45}`, spikes, r * 0.32) +
+        `</g>`,
+    )
+    .join('') +
+  circle(cx, cy, r, fill) +
+  circle(cx - r * 0.35, cy - r * 0.35, r * 0.25, '#ffffff');
 
 /** A person, head and shoulders, the head centred on `cx, cy`. */
 const person = (cx: number, cy: number, fill = INK): string =>
@@ -522,6 +597,110 @@ const PICTURES: Record<AchievementId, Picture> = {
     circle(12, 12, 4, SHADE) +
     circle(12, 12, 1.8, FIRE) +
     line('M12 1v4M12 19v4M1 12h4M19 12h4', DARK, 1.2),
+
+  // Sea legs: the practice target afloat, its first ship before it.
+  CAMPAIGN_TRAINING: () =>
+    circle(15, 9, 7.6, SHADE) +
+    circle(15, 9, 5.2, INK) +
+    circle(15, 9, 2.8, SHADE) +
+    circle(15, 9, 1.3, FIRE) +
+    ship(6, 18, 7.6, INK, -6) +
+    waves(20.6),
+
+  // Hold the shore: the keep on its coast, its flag up, the sea held off.
+  LEVEL_CLEARED: () =>
+    line('M12 8.4V1.4', INK, 1.4) +
+    shape('M12.6 1.6h5.6l-1.6 2.1 1.6 2.1h-5.6z', GLOW) +
+    keep(6.4, 7.4, 11.2) +
+    shape('M0 19.4c4-1.6 8-1.8 12-1.8s8 .2 12 1.8V24H0z', SHADE) +
+    waves(22.2),
+
+  // Victory at sea: the trophy over the waves.
+  CAMPAIGN_WON: () => trophy(GLOW) + star(12, 7.6, 2.8, INK) + waves(22.8, FOAM, 1.4),
+
+  // Old salt: the anchor, three stripes for a veteran.
+  CAMPAIGN_VETERAN: () =>
+    anchor(10, 2, 19) +
+    line('M17.6 4l2.4 1.6L22.4 4M17.6 7.6l2.4 1.6 2.4-1.6M17.6 11.2l2.4 1.6 2.4-1.6', GLOW, 1.4),
+
+  // Legendary: the crowned anchor, a star either side.
+  CAMPAIGN_LEGEND: () =>
+    crown(6.5, 0.4, 11) +
+    anchor(12, 7.6, 15.6, GLOW) +
+    star(3.4, 12, 2.6, INK) +
+    star(20.6, 12, 2.6, INK),
+
+  // All hands on deck: two people aboard one ship.
+  ALL_HANDS: () =>
+    person(8, 5.2, INK) +
+    person(16, 5.2, SHADE) +
+    shape('M1 16h22l-3.4 5.6H4.4z', SHADE) +
+    waves(22.8),
+
+  // Thaw: a frost ship going down, its ice-blue sail tipped.
+  FROST_SUNK: () =>
+    ship(12, 15.6, 14, ICE, 28) +
+    burst(15.6, 15.6, 1.6, 3.6, 6, FIRE) +
+    waves(17.8) +
+    circle(5, 21.4, 0.8, FOAM) +
+    circle(8, 22.6, 0.6, FOAM),
+
+  // Return to sender: a transport sunk before its grunts went ashore, sent back the way it came.
+  RETURN_TO_SENDER: () =>
+    ship(13, 13, 13, INK, 0, SEA) +
+    helmet(11.2, 11.4, 1.3) +
+    helmet(14.6, 11.4, 1.3) +
+    line('M21.4 18.6c0 3-4 4-9.4 4H3', GLOW, 1.8) +
+    shape('M4.6 20.2L1.4 22.6l3.2 2.4z', GLOW) +
+    waves(17.4),
+
+  // Kettled: grunts caught in a ring of wall closing round them.
+  KETTLED: () =>
+    `<rect x="2.6" y="2.6" width="18.8" height="18.8" rx="1.6" fill="none" stroke="${INK}" stroke-width="3.2" stroke-dasharray="40 4 100"/>` +
+    rect(18, 1.6, 4.4, 4.4, GLOW, 0.6) +
+    helmet(8.4, 9.4, 2.2) +
+    helmet(15.6, 9.4, 2.2) +
+    helmet(12, 15.4, 2.2),
+
+  // Broadside: three masts going down in one battle.
+  BROADSIDE: () =>
+    ship(4.6, 16, 7.6, INK, -24) +
+    ship(12, 15, 8.4, INK, 18) +
+    ship(19.4, 16, 7.6, INK, 32) +
+    burst(12, 4, 1.4, 3, 6, FIRE) +
+    waves(17.4),
+
+  // Mind the mine: a ship struck on a mine, the spikes under its hull.
+  MIND_THE_MINE: () =>
+    ship(9.6, 11.4, 12, INK, -14) +
+    burst(14.4, 15.2, 2.6, 5.6, 8, FIRE) +
+    mine(16.8, 18.4, 2.6) +
+    waves(14.6),
+
+  // Davy Jones: ships settled under the waves, the bubbles rising.
+  DAVY_JONES: () =>
+    waves(2.6) +
+    ship(11, 18.4, 13, SHADE, 24, INK) +
+    shape('M0 22c4-2 8-2.4 12-1.6s8 1.4 12-.4V24H0z', SHADE) +
+    circle(17.6, 9.6, 1, FOAM) +
+    circle(19, 7.2, 0.7, FOAM) +
+    circle(18.2, 5, 0.5, FOAM) +
+    circle(4.4, 8.6, 0.7, FOAM),
+
+  // Fully rigged: a ship under every sail.
+  FULLY_RIGGED: () =>
+    shape('M2.4 18.6h19.2l-2.8 3.8H5.2z', SHADE) +
+    line('M7 18.6V3.4M12 18.6V1.2M17 18.6V3.4', INK, 1) +
+    [7, 12, 17]
+      .map((x, k) => {
+        const top = k === 1 ? 2 : 4.2;
+        return (
+          shape(`M${x - 3} ${top}h6q1 3.2 0 6h-6q1-3.2 0-6z`, k === 1 ? GLOW : INK) +
+          shape(`M${x - 3} ${top + 7}h6q1 3 0 5.6h-6q1-3 0-5.6z`, k === 1 ? GLOW : INK)
+        );
+      })
+      .join('') +
+    shape('M21.6 18.6L17.6 6.4V18z', SHADE),
 };
 
 /** The achievements in Steam's order (§4), each with its icon. */
@@ -552,11 +731,13 @@ export function achievementIcon(id: AchievementId): string {
   const picture = PICTURES[id];
   const tier = ACHIEVEMENT_TIERS[id];
   const frame = rim(tier);
+  const sea = CAMPAIGN_ONLY.has(id);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">` +
     `<defs>${frame.defs}` +
     `<radialGradient id="field" cx="0.5" cy="0.38" r="0.75">` +
-    `<stop offset="0" stop-color="#2c4058"/><stop offset="1" stop-color="#0f1822"/></radialGradient>` +
+    `<stop offset="0" stop-color="${sea ? '#1f5f78' : '#2c4058'}"/>` +
+    `<stop offset="1" stop-color="${sea ? '#0a1d27' : '#0f1822'}"/></radialGradient>` +
     `<filter id="lift" x="-20%" y="-20%" width="140%" height="140%">` +
     `<feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.55"/></filter>` +
     `</defs>` +

@@ -110,8 +110,9 @@ function strikeFleet(
     path.push({ x, y });
     if (t === null || struck.has(key(t))) return;
     struck.add(key(t));
-    if (t.kind === 'ship') strikeShip(state, shot.owner, t.id);
-    else killGrunts(state, shot.owner, [t.y * width + t.x]);
+    const by = { kind: shot.kind, id: shot.id };
+    if (t.kind === 'ship') strikeShip(state, shot.owner, t.id, by);
+    else killGrunts(state, shot.owner, [t.y * width + t.x], by);
   };
   hit(targetAt(state, shot.toX, shot.toY), shot.toX, shot.toY);
   const r = config.jumpRadius;

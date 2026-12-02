@@ -20,6 +20,17 @@ export function isWallLike(structure: number): boolean {
 /** An ordinary gun, or one of the special towers (docs/SPECIAL_TOWERS.md). */
 export type CannonKind = 'cannon' | SpecialKind;
 
+/**
+ * What struck a campaign's ship or grunt, on its events (docs/STEAM_ACHIEVEMENTS.md §4): a gun's
+ * shot, a bolt or a beam by its kind and the shot's id, a Subwoofer's wave by the wave's id, an
+ * Architect's clearing by the tower's id; a mine, or a piece walling grunts in, with id -1. Only
+ * the achievements read it, to count one strike's targets; events are neither hashed nor sent.
+ */
+export interface Strike {
+  kind: CannonKind | 'mine' | 'piece';
+  id: number;
+}
+
 export const PHASES = [
   'lobby',
   'castle_select',
@@ -398,12 +409,15 @@ export type MatchEvent =
       player: number;
       hits: number;
       sunk: boolean;
+      by: Strike;
     }
   | {
       /** A grunt has come ashore, or been brought beside another (§6.2). */
       kind: 'grunt_landed';
       tick: number;
       grunt: Grunt;
+      /** The transport that put it ashore, or null for one brought beside another. */
+      from: number | null;
     }
   | {
       /** A grunt is gone, shot where it stood or walled in; the player's points for it. */
@@ -415,6 +429,7 @@ export type MatchEvent =
       player: number;
       points: number;
       how: 'shot' | 'walled';
+      by: Strike;
     }
   | {
       /** A player's shell has come to lie in the sea as a mine (Sea mines, CAMPAIGN §10.1). */
@@ -459,6 +474,7 @@ export type MatchEvent =
       y: number;
       player: number;
       points: number;
+      by: Strike;
     }
   | {
       kind: 'game_over';

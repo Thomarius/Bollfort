@@ -33,15 +33,20 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
 
 ## 2. The decisions (the user's, 2026-11-12)
 
-- **37 achievements**, the list of §4: the 35 chosen, Rock solid for the Fortified Tower,
-  kept as the tenth tower (2026-11-22), and Basic training for the tutorial (2026-11-22,
-  docs/TUTORIAL.md §6).
+- **50 achievements**, the list of §4: the 35 chosen, Rock solid for the Fortified Tower,
+  kept as the tenth tower (2026-11-22), Basic training for the tutorial (2026-11-22,
+  docs/TUTORIAL.md §6), and the campaign's thirteen (2026-12-02, §4.3).
+- **Both modes in one list, balanced rather than doubled** (the user's, 2026-12-02): what reads
+  the same in the campaign counts there too (§4.2) — among them the eight towers' own, since the
+  campaign's eight towers are eight of versus play's ten — and the campaign adds only what versus
+  play cannot give. 19 versus play's alone, 18 either mode's, 13 the campaign's.
 - **Bot matches count**, with no level floor unless an achievement names one; floors are Level 5
   or Level 8, never Level 10.
 - **Grind in reason**: a stat asks for some 10–20 matches of ordinary play, never 100 or more.
 - **Special towers are a core feature**: each of the ten has its own achievement.
 - **No hidden achievements, none about the looks** (styles are subjective and hard to track).
-- **Online achievements few**: one; every other one reachable alone.
+- **Online achievements few**: Among friends, and All hands on deck for a co-op campaign level
+  cleared (2026-12-02); every other one reachable alone.
 - **No name the same as an end-screen award's**, in either language (Wrecker / Abrissbirne,
   Landlord / Großgrundbesitz, Castle collector / Burgensammlung, Iron wall / Eiserne Mauer,
   Comeback / Aufholjagd, Front-runner / Spitzenreiter, Photo finish / Fotofinish, Last stand /
@@ -54,25 +59,31 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
 1. **Where**: only in the Steam build, with Steam running (`SteamInfo.ready`). The browser, the
    GitHub builds and a dev server unlock nothing.
 2. **Which matches count**: any match the player sits in, local or online, any table size, teams
-   or none, special towers on or off. **Never**: the demo, a watched match (`&watch=1`), a
-   tournament's quick rolls, the dev parameters (`&snapshot`, `&speed`, `&autopilot`, `&round`),
-   nor a seat while a bot plays it for an absent person — a feat must be the person's own moves,
-   and a result needs the person seated at the end.
+   or none, special towers on or off, and any campaign level of a campaign played from its
+   screens. **Never**: the demo, a watched match (`&watch=1`), a tournament's quick rolls, the dev
+   parameters (`&snapshot`, `&speed`, `&autopilot`, `&round`, and a campaign level opened alone:
+   `?campaign=1`, `&level`, `&upgrades`, `&tower`), the tutorial and the campaign's training (each
+   only its own), nor a seat while a bot plays it for an absent person — a feat must be the
+   person's own moves, and a result needs the person seated at the end.
 3. **A level floor** means every **opponent** bot is at that level or above; an opponent who is a
    person always passes; teammates do not matter.
 4. **A win** is the player's team winning, alone; a draw is no win. "You" in a team match means
-   the player's own seat unless it says "your team".
+   the player's own seat unless it says "your team". In the campaign a feat is the seat's own (a
+   ship sunk is the sinker's), a level cleared or a campaign won the team's: every person seated
+   at its end earns it, a co-op guest as the host. A campaign is won when its final battle is
+   cleared, whoever sat at the levels before.
 5. **Detected on the player's own page** from the simulation every page replays exactly — the
    events of `MatchEvent` and the state at each resolution. Nothing new on the wire, nothing
    trusted from anyone else, nothing in the sim changed; pure functions with tests, as
    `awards.ts` is.
 6. **Thresholds in config** behind a schema (no rule hardcoded).
 
-## 4. The 37
+## 4. The 50
 
 Difficulty: **E** most players within their first few matches; **M** a skilled player in a fair
 share of matches, a casual one now and then; **H** a skilled player's goal; **stat** across
-matches, with a progress bar. 15 E, 13 M, 5 H, 3 stats.
+matches, with a progress bar. 20 E, 18 M, 7 H, 5 stats. The mode is **V** versus play's alone,
+**C** the campaign's, **both** either's (§4.2).
 
 "Recordings" is what the recordings of 2026-09-28 to 2026-10-23 show: from the detector itself
 (AC2, `--replay recordings/ --achievements`) over the 20 that replay exactly — Thomas 19
@@ -80,45 +91,58 @@ seat-matches (his "You" and "Du" counted as his), about a Level 5–6 player, an
 Level 2–3: the share of matches in which each met the condition — or else from ARCHIVE 15zz's
 first measurement over all 34, or what the towers' rules say where they were not recorded.
 
-| #   | English              | German                     | API                | Condition                                                                                              | Diff | Recordings                                                                        |
-| --- | -------------------- | -------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------------- |
-| 1   | Breaking ground      | Erster Spatenstich         | `FIRST_MATCH`      | Finish a match                                                                                         | E    | —                                                                                 |
-| 2   | King of the castle   | Burgherr                   | `FIRST_WIN`        | Win a match                                                                                            | E    | Thomas won 74%, Mausica 67%                                                       |
-| 3   | Pocket money         | Taschengeld                | `POCKET`           | Hold a pocket — sealed ground with no castle — at a resolution                                         | E    | Thomas 86%, Mausica 79%                                                           |
-| 4   | Just in time         | Auf den letzten Drücker    | `JUST_IN_TIME`     | With no castle sealed, seal one with a piece laid in the overtime                                      | E    | Thomas 53%, Mausica 56%                                                           |
-| 5   | Knock knock          | Klopf, klopf               | `FIRST_BREACH`     | A shot of yours opens a rival's sealed castle: sealed before it, open after                            | E    | Thomas 79%, Mausica 100%                                                          |
-| 6   | Read the manual      | Wer lesen kann …           | `READ_THE_MANUAL`  | Open every page of How to play                                                                         | E    | —                                                                                 |
-| 7   | Four of a kind       | Alle viere                 | `FULL_ESTATE`      | Hold all four castles of your island sealed at a resolution                                            | M    | Thomas 47%, Mausica 22%                                                           |
-| 8   | Land grab            | Landnahme                  | `LAND_GRAB`        | Hold **150** tiles of territory at a resolution                                                        | M    | Thomas 58%, Mausica 11%                                                           |
-| 9   | Kingdom come         | Königreich                 | `EMPIRE`           | Hold **220** tiles at a resolution                                                                     | H    | Thomas 11% (2 of 19), Mausica none                                                |
-| 10  | Seal of approval     | Gütesiegel                 | `SEAL_OF_APPROVAL` | Castles sealed at resolutions, **200** in all                                                          | stat | a match: Thomas 20, Mausica 12 — about 10 and 17 matches                          |
-| 11  | Bring the house down | Kein Stein auf dem anderen | `BIG_BARRAGE`      | Destroy **40** walls in one combat phase                                                               | M    | Thomas 68%, Mausica none (best 27)                                                |
-| 12  | Lights out           | Licht aus                  | `LIGHTS_OUT`       | A rival spends a life after a combat phase in which you destroyed more of their wall than anyone       | E    | Thomas 73%, Mausica 64%                                                           |
-| 13  | Demolition crew      | Fachbetrieb für Rückbau    | `DEMOLITION_CREW`  | Walls destroyed, **2,500** in all                                                                      | stat | a match: Thomas 234, Mausica 135 — about 11 and 19 matches                        |
-| 14  | Seasoned             | Gut gewürzt                | `SEASONED`         | Win a match (Level 5 floor)                                                                            | M    | Thomas won all 5 of his free-for-alls against Level 5                             |
-| 15  | Warlord              | Feldherr                   | `WARLORD`          | Win a match (Level 8 floor)                                                                            | H    | not recorded                                                                      |
-| 16  | Untouchable          | Unantastbar                | `UNTOUCHABLE`      | Finish a whole match never spending a life                                                             | H    | no person in 29 full matches; Level 3–4 bots 27%, Level 5 6%                      |
-| 17  | Sole survivor        | Allein auf weiter Flur     | `SOLE_SURVIVOR`    | Win by knocking everyone out, before the round cap                                                     | H    | 2 of 20 matches ended so, both won by bots                                        |
-| 18  | Good neighbour       | Gute Nachbarschaft         | `GOOD_NEIGHBOUR`   | A teammate's castle is sealed at a resolution with your blocks in its wall                             | E    | Thomas 5 of his 19 matches, Mausica 1 of 9                                        |
-| 19  | In good company      | In guter Gesellschaft      | `IN_GOOD_COMPANY`  | Win a team match                                                                                       | E    | Thomas's teams won 9 of 13                                                        |
-| 20  | Season ticket        | Dauerkarte                 | `SEASON_TICKET`    | Play a tournament to its end                                                                           | E    | not recorded; some 5–8 matches                                                    |
-| 21  | Champion             | Pokalheld                  | `CHAMPION`         | Win a tournament                                                                                       | M    | not recorded                                                                      |
-| 22  | Invincible           | Ungeschlagen               | `INVINCIBLE`       | Win a tournament without losing a match                                                                | H    | at Thomas's 74% a match, about one tournament in six                              |
-| 23  | Special delivery     | Sonderlieferung            | `SPECIAL_DELIVERY` | Buy a special tower                                                                                    | E    | —                                                                                 |
-| 24  | Tower of Babel       | Turmbau zu Babel           | `ALL_TOWERS`       | Buy each of the ten towers at least once                                                               | stat | one kind a match: ten matches with towers on                                      |
-| 25  | Big bang             | Urknall                    | `BIG_BANG`         | One Big Bertha shot destroys **4** walls                                                               | M    | rules: the `plus5` crater takes 3 of a plain wall, 4–5 at a corner or a thick one |
-| 26  | Heavyweight          | Schwergewicht              | `HEAVYWEIGHT`      | The Allerdickste Bertha's one shell destroys **10** walls                                              | M    | a Level 5 bot's best: 10 at cost 2                                                |
-| 27  | Zoning laws          | Bebauungsplan              | `ARCHITECT_ZONING` | Own three Architects at once, no tile within reach of two of them                                      | M    | the user's design: placement, three rounds of buying                              |
-| 28  | Look, no hands!      | Freihändig                 | `HANDS_FREE`       | A missile from your Drone Tower opens a rival's sealed castle (2026-11-20, in Rapid fire's place)      | M    | bots: Level 5 cost 3 in 8 of 8 matches, cost 2 4 of 8; Levels 3 and 8 half        |
-| 29  | Chain reaction       | Kettenreaktion             | `CHAIN_REACTION`   | One Lightning strike destroys **3** walls                                                              | M    | a Level 5 bot's best: 4 at cost 3; cost 2 strikes 3 at most                       |
-| 30  | Straight through     | Voller Durchblick          | `STRAIGHT_THROUGH` | One Laser beam clears **3** walls                                                                      | M    | rules: cost 3 only, the third wall half the time                                  |
-| 31  | Cold shoulder        | Kalte Schulter             | `COLD_SHOULDER`    | A rival spends a life in a build phase with a tile of theirs your Frost Cannon froze                   | M    | soaks: a freeze cost a round in some 5% of rounds (SPECIAL_TOWERS.md §5 FR)       |
-| 32  | Sweet dreams         | Schlaf, Kindlein, schlaf   | `SWEET_DREAMS`     | One Lullaby shot puts **3** guns to sleep                                                              | E    | Thomas did it in his one Lullaby match                                            |
-| 33  | Bass drop            | Mit Wumms                  | `BASS_DROP`        | One Subwoofer wave clears **3** walls                                                                  | E    | rules: three lanes at cost 3, each clearing the first wall it meets               |
-| 34  | Rock solid           | Felsenfest                 | `ROCK_SOLID`       | Own **3** Fortified Towers at once, each laid over at least **2** of your own wall blocks (2026-11-22) | M    | the user's design: placement, three rounds of buying; not recorded                |
-| 35  | Towering victory     | Turmhoch überlegen         | `TOWERING_VICTORY` | Win a match in which you bought **3** towers                                                           | M    | Thomas bought 3 and won in his one tower match                                    |
-| 36  | Among friends        | Unter Freunden             | `AMONG_FRIENDS`    | Finish an online match with another person at the table                                                | E    | 17 of 34 recordings are rooms                                                     |
-| 37  | Basic training       | Grundausbildung            | `TUTORIAL`         | Finish the tutorial (docs/TUTORIAL.md), never counted from any other match                             | E    | —                                                                                 |
+| #   | English              | German                     | API                 | Condition                                                                                                                       | Diff | Mode | Recordings                                                                        |
+| --- | -------------------- | -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | --------------------------------------------------------------------------------- |
+| 1   | Breaking ground      | Erster Spatenstich         | `FIRST_MATCH`       | Finish a match or a campaign level                                                                                              | E    | both | —                                                                                 |
+| 2   | King of the castle   | Burgherr                   | `FIRST_WIN`         | Win a match                                                                                                                     | E    | V    | Thomas won 74%, Mausica 67%                                                       |
+| 3   | Pocket money         | Taschengeld                | `POCKET`            | Hold a pocket — sealed ground with no castle — at a resolution                                                                  | E    | both | Thomas 86%, Mausica 79%                                                           |
+| 4   | Just in time         | Auf den letzten Drücker    | `JUST_IN_TIME`      | With no castle sealed, seal one with a piece laid in the overtime                                                               | E    | both | Thomas 53%, Mausica 56%                                                           |
+| 5   | Knock knock          | Klopf, klopf               | `FIRST_BREACH`      | A shot of yours opens a rival's sealed castle: sealed before it, open after                                                     | E    | V    | Thomas 79%, Mausica 100%                                                          |
+| 6   | Read the manual      | Wer lesen kann …           | `READ_THE_MANUAL`   | Open every page of How to play                                                                                                  | E    | both | —                                                                                 |
+| 7   | Four of a kind       | Alle viere                 | `FULL_ESTATE`       | Hold all four castles of your island sealed at a resolution                                                                     | M    | V    | Thomas 47%, Mausica 22%                                                           |
+| 8   | Land grab            | Landnahme                  | `LAND_GRAB`         | Hold **150** tiles of territory at a resolution                                                                                 | M    | V    | Thomas 58%, Mausica 11%                                                           |
+| 9   | Kingdom come         | Königreich                 | `EMPIRE`            | Hold **220** tiles at a resolution                                                                                              | H    | V    | Thomas 11% (2 of 19), Mausica none                                                |
+| 10  | Seal of approval     | Gütesiegel                 | `SEAL_OF_APPROVAL`  | Castles sealed at resolutions, **200** in all                                                                                   | stat | both | a match: Thomas 20, Mausica 12 — about 10 and 17 matches                          |
+| 11  | Bring the house down | Kein Stein auf dem anderen | `BIG_BARRAGE`       | Destroy **40** walls in one combat phase                                                                                        | M    | V    | Thomas 68%, Mausica none (best 27)                                                |
+| 12  | Lights out           | Licht aus                  | `LIGHTS_OUT`        | A rival spends a life after a combat phase in which you destroyed more of their wall than anyone                                | E    | V    | Thomas 73%, Mausica 64%                                                           |
+| 13  | Demolition crew      | Fachbetrieb für Rückbau    | `DEMOLITION_CREW`   | Walls destroyed, **2,500** in all                                                                                               | stat | V    | a match: Thomas 234, Mausica 135 — about 11 and 19 matches                        |
+| 14  | Seasoned             | Gut gewürzt                | `SEASONED`          | Win a match (Level 5 floor)                                                                                                     | M    | V    | Thomas won all 5 of his free-for-alls against Level 5                             |
+| 15  | Warlord              | Feldherr                   | `WARLORD`           | Win a match (Level 8 floor)                                                                                                     | H    | V    | not recorded                                                                      |
+| 16  | Untouchable          | Unantastbar                | `UNTOUCHABLE`       | Finish a whole match never spending a life                                                                                      | H    | V    | no person in 29 full matches; Level 3–4 bots 27%, Level 5 6%                      |
+| 17  | Sole survivor        | Allein auf weiter Flur     | `SOLE_SURVIVOR`     | Win by knocking everyone out, before the round cap                                                                              | H    | V    | 2 of 20 matches ended so, both won by bots                                        |
+| 18  | Good neighbour       | Gute Nachbarschaft         | `GOOD_NEIGHBOUR`    | A teammate's castle is sealed at a resolution with your blocks in its wall                                                      | E    | both | Thomas 5 of his 19 matches, Mausica 1 of 9                                        |
+| 19  | In good company      | In guter Gesellschaft      | `IN_GOOD_COMPANY`   | Win a team match                                                                                                                | E    | V    | Thomas's teams won 9 of 13                                                        |
+| 20  | Season ticket        | Dauerkarte                 | `SEASON_TICKET`     | Play a tournament to its end                                                                                                    | E    | V    | not recorded; some 5–8 matches                                                    |
+| 21  | Champion             | Pokalheld                  | `CHAMPION`          | Win a tournament                                                                                                                | M    | V    | not recorded                                                                      |
+| 22  | Invincible           | Ungeschlagen               | `INVINCIBLE`        | Win a tournament without losing a match                                                                                         | H    | V    | at Thomas's 74% a match, about one tournament in six                              |
+| 23  | Special delivery     | Sonderlieferung            | `SPECIAL_DELIVERY`  | Buy a special tower                                                                                                             | E    | both | —                                                                                 |
+| 24  | Tower of Babel       | Turmbau zu Babel           | `ALL_TOWERS`        | Buy each of the ten towers at least once                                                                                        | stat | both | one kind a match: ten matches with towers on                                      |
+| 25  | Big bang             | Urknall                    | `BIG_BANG`          | One Big Bertha shot destroys **4** walls; in the campaign deals **4** hits to ships and grunts                                  | M    | both | rules: the `plus5` crater takes 3 of a plain wall, 4–5 at a corner or a thick one |
+| 26  | Heavyweight          | Schwergewicht              | `HEAVYWEIGHT`       | The Allerdickste Bertha's one shell destroys **10** walls; in the campaign sinks **2** ships                                    | M    | both | a Level 5 bot's best: 10 at cost 2                                                |
+| 27  | Zoning laws          | Bebauungsplan              | `ARCHITECT_ZONING`  | Own three Architects at once, no tile within reach of two of them                                                               | M    | both | the user's design: placement, three rounds of buying                              |
+| 28  | Look, no hands!      | Freihändig                 | `HANDS_FREE`        | A missile from your Drone Tower opens a rival's sealed castle (2026-11-20, in Rapid fire's place); in the campaign sinks a ship | M    | both | bots: Level 5 cost 3 in 8 of 8 matches, cost 2 4 of 8; Levels 3 and 8 half        |
+| 29  | Chain reaction       | Kettenreaktion             | `CHAIN_REACTION`    | One Lightning strike destroys **3** walls; in the campaign strikes **3** ships and grunts                                       | M    | both | a Level 5 bot's best: 4 at cost 3; cost 2 strikes 3 at most                       |
+| 30  | Straight through     | Voller Durchblick          | `STRAIGHT_THROUGH`  | One Laser beam clears **3** walls; in the campaign pierces **3** ships and grunts                                               | M    | both | rules: cost 3 only, the third wall half the time                                  |
+| 31  | Cold shoulder        | Kalte Schulter             | `COLD_SHOULDER`     | A rival spends a life in a build phase with a tile of theirs your Frost Cannon froze                                            | M    | V    | soaks: a freeze cost a round in some 5% of rounds (SPECIAL_TOWERS.md §5 FR)       |
+| 32  | Sweet dreams         | Schlaf, Kindlein, schlaf   | `SWEET_DREAMS`      | One Lullaby shot puts **3** guns to sleep                                                                                       | E    | V    | Thomas did it in his one Lullaby match                                            |
+| 33  | Bass drop            | Mit Wumms                  | `BASS_DROP`         | One Subwoofer wave clears **3** walls; in the campaign strikes **3** ships and grunts                                           | E    | both | rules: three lanes at cost 3, each clearing the first wall it meets               |
+| 34  | Rock solid           | Felsenfest                 | `ROCK_SOLID`        | Own **3** Fortified Towers at once, each laid over at least **2** of your own wall blocks (2026-11-22)                          | M    | both | the user's design: placement, three rounds of buying; not recorded                |
+| 35  | Towering victory     | Turmhoch überlegen         | `TOWERING_VICTORY`  | Win a match, or clear a campaign level, in which you bought **3** towers                                                        | M    | both | Thomas bought 3 and won in his one tower match                                    |
+| 36  | Among friends        | Unter Freunden             | `AMONG_FRIENDS`     | Finish an online match or campaign level with another person at the table                                                       | E    | both | 17 of 34 recordings are rooms                                                     |
+| 37  | Basic training       | Grundausbildung            | `TUTORIAL`          | Finish the tutorial (docs/TUTORIAL.md), never counted from any other match                                                      | E    | V    | —                                                                                 |
+| 38  | Sea legs             | Seefest                    | `CAMPAIGN_TRAINING` | Finish the campaign's training (docs/CAMPAIGN_TUTORIAL.md), never counted from any other match                                  | E    | C    | —                                                                                 |
+| 39  | Hold the shore       | Die Küste gehalten         | `LEVEL_CLEARED`     | Clear a campaign level                                                                                                          | E    | C    | bots, a level: L3 46 %, L6 67 % (co-op 54 %, 92 %)                                |
+| 40  | Victory at sea       | Sieg zur See               | `CAMPAIGN_WON`      | Win a campaign: its final battle cleared, any difficulty                                                                        | M    | C    | bots, whole campaigns: L3 0 of 12, L6 4 of 12 (co-op 1 and 5 of 6)                |
+| 41  | Old salt             | Alter Seebär               | `CAMPAIGN_VETERAN`  | Win a campaign on Veteran or Legend                                                                                             | H    | C    | —                                                                                 |
+| 42  | Legendary            | Legendär                   | `CAMPAIGN_LEGEND`   | Win a campaign on Legend                                                                                                        | H    | C    | —                                                                                 |
+| 43  | All hands on deck    | Alle Mann an Deck          | `ALL_HANDS`         | Clear a campaign level with another person at the table: every person seated earns it                                           | E    | C    | bots in co-op: as Hold the shore, 54 % and 92 %                                   |
+| 44  | Thaw                 | Tauwetter                  | `FROST_SUNK`        | Your strike sinks a frost ship                                                                                                  | M    | C    | bots, a level: L3 3 %, L6 34 % (frost ships come late)                            |
+| 45  | Return to sender     | Zurück an den Absender     | `RETURN_TO_SENDER`  | Your strike sinks a transport before it puts a grunt ashore                                                                     | E    | C    | bots, a level: 81–86 %                                                            |
+| 46  | Kettled              | Eingekesselt               | `KETTLED`           | Wall in **6** grunts with one piece                                                                                             | M    | C    | bots, a level: L3 19 %, L6 21 % (co-op 31 %, 25 %)                                |
+| 47  | Broadside            | Breitseite                 | `BROADSIDE`         | Sink **8** ships in one combat phase                                                                                            | M    | C    | bots, a level: L3 12 %, L6 45 % (co-op 22 %, 46 %)                                |
+| 48  | Mind the mine        | Vorsicht, Mine!            | `MIND_THE_MINE`     | A sea mine of yours sinks a ship                                                                                                | E    | C    | bots, a level: 10 % and 24 %, most of all with Sea mines                          |
+| 49  | Davy Jones's locker  | Ab auf den Meeresgrund     | `DAVY_JONES`        | Ships sunk, **300** in all                                                                                                      | stat | C    | bots, a level: L3 15, L6 24 — some 13–20 levels                                   |
+| 50  | Fully rigged         | Voll getakelt              | `FULLY_RIGGED`      | Take each of the six upgrade cards at least once                                                                                | stat | C    | two or three an ordinary campaign: three or four campaigns                        |
 
 **Zoning laws** (27): the reach is the Architect's own (`inRepairReach`, 2.2 at cost 2 and 2.6 at
 cost 3, from the footprint's centre); "no tile within reach of two" is checked on the board as the
@@ -140,6 +164,78 @@ mask, which no match sets any more, and counts for nothing; the Fortified Tower,
 trial (2026-11-22), counts as any. Steam is the store of truth: nothing is kept beside it,
 so a match played with Steam not running counts for nothing.
 
+The campaign's (2026-12-02): `ships_sunk` (49), and `upgrades_taken` with `upgrades_taken_count`
+(50, a bitmask by `UPGRADE_KINDS` and its count, as the towers'). An upgrade counts once the
+player plays a level with it: the detector reads it from the level's ruleset (`carry.upgrades`),
+so nothing on the campaign's screens reports it, and an upgrade taken after a campaign's last
+offer still counts at the next level played. `castles_sealed` counts campaign levels too;
+`walls_destroyed` does not (there are no rivals' walls, and Demolition crew is versus play's).
+
+### 4.2 Either mode's (2026-12-02, the user's)
+
+The eighteen marked **both** count in versus play and in any campaign level, under one API name
+and one description naming both readings. Reading versus play's conditions in the campaign:
+
+- **Breaking ground**: a campaign level played to its end, cleared or lost.
+- **Pocket money, Just in time, Seal of approval**: the seat's own resolution, as in versus play;
+  in co-op its castles are those `castleHolders` dealt it (CAMPAIGN §6.1).
+- **Good neighbour**: on the team's one island, a block the seat laid, still standing, bordering
+  the sealed ground of a castle a teammate holds at the resolution.
+- **Among friends**: an online match or campaign level with another person at the table.
+- **Special delivery, Tower of Babel, Zoning laws, Rock solid**: towers bought as in versus play;
+  in the campaign only those the Special tower card brings, so Tower of Babel needs versus play for
+  the Frost Cannon and the Lullaby, which the campaign never offers.
+- **Towering victory**: in the campaign a level cleared with three towers bought in it.
+- **The towers' strikes at sea**: what one strike does to the fleet — Big bang's **hits** (a hit
+  on a ship by its cross, each grunt killed a hit; a ship's hits counted as they rise, so a ship
+  hit before counts only what this shell added), Heavyweight's **ships** sunk by one shell, Chain
+  reaction's, Straight through's and Bass drop's **targets** (ships and grunts struck, each once)
+  — and Look, no hands!'s ship sunk by a drone's missile. The sim names what struck every ship
+  hit, ship sunk and grunt killed (`by`, a `Strike` on those events: a shot by its kind and id, a
+  wave by its id, a mine, an Architect, a piece), never hashed nor sent; the numbers are each
+  tower's own versus thresholds, checked against its levers by `achievementProblems`.
+
+### 4.3 The campaign's (2026-12-02, the user's)
+
+Thirteen, after the analysis of 2026-12-02 (the list above was a third towers, and a campaign
+copy of everything would have doubled it): the training, progression by difficulty — any, Veteran
+or Legend, and nothing for Easy alone beyond Victory at sea — co-op, the fleet's kinds and the
+two upgrades' feats that are new, and two stats. Not made: a leaderboard's place (the boards are on
+this computer only, so the first finished campaign is first), a campaign without a continue
+(Legend has none), nor a level without a castle taken.
+
+- **All hands on deck** (the user's): every person at a co-op level cleared, guest or host.
+- **Victory at sea, Old salt, Legendary**: the final battle (`level` 5) cleared, by the level's
+  `difficulty` in its ruleset; whoever sits at it earns them.
+- **Return to sender**: a transport that put no grunt ashore. A grunt landed names its transport
+  (`from` on `grunt_landed`; one brought beside another names none).
+- **Kettled**: grunts killed walled in on one tick by the seat's piece (one piece a tick each).
+- **Broadside**: ships the seat sank between a combat phase's opening and the next build phase's,
+  its shots landing after the clock included, as Bring the house down counts.
+- **Mind the mine, Look, no hands!**: a ship sunk by the seat's mine or drone, the sinking hit
+  theirs.
+
+**Thresholds** — no person's campaign level is among the recordings yet, so they are set from bot
+campaigns of Normal by the Level 3 and Level 6 bots, the users' own levels (`--campaign all --achievements`, which reports
+each seat-level's achievements and the counts below), to be checked against the users' recordings
+once there are some (`--replay recordings/ --achievements`). Twelve whole campaigns by each solo
+and six by a pair of each, 67 to 85 seat-levels a cell (2026-12-02):
+
+| Share of seat-levels reaching at least n | 2       | 4     | 5     | 6     | 8     |
+| ---------------------------------------- | ------- | ----- | ----- | ----- | ----- |
+| Grunts walled in by one piece, L3 / L6   | 40/42   | 25/31 | 19/25 | 19/21 | 12/16 |
+| the same in co-op                        | 53/45   | 41/36 | 35/32 | 31/25 | 26/21 |
+| Ships sunk in one combat phase, L3 / L6  | 97/100  | 76/86 | 57/76 | 40/73 | 12/45 |
+| the same in co-op                        | 100/100 | 74/92 | 62/84 | 46/76 | 22/46 |
+
+**Kettled at 6**: a fifth of levels, so a few times a campaign for either. **Broadside at 8**:
+five or more was most levels even for Level 3; eight is a level in eight for Level 3 and nearly
+one in two for Level 6, a medium. **Davy Jones at 300**: 15 and 24 ships a seat-level, some 13 to
+20 levels, two or three campaigns — §2's grind. Return to sender was earned in 81–86 % of levels,
+so easy, and Thaw in 3 % of Level 3's (frost ships come in the last levels, which Level 3 rarely
+reaches), so medium. Of the towers at sea, Chain reaction came in co-op only (8 %), Straight
+through and Bass drop not at all: a bot took those towers too seldom to say.
+
 ## 5. The icons (decided 2026-11-12, the user's)
 
 A picture of its own for every achievement, in one frame for all: the rim tells the difficulty —
@@ -159,6 +255,7 @@ the PNGs at 256 px by API name and a contact sheet at 256, 64 and 32 px.
 | **AC3** | The client and the desktop app's bridge to Steam (done, 2026-11-12, 16c)               | no (480 for the plumbing) |
 | **AC4** | The texts in English, German and Hessian; the icons (done, 2026-11-12, 16b)            | no                        |
 | **AC5** | Steamworks: the achievements, stats, icons and texts entered; tried on the beta branch | yes                       |
+| **AC6** | The campaign's: both modes in one list, thirteen new (done, 2026-12-02, §4.2–§4.3)     | no                        |
 
 - **AC2 — Definitions and detection — done** (ARCHIVE 16a). `config/achievements.json`, every
   achievement by its API name with its thresholds, behind a schema that names each key
@@ -184,11 +281,23 @@ the PNGs at 256 px by API name and a contact sheet at 256, 64 and 32 px.
   `config/locale/` for all three languages, a description's numbers as placeholders named by its
   thresholds' keys (`achievements.test.ts`); the 35 icons and their locked twins (§5) in
   `assets/steam/achievements/`. The localisation writer moved to AC5.
-- **AC5 — Steamworks.** With the App ID: stats and achievements entered (by CSV if it serves),
-  icons and texts uploaded — the texts by a writer in `tools/steamworks` turning English and German
-  into the file Steamworks imports, keyed by the tokens it assigned, the thresholds filled in, published; tried on the beta branch, a line for them in
-  [`STEAM_CHECKLIST.md`](./STEAM_CHECKLIST.md). Whether a stat-linked achievement unlocks by itself
-  at its maximum is confirmed here (the client calls `activate` as well either way).
+- **AC5 — Steamworks.** With the App ID: stats and achievements entered, icons and texts uploaded,
+  published, tried on the beta branch — [`STEAM_CHECKLIST.md`](./STEAM_CHECKLIST.md) §7. Whether a
+  stat-linked achievement unlocks by itself at its maximum is confirmed here (the client calls
+  `activate` as well either way). **Its files are ready** (2026-12-02): the entry sheet
+  `assets/steam/achievements.md` — every stat and achievement in order, the English texts with
+  their numbers filled in, the progress bars' stats and ranges, the icons' files, the German texts
+  in a table of their own — written from the config by `write.ts achievements`, a test failing when
+  it is stale; and `write.ts achievement-texts --from EXPORT --out FILE`, which takes the
+  localisation file Steamworks exports once the achievements are entered, recognises its tokens by
+  their English names, and writes English and German under them (the export's shape to be checked
+  at the first upload).
+
+- **AC6 — The campaign's — done** (2026-12-02, ARCHIVE 16zr). §4.2 and §4.3; the detector reads a
+  campaign level (`VERSUS_ONLY`, `CAMPAIGN_ONLY` in `analysis/src/achievements.ts`), the client
+  watches campaign levels as matches (`matchScreen.ts`) and sends Sea legs as the training ends
+  (`trainingFinished`); three stats more for AC5 to enter; thirteen icons on a field of sea, in
+  `assets/steam/achievements/` with Basic training's, missing there until now: all 50.
 
 Order: AC2 and AC4 in either order, then AC3; AC5 after S4's App ID. No protocol, sim or
 recording format change is expected; needing one would be a sign the design has gone wrong.

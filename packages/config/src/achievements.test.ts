@@ -5,8 +5,8 @@ import { defaultAchievements, defaultRuleset, locales } from './defaults.js';
 import { placeholders } from './locale.js';
 
 describe('the achievements’ config', () => {
-  it('lists the 37 the user chose, each earnable under the default rules', () => {
-    expect(ACHIEVEMENT_IDS).toHaveLength(37);
+  it('lists the 50 the user chose, each earnable under the default rules', () => {
+    expect(ACHIEVEMENT_IDS).toHaveLength(50);
     expect(Object.keys(defaultAchievements)).toEqual(ACHIEVEMENT_IDS);
     expect(achievementProblems(defaultAchievements, defaultRuleset)).toEqual([]);
   });
@@ -16,7 +16,8 @@ describe('the achievements’ config', () => {
       {
         ...defaultAchievements,
         TOWERING_VICTORY: { towers: 4 },
-        STRAIGHT_THROUGH: { walls: 4 },
+        STRAIGHT_THROUGH: { walls: 4, targets: 3 },
+        BASS_DROP: { walls: 3, targets: 4 },
         SWEET_DREAMS: { guns: 4 },
         WARLORD: { levelFloor: 5 },
         // Four towers, and more wall than a 3x3 covers.
@@ -24,7 +25,7 @@ describe('the achievements’ config', () => {
       },
       defaultRuleset,
     );
-    expect(problems).toHaveLength(6);
+    expect(problems).toHaveLength(7);
   });
 });
 

@@ -12,7 +12,14 @@ import { NEIGHBOURS_4 } from '../grid.js';
 import { flightTicks } from '../shots.js';
 import { craterTilesOf, noteLostWall } from '../specials.js';
 import { ticksFor } from '../match.js';
-import { Structure, isWallLike, type MatchState, type PlayerState, type Shot } from '../types.js';
+import {
+  Structure,
+  isWallLike,
+  type MatchState,
+  type PlayerState,
+  type Shot,
+  type Strike,
+} from '../types.js';
 import { SHIP_SIZE, shipPosition } from './fleet.js';
 import { freezeFromFleet } from './ice.js';
 import { upgradesOf, type CampaignState, type FleetShot, type Ship } from './state.js';
@@ -250,6 +257,7 @@ export function strikeShip(
   state: MatchState,
   playerId: number,
   shipId: number,
+  by: Strike,
   count = 1,
   sink = false,
 ): void {
@@ -271,6 +279,7 @@ export function strikeShip(
     player: player.id,
     hits,
     sunk,
+    by,
   });
   if (!sunk) {
     fleet.ships = fleet.ships.map((s) => (s.id === ship.id ? { ...s, hits } : s));
@@ -289,6 +298,7 @@ export function strikeShip(
     y: at.y,
     player: player.id,
     points,
+    by,
   });
 }
 
@@ -302,7 +312,7 @@ export function strikeShip(
  */
 export function hitShips(state: MatchState, shot: Shot): boolean {
   if (shot.homing !== undefined) {
-    strikeShip(state, shot.owner, shot.homing);
+    strikeShip(state, shot.owner, shot.homing, { kind: shot.kind, id: shot.id });
     return true;
   }
   const counts = new Map<number, number>();
@@ -328,7 +338,8 @@ export function hitShips(state: MatchState, shot: Shot): boolean {
     }
   }
   for (const id of [...counts.keys()].sort((a, b) => a - b)) {
-    strikeShip(state, shot.owner, id, counts.get(id) as number, shot.kind === 'biggest');
+    const by = { kind: shot.kind, id: shot.id };
+    strikeShip(state, shot.owner, id, by, counts.get(id) as number, shot.kind === 'biggest');
   }
   return counts.size > 0;
 }

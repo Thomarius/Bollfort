@@ -185,12 +185,12 @@ export async function runSession(
   // every step from here. Asked before the board is built, so no step can come first; a board
   // joined after its start was played in part by a bot, which the detector is told.
   const tutorial = exits.tutorial ?? null;
-  // The tutorial counts for nothing but its own achievement (docs/TUTORIAL.md §6), and a
-  // campaign level for none of versus play's (docs/CAMPAIGN.md §15.3).
+  // The tutorial and the campaign's training count for nothing but their own achievements
+  // (docs/TUTORIAL.md §6, CAMPAIGN_TUTORIAL.md §6); a campaign level counts for the campaign's and
+  // those of both modes, the detector knowing which (STEAM_ACHIEVEMENTS.md §4.2).
   if (
     achievementsOn() &&
     tutorial === null &&
-    session.state.ruleset.campaign === undefined &&
     matchCounts(params, session.humanPlayer, exits.demo === true)
   ) {
     const joinedLate = session.state.tick > 0;

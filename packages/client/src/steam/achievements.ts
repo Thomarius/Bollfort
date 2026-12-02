@@ -2,6 +2,7 @@ import {
   AchievementWatcher,
   statAchievements,
   towersBoughtCount,
+  upgradesTakenCount,
   tournamentAchievements,
   type StatIncrements,
   type StatTotals,
@@ -9,7 +10,7 @@ import {
 } from '@bollfort/analysis';
 import {
   ACHIEVEMENT_IDS,
-  COUNTED_KINDS,
+  achievementProgress,
   defaultAchievements,
   type AchievementId,
   type AchievementsConfig,
@@ -28,8 +29,8 @@ import { store, stored } from '../storage.js';
  * Steam build, without Steam, or under App ID 480 without the switch, nothing here is reached.
  */
 
-/** Steam's stats as the app takes them: the page's totals with the towers' count. */
-export type SteamStats = StatTotals & { towers_bought_count: number };
+/** Steam's stats as the app takes them: the page's totals with the towers' and upgrades' counts. */
+export type SteamStats = StatTotals & { towers_bought_count: number; upgrades_taken_count: number };
 
 /** The app, once Steam play has started with achievements on; null otherwise. */
 let bridge: GameHost | null = null;
@@ -42,8 +43,21 @@ export function achievementsOn(): boolean {
   return bridge !== null;
 }
 
-/** The address's parameters that make a match no one's own play (§3.2). */
-const DEV_PARAMS = ['snapshot', 'speed', 'autopilot', 'round', 'watch', 'demo'] as const;
+/**
+ * The address's parameters that make a match no one's own play (§3.2): among them a campaign
+ * level opened alone (`level`), with upgrades or a tower it was not given (`upgrades`, `tower`).
+ */
+const DEV_PARAMS = [
+  'snapshot',
+  'speed',
+  'autopilot',
+  'round',
+  'watch',
+  'demo',
+  'level',
+  'upgrades',
+  'tower',
+] as const;
 
 /**
  * Whether a match counts (§3.2): a person seated in it, not the demo, not watched, and none of
@@ -56,6 +70,8 @@ export function matchCounts(
   demo: boolean,
 ): boolean {
   if (demo || humanPlayer < 0) return false;
+  // `?campaign=1`: a campaign level alone (CA1), never a campaign's.
+  if (params.get('campaign') === '1') return false;
   return DEV_PARAMS.every((name) => params.get(name) === null);
 }
 
@@ -118,11 +134,7 @@ function statGoals(config: AchievementsConfig): {
   of: (s: SteamStats) => number;
   max: number;
 }[] {
-  return [
-    { id: 'SEAL_OF_APPROVAL', of: (s) => s.castles_sealed, max: config.SEAL_OF_APPROVAL.castles },
-    { id: 'DEMOLITION_CREW', of: (s) => s.walls_destroyed, max: config.DEMOLITION_CREW.walls },
-    { id: 'ALL_TOWERS', of: (s) => s.towers_bought_count, max: COUNTED_KINDS.length },
-  ];
+  return achievementProgress(config).map(({ id, stat, max }) => ({ id, of: (s) => s[stat], max }));
 }
 
 /**
@@ -140,11 +152,15 @@ export function settleStats(
   progress: { id: AchievementId; current: number; max: number }[];
 } {
   const mask = (before.towers_bought | match.towers_bought) >>> 0;
+  const upgrades = (before.upgrades_taken | match.upgrades_taken) >>> 0;
   const totals: SteamStats = {
     castles_sealed: before.castles_sealed + match.castles_sealed,
     walls_destroyed: before.walls_destroyed + match.walls_destroyed,
     towers_bought: mask,
     towers_bought_count: towersBoughtCount(mask),
+    ships_sunk: before.ships_sunk + match.ships_sunk,
+    upgrades_taken: upgrades,
+    upgrades_taken_count: upgradesTakenCount(upgrades),
   };
   const progress = statGoals(config).flatMap(({ id, of, max }) => {
     const was = of(before);
@@ -205,6 +221,11 @@ export function howToPageShown(page: string, all: readonly string[]): void {
 /** The tutorial played to its end: Basic training (docs/TUTORIAL.md §6). */
 export function tutorialFinished(): void {
   bridge?.achieve('TUTORIAL');
+}
+
+/** The campaign's training played to its end: Sea legs (docs/CAMPAIGN_TUTORIAL.md §6). */
+export function trainingFinished(): void {
+  bridge?.achieve('CAMPAIGN_TRAINING');
 }
 
 /**

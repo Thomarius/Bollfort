@@ -143,7 +143,7 @@ export function replayAchievements(paths: readonly string[]): void {
     console.log(id.padEnd(width) + cells.join(''));
   }
   console.log('\na match on average');
-  for (const stat of ['castles_sealed', 'walls_destroyed'] as const) {
+  for (const stat of ['castles_sealed', 'walls_destroyed', 'ships_sunk'] as const) {
     const cells = groups.map((g) => {
       const members = of(g);
       const sum = members.reduce((total, s) => total + s.stats[stat], 0);

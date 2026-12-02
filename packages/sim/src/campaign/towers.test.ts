@@ -123,6 +123,11 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     expect(events(state, 'ship_hit')).toMatchObject([{ shipId: 1, hits: 3, sunk: true }]);
     expect(ship(state, 1)).toBeUndefined();
     expect(fleet(state).grunts).toEqual([]);
+    // Each named by the shell that struck it, for the achievements (STEAM_ACHIEVEMENTS §4.2).
+    const by = { kind: 'bertha', id: shot.shot.id };
+    expect(events(state, 'ship_hit').map((e) => e.by)).toEqual([by]);
+    expect(events(state, 'ship_sunk').map((e) => e.by)).toEqual([by]);
+    expect(events(state, 'grunt_killed').map((e) => e.by)).toEqual([by]);
   });
 
   it("Big Bertha's campaign lever: each tile on a ship counting as more hits", () => {
@@ -155,6 +160,11 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     const hits = events(state, 'ship_hit').map((e) => e.shipId);
     expect(hits.sort()).toEqual([0, 1]);
     expect(fleet(state).grunts).toEqual([]);
+    // One bolt: every target struck names it.
+    const struckBy = [...events(state, 'ship_hit'), ...events(state, 'grunt_killed')].map(
+      (e) => e.by,
+    );
+    expect(struckBy).toEqual(Array(3).fill({ kind: 'lightning', id: shot.shot.id }));
     const struck = events(state, 'lightning_struck')[0];
     expect(struck?.path[0]).toEqual({ x: 2, y: 4 });
     expect(struck?.path).toHaveLength(4);
@@ -188,6 +198,7 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     expect(fleet(state).grunts).toEqual([]);
     expect(events(state, 'ship_hit').map((e) => e.shipId)).toEqual([1]);
     expect(state.structure[at(state, 11, 6)]).toBe(Structure.Wall);
+    expect(events(state, 'ship_hit')[0]?.by).toEqual({ kind: 'laser', id: shot.shot.id });
   });
 
   it('the Subwoofer: each lane taken by the first ship or grunt it meets, a hit', () => {
@@ -202,6 +213,9 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     // Two lanes on rows 5 and 6 (or 6 and 7): ship 1 takes one hit or both.
     const hits = events(state, 'ship_hit').filter((e) => e.shipId === 1);
     expect(hits.length).toBeGreaterThan(0);
+    // Each lane names its wave, so a wave's targets are counted together.
+    expect(new Set(hits.map((e) => JSON.stringify(e.by))).size).toBe(1);
+    expect(hits[0]?.by.kind).toBe('subwoofer');
     expect(state.structure[at(state, 11, 6)]).toBe(Structure.Wall);
   });
 
@@ -273,6 +287,10 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     repairWalls(state);
     expect(state.structure[at(state, 11, 6)]).toBe(Structure.Wall);
     expect(fleet(state).grunts).toEqual([]);
+    expect(events(state, 'grunt_killed')[0]?.by).toEqual({
+      kind: 'architect',
+      id: state.cannons[0]!.id,
+    });
   });
 
   it('the Fortified Tower: no ship aims at it, as it is no wall', () => {

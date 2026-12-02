@@ -197,8 +197,11 @@ export function advanceWaves(state: MatchState): void {
       if (struck === null && !offMap && !stopped) return;
       if (struck !== null) strikeWall(state, wave.owner, struck);
       const met = target as FleetTarget | null;
-      if (met?.kind === 'ship') strikeShip(state, wave.owner, met.id);
-      if (met?.kind === 'grunt') killGrunts(state, wave.owner, [met.y * state.width + met.x]);
+      const by = { kind: 'subwoofer', id: wave.id } as const;
+      if (met?.kind === 'ship') strikeShip(state, wave.owner, met.id, by);
+      if (met?.kind === 'grunt') {
+        killGrunts(state, wave.owner, [met.y * state.width + met.x], by);
+      }
       lane.done = true;
       state.events.push({
         kind: 'wave_ended',

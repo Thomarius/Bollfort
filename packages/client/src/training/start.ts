@@ -6,6 +6,7 @@ import { pads } from '../pads.js';
 import { perf } from '../perf.js';
 import { runSession } from '../matchScreen.js';
 import { DEFAULT_SETTINGS, type Session, type Setup } from '../session.js';
+import { trainingFinished } from '../steam/achievements.js';
 import { store } from '../storage.js';
 import { TutorialPanel, type PanelTexts } from '../tutorial/panel.js';
 import { DirectedMatch } from '../tutorial/session.js';
@@ -132,6 +133,7 @@ export function startTraining(ways: TrainingWays): void {
         if (director.finished && !ended) {
           ended = true;
           store(TRAINING_DONE_KEY, '1');
+          trainingFinished();
           panel.finish(
             () => leave(ways.campaign),
             () => leave(ways.menu),

@@ -10,6 +10,7 @@ import {
   type MatchState,
   type PlayerState,
   type Shot,
+  type Strike,
 } from '../types.js';
 import { SHIP_SIZE } from './fleet.js';
 import { iced } from './ice.js';
@@ -81,7 +82,13 @@ export function gruntAllowance(state: MatchState, roundsInLevel: number): number
 }
 
 /** A new grunt on (x, y), facing `facing`, its clocks started now. */
-function spawn(state: MatchState, x: number, y: number, facing: number): Grunt {
+function spawn(
+  state: MatchState,
+  x: number,
+  y: number,
+  facing: number,
+  from: number | null,
+): Grunt {
   const fleet = fleetOf(state);
   const timing = rulesOf(state).grunts.timing;
   const grunt: Grunt = {
@@ -96,7 +103,7 @@ function spawn(state: MatchState, x: number, y: number, facing: number): Grunt {
   };
   fleet.grunts = [...fleet.grunts, grunt];
   fleet.gruntsLeft--;
-  state.events.push({ kind: 'grunt_landed', tick: state.tick, grunt: { ...grunt } });
+  state.events.push({ kind: 'grunt_landed', tick: state.tick, grunt: { ...grunt }, from });
   return grunt;
 }
 
@@ -154,6 +161,7 @@ function land(state: MatchState): void {
       x,
       y,
       facingTowards(2 * x + 1 - (2 * ship.x + SHIP_SIZE), 2 * y + 1 - (2 * ship.y + SHIP_SIZE)),
+      ship.id,
     );
   }
 }
@@ -177,7 +185,7 @@ function breed(state: MatchState): void {
     if (free.length === 0) continue;
     const rng = streamFor(state.seed, `campaign-breed:${grunt.id}:${state.tick}`);
     const [x, y] = free[rng.nextInt(free.length)] as [number, number];
-    spawn(state, x, y, grunt.facing);
+    spawn(state, x, y, grunt.facing, null);
   }
 }
 
@@ -326,14 +334,19 @@ export function openGruntsBattle(state: MatchState): void {
 export function hitGrunts(state: MatchState, shot: Shot, tiles: readonly number[]): void {
   // A Drone Tower's missile after a ship strikes only that ship.
   if (shot.homing !== undefined) return;
-  killGrunts(state, shot.owner, tiles);
+  killGrunts(state, shot.owner, tiles, { kind: shot.kind, id: shot.id });
 }
 
 /** A player's strike kills every grunt on these tiles — a bolt, a beam, a wave, an Architect. */
-export function killGrunts(state: MatchState, by: number, tiles: Iterable<number>): void {
+export function killGrunts(
+  state: MatchState,
+  by: number,
+  tiles: Iterable<number>,
+  strike: Strike,
+): void {
   const hit = new Set(tiles);
   if (hit.size === 0 || fleetOf(state).grunts.length === 0) return;
-  kill(state, by, 'shot', (g) => hit.has(g.y * state.width + g.x));
+  kill(state, by, 'shot', strike, (g) => hit.has(g.y * state.width + g.x));
 }
 
 /**
@@ -342,7 +355,13 @@ export function killGrunts(state: MatchState, by: number, tiles: Iterable<number
  * them, which rewards building cleverly round a landing.
  */
 export function clearWalledIn(state: MatchState, builder: number): void {
-  kill(state, builder, 'walled', (g) => state.territory[g.y * state.width + g.x] !== 0);
+  kill(
+    state,
+    builder,
+    'walled',
+    { kind: 'piece', id: -1 },
+    (g) => state.territory[g.y * state.width + g.x] !== 0,
+  );
 }
 
 /** Removes the grunts `doomed` picks, crediting each to `by`, and tells the client how they went. */
@@ -350,6 +369,7 @@ function kill(
   state: MatchState,
   by: number,
   how: 'shot' | 'walled',
+  strike: Strike,
   doomed: (grunt: Grunt) => boolean,
 ): void {
   const fleet = fleetOf(state);
@@ -371,6 +391,7 @@ function kill(
       player: by,
       points,
       how,
+      by: strike,
     });
   }
 }

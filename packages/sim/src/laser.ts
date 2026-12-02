@@ -171,8 +171,9 @@ export function laserCount(state: MatchState, shot: Shot): number {
 export function fireLaser(state: MatchState, shot: Shot, beam: LaserBeam): void {
   const destroyed: number[] = [];
   for (const i of beam.cleared) if (strikeWall(state, shot.owner, i)) destroyed.push(i);
-  for (const id of beam.ships ?? []) strikeShip(state, shot.owner, id);
-  killGrunts(state, shot.owner, beam.grunts ?? []);
+  const by = { kind: shot.kind, id: shot.id };
+  for (const id of beam.ships ?? []) strikeShip(state, shot.owner, id, by);
+  killGrunts(state, shot.owner, beam.grunts ?? [], by);
   state.events.push({
     kind: 'laser_fired',
     tick: state.tick,

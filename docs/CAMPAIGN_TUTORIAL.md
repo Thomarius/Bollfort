@@ -176,9 +176,9 @@ Notes:
 
 ## 6. Achievement and recordings
 
-- **An achievement for finishing it** (the user's, 2026-12-02): designed together with the
-  campaign's other achievements, an open work package not yet designed (PLAN §11 item 14, CA13's
-  rest); none is sent until then.
+- **An achievement for finishing it** (the user's, 2026-12-02): Sea legs (`CAMPAIGN_TRAINING`),
+  sent as the last card shows (`trainingFinished`), built with the campaign's others
+  (STEAM_ACHIEVEMENTS.md §4.3).
 - **Never recorded**, no save, no leaderboard, counted for no other achievement: a lesson, as the
   tutorial is.
 

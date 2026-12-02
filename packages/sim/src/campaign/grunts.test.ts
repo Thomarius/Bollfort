@@ -83,6 +83,9 @@ describe('the grunts', () => {
     expect(fleet(state).gruntsLeft).toBe(0);
     expect(fleet(state).grunts.length).toBeGreaterThanOrEqual(2);
     expect(state.events.filter((e) => e.kind === 'grunt_landed')).toHaveLength(2);
+    // Each names the transport that put it ashore (Return to sender, STEAM_ACHIEVEMENTS §4.3).
+    const landed = state.events.flatMap((e) => (e.kind === 'grunt_landed' ? [e.from] : []));
+    expect(landed.every((from) => from === fleet(state).ships[0]?.id)).toBe(true);
   });
 
   it('walk towards the nearest castle and stop facing it', () => {
@@ -292,6 +295,7 @@ describe('the grunts', () => {
         player: 0,
         points: 10,
         how: 'walled',
+        by: { kind: 'piece', id: -1 },
       },
       {
         kind: 'grunt_killed',
@@ -302,6 +306,7 @@ describe('the grunts', () => {
         player: 0,
         points: 10,
         how: 'walled',
+        by: { kind: 'piece', id: -1 },
       },
     ]);
   });

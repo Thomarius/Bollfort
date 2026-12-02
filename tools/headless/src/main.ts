@@ -227,7 +227,7 @@ const USAGE =
   '[--max-ticks N] [--max-rounds N|none] [--teams N] [--level 1-10[,...]] ' +
   '[--personality offensive|dealt|...[,...]] [--specials on|off] [--special bertha2|bertha3|architect2|architect3|lightning2|lightning3|biggest2|biggest3|laser2|laser3|frost2|frost3|lullaby2|lullaby3|subwoofer2|subwoofer3|drone2|drone3|none|random[,...]] [--plans 1,0[,...]] [--set path=json ...] [--stats FILE] [--outcomes FILE] [--record DIR] [--map [--campaign 1-6 [--difficulty easy|normal|veteran|legend]]]\n' +
   '       npm start -w @bollfort/headless -- --campaign 1-6|all [--players 1-3] [--difficulty D] [--level 1-10[,...]] [--matches N] [--seed N] [--upgrades ${UPGRADE_KINDS.join(' +
-  ')}] [--stats FILE] [--level-table FILE]\n' +
+  ')}] [--stats FILE] [--level-table FILE] [--achievements]\n' +
   '       npm start -w @bollfort/headless -- --replay recordings/ [more files or dirs] [--stats FILE] [--level-table FILE] [--achievements]\n' +
   '       npm start -w @bollfort/headless -- --tournament [--help for its flags]';
 
@@ -251,8 +251,10 @@ function parseArgs(argv: string[]): Args {
   if (positionals.length > 0 && values.replay !== true) {
     usageError(`unexpected ${positionals.join(' ')}: only --replay takes files\n${USAGE}`);
   }
-  if (values.achievements === true && values.replay !== true) {
-    usageError('--achievements reads recordings: use it with --replay');
+  if (values.achievements === true && values.replay !== true && values.campaign === undefined) {
+    usageError(
+      '--achievements reads recordings or campaign levels: use it with --replay or --campaign',
+    );
   }
   if (values.replay === true && positionals.length === 0) {
     usageError('--replay wants recordings: files, or directories of them');
@@ -523,6 +525,7 @@ if (args.campaign !== null && !args.map) {
       maxTicks: args.maxTicks,
       stats: args.stats,
       levelTable: args.levelTable,
+      achievements: args.achievements,
     },
   );
   process.exit(0);

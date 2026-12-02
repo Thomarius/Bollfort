@@ -1,7 +1,9 @@
 import { pocketCount } from '@bollfort/ai';
 import {
+  CAMPAIGN_LEVELS,
   COUNTED_KINDS,
   SPECIAL_KINDS,
+  UPGRADE_KINDS,
   type AchievementId,
   type AchievementsConfig,
   type SpecialKind,
@@ -9,13 +11,16 @@ import {
 import {
   NEIGHBOURS_8,
   Structure,
+  castleHolders,
   computeEnclosure,
   inRepairReach,
   repairRadiusOf,
+  upgradesOf,
   type Cannon,
   type MatchEvent,
   type MatchState,
   type Shot,
+  type Strike,
 } from '@bollfort/sim';
 
 /**
@@ -24,10 +29,64 @@ import {
  * the wire and nothing is taken on anyone else's word. The page feeds `observe` as the match
  * plays, as `RoundStats` is fed; the harness feeds it from recordings (`--achievements`).
  *
- * Covered here: the 31 earned in a match. The stats' achievements are `statAchievements`, over
- * Steam's running totals; a tournament's three are `tournamentAchievements`; Read the manual is
- * the client's alone.
+ * Covered here: those earned in a match or a campaign level. The stats' achievements are
+ * `statAchievements`, over Steam's running totals; a tournament's three are
+ * `tournamentAchievements`; Read the manual and the two trainings are the client's alone.
+ *
+ * A campaign level counts for the achievements of both modes (§4.2) and its own (§4.3), never for
+ * versus play's alone (`VERSUS_ONLY`); versus play never for the campaign's (`CAMPAIGN_ONLY`). The
+ * campaign's training counts for nothing here.
  */
+
+/** Versus play's alone: rivals, their walls, bots' levels, lives and ground on an island. */
+export const VERSUS_ONLY: ReadonlySet<AchievementId> = new Set<AchievementId>([
+  'FIRST_WIN',
+  'FIRST_BREACH',
+  'FULL_ESTATE',
+  'LAND_GRAB',
+  'EMPIRE',
+  'BIG_BARRAGE',
+  'LIGHTS_OUT',
+  'DEMOLITION_CREW',
+  'SEASONED',
+  'WARLORD',
+  'UNTOUCHABLE',
+  'SOLE_SURVIVOR',
+  'IN_GOOD_COMPANY',
+  'SEASON_TICKET',
+  'CHAMPION',
+  'INVINCIBLE',
+  'COLD_SHOULDER',
+  'SWEET_DREAMS',
+  'TUTORIAL',
+]);
+
+/** The campaign's own (§4.3). */
+export const CAMPAIGN_ONLY: ReadonlySet<AchievementId> = new Set<AchievementId>([
+  'CAMPAIGN_TRAINING',
+  'LEVEL_CLEARED',
+  'CAMPAIGN_WON',
+  'CAMPAIGN_VETERAN',
+  'CAMPAIGN_LEGEND',
+  'ALL_HANDS',
+  'FROST_SUNK',
+  'RETURN_TO_SENDER',
+  'KETTLED',
+  'BROADSIDE',
+  'MIND_THE_MINE',
+  'DAVY_JONES',
+  'FULLY_RIGGED',
+]);
+
+/** One strike's tally against a campaign's fleet: a shell, a bolt, a beam or a wave. */
+interface StrikeTally {
+  kind: Strike['kind'];
+  /** Hits dealt ships, and grunts killed, a hit each. */
+  hits: number;
+  /** Ships and grunts struck, each once. */
+  targets: Set<string>;
+  sunk: number;
+}
 
 export interface AchievementTable {
   /** The player whose achievements these are. */
@@ -36,18 +95,29 @@ export interface AchievementTable {
   levels: readonly (number | null)[];
 }
 
-/** What a match adds to Steam's stats; `towers_bought` a bitmask by `SPECIAL_KINDS`, to be OR'd. */
+/**
+ * What a match adds to Steam's stats; `towers_bought` a bitmask by `SPECIAL_KINDS` and
+ * `upgrades_taken` one by `UPGRADE_KINDS`, to be OR'd.
+ */
 export interface StatIncrements {
   castles_sealed: number;
   walls_destroyed: number;
   towers_bought: number;
+  ships_sunk: number;
+  upgrades_taken: number;
 }
 
 /** Steam's totals after a match: the stats' achievements read them. */
 export type StatTotals = StatIncrements;
 
 export class AchievementWatcher {
-  readonly stats: StatIncrements = { castles_sealed: 0, walls_destroyed: 0, towers_bought: 0 };
+  readonly stats: StatIncrements = {
+    castles_sealed: 0,
+    walls_destroyed: 0,
+    towers_bought: 0,
+    ships_sunk: 0,
+    upgrades_taken: 0,
+  };
   private readonly earned: AchievementId[] = [];
   private drained = 0;
   private readonly held: Set<AchievementId>;
@@ -76,6 +146,19 @@ export class AchievementWatcher {
   private readonly overWall = new Set<number>();
   private spentLife = false;
   private away = false;
+  /** A campaign level: null until the first step says. */
+  private campaign: boolean | null = null;
+  private lesson = false;
+  /** Each ship's hits as last told, for what a strike added. */
+  private readonly shipHits = new Map<number, number>();
+  /** Transports that have put a grunt ashore (Return to sender). */
+  private readonly landed = new Set<number>();
+  /** The seat's strikes on the fleet in this barrage, by kind and id. */
+  private strikes = new Map<string, StrikeTally>();
+  /** Ships the seat sank in this barrage (Broadside). */
+  private sunkInBarrage = 0;
+  /** Grunts the seat walled in, by the tick of the piece (Kettled). */
+  private kettle = { tick: -1, grunts: 0 };
 
   constructor(
     private readonly config: AchievementsConfig,
@@ -105,6 +188,17 @@ export class AchievementWatcher {
    * seated at the end (§3.2).
    */
   observe(state: MatchState, events: readonly MatchEvent[], present = true): void {
+    if (this.campaign === null) {
+      const level = state.ruleset.campaign;
+      this.campaign = level !== undefined;
+      // The campaign's training is a lesson, counted for its own achievement alone (§4.3).
+      this.lesson = level?.script !== undefined;
+      // The upgrades the seat brings to this level, each kind once whenever taken.
+      for (const kind of upgradesOf(state.ruleset, this.seat).taken) {
+        this.stats.upgrades_taken |= 1 << UPGRADE_KINDS.indexOf(kind);
+      }
+    }
+    if (this.lesson) return;
     if (this.playerOfIsland.size === 0) {
       for (const p of state.players) this.playerOfIsland.set(p.islandId, p.id);
       const n = state.players.length;
@@ -140,6 +234,8 @@ export class AchievementWatcher {
           if (e.phase === 'combat') {
             this.barrage = blank(state.players.length);
             this.barrageWalls = 0;
+            this.strikes = new Map();
+            this.sunkInBarrage = 0;
             this.frozeNow = new Set();
             if (this.wants('FIRST_BREACH') || this.wants('HANDS_FREE')) {
               this.sealed = sealedCounts(state);
@@ -232,6 +328,37 @@ export class AchievementWatcher {
           if (e.player === me) this.spentLife = true;
           else if (mine && this.rival(state, e.player)) this.lifeLost(e.player);
           break;
+        case 'grunt_landed':
+          if (e.from !== null) this.landed.add(e.from);
+          break;
+        case 'ship_hit': {
+          const before = this.shipHits.get(e.shipId) ?? 0;
+          this.shipHits.set(e.shipId, e.hits);
+          if (e.player === me && mine) {
+            const tally = this.strike(e.by);
+            tally.hits += e.hits - before;
+            tally.targets.add(`ship:${e.shipId}`);
+            this.struckFleet(tally);
+          }
+          break;
+        }
+        case 'ship_sunk':
+          this.shipHits.delete(e.ship.id);
+          if (e.player === me && mine) this.sank(e.ship.kind, e.ship.id, e.by);
+          break;
+        case 'grunt_killed':
+          if (e.player !== me || !mine) break;
+          if (e.how === 'walled') {
+            if (this.kettle.tick !== e.tick) this.kettle = { tick: e.tick, grunts: 0 };
+            this.kettle.grunts++;
+            if (this.kettle.grunts >= this.config.KETTLED.grunts) this.earn('KETTLED');
+          } else {
+            const tally = this.strike(e.by);
+            tally.hits++;
+            tally.targets.add(`grunt:${e.gruntId}`);
+            this.struckFleet(tally);
+          }
+          break;
         case 'game_over':
           if (present) this.finished(state);
           break;
@@ -256,7 +383,49 @@ export class AchievementWatcher {
   }
 
   private wants(id: AchievementId): boolean {
+    if ((this.campaign === true ? VERSUS_ONLY : CAMPAIGN_ONLY).has(id)) return false;
     return !this.held.has(id) && !this.earned.includes(id);
+  }
+
+  /** The tally of one strike of the seat's on the fleet, begun at its first hit. */
+  private strike(by: Strike): StrikeTally {
+    const key = `${by.kind}:${by.id}`;
+    let tally = this.strikes.get(key);
+    if (tally === undefined) {
+      tally = { kind: by.kind, hits: 0, targets: new Set(), sunk: 0 };
+      this.strikes.set(key, tally);
+    }
+    return tally;
+  }
+
+  /** A strike of a tower's on the fleet, as it adds up: the towers' achievements, read at sea. */
+  private struckFleet(tally: StrikeTally): void {
+    const targets = tally.targets.size;
+    const { BIG_BANG, CHAIN_REACTION, STRAIGHT_THROUGH, BASS_DROP } = this.config;
+    if (tally.kind === 'bertha' && tally.hits >= BIG_BANG.hits) this.earn('BIG_BANG');
+    if (tally.kind === 'lightning' && targets >= CHAIN_REACTION.targets) {
+      this.earn('CHAIN_REACTION');
+    }
+    if (tally.kind === 'laser' && targets >= STRAIGHT_THROUGH.targets) {
+      this.earn('STRAIGHT_THROUGH');
+    }
+    if (tally.kind === 'subwoofer' && targets >= BASS_DROP.targets) this.earn('BASS_DROP');
+  }
+
+  /** A ship the seat sank (§4.3: Thaw, Return to sender, Broadside, Mind the mine). */
+  private sank(kind: string, shipId: number, by: Strike): void {
+    this.stats.ships_sunk++;
+    this.sunkInBarrage++;
+    if (this.sunkInBarrage >= this.config.BROADSIDE.ships) this.earn('BROADSIDE');
+    if (kind === 'frostship') this.earn('FROST_SUNK');
+    if (kind === 'transport' && !this.landed.has(shipId)) this.earn('RETURN_TO_SENDER');
+    if (by.kind === 'mine') this.earn('MIND_THE_MINE');
+    if (by.kind === 'drone') this.earn('HANDS_FREE');
+    const tally = this.strike(by);
+    tally.sunk++;
+    if (by.kind === 'biggest' && tally.sunk >= this.config.HEAVYWEIGHT.ships) {
+      this.earn('HEAVYWEIGHT');
+    }
   }
 
   private earn(id: AchievementId): void {
@@ -283,10 +452,15 @@ export class AchievementWatcher {
     }
   }
 
-  /** Cells laid on a teammate's island, kept for Good neighbour. */
+  /**
+   * Cells laid on a teammate's island, kept for Good neighbour; in a campaign, where the team
+   * shares one island, every cell the seat laid.
+   */
   private lend(state: MatchState, cells: readonly number[]): void {
     const own = state.players[this.seat]?.islandId;
-    for (const cell of cells) if (state.islandId[cell] !== own) this.lentCells.add(cell);
+    for (const cell of cells) {
+      if (this.campaign === true || state.islandId[cell] !== own) this.lentCells.add(cell);
+    }
   }
 
   /**
@@ -301,6 +475,10 @@ export class AchievementWatcher {
     for (const cell of [...this.lentCells]) {
       if (state.structure[cell] !== Structure.Wall) this.lentCells.delete(cell);
     }
+    if (this.campaign === true) {
+      if (this.heldByTeammate(state)) this.earn('GOOD_NEIGHBOUR');
+      return;
+    }
     for (const result of results) {
       if (result.player === this.seat || result.enclosedCastles === 0) continue;
       if (this.rival(state, result.player)) continue;
@@ -312,6 +490,52 @@ export class AchievementWatcher {
         }
       }
     }
+  }
+
+  /**
+   * A campaign's Good neighbour: a castle a teammate holds at this resolution (`castleHolders`,
+   * CAMPAIGN §6.1) with a block the seat laid, still standing, bordering its sealed ground.
+   */
+  private heldByTeammate(state: MatchState): boolean {
+    const enclosed: boolean[] = [];
+    for (const castle of state.castles) enclosed[castle.id] = castle.enclosed;
+    const holders = castleHolders(state, enclosed);
+    const { width, height } = state;
+    for (const [k, castle] of state.castles.entries()) {
+      const holder = holders[k] ?? -1;
+      if (holder < 0 || holder === this.seat || this.rival(state, holder)) continue;
+      // The castle's sealed ground, 8-connected as the escape flood is.
+      const start = castle.y * width + castle.x;
+      if (state.territory[start] === 0) continue;
+      const region = new Set([start]);
+      const queue = [start];
+      while (queue.length > 0) {
+        const i = queue.pop() as number;
+        const x = i % width;
+        const y = (i - x) / width;
+        for (const [ox, oy] of NEIGHBOURS_8) {
+          const nx = x + ox;
+          const ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const j = ny * width + nx;
+          if (state.territory[j] === 0 || region.has(j)) continue;
+          region.add(j);
+          queue.push(j);
+        }
+      }
+      for (const cell of this.lentCells) {
+        const x = cell % width;
+        const y = (cell - x) / width;
+        for (const [ox, oy] of NEIGHBOURS_8) {
+          const nx = x + ox;
+          const ny = y + oy;
+          if (nx >= 0 && ny >= 0 && nx < width && ny < height && region.has(ny * width + nx)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   /**
@@ -358,6 +582,27 @@ export class AchievementWatcher {
     this.earn('FIRST_MATCH');
     const me = state.players[this.seat];
     if (me === undefined) return;
+    const level = state.ruleset.campaign;
+    if (level !== undefined) {
+      // A campaign never seats a bot (CAMPAIGN §0, §13): two players are two people, online.
+      const together = state.players.length >= 2;
+      if (together) this.earn('AMONG_FRIENDS');
+      if (state.endedBy !== 'level_cleared') return;
+      this.earn('LEVEL_CLEARED');
+      if (together) this.earn('ALL_HANDS');
+      if (this.towersBought >= this.config.TOWERING_VICTORY.towers) {
+        this.earn('TOWERING_VICTORY');
+      }
+      // The final battle cleared is the campaign won, whoever sits at it (§4.3).
+      if (level.level === CAMPAIGN_LEVELS - 1) {
+        this.earn('CAMPAIGN_WON');
+        if (level.difficulty === 'veteran' || level.difficulty === 'legend') {
+          this.earn('CAMPAIGN_VETERAN');
+        }
+        if (level.difficulty === 'legend') this.earn('CAMPAIGN_LEGEND');
+      }
+      return;
+    }
     if (!this.spentLife && !me.eliminated && !this.away) this.earn('UNTOUCHABLE');
     if (this.table.levels.filter((level) => level === null).length >= 2) {
       this.earn('AMONG_FRIENDS');
@@ -396,7 +641,18 @@ export function statAchievements(config: AchievementsConfig, totals: StatTotals)
   if (totals.castles_sealed >= config.SEAL_OF_APPROVAL.castles) met.push('SEAL_OF_APPROVAL');
   if (totals.walls_destroyed >= config.DEMOLITION_CREW.walls) met.push('DEMOLITION_CREW');
   if (towersBoughtCount(totals.towers_bought) >= COUNTED_KINDS.length) met.push('ALL_TOWERS');
+  if (totals.ships_sunk >= config.DAVY_JONES.ships) met.push('DAVY_JONES');
+  if (upgradesTakenCount(totals.upgrades_taken) >= UPGRADE_KINDS.length) {
+    met.push('FULLY_RIGGED');
+  }
   return met;
+}
+
+/** The kinds set in an `upgrades_taken` mask: Steam's `upgrades_taken_count`, its progress. */
+export function upgradesTakenCount(mask: number): number {
+  let count = 0;
+  for (let bit = 0; bit < UPGRADE_KINDS.length; bit++) if ((mask >> bit) & 1) count++;
+  return count;
 }
 
 /**

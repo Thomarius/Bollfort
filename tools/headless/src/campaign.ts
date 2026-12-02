@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 
 import {
+  AchievementWatcher,
   RoundStats,
   levelRows,
   levelsCsv,
@@ -25,14 +26,25 @@ import {
   type CampaignSave,
 } from '@bollfort/campaign';
 import {
+  ACHIEVEMENT_IDS,
   BALANCED,
+  defaultAchievements,
+  type AchievementId,
   type BotSetup,
   type CampaignDifficulty,
   type ConfigBundle,
   type TowerVariant,
   type UpgradeKind,
 } from '@bollfort/config';
-import { Rng, createMatch, drainEvents, step, streamFor, type MatchState } from '@bollfort/sim';
+import {
+  Rng,
+  createMatch,
+  drainEvents,
+  step,
+  streamFor,
+  type MatchEvent,
+  type MatchState,
+} from '@bollfort/sim';
 
 /** What `--campaign` plays with bots (docs/CAMPAIGN.md CA12). */
 export interface CampaignRun {
@@ -52,6 +64,68 @@ export interface CampaignRun {
   maxTicks: number;
   stats: string | null;
   levelTable: string | null;
+  /** What each seat would have earned of the Steam achievements, and the feats they read. */
+  achievements: boolean;
+}
+
+/**
+ * One seat's level as the Steam achievements see it (docs/STEAM_ACHIEVEMENTS.md §4.3): what it
+ * would have earned, every seat taken for a person, and the counts the campaign's thresholds are
+ * set from — the most grunts one piece walled in, the most ships sunk in one combat phase, the
+ * ships sunk in all.
+ */
+interface SeatFeats {
+  level: number;
+  unlocked: readonly AchievementId[];
+  kettle: number;
+  broadside: number;
+  sunk: number;
+}
+
+/** Watches a level's seats for `--achievements`. */
+class LevelFeats {
+  private readonly watchers: AchievementWatcher[];
+  private readonly kettles: Map<string, number>[];
+  readonly broadside: number[];
+  private readonly barrage: number[];
+
+  constructor(
+    players: number,
+    private readonly botLevel: number,
+  ) {
+    const levels = Array.from({ length: players }, () => null);
+    this.watchers = levels.map(
+      (_, seat) => new AchievementWatcher(defaultAchievements, { seat, levels }),
+    );
+    this.kettles = levels.map(() => new Map());
+    this.broadside = levels.map(() => 0);
+    this.barrage = levels.map(() => 0);
+  }
+
+  observe(state: MatchState, events: readonly MatchEvent[]): void {
+    for (const watcher of this.watchers) watcher.observe(state, events);
+    for (const e of events) {
+      if (e.kind === 'phase_changed' && e.phase === 'combat') this.barrage.fill(0);
+      if (e.kind === 'ship_sunk') {
+        this.barrage[e.player] = (this.barrage[e.player] ?? 0) + 1;
+        this.broadside[e.player] = Math.max(this.broadside[e.player] ?? 0, this.barrage[e.player]!);
+      }
+      if (e.kind === 'grunt_killed' && e.how === 'walled') {
+        const kettle = this.kettles[e.player];
+        kettle?.set(String(e.tick), (kettle.get(String(e.tick)) ?? 0) + 1);
+      }
+    }
+  }
+
+  seats(): SeatFeats[] {
+    return this.watchers.map((watcher, seat) => ({
+      level: this.botLevel,
+      unlocked: watcher.unlocked,
+      kettle: Math.max(0, ...(this.kettles[seat]?.values() ?? [])),
+      broadside: this.broadside[seat] ?? 0,
+      sunk: watcher.stats.ships_sunk,
+    }));
+  }
 }
 
 /** A bot's counts of where its build phases left their plan, summed over a level. */
@@ -76,6 +150,7 @@ function playLevel(
   sampler: RoundStats,
   maxTicks: number,
   counts: BotCounts,
+  feats: LevelFeats | null = null,
 ): MatchState {
   const state = createMatch({
     seed: setup.seed,
@@ -92,7 +167,9 @@ function playLevel(
     takeBotTurns(state, rng, (player) => bots[player]);
     for (const b of bots) if (b.lastPlan !== null) plans.add(b.lastPlan);
     step(state);
-    sampler.observe(state, drainEvents(state));
+    const events = drainEvents(state);
+    sampler.observe(state, events);
+    feats?.observe(state, events);
   }
   counts.planned += plans.size;
   for (const b of bots) {
@@ -107,6 +184,7 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
   const rows: StatRow[] = [];
   const counts: BotCounts = { planned: 0, diverged: 0, gaveUp: 0 };
   const runs: { level: number; seed: number; save: CampaignSave }[] = [];
+  const feats: SeatFeats[] | null = run.achievements ? [] : null;
   const started = performance.now();
 
   for (const botLevel of run.levels) {
@@ -114,7 +192,7 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
     for (let m = 0; m < run.matches; m++) {
       const seed = run.seed + m;
       if (run.campaign === 'all') {
-        const save = playCampaign(bundle, run, bot, seed, rows, counts);
+        const save = playCampaign(bundle, run, bot, seed, rows, counts, feats);
         runs.push({ level: botLevel, seed, save });
         console.log(`  L${botLevel} seed ${seed}: ${campaignLine(bundle, save)}`);
       } else {
@@ -134,8 +212,10 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
         };
         const id = `sim-L${botLevel}-${seed}`;
         const sampler = new RoundStats(bundle, id, seed, () => bot, 1);
-        playLevel(bundle, setup, bot, seed, sampler, run.maxTicks, counts);
+        const watch = feats === null ? null : new LevelFeats(run.players, botLevel);
+        playLevel(bundle, setup, bot, seed, sampler, run.maxTicks, counts, watch);
         rows.push(...sampler.rows);
+        if (watch !== null) feats?.push(...watch.seats());
       }
     }
   }
@@ -148,6 +228,7 @@ export function runCampaigns(bundle: ConfigBundle, run: CampaignRun): void {
       `given up ${counts.gaveUp}` +
       `  (${((performance.now() - started) / 1000).toFixed(0)} s)`,
   );
+  if (feats !== null) summariseFeats(feats);
   if (run.stats !== null) {
     writeFileSync(run.stats, statsCsv(rows), 'utf8');
     console.log(`  ${rows.length} row(s) written to ${run.stats}`);
@@ -170,6 +251,7 @@ function playCampaign(
   seed: number,
   rows: StatRow[],
   counts: BotCounts,
+  feats: SeatFeats[] | null,
 ): CampaignSave {
   const config = bundle.campaign;
   let save = newCampaign(config, {
@@ -198,6 +280,7 @@ function playCampaign(
     const id = `${save.id}-s${tag.stage}-t${tag.attempt}`;
     const sampler = new RoundStats(bundle, id, seed, () => bot, tag.attempt);
     const botSeed = streamFor(seed, `campaign-bot:${tag.stage}:${tag.attempt}`).nextU32();
+    const watch = feats === null ? null : new LevelFeats(run.players, bot.level);
     const state = playLevel(
       bundle,
       levelSetup(config, save),
@@ -206,12 +289,55 @@ function playCampaign(
       sampler,
       run.maxTicks,
       counts,
+      watch,
     );
     rows.push(...sampler.rows);
+    if (watch !== null) feats?.push(...watch.seats());
     if (state.phase !== 'game_over') break;
     save = recordLevel(config, save, levelOutcome(state), '');
   }
   return save;
+}
+
+/**
+ * `--achievements`: by bot level, the share of seat-levels earning each achievement a level can
+ * give, and the spread of the counts the campaign's thresholds read (STEAM_ACHIEVEMENTS.md §4.3).
+ */
+function summariseFeats(feats: readonly SeatFeats[]): void {
+  const groups = [...new Set(feats.map((f) => f.level))];
+  const of = (level: number): SeatFeats[] => feats.filter((f) => f.level === level);
+  const width = 22;
+  console.log(
+    '\nachievements by seat-level' +
+      '\n' +
+      'achievement'.padEnd(width) +
+      groups.map((g) => `L${g} (${of(g).length})`.padStart(12)).join(''),
+  );
+  const pct = (n: number, d: number): string => `${Math.round((100 * n) / Math.max(1, d))}%`;
+  for (const id of ACHIEVEMENT_IDS) {
+    if (!feats.some((f) => f.unlocked.includes(id))) continue;
+    const cells = groups.map((g) =>
+      pct(of(g).filter((f) => f.unlocked.includes(id)).length, of(g).length).padStart(12),
+    );
+    console.log(id.padEnd(width) + cells.join(''));
+  }
+  const spread = (name: string, count: (f: SeatFeats) => number): void => {
+    console.log(`\n${name}: share of seat-levels reaching at least n`);
+    for (const n of [2, 3, 4, 5, 6, 8]) {
+      const cells = groups.map((g) =>
+        pct(of(g).filter((f) => count(f) >= n).length, of(g).length).padStart(12),
+      );
+      console.log(`  ${n}`.padEnd(width) + cells.join(''));
+    }
+  };
+  spread('grunts walled in by one piece (Kettled)', (f) => f.kettle);
+  spread('ships sunk in one combat phase (Broadside)', (f) => f.broadside);
+  const mean = (xs: number[]): string =>
+    (xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)).toFixed(1);
+  console.log(
+    '\nships sunk a seat-level'.padEnd(width + 1) +
+      groups.map((g) => mean(of(g).map((f) => f.sunk)).padStart(12)).join(''),
+  );
 }
 
 /** The seats' names: `Bot` solo, `Bot 1` to `Bot 3` in co-op. */

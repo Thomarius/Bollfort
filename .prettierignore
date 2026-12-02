@@ -9,3 +9,5 @@ coverage
 THIRD_PARTY_LICENSES.md
 # Local analysis notes and their tools, never in the repository.
 /gameanalysis/
+# Written by `write.ts achievements` (tools/steamworks), a test checking it against the config.
+assets/steam/achievements.md

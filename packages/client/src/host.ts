@@ -56,12 +56,18 @@ export interface GameHost {
     walls_destroyed: number;
     towers_bought: number;
     towers_bought_count: number;
+    ships_sunk: number;
+    upgrades_taken: number;
+    upgrades_taken_count: number;
   } | null>;
   setStats(stats: {
     castles_sealed: number;
     walls_destroyed: number;
     towers_bought: number;
     towers_bought_count: number;
+    ships_sunk: number;
+    upgrades_taken: number;
+    upgrades_taken_count: number;
   }): Promise<boolean>;
   achievementProgress(id: string, current: number, max: number): void;
   onJoinAsked(listener: () => void): void;

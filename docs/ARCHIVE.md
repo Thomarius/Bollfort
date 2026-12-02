@@ -13468,4 +13468,33 @@ tutorial's does in `docs/TUTORIAL.md`.
 - Shared with the tutorial now: its match for any director (`DirectedMatch`), its panel's words
   passed in, the match screen's camera on a tile at a zoom of its own; the bots' lead on a ship
   lifted out of `FleetAim` as `leadOnShip` for the training's help after three misses.
-- Its achievement waits for the campaign's achievements, a work package not yet designed.
+- Its achievement waits for the campaign's achievements, a work package not yet designed (built
+  with them, 16zr).
+
+## 16zr. The achievements across both modes (2026-12-02, STEAM_ACHIEVEMENTS.md AC6)
+
+The 37 achievements were versus play's alone, and a campaign level counted for none. An analysis
+with the user first: a third of the list (13 of 37) were the special towers', a feature off by
+default in versus play — and the campaign's eight towers are eight of versus play's ten. So the
+campaign was not given a copy of the list but shares it where it reads the same, and adds only
+what versus play cannot give. 50 in all: 19 versus play's alone, 18 either mode's, 13 the
+campaign's (STEAM_ACHIEVEMENTS.md §4.2–§4.3).
+
+- **The user's choices**: the towers' achievements count in both modes; a campaign won on any
+  difficulty, on Veteran or Legend, and on Legend; a co-op level cleared earned by every person in
+  it (All hands on deck, a second online achievement beside Among friends); no others (a campaign
+  without a continue, a level without a castle taken).
+- **Detected as versus play's are**, in `AchievementWatcher`, from every page's own replay: what
+  reads versus play only (`VERSUS_ONLY`) or the campaign only (`CAMPAIGN_ONLY`) is refused in the
+  other mode, the campaign's training counts for nothing there (its Sea legs sent as it ends), and
+  a campaign won is its final battle cleared. To count one strike's targets at sea, the sim now
+  names what struck each ship hit, ship sunk and grunt killed (`by`, a `Strike`), and a grunt landed
+  names its transport (`from`): events only, neither hashed nor sent, so no hash, recording or
+  protocol changed.
+- **Thresholds**: no person's campaign is recorded yet, so set from bot campaigns of Normal at
+  Levels 3 and 6 (`--campaign all --achievements`, new): Kettled 6 grunts walled in by one piece (a
+  fifth of levels), Broadside 8 ships in one combat phase (one level in eight for Level 3, nearly
+  one in two for Level 6), Davy Jones's locker 300 ships (two or three campaigns). Return to sender
+  came in 81–86 % of levels and was made easy; Thaw in 3 % of Level 3's, medium. To check against
+  the users' recordings once a campaign is recorded.
+- **Icons**: thirteen more, the campaign's on a field of sea, so they read as a set.
