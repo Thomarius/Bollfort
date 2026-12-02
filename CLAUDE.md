@@ -62,6 +62,7 @@ npm start     -w @bollfort/headless -- --replay recordings/ --stats human.csv   
 npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels.csv   # campaign levels played, a row each
 npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned (with --campaign, bots' campaign levels)
 npm start     -w @bollfort/headless -- --matches 4 --level 6 --record /tmp/rec   # bot matches as recordings
+npm start     -w @bollfort/headless -- --matches 4 --mutators suddenDeath,sprint   # bot matches under mutators (docs/MUTATORS.md)
 npx tsx tools/headless/src/placements.ts [/tmp/rec]   # where each piece's cells ended, people or bots
 npm start     -w @bollfort/headless -- --tournament --count 400 --league --double  # tournaments by rolls
 npx tsx tools/headless/src/shotStats.ts recordings/   # every shot: accuracy, misses, guns' tempo, range
@@ -97,7 +98,7 @@ leave your seat undriven on the way, so you are soon knocked out), `&speed=10`,
 `?campaign=menu` a new campaign's screen (`&snapshot=game_over` plays each level out at once; `=resume` the running ones, `=board` the leaderboards), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once, `?campaignTraining=1` the campaign's training (`&campaignTrainingOffer=1` its offer again on New campaign, `docs/CAMPAIGN_TUTORIAL.md`)
 (`?tutorialOffer=1` the first start's offer of it again, `docs/TUTORIAL.md`),
 `&climax=1` every style's climax held at its height,
-`&rounds=12` for the round cap, `&specials=1` for special towers (`&tower=bertha3`, a tower at its cost, the person's),
+`&rounds=12` for the round cap, `&mutators=suddenDeath,sprint` for mutators (`docs/MUTATORS.md`), `&specials=1` for special towers (`&tower=bertha3`, a tower at its cost, the person's),
 `&teams=2` for teams of two in seat order, `&storeArt=scene` the board alone with the title over it (`&title=`, `&titleWidth=`, `&shade=1|band`, `&split=0.5` a change of look held still; `?storeArt=logo` the title alone, transparent), `&autopilot=1` a bot plays the person's seat, shown as a person plays it (the ghost, the reticle), `&clean=1` without the corner's buttons, `&labels=0` no words on the screen but a phase banner's (`&timer=0` without the big countdown too), `&reticle=0` no aiming cursor nor towers' emblems, `&shake=0.5` the screen's shake at a strength (`0` none), `&cameraZoom=1.9&cameraOn=you|duel` the camera held close in play, `?icons=sheet` every style's cannon icon side by side, `?icons=app&kind=castle|ring|letter|keep|bare` the app's icon candidates
 (`?icons=boards` each style's board, for checking a refactor pixel for pixel), `?gaps=preview`
 the corner gaps' ping in every style, `?shots=preview` every style's cannon and Bertha shots in flight, `?drones=preview` every style's Drone Tower drones, enlarged and on its board, parked and in orbit, `?fleet=preview` every style's campaign ships and grunts, enlarged and on its board, `&lang=de` (or `hes`) for a
@@ -214,7 +215,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 48 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -283,6 +284,12 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   level of two rounds on the fleet script `campaign.script`, offered on New campaign's first click; the users' online co-op session next, its recordings to fit the bots'
   aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
   hashes. Where the design lacks a number, the local reference notes it names are the fallback.
+- **Mutators** (PLAN §11 item 17; `docs/MUTATORS.md`, approved 2026-12-02): optional rule
+  variations for versus chosen at the table, each a partial ruleset in `config/mutators.default.json`
+  merged after the settings (`applySettings`), named in the ruleset's `mutators`; any combination
+  but Easy patching with Purist. M1 built (the frame and the eight values mutators); the users'
+  play of it next, then M2 (Golden round, Earthquake, Stiff pieces). Special towers keep their own
+  switch.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

@@ -66,6 +66,7 @@ export class RoomManager {
       terrain: this.config.terrain,
       server: this.config.server,
       ai: this.config.ai,
+      mutators: this.config.mutators,
       seed: this.rng.nextU32(),
       publicUrl: this.publicUrl,
       endsWithHost: this.endsWithHost,

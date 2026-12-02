@@ -28,6 +28,11 @@ import {
   defaultSettings,
   mergeSettings,
   validateConfigBundle,
+  applyMutators,
+  defaultMutators,
+  mutatorCombinations,
+  mutatorsProblem,
+  type MutatorsConfig,
 } from './index.js';
 
 describe('shipped config files', () => {
@@ -374,19 +379,45 @@ describe('lobby settings', () => {
   });
 
   it('applies over the ruleset and re-validates the result', () => {
-    expect(applySettings(defaultRuleset, ffa(7)).scoring.maxRounds).toBe(7);
-    expect(applySettings(defaultRuleset, { ...ffa(7), continues: 0 }).elimination.continues).toBe(
-      0,
-    );
-    expect(() => applySettings(defaultRuleset, ffa(0))).toThrow();
+    expect(applySettings(defaultRuleset, ffa(7), defaultMutators).scoring.maxRounds).toBe(7);
+    expect(
+      applySettings(defaultRuleset, { ...ffa(7), continues: 0 }, defaultMutators).elimination
+        .continues,
+    ).toBe(0);
+    expect(() => applySettings(defaultRuleset, ffa(0), defaultMutators)).toThrow();
   });
 
   it('opens with special towers as the ruleset has them, and switches them in the rules', () => {
     expect(defaultSettings(defaultRuleset, bounds).specials).toBe(false);
-    expect(applySettings(defaultRuleset, { ...ffa(7), specials: true }).specials.enabled).toBe(
-      true,
+    expect(
+      applySettings(defaultRuleset, { ...ffa(7), specials: true }, defaultMutators).specials
+        .enabled,
+    ).toBe(true);
+    expect(applySettings(defaultRuleset, ffa(7), defaultMutators).specials.enabled).toBe(false);
+  });
+
+  it('checks the mutators chosen when the mutators are given', () => {
+    const mutators = { ...ffa(10), mutators: ['suddenDeath'] };
+    expect(mergeSettings(ffa(10), { mutators: ['suddenDeath'] }, bounds, defaultMutators)).toEqual(
+      mutators,
     );
-    expect(applySettings(defaultRuleset, ffa(7)).specials.enabled).toBe(false);
+    expect(mergeSettings(ffa(10), { mutators: ['nonsense'] }, bounds, defaultMutators)).toBeNull();
+    expect(
+      mergeSettings(ffa(10), { mutators: ['purist', 'easyPatching'] }, bounds, defaultMutators),
+    ).toBeNull();
+  });
+
+  it('lets Sudden death and Sprint override the lives and rounds the settings carry', () => {
+    const rules = applySettings(
+      defaultRuleset,
+      { ...ffa(10), continues: 2, mutators: ['sprint', 'suddenDeath'] },
+      defaultMutators,
+    );
+    expect(rules.scoring.maxRounds).toBe(5);
+    expect(rules.elimination.continues).toBe(0);
+    // Named in the config's order, whatever the order they were chosen in.
+    expect(rules.mutators).toEqual(['suddenDeath', 'sprint']);
+    expect(applySettings(defaultRuleset, ffa(10), defaultMutators).mutators).toEqual([]);
   });
 
   it('allows only player counts that make at least two equal teams', () => {
@@ -470,5 +501,54 @@ describe('style palettes', () => {
     expect(
       ArtConfigSchema.safeParse(withStyle({ palette: { waterMidd: '#000000' } })).success,
     ).toBe(false);
+  });
+});
+
+describe('mutators', () => {
+  it('make rules the schema accepts in every allowed combination', () => {
+    const combos = mutatorCombinations(defaultMutators);
+    // Every subset of the mutators but those holding an excluded pair, counted by brute force.
+    const ids = Object.keys(defaultMutators);
+    let allowed = 0;
+    for (let mask = 0; mask < 2 ** ids.length; mask++) {
+      const subset = ids.filter((_, i) => (mask & (1 << i)) !== 0);
+      if (mutatorsProblem(defaultMutators, subset) === null) allowed++;
+    }
+    expect(combos.length).toBe(allowed);
+    for (const combo of combos) {
+      const rules = applyMutators(defaultRuleset, combo, defaultMutators);
+      expect(rules.mutators).toEqual(ids.filter((id) => combo.includes(id)));
+    }
+  });
+
+  it('leave the rules alone when none is chosen', () => {
+    expect(applyMutators(defaultRuleset, [], defaultMutators)).toBe(defaultRuleset);
+  });
+
+  it('merge objects key by key and replace arrays whole', () => {
+    const rules = applyMutators(defaultRuleset, ['purist', 'rushHour'], defaultMutators);
+    expect(rules.build.sizeSchedule).toEqual([{ fromRound: 1, sizes: [4] }]);
+    expect(rules.build.pieces).toEqual(defaultRuleset.build.pieces);
+    expect(rules.phases.buildMs).toBe(10000);
+    expect(rules.phases.combatMs).toBe(defaultRuleset.phases.combatMs);
+  });
+
+  it('refuses unknown ids, a repeat and an excluded pair', () => {
+    expect(mutatorsProblem(defaultMutators, ['suddenDeath', 'sprint'])).toBeNull();
+    expect(mutatorsProblem(defaultMutators, ['nope'])).toMatch(/unknown/);
+    expect(mutatorsProblem(defaultMutators, ['sprint', 'sprint'])).toMatch(/twice/);
+    // Named by one of the pair, refused either way round.
+    expect(mutatorsProblem(defaultMutators, ['purist', 'easyPatching'])).toMatch(/cannot/);
+    expect(() => applyMutators(defaultRuleset, ['nope'], defaultMutators)).toThrow();
+  });
+
+  it('are checked against the ruleset with the bundle', () => {
+    const misspelt: MutatorsConfig = {
+      typo: { ruleset: { phases: { buildMS: 10000 } }, excludes: [] },
+      lonely: { ruleset: {}, excludes: ['nobody'] },
+    };
+    const problems = validateConfigBundle({ ...defaultConfigBundle, mutators: misspelt });
+    expect(problems.some((p) => p.includes('"typo"'))).toBe(true);
+    expect(problems.some((p) => p.includes('unknown "nobody"'))).toBe(true);
   });
 });

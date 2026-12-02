@@ -1,6 +1,8 @@
 import {
   MAX_LEVEL,
   MIN_LEVEL,
+  applySettings,
+  defaultConfigBundle,
   defaultRuleset,
   teamsBalanced,
   validPlayerCounts,
@@ -26,6 +28,7 @@ import { chip } from './menuParts.js';
 import { avatarImg, avatarUrl } from './steam/avatars.js';
 import { cannonSvg, dieSvg, towerSvg } from './towerIcons.js';
 import { towerName, towerWhat } from './towers.js';
+import { mutatorChips, mutatorName } from './mutators.js';
 
 /**
  * The lobby, as markup — one lobby for online and offline.
@@ -213,6 +216,7 @@ function tableControls(view: LobbyView, isHost: boolean): string {
         <select id="player-count" data-ui="seg" aria-label="${t('lobby.players')}">${options(counts, view.playerCount)}</select>
       </label>
       ${specialsSwitch(view.settings.specials)}
+      ${mutatorsButton(view.settings.mutators ?? [])}
     </div>`;
 }
 
@@ -225,7 +229,12 @@ function tableControls(view: LobbyView, isHost: boolean): string {
  */
 export function tableChips(view: LobbyView): string {
   if (view.tournament) return view.tournamentTab?.chips ?? '';
-  const { maxRounds, teamSize, continues, specials } = view.settings;
+  const { teamSize, specials } = view.settings;
+  // As the match will play them: Sprint and Sudden death have the rounds and lives over the
+  // settings' (docs/MUTATORS.md §2).
+  const rules = applySettings(defaultRuleset, view.settings, defaultConfigBundle.mutators);
+  const maxRounds = rules.scoring.maxRounds ?? view.settings.maxRounds;
+  const continues = rules.elimination.continues;
   // The host has the teams, the players and the towers in controls just below.
   const guest = view.humanPlayer !== view.hostId;
   const chips = [
@@ -241,6 +250,7 @@ export function tableChips(view: LobbyView): string {
     chip(MARKS.rounds, t('lobby.roundsChip', { n: maxRounds })),
     chip(LIFE, t('lobby.livesChip', { n: continues + 1 })),
     ...(guest && specials ? [chip(UPGRADE_ICONS.tower, t('lobby.specials'))] : []),
+    ...mutatorChips(rules.mutators),
   ];
   return `<div class="chips table-chips">${chips.join('')}</div>`;
 }
@@ -255,6 +265,22 @@ export function specialsSwitch(on: boolean): string {
     `<option value="${value ? 'on' : 'off'}"${value === on ? ' selected' : ''}>${label}</option>`;
   return `<label data-tip="${escape(t('lobby.specialsTitle'))}">${t('lobby.specials')}
         <select id="specials" data-ui="switch" aria-label="${t('lobby.specials')}">${option(false, t('lobby.specialsOff'))}${option(true, t('lobby.specialsOn'))}</select>
+      </label>`;
+}
+
+/**
+ * The host's button for the mutators (docs/MUTATORS.md), opening their window: it names the one
+ * chosen, or counts them, or says none.
+ */
+export function mutatorsButton(chosen: readonly string[]): string {
+  const shown =
+    chosen.length === 0
+      ? t('lobby.mutatorsNone')
+      : chosen.length === 1
+        ? mutatorName(chosen[0] as string)
+        : t('lobby.mutatorsCount', { n: chosen.length });
+  return `<label data-tip="${escape(t('lobby.mutatorsTitle'))}">${t('lobby.mutators')}
+        <button type="button" id="mutators" class="mutators-button${chosen.length > 0 ? ' on' : ''}">${MARKS.mutator}<span>${escape(shown)}</span></button>
       </label>`;
 }
 

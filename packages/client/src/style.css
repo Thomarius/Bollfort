@@ -34,6 +34,7 @@ body.looked .menu,
 body.looked .how-to-play,
 body.looked .look-gallery,
 body.looked .tower-menu,
+body.looked .mutator-menu,
 body.looked #corner {
   --accent: var(--look-accent);
   --on-accent: var(--look-on-accent);
@@ -1202,6 +1203,29 @@ body {
   color: var(--hud-ink);
   opacity: 0.8;
   font-size: 0.9rem;
+}
+
+/* The match's mutators (docs/MUTATORS.md), a flask after the round, their names on hover: the
+   one thing on the bar that takes the pointer. */
+.mutator-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+  color: var(--hud-accent);
+  opacity: 0.85;
+  pointer-events: auto;
+}
+
+.mutator-mark svg.icon {
+  width: 15px;
+  height: 15px;
+}
+
+.mutator-mark small {
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 /* Points and lives only (PLAN 11.15), made large: a card per player, their colour down
@@ -7430,6 +7454,12 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   height: 15px;
 }
 
+/* The mutators a match was played with (docs/MUTATORS.md), under the headline. */
+.end-screen .summary .mutator-line {
+  justify-content: center;
+  margin: 0.45rem 0 0;
+}
+
 /* The end of a tournament (tournamentCeremony.ts, PLAN §11 item 13, TS4): won, a ceremony — the
    cup, the confetti, the final's podium rising, the figures; out, the same layout quietly. */
 /* Positioned as every menu is, which holds the confetti. */
@@ -8303,6 +8333,181 @@ body.reduced-motion .tower-menu .panel {
 }
 
 .tower-menu .done:hover {
+  filter: brightness(1.1);
+}
+
+/* ---------- the mutators (mutators.ts, docs/MUTATORS.md) ---------- */
+
+/* The lobby's button for them, beside the towers' switch: the flask and the one chosen, the count,
+   or none — lit in the accent while any is on. */
+.menu .mutators-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: 600 13px var(--ui-font);
+  white-space: nowrap;
+}
+
+.menu .mutators-button svg.icon {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+.menu .mutators-button:hover {
+  border-color: var(--accent);
+}
+
+.menu .mutators-button.on {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--accent);
+}
+
+/* The window: a row a mutator, its tick, name and line, as the tower menu's panel. */
+.mutator-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(5 5 10 / 70%);
+}
+
+.mutator-menu .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: min(40rem, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 1.4rem 1.6rem;
+  border: var(--panel-edge);
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+  box-shadow: var(--panel-shadow);
+  color: var(--ink);
+  font: 14px var(--ui-font);
+  -webkit-font-smoothing: antialiased;
+  animation: panel-in 160ms ease-out;
+}
+
+body.reduced-motion .mutator-menu .panel {
+  animation: none;
+}
+
+.mutator-menu h2 {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.mutator-menu .note {
+  margin: 0;
+  color: var(--muted);
+}
+
+.mutator-menu button {
+  font: inherit;
+  cursor: var(--game-cursor-hover);
+}
+
+.mutator-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .mutator-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mutator-list .mutator {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
+  align-items: start;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  color: var(--ink);
+  text-align: left;
+}
+
+.mutator-list .mutator:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.mutator-list .mutator.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--field));
+}
+
+.mutator-list .mutator:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* A box, ticked when on. */
+.mutator-list .tick {
+  grid-row: span 3;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1rem;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+}
+
+.mutator-list .mutator.on .tick {
+  border-color: var(--accent);
+  background: var(--accent)
+    url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/%3E%3C/svg%3E')
+    center / 85% no-repeat;
+}
+
+.mutator-list .name {
+  font-weight: 600;
+}
+
+.mutator-list .what {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mutator-list .why {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.mutator-menu .foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mutator-menu .done {
+  min-height: 2.6rem;
+  padding: 0.5rem 2.2rem;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--heading-font);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.mutator-menu .done:hover {
   filter: brightness(1.1);
 }
 

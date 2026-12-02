@@ -11,6 +11,7 @@ import { retreatReason } from './render/retreat.js';
 import { AWARD_ICONS, ICONS, withIcon } from './icons.js';
 import { motionReduced } from './motion.js';
 import { fitTitles } from './fitText.js';
+import { mutatorChips } from './mutators.js';
 
 /** The award titles kept to one line in their cards (`fitText.ts`). */
 const AWARD_TITLES = '.award strong > span';
@@ -546,6 +547,10 @@ export class EndScreen {
       (this.context === null
         ? ''
         : `<p class="tournament-line">${ICONS.trophy}<span>${escape(this.context)}</span></p>`) +
+      // The mutators played, so a result is read against its rules (docs/MUTATORS.md §2).
+      (state.ruleset.mutators.length === 0
+        ? ''
+        : `<div class="chips mutator-line">${mutatorChips(state.ruleset.mutators).join('')}</div>`) +
       `${table}${this.awardsMarkup(state, humanPlayer)}${this.chart(state, humanPlayer)}` +
       `<div class="end-buttons">${this.buttons()}</div></div>` +
       `<div class="peek-bar"><span>${text}</span><button class="peek">${withIcon('eye', t('end.showSummary'))}</button></div>`

@@ -14,6 +14,8 @@ import {
   parsePersonality,
   personalityWords,
   validateConfigBundle,
+  applyMutators,
+  mutatorsProblem,
   type AiConfig,
   type BotSetup,
   type CampaignDifficulty,
@@ -96,6 +98,8 @@ interface Args {
   personalities: (Personality | 'dealt')[];
   /** Whether the matches play special towers (`--specials on`). */
   specials: boolean;
+  /** The mutators played (`--mutators suddenDeath,sprint`, docs/MUTATORS.md). */
+  mutators: string[];
   /** Each seat's tower, repeating: a kind, none, or `random` — drawn as a match draws a bot's. */
   towers: (TowerVariant | null | 'random')[];
   stats: string | null;
@@ -225,7 +229,7 @@ function parsePersonalities(value: string | undefined): (Personality | 'dealt')[
 const USAGE =
   'usage: npm start -w @bollfort/headless -- [--matches N] [--players N] [--seed N] ' +
   '[--max-ticks N] [--max-rounds N|none] [--teams N] [--level 1-10[,...]] ' +
-  '[--personality offensive|dealt|...[,...]] [--specials on|off] [--special bertha2|bertha3|architect2|architect3|lightning2|lightning3|biggest2|biggest3|laser2|laser3|frost2|frost3|lullaby2|lullaby3|subwoofer2|subwoofer3|drone2|drone3|none|random[,...]] [--plans 1,0[,...]] [--set path=json ...] [--stats FILE] [--outcomes FILE] [--record DIR] [--map [--campaign 1-6 [--difficulty easy|normal|veteran|legend]]]\n' +
+  '[--personality offensive|dealt|...[,...]] [--specials on|off] [--mutators id[,...]] [--special bertha2|bertha3|architect2|architect3|lightning2|lightning3|biggest2|biggest3|laser2|laser3|frost2|frost3|lullaby2|lullaby3|subwoofer2|subwoofer3|drone2|drone3|none|random[,...]] [--plans 1,0[,...]] [--set path=json ...] [--stats FILE] [--outcomes FILE] [--record DIR] [--map [--campaign 1-6 [--difficulty easy|normal|veteran|legend]]]\n' +
   '       npm start -w @bollfort/headless -- --campaign 1-6|all [--players 1-3] [--difficulty D] [--level 1-10[,...]] [--matches N] [--seed N] [--upgrades ${UPGRADE_KINDS.join(' +
   ')}] [--stats FILE] [--level-table FILE] [--achievements]\n' +
   '       npm start -w @bollfort/headless -- --replay recordings/ [more files or dirs] [--stats FILE] [--level-table FILE] [--achievements]\n' +
@@ -271,6 +275,11 @@ function parseArgs(argv: string[]): Args {
   if (values.specials !== undefined && values.specials !== 'on' && values.specials !== 'off') {
     usageError('--specials wants on or off');
   }
+  const mutators = (values.mutators ?? '').split(',').filter((id) => id !== '');
+  const refused = mutatorsProblem(bundle.mutators, mutators);
+  if (refused !== null) {
+    usageError(`--mutators: ${refused}; known: ${Object.keys(bundle.mutators).join(', ')}`);
+  }
   const towers = parseTowers(values.special);
   if (towers === null) usageError(`--special wants ${TOWER_VARIANTS.join(', ')}, none or random`);
   const number = (flag: keyof typeof values, fallback: number, min: number): number => {
@@ -294,6 +303,7 @@ function parseArgs(argv: string[]): Args {
     levels,
     personalities,
     specials: values.specials === 'on',
+    mutators,
     towers,
     stats: values.stats ?? null,
     levelTable: values['level-table'] ?? null,
@@ -330,6 +340,7 @@ const FLAGS = {
   level: { type: 'string' },
   personality: { type: 'string' },
   specials: { type: 'string' },
+  mutators: { type: 'string' },
   special: { type: 'string' },
   plans: { type: 'string' },
   'plan-log': { type: 'string' },
@@ -643,7 +654,12 @@ const capped =
   args.maxRounds === undefined
     ? bundle.ruleset
     : { ...bundle.ruleset, scoring: { ...bundle.ruleset.scoring, maxRounds: args.maxRounds } };
-const ruleset = { ...capped, specials: { ...capped.specials, enabled: args.specials } };
+// The mutators last, as a table applies them: Sudden death and Sprint over the cap.
+const ruleset = applyMutators(
+  { ...capped, specials: { ...capped.specials, enabled: args.specials } },
+  args.mutators,
+  bundle.mutators,
+);
 
 const layouts: TeamLayout[] = [];
 const started = Date.now();

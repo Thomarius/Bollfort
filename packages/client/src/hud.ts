@@ -2,6 +2,7 @@ import { playerCssColour } from './colours.js';
 import { playerShape, shapeSvg } from './shapes.js';
 import { styleDefinition } from './styles/registry.js';
 import { formatNumber, t } from './i18n.js';
+import { mutatorMark } from './mutators.js';
 import { escape } from './html.js';
 import { avatarImg } from './steam/avatars.js';
 import { padText } from './pads.js';
@@ -718,7 +719,8 @@ export class Hud {
         : `<span class="timer"></span>`) +
       (state.ruleset.campaign === undefined
         ? `<span class="round${inFinalRound(state) ? ' final' : ''}">${roundLabel(state)}</span>`
-        : '');
+        : '') +
+      mutatorMark(state.ruleset.mutators);
     this.drawThreat(frame, state);
     // Measured again when the clock loses or gains a figure, from 10.0 s to 9.9 s.
     const rewrite = phaseHtml !== frame.phaseHtml;

@@ -645,6 +645,13 @@ export const CampaignLevelSchema = z.strictObject({
 export type CampaignLevelRules = z.infer<typeof CampaignLevelSchema>;
 export type CampaignScript = NonNullable<CampaignLevelRules['script']>;
 
+/** A mutator's id (docs/MUTATORS.md), as the config names it and the table and the ruleset carry it. */
+export const MutatorIdSchema = z
+  .string()
+  .regex(/^[a-z][a-zA-Z0-9]*$/)
+  .max(32);
+export type MutatorId = z.infer<typeof MutatorIdSchema>;
+
 export const RulesetSchema = z
   .strictObject({
     tickRateHz: z.number().int().positive().max(120),
@@ -874,6 +881,14 @@ export const RulesetSchema = z
      * which no campaign rule ever reaches.
      */
     campaign: CampaignLevelSchema.optional(),
+
+    /**
+     * The mutators these rules were made with (docs/MUTATORS.md), by id in the config's order:
+     * only their names, for the screens and the recording's header — what each changes is
+     * already in the values above, which are all the simulation reads. None by default, so
+     * recordings made before mutators replay as they were played.
+     */
+    mutators: z.array(MutatorIdSchema).default([]),
   })
   .refine((r) => r.players.min >= 2 || r.campaign !== undefined, {
     message: 'players.min may be 1 only in a campaign',

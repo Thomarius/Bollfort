@@ -4,6 +4,7 @@ import {
   CampaignDifficultySchema,
   LevelSchema,
   MatchSettingsSchema,
+  MutatorIdSchema,
   PersonalitySchema,
   SettingBoundsSchema,
   TowerVariantSchema,
@@ -39,9 +40,11 @@ import { SnapshotSchema } from './snapshot.js';
  * room, and a person's choice of it (2026-11-29). 46: a campaign fleet's waves scaled for a team
  * (`fleet.waveScale`, 2026-11-30). 47: CA18's upgrades, Sea mines and the Icebreaker — their kinds,
  * each player's in a level's ruleset, the mines in the snapshot (CAMPAIGN §10.1, 2026-12-01). 48: `skip_cannons`, the cannons left given up after
- * refused placements (`cannons.skipAfterMisses`, an experiment, 2026-12-02).
+ * refused placements (`cannons.skipAfterMisses`, an experiment, 2026-12-02). 49: mutators — a
+ * table's choice in its settings and its listing, their names in the ruleset (docs/MUTATORS.md,
+ * 2026-12-02).
  */
-export const PROTOCOL_VERSION = 48;
+export const PROTOCOL_VERSION = 49;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -439,6 +442,8 @@ export const RoomListingSchema = z.strictObject({
   teamSize: z.number().int().min(1),
   /** Special towers played at this table. */
   towers: z.boolean(),
+  /** The mutators chosen at this table (docs/MUTATORS.md, protocol 49). */
+  mutators: z.array(MutatorIdSchema).optional(),
   /** The tournament team whose room it is, or null for a match of its own. */
   tournament: z.string().nullable(),
   /** A campaign's room: its difficulty and the level it is set for (protocol 39). */

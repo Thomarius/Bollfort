@@ -885,9 +885,21 @@ describe('the open games browser', () => {
         playerCount: 3,
         teamSize: 1,
         towers: false,
+        mutators: [],
         tournament: null,
       },
     ]);
+  });
+
+  it('lists the mutators a table plays, and refuses ones the config does not offer', () => {
+    const manager = new RoomManager(defaultConfigBundle, 3);
+    const open = manager.create(3)!;
+    const host = new TestClient('a');
+    open.join(host, 'Ada');
+    open.handle(host, { type: 'configure', settings: { mutators: ['sprint', 'suddenDeath'] } });
+    expect(manager.listOpen()[0]?.mutators).toEqual(['sprint', 'suddenDeath']);
+    open.handle(host, { type: 'configure', settings: { mutators: ['purist', 'easyPatching'] } });
+    expect(manager.listOpen()[0]?.mutators).toEqual(['sprint', 'suddenDeath']);
   });
 
   it('says whether the table plays special towers', () => {

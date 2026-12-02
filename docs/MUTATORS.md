@@ -2,8 +2,8 @@
 
 Optional rule variations for versus play, chosen by the host at the table, designed with the user
 on 2026-12-02. Each is small: a few values of the ruleset, or one small mechanic. Any combination
-may be played together, but for the one pair excluded in §3. Not built yet; retired into the
-ARCHIVE once it is.
+may be played together, but for the one pair excluded in §3. **M1 built** (2026-12-02: the frame
+and the eight values mutators); M2–M4 not yet (§7). Retired into the ARCHIVE once all are.
 
 **Special towers are not a mutator** (the user's, 2026-12-02): they have grown into a major part
 of the game and keep their own switch (`settings.specials`), which may yet become on by default.
@@ -39,9 +39,9 @@ game, which no mutator touches.
 ```json
 {
   "suddenDeath": { "ruleset": { "elimination": { "continues": 0 } } },
-  "purist": {
-    "ruleset": { "build": { "sizeSchedule": [{ "fromRound": 1, "sizes": [4] }] } },
-    "excludes": ["easyPatching"]
+  "easyPatching": {
+    "ruleset": { "build": { "sizeSchedule": [{ "fromRound": 1, "sizes": [1, 2, 3] }, "…"] } },
+    "excludes": ["purist"]
   },
   "earthquake": { "ruleset": { "hazards": { "quake": { "tiles": 4 } } } }
 }
@@ -56,22 +56,37 @@ game, which no mutator touches.
   `enabled` and `skipAfterMisses` do, so every old recording replays and the default ruleset's
   hashes do not move. With no mutator chosen a match is the base game exactly.
 - **Nothing new travels**: the merged ruleset is in the snapshot and the recording's header, as
-  every ruleset is. A recording of a mutated match replays exactly; the header also names the
-  mutators, for the statistics' rows and the end screen.
-- **The table carries `mutators: MutatorId[]`** in `MatchSettings` (one protocol bump). Ids the
-  config does not know, and an excluded pair, are refused by `mergeSettings`. The games browser
-  lists a room's mutators as it lists its towers.
-- **Achievements count** under every mutator (the user's, 2026-12-02). Before building, read
-  `docs/STEAM_ACHIEVEMENTS.md` for any achievement a mutator makes trivial.
-- **Tournaments offer none**, at first.
+  every ruleset is. A recording of a mutated match replays exactly. The ruleset's `mutators`
+  names them (`applyMutators` sets it; empty by default), which is how the HUD, the end screen
+  and a recording know which were played — the values above it are all the simulation reads.
+- **The table carries `mutators: MutatorId[]`** in `MatchSettings`, optional so tables and
+  tournaments saved before read as they were (protocol 49). `mergeSettings` refuses ids the config
+  does not know and an excluded pair when given the mutators, as the room and `?mutators=` give
+  them. The mutators' config is in the bundle (`bundle.mutators`); a `Room` takes it as an option,
+  the shipped one when absent. The games browser lists a room's mutators by name.
+- **Achievements count** under every mutator (the user's, 2026-12-02). Several get easier under
+  one (§2.1).
+- **Tournaments offer none**, at first: a tournament's save carries no mutators.
+- **Headless**: `--mutators suddenDeath,sprint`; a dev page: `&mutators=suddenDeath,sprint`.
+
+### 2.1 Achievements a mutator makes easier
+
+Read against `docs/STEAM_ACHIEVEMENTS.md` §4 on 2026-12-02, for the user to decide whether to
+leave them so: **Untouchable** (no life spent over a whole match) under Sprint's five rounds;
+**Sole survivor** (everyone knocked out before the cap) under Sudden death; **Four of a kind**,
+**Land grab** and **Kingdom come** (castles and ground held) under Sloppy masonry; **Bring the
+house down** (40 walls in one combat) under Arsenal and Loose cannons.
 
 ### On screen
 
-- **The lobby**: a Mutators button opening a checklist, a name and a line of description each,
-  an excluded one greyed with the reason. Mouse only, as everything is. Chips under the table's
-  settings show the chosen ones to every seat.
-- **In the match**: the chips in the scoreboard's corner; Golden round's banner (§4.1).
-- **The end screen** names them.
+- **The lobby**: the host's Mutators button beside the towers' switch, naming the one chosen or
+  counting them, opens a window (`client/src/mutators.ts`): a row a mutator, its name and line, a
+  click turning it on or off at once, one excluded by a chosen one greyed with the reason. Mouse
+  only, as everything is; not remembered between tables. The table's pills show the chosen ones
+  to every seat, what each does on hover, and the rounds and lives as the match will play them.
+- **In the match**: a flask after the round label, counted when several, their names on hover —
+  the HUD bar's one thing that takes the pointer. Golden round's banner (§4.1) to come.
+- **The end screen** shows their pills under the headline.
 - Texts in every locale file (English, German, Hessian), or `locale.test.ts` fails.
 
 ## 3. Compatibility
@@ -210,7 +225,7 @@ its own design pass before building.
 
 ## 7. Order of work
 
-1. **M1, the frame**: the config, the schema, the merge in `applySettings`, `MatchSettings`'
+1. **M1, the frame — built 2026-12-02**: the config, the schema, the merge in `applySettings`, `MatchSettings`'
    field and the protocol bump, the lobby's checklist and chips, the end screen, the texts, the
    combination test — and the eight values mutators with it, since they are only config.
 2. **M2**: Golden round, Earthquake, Stiff pieces.

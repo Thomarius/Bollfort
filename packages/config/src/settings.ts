@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { RulesetSchema, type Ruleset } from './ruleset.js';
+import { applyMutators, mutatorsProblem, type MutatorsConfig } from './mutators.js';
+import { MutatorIdSchema, RulesetSchema, type Ruleset } from './ruleset.js';
 
 /**
  * What a host may change about a match before it starts.
@@ -25,6 +26,11 @@ export const MatchSettingsSchema = z.strictObject({
    * it chose, or a bot the one drawn for it. Off, the classic game.
    */
   specials: z.boolean(),
+  /**
+   * The mutators played (docs/MUTATORS.md), by id; absent or empty for none. Optional, so a
+   * table or tournament saved before them reads as it was.
+   */
+  mutators: z.array(MutatorIdSchema).max(32).optional(),
 });
 export type MatchSettings = z.infer<typeof MatchSettingsSchema>;
 
@@ -70,8 +76,14 @@ export function mergeSettings(
   current: MatchSettings,
   change: Partial<MatchSettings>,
   bounds: SettingBounds,
+  mutators?: MutatorsConfig,
 ): MatchSettings | null {
   const next = { ...current, ...change };
+  // Ids checked against the mutators where they are given: an unknown one, or a pair that
+  // excludes each other, refused as an out-of-bounds number is.
+  if (mutators !== undefined && mutatorsProblem(mutators, next.mutators ?? []) !== null) {
+    return null;
+  }
   const within = (value: number, range: { min: number; max: number }): boolean =>
     value >= range.min && value <= range.max;
   if (!within(next.maxRounds, bounds.maxRounds)) return null;
@@ -83,14 +95,21 @@ export function mergeSettings(
 /**
  * The ruleset a match actually runs on. Re-validated, so a setting can never produce
  * rules the schema would refuse; the result travels in the snapshot like any ruleset.
+ * The mutators go last, so Sudden death and Sprint have the lives and rounds over the
+ * settings' (docs/MUTATORS.md §2).
  */
-export function applySettings(ruleset: Ruleset, settings: MatchSettings): Ruleset {
-  return RulesetSchema.parse({
+export function applySettings(
+  ruleset: Ruleset,
+  settings: MatchSettings,
+  mutators: MutatorsConfig,
+): Ruleset {
+  const set = RulesetSchema.parse({
     ...ruleset,
     scoring: { ...ruleset.scoring, maxRounds: settings.maxRounds },
     elimination: { ...ruleset.elimination, continues: settings.continues },
     specials: { ...ruleset.specials, enabled: settings.specials },
   });
+  return applyMutators(set, settings.mutators ?? [], mutators);
 }
 
 /**

@@ -14,6 +14,7 @@ import type { ServerConfig } from './server.js';
 import type { AiConfig } from './ai.js';
 import type { TournamentConfig } from './tournament.js';
 import type { CampaignConfig } from './campaign.js';
+import { validateMutators, type MutatorsConfig } from './mutators.js';
 
 export interface ConfigBundle {
   ruleset: Ruleset;
@@ -24,6 +25,7 @@ export interface ConfigBundle {
   ai: AiConfig;
   tournament: TournamentConfig;
   campaign: CampaignConfig;
+  mutators: MutatorsConfig;
 }
 
 /**
@@ -169,6 +171,8 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
   if (!laid.success) {
     problems.push(`campaign: upgrades.tower.variants do not fit the towers: ${laid.error.message}`);
   }
+
+  problems.push(...validateMutators(bundle.mutators, bundle.ruleset));
 
   return problems;
 }

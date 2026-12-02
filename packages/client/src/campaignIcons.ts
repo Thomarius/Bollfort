@@ -83,6 +83,10 @@ export const MARKS = {
   ),
   continues: FACT_ICONS.continues,
   points: FACT_ICONS.points,
+  // A flask, bubbling: a mutator, the rules brewed otherwise (docs/MUTATORS.md).
+  mutator: SVG(
+    '<path d="M9 3h6M10 3v6l-5.4 9.3A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.7L14 9V3M7.2 15h9.6"/><circle cx="11" cy="18" r=".6"/><circle cx="14" cy="17.5" r=".6"/>',
+  ),
 } as const;
 
 /**

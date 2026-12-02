@@ -65,6 +65,7 @@ describe('a tournament match, played locally', () => {
       ruleset: applySettings(
         defaultConfigBundle.ruleset,
         matchSettingsOf(save, defaultConfigBundle.ruleset.elimination.continues),
+        defaultConfigBundle.mutators,
       ),
       tournament: { id: save.id, step: progress.done },
       record: (line) => lines.push(line),
@@ -122,7 +123,11 @@ describe('a tournament with special towers', () => {
       seats: table.seats.map((s) => s.level),
       teams: table.seats.map((s) => s.team),
       specials: table.seats.map(() => 'architect2' as const),
-      ruleset: applySettings(defaultConfigBundle.ruleset, matchSettingsOf(save, rules)),
+      ruleset: applySettings(
+        defaultConfigBundle.ruleset,
+        matchSettingsOf(save, rules),
+        defaultConfigBundle.mutators,
+      ),
       thinkBudgetMs: Number.POSITIVE_INFINITY,
     });
     const host = match.state.players[match.humanPlayer]!;

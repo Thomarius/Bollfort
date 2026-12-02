@@ -4,6 +4,7 @@ import { escape } from './html.js';
 import type { TextKey } from '@bollfort/config';
 
 import { t } from './i18n.js';
+import { mutatorName } from './mutators.js';
 import { ICONS, withIcon } from './icons.js';
 
 /**
@@ -138,6 +139,8 @@ export function gamesMarkup(
       room.teamSize > 1 ? t('browser.teams', { n: room.teamSize }) : t('browser.ffa'),
       t('browser.free', { free: room.playerCount - room.people, players: room.playerCount }),
       room.towers ? t('browser.towersOn') : t('browser.towersOff'),
+      // Each mutator by its name (docs/MUTATORS.md), what it does on the lobby's chips.
+      ...(room.mutators ?? []).map(mutatorName),
     ].join(' · ');
     return (
       `<li><span class="host">${escape(room.host)}</span>` +

@@ -47,7 +47,11 @@ describe('the demo table', () => {
   it('puts two against two in teams of two, and its rules are valid', () => {
     const setup = demoSetup({ players: 4, teamSize: 2, specials: true, seed: 1 }, STYLES, 'You');
     expect(teamsBalanced(setup.teams ?? [], 2)).toBe(true);
-    const ruleset = applySettings(defaultConfigBundle.ruleset, setup.settings);
+    const ruleset = applySettings(
+      defaultConfigBundle.ruleset,
+      setup.settings,
+      defaultConfigBundle.mutators,
+    );
     expect(ruleset.specials.enabled).toBe(true);
     expect(ruleset.scoring.maxRounds).toBe(defaultConfigBundle.art.demo.rounds);
   });

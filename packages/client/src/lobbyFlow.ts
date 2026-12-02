@@ -65,6 +65,7 @@ import { openBracket } from './tournamentBracketView.js';
 import { openLeague } from './tournamentLeagueView.js';
 import { endingMarkup } from './tournamentCeremony.js';
 import { tournamentTab } from './tournamentView.js';
+import { openMutatorMenu } from './mutators.js';
 import { openTowerMenu } from './towerMenu.js';
 import { preferredSpecials, preferredTower, saveSpecials, saveTower } from './towers.js';
 import { saveTable, storedTable, type RememberedTable } from './tableMemory.js';
@@ -215,6 +216,17 @@ export function drawLobby(view: LobbyView, on: LobbyHandlers): void {
     audio.play('select');
     saveSpecials(specials.value === 'on');
     on.table({ settings: { ...view.settings, specials: specials.value === 'on' } });
+  });
+  document.querySelector('#mutators')?.addEventListener('click', () => {
+    audio.play('select');
+    openMutatorMenu({
+      chosen: view.settings.mutators ?? [],
+      // The settings as they stand when the change is made, the lobby redrawn under the window
+      // with each one: `drawn`, not this drawing's view.
+      onChoose: (mutators) => on.table({ settings: { ...(drawn ?? view).settings, mutators } }),
+      click: () => audio.play('select'),
+      alive: () => document.querySelector('#mutators') !== null,
+    });
   });
   const mine = document.querySelector<HTMLButtonElement>('#my-special');
   mine?.addEventListener('click', () => {

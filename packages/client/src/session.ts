@@ -165,7 +165,9 @@ export function localMatchFor(setup: Setup, record = true, worker = true): Local
     ...(setup.tournament === undefined ? {} : { tournament: setup.tournament }),
     ...(setup.campaign === undefined ? {} : { campaign: setup.campaign }),
     ...(setup.teamNames === undefined ? {} : { teamNames: setup.teamNames }),
-    ruleset: setup.ruleset ?? applySettings(defaultConfigBundle.ruleset, setup.settings),
+    ruleset:
+      setup.ruleset ??
+      applySettings(defaultConfigBundle.ruleset, setup.settings, defaultConfigBundle.mutators),
     ...(record ? { record: new RecordingUpload().write } : {}),
     ...(transport === null ? {} : { worker: transport }),
     // The worker's answers are applied and stepped between frames: the sim's work still.
@@ -336,14 +338,20 @@ export function networkSession(
 
 /**
  * `?rounds=N`, ignored when it is outside what a host could choose; `&specials=1` plays
- * special towers.
+ * special towers; `&mutators=suddenDeath,sprint` plays mutators (docs/MUTATORS.md), the whole
+ * list ignored when the config refuses it.
  */
 export function settingsFromParams(): MatchSettings {
   const rounds = Number(params.get('rounds') ?? DEFAULT_SETTINGS.maxRounds);
   const specials =
     params.get('specials') === null ? {} : { specials: params.get('specials') === '1' };
+  const listed = params.get('mutators');
+  const mutators = listed === null ? {} : { mutators: listed.split(',').filter((id) => id !== '') };
+  const merge = (change: Partial<MatchSettings>): MatchSettings | null =>
+    mergeSettings(DEFAULT_SETTINGS, change, SETTING_BOUNDS, defaultConfigBundle.mutators);
   return (
-    mergeSettings(DEFAULT_SETTINGS, { maxRounds: rounds, ...specials }, SETTING_BOUNDS) ??
+    merge({ maxRounds: rounds, ...specials, ...mutators }) ??
+    merge({ maxRounds: rounds, ...specials }) ??
     DEFAULT_SETTINGS
   );
 }

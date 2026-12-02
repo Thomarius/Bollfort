@@ -6,6 +6,7 @@ export * from './credits.js';
 export * from './locale.js';
 export * from './server.js';
 export * from './settings.js';
+export * from './mutators.js';
 export * from './ai.js';
 export * from './tournament.js';
 export * from './campaign.js';

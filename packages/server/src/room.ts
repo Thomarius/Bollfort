@@ -1,5 +1,6 @@
 import {
   applySettings,
+  defaultMutators,
   defaultSettings,
   defaultTeams,
   mergeSettings,
@@ -11,6 +12,7 @@ import {
   type CampaignConfig,
   type BotTower,
   type MatchSettings,
+  type MutatorsConfig,
   type Personality,
   type Ruleset,
   type ServerConfig,
@@ -122,6 +124,8 @@ export interface RoomOptions {
    * built from: its seats are people's alone, and it plays the levels its host sends.
    */
   campaign?: CampaignConfig;
+  /** The mutators a table may choose (docs/MUTATORS.md); the shipped ones when absent. */
+  mutators?: MutatorsConfig;
 }
 
 /**
@@ -157,6 +161,8 @@ export class Room {
   }
   /** Settings the host may change before the match starts, within the server's bounds. */
   private settings: MatchSettings;
+  /** The mutators this room's tables may choose. */
+  private readonly mutators: MutatorsConfig;
   /** Seats at the table, which the host may change while the table is being set. */
   private playerCount: number;
   /** Each seat's team, by seat. Free-for-all is every seat on its own. */
@@ -195,6 +201,7 @@ export class Room {
   private readonly removed = new Set<string>();
 
   constructor(options: RoomOptions) {
+    this.mutators = options.mutators ?? defaultMutators;
     this.options = options;
     this.code = options.code;
     this.rng = new Rng(options.seed ?? Math.floor(Math.random() * 0xffffffff));
@@ -271,6 +278,7 @@ export class Room {
       playerCount: this.playerCount,
       teamSize: this.settings.teamSize,
       towers: this.settings.specials,
+      mutators: this.settings.mutators ?? [],
       tournament: this.tournament?.teamNames[this.tournament.seats[this.hostId]?.team ?? 0] ?? null,
       ...(this.isCampaign ? { campaign: this.campaignListing() } : {}),
     };
@@ -557,7 +565,12 @@ export class Room {
             Object.entries(message.settings).filter(([, v]) => v !== undefined),
           ) as Partial<MatchSettings>;
           settings =
-            mergeSettings(this.settings, change, this.options.server.lobbySettings) ?? settings;
+            mergeSettings(
+              this.settings,
+              change,
+              this.options.server.lobbySettings,
+              this.mutators,
+            ) ?? settings;
         }
         this.configureTable(settings, message.playerCount ?? this.playerCount, message.teams);
         if (message.seed !== undefined) this.seed = message.seed;
@@ -899,7 +912,7 @@ export class Room {
 
     // The server's rules with the host's settings over them. It travels in the snapshot
     // like any ruleset, so every client runs exactly these.
-    const ruleset = applySettings(this.options.ruleset, this.settings);
+    const ruleset = applySettings(this.options.ruleset, this.settings, this.mutators);
     const state = createMatch({
       seed,
       ruleset,
