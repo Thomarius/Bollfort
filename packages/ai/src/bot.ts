@@ -245,7 +245,7 @@ export class Bot {
         const pace = profile.placementBaseMs + profile.placementPerCellMs * first;
         deadline = Math.min(deadline, state.phaseEndTick + ticksFor(pace, state) - 1);
       }
-      const walls = this.wallOnIsland(state);
+      const walls = this.wallAtBuild(state);
       this.search = { round: state.round, search, seed, deadline, walls, team: team.length };
       if (team.length > 0) this.slots.team.searching = state.round;
       // Its share of this tick went on weighing the walls it starts from.
@@ -419,6 +419,18 @@ export class Bot {
    * Wall standing on its island. Within a build phase only pieces add to it, so its own
    * pieces account for every block unless someone else has built there.
    */
+  /**
+   * Wall on its island as the build phase will open: an Earthquake (docs/MUTATORS.md §4.2) takes
+   * its tiles as it opens, so a search begun in the intermission counts them gone, as its rollout
+   * has them; or every plan would read as gone otherwise at its first piece.
+   */
+  private wallAtBuild(state: MatchState): number {
+    const walls = this.wallOnIsland(state);
+    const quake = state.ruleset.hazards.quake;
+    if (quake === null || state.phase !== 'intermission') return walls;
+    return walls - Math.min(quake.tiles, walls);
+  }
+
   private wallOnIsland(state: MatchState): number {
     const island = state.players[this.playerId]?.islandId;
     let walls = 0;

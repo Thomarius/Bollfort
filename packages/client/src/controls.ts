@@ -5,6 +5,7 @@ import {
   canPlaceCannon,
   canPlacePiece,
   currentPieceId,
+  currentRotation,
   computeEnclosure,
   craterTilesOf,
   findReadyCannon,
@@ -457,8 +458,22 @@ export class Controls {
     this.cue('piece_rotate');
   }
 
-  /** Rotation is only a verb during the build phase, so only there does it speak. */
+  /**
+   * The rotation the held piece goes down in: the one it was dealt in under Stiff pieces
+   * (docs/MUTATORS.md §4.3), the player's own turning otherwise.
+   */
+  private turned(state: MatchState): number {
+    return currentRotation(state, this.humanPlayer) ?? this.rotation;
+  }
+
+  /**
+   * Rotation is only a verb during the build phase, so only there does it speak; and under Stiff
+   * pieces not at all, the piece held as it was dealt.
+   */
   private rotate(by: number): void {
+    if (this.state.phase === 'build' && currentRotation(this.state, this.humanPlayer) !== null) {
+      return;
+    }
     this.rotation += by;
     if (this.state.phase === 'build') this.cue('piece_rotate');
   }
@@ -488,13 +503,13 @@ export class Controls {
           player,
           x: tile.x,
           y: tile.y,
-          rotation: this.rotation,
+          rotation: this.turned(this.state),
         };
         if (!this.allows(action)) {
           this.cue('piece_invalid');
           return;
         }
-        if (canPlacePiece(this.state, player, this.rotation, tile.x, tile.y) !== null) {
+        if (canPlacePiece(this.state, player, action.rotation, tile.x, tile.y) !== null) {
           this.cue('piece_invalid');
         }
         this.submit(action);
@@ -616,15 +631,16 @@ export class Controls {
 
     switch (mode) {
       case 'piece': {
-        const cells = pieceCells(currentPieceId(state, player), this.rotation);
+        const rotation = this.turned(state);
+        const cells = pieceCells(currentPieceId(state, player), rotation);
         const valid =
-          canPlacePiece(state, player, this.rotation, tile.x, tile.y) === null &&
+          canPlacePiece(state, player, rotation, tile.x, tile.y) === null &&
           this.allows({
             kind: 'place_piece',
             player,
             x: tile.x,
             y: tile.y,
-            rotation: this.rotation,
+            rotation,
           });
         const sealing = valid ? this.sealingFor(cells, tile.x, tile.y) : [];
         return {

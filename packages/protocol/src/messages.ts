@@ -42,9 +42,11 @@ import { SnapshotSchema } from './snapshot.js';
  * each player's in a level's ruleset, the mines in the snapshot (CAMPAIGN §10.1, 2026-12-01). 48: `skip_cannons`, the cannons left given up after
  * refused placements (`cannons.skipAfterMisses`, an experiment, 2026-12-02). 49: mutators — a
  * table's choice in its settings and its listing, their names in the ruleset (docs/MUTATORS.md,
- * 2026-12-02).
+ * 2026-12-02). 50: the mutators' mechanics in the ruleset — Golden round's
+ * `scoring.lastRoundFactor`, Earthquake's `hazards`, Stiff pieces' `build.fixedOrientation`
+ * (docs/MUTATORS.md M2, 2026-12-02).
  */
-export const PROTOCOL_VERSION = 49;
+export const PROTOCOL_VERSION = 50;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

@@ -9,7 +9,7 @@ import {
   type PlayerState,
 } from './types.js';
 import { applyEnclosure } from './enclosure.js';
-import { pieceAt, pieceCells } from './pieces.js';
+import { dealtRotation, pieceAt, pieceCells, sameRotation } from './pieces.js';
 import { isFrozen } from './frost.js';
 import { gruntAt } from './campaign/grunts.js';
 import { upgradesOf } from './campaign/state.js';
@@ -49,7 +49,9 @@ export type Rejection =
   /** A campaign's grunt stands there (docs/CAMPAIGN.md §6.2). */
   | 'grunt'
   /** The rules have no skipping of cannons (`cannons.skipAfterMisses`). */
-  | 'skip_off';
+  | 'skip_off'
+  /** Stiff pieces: a piece only as it was dealt (docs/MUTATORS.md §4.3). */
+  | 'wrong_orientation';
 
 export function playerOf(state: MatchState, id: number): PlayerState | null {
   return state.players[id] ?? null;
@@ -60,6 +62,16 @@ export function currentPieceId(state: MatchState, playerId: number): number {
   const player = state.players[playerId];
   if (!player) throw new Error(`unknown player ${playerId}`);
   return pieceAt(state.ruleset, state.seed, player.pieceRound, player.pieceIndex);
+}
+
+/**
+ * The one rotation this player's piece may go down in, under Stiff pieces (docs/MUTATORS.md
+ * §4.3), or null when it may be turned at will.
+ */
+export function currentRotation(state: MatchState, playerId: number): number | null {
+  const player = state.players[playerId];
+  if (!player) throw new Error(`unknown player ${playerId}`);
+  return dealtRotation(state.ruleset, state.seed, player.pieceRound, player.pieceIndex);
 }
 
 /**
@@ -77,7 +89,12 @@ export function canPlacePiece(
   const refusal = buildRefusal(state, playerId);
   if (refusal !== null) return refusal;
   const player = state.players[playerId] as PlayerState;
-  return cellsRefusal(state, player, pieceCells(currentPieceId(state, playerId), rotation), x, y);
+  const pieceId = currentPieceId(state, playerId);
+  const dealt = currentRotation(state, playerId);
+  if (dealt !== null && !sameRotation(pieceId, rotation, dealt)) {
+    return 'wrong_orientation';
+  }
+  return cellsRefusal(state, player, pieceCells(pieceId, rotation), x, y);
 }
 
 /** Why this player may not place a piece anywhere just now, whatever the piece. */

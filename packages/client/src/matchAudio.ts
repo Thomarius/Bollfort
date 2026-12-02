@@ -44,6 +44,10 @@ export interface StyleMusic {
 }
 
 /** The shared track a look's span plays, which a style's own may stand in for. */
+/** An Earthquake's rumble: at most this many muffled impacts, this far apart. */
+const QUAKE_KNOCKS = 6;
+const QUAKE_GAP_MS = 90;
+
 const LOOK_TRACK: Record<Look, MusicCue> = { build: 'music_admin', combat: 'music_battle' };
 
 /** A span of one look's music: its look and its style, what it chose, and what played before it. */
@@ -188,6 +192,23 @@ export class MatchAudio {
           this.audio.play(this.heavy.get(event.shotId) ?? 'shot_impact', 1, 0, this.pan(event.x));
           this.heavy.delete(event.shotId);
           break;
+
+        case 'walls_quaked': {
+          // An Earthquake (docs/MUTATORS.md §4.2): a rumble of muffled impacts across the board,
+          // a few, quiet, one after another, rather than one for every tile.
+          const width = this.stereo?.width ?? 0;
+          event.tiles
+            .filter((_, k) => k % Math.max(1, Math.ceil(event.tiles.length / QUAKE_KNOCKS)) === 0)
+            .forEach((tile, k) =>
+              this.audio.play(
+                'shot_impact',
+                0.5,
+                k * QUAKE_GAP_MS,
+                this.pan(width === 0 ? 0 : tile % width),
+              ),
+            );
+          break;
+        }
 
         case 'lightning_struck':
           // Once a strike, however many walls it jumps to.

@@ -8,6 +8,7 @@ import {
   isFrozen,
   upgradesOf,
   currentPieceId,
+  currentRotation,
   pieceById,
   pieceCells,
   poolForRound,
@@ -272,6 +273,16 @@ export class Builder {
 
   /** Stands down briefly after a fruitless look, rather than retrying every tick. */
   /** A piece laid: the next one's time runs from now. */
+  /**
+   * The rotation the piece must go down in under Stiff pieces (docs/MUTATORS.md §4.3), or null:
+   * only for the piece the bot holds now, whose place in the queue fixes it.
+   */
+  private dealtRotation(state: MatchState, pieceId: number): number | null {
+    if (pieceId !== currentPieceId(state, this.playerId)) return null;
+    const dealt = currentRotation(state, this.playerId);
+    return dealt === null ? null : dealt % pieceById(pieceId).rotations.length;
+  }
+
   private placed(state: MatchState): void {
     this.lastPlacedTick = state.tick;
     this.readyTick = null;
@@ -1063,12 +1074,14 @@ export class Builder {
     // worse fit" then laid exactly the fit it had chosen. A piece's distinct turns only,
     // and each anchor once (the key allows anchors a piece's size off the board).
     const rotations = pieceById(pieceId).rotations.length;
+    const dealt = this.dealtRotation(state, pieceId);
     const span = state.width + 16;
     const tried = new Set<number>();
     for (const tile of wanted) {
       const tx = tile % state.width;
       const ty = (tile - tx) / state.width;
       for (let rotation = 0; rotation < rotations; rotation++) {
+        if (dealt !== null && rotation !== dealt) continue;
         const cells = pieceCells(pieceId, rotation);
         for (const [ox, oy] of cells) {
           const x = tx - ox;
@@ -1170,6 +1183,7 @@ export class Builder {
     );
 
     const rotations = pieceById(pieceId).rotations.length;
+    const dealt = this.dealtRotation(state, pieceId);
     const span = state.width + 16;
     const tried = new Set<number>();
     let best: { x: number; y: number; rotation: number } | null = null;
@@ -1180,6 +1194,7 @@ export class Builder {
       const tx = tile % state.width;
       const ty = (tile - tx) / state.width;
       for (let rotation = 0; rotation < rotations; rotation++) {
+        if (dealt !== null && rotation !== dealt) continue;
         const cells = pieceCells(pieceId, rotation);
         for (const [ox, oy] of cells) {
           const x = tx - ox;

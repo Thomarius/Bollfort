@@ -8,6 +8,7 @@ import {
 import { applyEnclosure } from './enclosure.js';
 import { heldPoints, holdingsOf, type Holding } from './scoring.js';
 import { sweepOrphanedWalls } from './sweep.js';
+import { quake } from './quake.js';
 import { Hasher } from './hash.js';
 import {
   canPlaceAnyCannon,
@@ -707,15 +708,19 @@ function resolveRound(state: MatchState): void {
 function scoreRound(state: MatchState, results: RoundResult[]): void {
   const { scoring } = state.ruleset;
   const holdings = holdingsOf(state);
+  // Golden round (docs/MUTATORS.md §4.1): the last round's points, all of them, multiplied.
+  const factor = state.round === scoring.maxRounds ? scoring.lastRoundFactor : 1;
   for (const result of results) {
     const player = state.players[result.player] as PlayerState;
     if (player.eliminated) continue;
     const sealed = player.enclosedCastles > 0;
     const held = heldPoints(scoring, holdings[player.id] as Holding);
-    result.territoryPoints = held.territoryPoints;
-    result.gunPoints = held.gunPoints;
+    result.territoryPoints = held.territoryPoints * factor;
+    result.gunPoints = held.gunPoints * factor;
     result.damagePoints =
-      sealed || scoring.scoreDamageOnFailedRound ? scoring.wallPoints * player.wallsDestroyed : 0;
+      sealed || scoring.scoreDamageOnFailedRound
+        ? scoring.wallPoints * player.wallsDestroyed * factor
+        : 0;
     player.score += result.territoryPoints + result.gunPoints + result.damagePoints;
   }
   for (const player of state.players) player.wallsDestroyed = 0;
@@ -748,6 +753,9 @@ function beginPendingPhase(state: MatchState): void {
       player.pieceIndex = 0;
       player.overtimeSpent = false;
     }
+    // Earthquake (docs/MUTATORS.md §4.2) before the enclosure is solved: its breaches count
+    // as the barrage's do.
+    quake(state);
     // The barrage is over: the territory it breached is lost now, not at the first piece
     // anyone lays. Until then a player's board read as before the barrage or after it
     // depending on whether someone else had placed first that tick, and a bot playing its

@@ -1321,5 +1321,13 @@
   "mutator.purist": "Purist",
   "mutator.purist.what": "Only pieces of four tiles",
   "mutator.sprint": "Sprint",
-  "mutator.sprint.what": "The match lasts five rounds"
+  "mutator.sprint.what": "The match lasts five rounds",
+  "announce.goldenRound": "Golden round",
+  "announce.goldenPoints": "Every point counts ×{n}",
+  "mutator.goldenRound": "Golden round",
+  "mutator.goldenRound.what": "The last round's points count double",
+  "mutator.earthquake": "Earthquake",
+  "mutator.earthquake.what": "Every build phase opens with a few of each island's walls crumbling",
+  "mutator.stiffPieces": "Stiff pieces",
+  "mutator.stiffPieces.what": "Each piece comes turned at random and cannot be turned"
 }

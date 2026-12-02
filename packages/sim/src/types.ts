@@ -315,6 +315,8 @@ export type MatchEvent =
       continuesRemaining: number;
     }
   | { kind: 'walls_swept'; tick: number; tiles: number[] }
+  /** An Earthquake's tiles, as a build phase opens (docs/MUTATORS.md §4.2). */
+  | { kind: 'walls_quaked'; tick: number; tiles: number[] }
   /** An Architect's repair as a barrage ends: the walls it rebuilt for its owner. */
   | {
       /** An Architect's repair: the walls rebuilt, and how many of the player's Architects did it. */

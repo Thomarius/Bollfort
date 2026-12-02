@@ -1,36 +1,104 @@
 {
   "suddenDeath": {
-    "ruleset": { "elimination": { "continues": 0 } }
+    "ruleset": {
+      "elimination": {
+        "continues": 0
+      }
+    }
   },
   "rushHour": {
-    "ruleset": { "phases": { "buildMs": 10000 } }
+    "ruleset": {
+      "phases": {
+        "buildMs": 10000
+      }
+    }
   },
   "looseCannons": {
-    "ruleset": { "cannons": { "inertWhenNotEnclosed": false } }
+    "ruleset": {
+      "cannons": {
+        "inertWhenNotEnclosed": false
+      }
+    }
   },
   "sloppyMasonry": {
-    "ruleset": { "enclosure": { "connectivity": 4 } }
+    "ruleset": {
+      "enclosure": {
+        "connectivity": 4
+      }
+    }
   },
   "arsenal": {
-    "ruleset": { "cannons": { "startingCount": 5 } }
+    "ruleset": {
+      "cannons": {
+        "startingCount": 5
+      }
+    }
   },
   "easyPatching": {
     "ruleset": {
       "build": {
         "sizeSchedule": [
-          { "fromRound": 1, "sizes": [1, 2, 3] },
-          { "fromRound": 2, "sizes": [1, 2, 3, 4] },
-          { "fromRound": 4, "sizes": [1, 2, 3, 4, 5] },
-          { "fromRound": 5, "sizes": [1, 3, 4, 5] }
+          {
+            "fromRound": 1,
+            "sizes": [1, 2, 3]
+          },
+          {
+            "fromRound": 2,
+            "sizes": [1, 2, 3, 4]
+          },
+          {
+            "fromRound": 4,
+            "sizes": [1, 2, 3, 4, 5]
+          },
+          {
+            "fromRound": 5,
+            "sizes": [1, 3, 4, 5]
+          }
         ]
       }
     },
     "excludes": ["purist"]
   },
   "purist": {
-    "ruleset": { "build": { "sizeSchedule": [{ "fromRound": 1, "sizes": [4] }] } }
+    "ruleset": {
+      "build": {
+        "sizeSchedule": [
+          {
+            "fromRound": 1,
+            "sizes": [4]
+          }
+        ]
+      }
+    }
   },
   "sprint": {
-    "ruleset": { "scoring": { "maxRounds": 5 } }
+    "ruleset": {
+      "scoring": {
+        "maxRounds": 5
+      }
+    }
+  },
+  "goldenRound": {
+    "ruleset": {
+      "scoring": {
+        "lastRoundFactor": 2
+      }
+    }
+  },
+  "earthquake": {
+    "ruleset": {
+      "hazards": {
+        "quake": {
+          "tiles": 4
+        }
+      }
+    }
+  },
+  "stiffPieces": {
+    "ruleset": {
+      "build": {
+        "fixedOrientation": true
+      }
+    }
   }
 }

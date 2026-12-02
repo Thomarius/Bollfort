@@ -1318,5 +1318,13 @@
   "mutator.purist": "Purist",
   "mutator.purist.what": "Nur Teile aus vier Felder",
   "mutator.sprint": "Sprint",
-  "mutator.sprint.what": "Des Schbiel geht nur fünf Runde"
+  "mutator.sprint.what": "Des Schbiel geht nur fünf Runde",
+  "announce.goldenRound": "Goldisch Rund",
+  "announce.goldenPoints": "Jeder Punkt zählt ×{n}",
+  "mutator.goldenRound": "Goldisch Rund",
+  "mutator.goldenRound.what": "Die Punkte vun de letzt Rund zähle doppelt",
+  "mutator.earthquake": "Erdbebe",
+  "mutator.earthquake.what": "Wenn's Baue losgeht, falle uff jeder Insel e paar Mauern ei",
+  "mutator.stiffPieces": "Steife Teile",
+  "mutator.stiffPieces.what": "Jedes Teil kimmt irschendwie gedreht unn losst sisch net drehe"
 }

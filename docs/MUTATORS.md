@@ -2,8 +2,8 @@
 
 Optional rule variations for versus play, chosen by the host at the table, designed with the user
 on 2026-12-02. Each is small: a few values of the ruleset, or one small mechanic. Any combination
-may be played together, but for the one pair excluded in §3. **M1 built** (2026-12-02: the frame
-and the eight values mutators); M2–M4 not yet (§7). Retired into the ARCHIVE once all are.
+may be played together, but for the one pair excluded in §3. **M1 and M2 built** (2026-12-02: the
+frame, the eight values mutators, Golden round, Earthquake, Stiff pieces); M3–M4 not yet (§7). Retired into the ARCHIVE once all are.
 
 **Special towers are not a mutator** (the user's, 2026-12-02): they have grown into a major part
 of the game and keep their own switch (`settings.specials`), which may yet become on by default.
@@ -114,9 +114,11 @@ them but not always well (the user's: bots are kept in mind, perfect play is not
 ### 4.1 Golden round
 
 `scoring.lastRoundFactor` (default 1; 2 under the mutator): the points banked at the resolution of
-round `maxRounds` are multiplied by it, in `heldPoints`' caller. A match ended earlier by
-elimination has no golden round. The round's opening banner says Golden round, and its points'
-flourish shows the doubling. Bots ignore it.
+round `maxRounds` are multiplied by it — ground, guns and damage — in `scoreRound`, so the round's
+results carry the multiplied points and every screen showing them shows the doubling. A match
+ended earlier by elimination has no golden round. The final round's banner and stamp say Golden
+round, "Every point counts ×2" over its Fire! (`finalRoundTitle`, `announcementLines`). Bots
+ignore it.
 
 ### 4.2 Earthquake
 
@@ -127,19 +129,24 @@ never a gun, a tower or a castle; the Fortified Tower is a tower. Fewer than N w
 them go. No sweep of its own: wall a quake strands stays until the resolution's sweep, as wall a
 shot strands does.
 
-An event `walls_quaked` with the tiles; the client plays each style's shot impact on them, a
-short shake (`&shake=` respected), and a rumble. Bots repair as they repair a barrage. The phase's
-plan made in the intermission (`ai.planning`) is rolled out on a copy of the match, which steps
-the quake with it, so the plan already knows the damage.
+An event `walls_quaked` with the tiles (`sim/src/quake.ts`); the client plays each style's shot
+impact on them, shakes the screen once if any was the person's (`&shake=` and reduced motion
+respected), and a rumble of at most six quiet impacts. Bots repair as they repair a barrage. The
+phase's plan made in the intermission (`ai.planning`) is rolled out on a copy of the match, which
+steps the quake with it, so the plan already knows the damage; but the bot's check that the board
+went as planned counted its wall before the quake, and every plan was dropped at its first piece
+(59 phases of 60 in two matches) until the count took the quake's tiles off (`Bot.wallAtBuild`).
 
 ### 4.3 Stiff pieces
 
 `build.fixedOrientation: boolean`. Each piece is dealt in an orientation drawn beside it: a
 function of seed, round and queue index like `pieceAt`, with its own mixing, so it is the same for
 every player and no state is added. `place_piece` with any other rotation is refused
-(`wrong_orientation`). The client shows the piece as dealt, and the right button and the wheel do
-nothing in the build phase (no turning sound; a small lock on the piece preview says why). The
-bots' placement search (`ai/src/building.ts`, the rotation loops) tries only the dealt rotation.
+(`wrong_orientation`; `dealtRotation` in `sim/src/pieces.ts`, `currentRotation` in
+`placement.ts`). The client's ghost shows the piece as dealt, and the right button and the wheel do
+nothing in the build phase, without a sound (there is no piece preview to put a lock on). The bots'
+placement search (`ai/src/building.ts`, the rotation loops) tries only the dealt rotation; at Level
+5 they played whole matches under it with no plan gone otherwise.
 
 A known limit: the islands are mirrored copies, and a chiral piece in a fixed orientation is not
 quite the same piece on a mirrored island. The base game has this too, softened by turning;
@@ -228,7 +235,7 @@ its own design pass before building.
 1. **M1, the frame — built 2026-12-02**: the config, the schema, the merge in `applySettings`, `MatchSettings`'
    field and the protocol bump, the lobby's checklist and chips, the end screen, the texts, the
    combination test — and the eight values mutators with it, since they are only config.
-2. **M2**: Golden round, Earthquake, Stiff pieces.
+2. **M2 — built 2026-12-02**: Golden round, Earthquake, Stiff pieces (protocol 50).
 3. **M3**: Ice age, Crazy tiles (the shapes chosen with the user first).
 4. **M4**: Grunts, after its own design pass.
 

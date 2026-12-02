@@ -113,7 +113,17 @@ export function inFinalRound(state: MatchState): boolean {
  * last round gets a banner of its own, with "Fire!" riding under it.
  */
 export function announcementTitle(state: MatchState): string | null {
-  return finalRoundNext(state) ? t('announce.finalRound') : null;
+  return finalRoundNext(state) ? finalRoundTitle(state) : null;
+}
+
+/** Under Golden round the last round's points are multiplied (docs/MUTATORS.md §4.1). */
+export function goldenRound(state: MatchState): boolean {
+  return state.ruleset.scoring.lastRoundFactor > 1;
+}
+
+/** The last round's name, on its banner and its stamp: golden, where its points count more. */
+export function finalRoundTitle(state: MatchState): string {
+  return goldenRound(state) ? t('announce.goldenRound') : t('announce.finalRound');
 }
 
 /**
@@ -203,7 +213,11 @@ export interface AnnouncementLine {
  */
 export function announcementLines(state: MatchState): AnnouncementLine[] {
   // The final round's banner is headed "Final round", so the call it replaced rides under.
-  return finalRoundNext(state) ? [{ text: t('announce.fire'), emphasis: true }] : [];
+  if (!finalRoundNext(state)) return [];
+  const fire = { text: t('announce.fire'), emphasis: true };
+  if (!goldenRound(state)) return [fire];
+  const factor = state.ruleset.scoring.lastRoundFactor;
+  return [{ text: t('announce.goldenPoints', { n: factor }), emphasis: false }, fire];
 }
 
 /** The headline once a match is over, from the point of view of `humanPlayer`. */

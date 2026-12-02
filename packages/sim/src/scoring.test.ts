@@ -156,6 +156,22 @@ describe('scoring a round', () => {
     });
   });
 
+  it('multiplies the last round, all of it, under Golden round (docs/MUTATORS.md §4.1)', () => {
+    const golden: Ruleset = {
+      ...withoutContinues(defaultRuleset),
+      scoring: { ...defaultRuleset.scoring, maxRounds: 3, lastRoundFactor: 2 },
+    };
+    const { tilePoints, wallPoints } = defaultRuleset.scoring;
+    const banked = (round: number): number => {
+      const state = rings(golden);
+      state.players[0]!.wallsDestroyed = 3;
+      resolve(state, round);
+      return state.players[0]!.score;
+    };
+    expect(banked(2)).toBe(tilePoints * 12 + wallPoints * 3);
+    expect(banked(3)).toBe(2 * (tilePoints * 12 + wallPoints * 3));
+  });
+
   it('adds the tiles of separate loops, not multiplied by castles', () => {
     expect(twoLoops(uncapped).players[0]!.score).toBe(defaultRuleset.scoring.tilePoints * 24);
   });

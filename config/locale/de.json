@@ -1318,5 +1318,13 @@
   "mutator.purist": "Purist",
   "mutator.purist.what": "Nur Teile aus vier Feldern",
   "mutator.sprint": "Sprint",
-  "mutator.sprint.what": "Das Spiel dauert fünf Runden"
+  "mutator.sprint.what": "Das Spiel dauert fünf Runden",
+  "announce.goldenRound": "Goldene Runde",
+  "announce.goldenPoints": "Jeder Punkt zählt ×{n}",
+  "mutator.goldenRound": "Goldene Runde",
+  "mutator.goldenRound.what": "Die Punkte der letzten Runde zählen doppelt",
+  "mutator.earthquake": "Erdbeben",
+  "mutator.earthquake.what": "Zu Beginn jeder Bauphase stürzen auf jeder Insel ein paar Mauern ein",
+  "mutator.stiffPieces": "Steife Teile",
+  "mutator.stiffPieces.what": "Jedes Teil kommt zufällig gedreht und lässt sich nicht drehen"
 }

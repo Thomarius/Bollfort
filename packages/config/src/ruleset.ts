@@ -735,6 +735,11 @@ export const RulesetSchema = z
 
     build: z.strictObject({
       /**
+       * Stiff pieces (docs/MUTATORS.md §4.3): each piece is dealt in a rotation drawn from the
+       * seed and goes down only in it. Off by default, so recordings made before it replay.
+       */
+      fixedOrientation: z.boolean().default(false),
+      /**
        * After the build clock runs out, a short window in which every player may place
        * the one piece they are holding, and no more — so a piece being lined up as the
        * clock hit zero is not simply lost. Ends early once everyone still in has used
@@ -874,7 +879,27 @@ export const RulesetSchema = z
        * castle. Off by default: failing to seal forfeits the round's points entirely.
        */
       scoreDamageOnFailedRound: z.boolean(),
+      /**
+       * Golden round (docs/MUTATORS.md §4.1): the points banked at the resolution of round
+       * `maxRounds` — ground, guns and damage — are multiplied by this. 1 by default, so
+       * recordings made before it replay.
+       */
+      lastRoundFactor: z.number().int().positive().default(1),
     }),
+
+    /**
+     * What the board does by itself (docs/MUTATORS.md §4–§5), for mutators; nothing by default,
+     * so recordings made before it replay.
+     */
+    hazards: z
+      .strictObject({
+        /**
+         * Earthquake (§4.2): as each build phase opens, each island not eliminated loses this
+         * many of its own wall tiles, drawn from the seed; null, none.
+         */
+        quake: z.strictObject({ tiles: z.number().int().positive() }).nullable().default(null),
+      })
+      .default({ quake: null }),
 
     /**
      * The campaign level this match plays (docs/CAMPAIGN.md §15.1); absent in versus play,

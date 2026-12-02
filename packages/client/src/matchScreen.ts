@@ -1229,6 +1229,23 @@ export async function runSession(
           territoryChanged = true;
           break;
         }
+        case 'walls_quaked': {
+          // An Earthquake (docs/MUTATORS.md §4.2): each tile goes as a shot's would, in every
+          // look; the screen shaken once if any of them was the person's.
+          const { width, islandId } = session.state;
+          const human = session.humanPlayer;
+          let own = false;
+          for (const i of event.tiles) {
+            const x = i % width;
+            const y = Math.floor(i / width);
+            const owner = (islandId[i] as number) - 1;
+            if (owner === human) own = true;
+            scene.noteImpact(x, y, [{ x, y, owner }]);
+          }
+          if (own && human >= 0 && !motionReduced()) scene.shake();
+          structuresChanged = true;
+          break;
+        }
         case 'walls_swept':
           // Drawn away by the next banner rather than now.
           board.noteSwept(event.tiles);

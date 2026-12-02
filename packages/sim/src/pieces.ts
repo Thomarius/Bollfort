@@ -297,3 +297,26 @@ export function pieceAt(ruleset: Ruleset, seed: number, round: number, index: nu
   const rng = new Rng(drawSeed(seed, round, index));
   return pool.ids[rng.nextWeightedIndex(pool.weights)] as number;
 }
+
+/**
+ * Stiff pieces (docs/MUTATORS.md §4.3): the rotation the piece at this place in the queue is
+ * dealt in and must go down in, or null when the rules let pieces turn. A pure function of the
+ * same coordinates as `pieceAt`, mixed apart from its draw, so every player is dealt the same
+ * piece the same way round and nothing is kept in the match.
+ */
+export function dealtRotation(
+  ruleset: Ruleset,
+  seed: number,
+  round: number,
+  index: number,
+): number | null {
+  if (!ruleset.build.fixedOrientation) return null;
+  const count = pieceById(pieceAt(ruleset, seed, round, index)).rotations.length;
+  return mix32(drawSeed(seed, round, index) ^ 0x5bd1e995) % count;
+}
+
+/** Whether two rotations of a piece are the same, each wrapped as `pieceCells` wraps it. */
+export function sameRotation(pieceId: number, a: number, b: number): boolean {
+  const count = pieceById(pieceId).rotations.length;
+  return ((a % count) + count) % count === ((b % count) + count) % count;
+}

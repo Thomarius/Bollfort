@@ -13,6 +13,7 @@ import { motionReduced } from './motion.js';
 
 import {
   countUp,
+  finalRoundTitle,
   inFinalRound,
   isTeamMatch,
   lifePips,
@@ -191,14 +192,14 @@ export class Hud {
   /** The final round's embers, kept while it lasts. */
   private embers: HTMLElement | null = null;
 
-  private markFinalRound(final: boolean): void {
+  private markFinalRound(final: boolean, state: MatchState): void {
     this.bannerRoot.classList.toggle('final-round', final);
     this.showEmbers(final);
     if (!final || this.finalStamped) return;
     this.finalStamped = true;
     const stamp = document.createElement('div');
     stamp.className = 'final-stamp';
-    stamp.textContent = t('announce.finalRound');
+    stamp.textContent = finalRoundTitle(state);
     stamp.style.animationDuration = `${defaultArtConfig.effects.finalStampMs}ms`;
     stamp.addEventListener('animationend', () => stamp.remove());
     this.bannerRoot.append(stamp);
@@ -542,7 +543,7 @@ export class Hud {
   ): void {
     const waiting = state.phase === 'intermission';
     const shown = waiting ? (state.pendingPhase ?? state.phase) : state.phase;
-    this.markFinalRound(inFinalRound(state));
+    this.markFinalRound(inFinalRound(state), state);
     const secondsLeft = Math.max(0, (state.phaseEndTick - state.tick) / state.ruleset.tickRateHz);
 
     // A bar reads at the edge of vision in a way a number does not — the player is

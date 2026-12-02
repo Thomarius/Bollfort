@@ -1,7 +1,14 @@
-import { defaultConfigBundle, locales } from '@bollfort/config';
+import {
+  defaultConfigBundle,
+  defaultRuleset,
+  defaultTerrainConfig,
+  locales,
+} from '@bollfort/config';
+import { createMatch } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
 import { tableChips, type LobbyView } from './lobby.js';
+import { announcementLines, announcementTitle } from './scores.js';
 import {
   mutatorChips,
   mutatorIds,
@@ -72,5 +79,32 @@ describe('mutators on screen', () => {
     expect(chips).toMatch(/5\srounds/);
     expect(chips).toMatch(/1\slife/);
     expect(chips).toContain('Sudden death');
+  });
+
+  it('head the last round Golden round, its points multiplied, under Golden round', () => {
+    const lastNext = (factor: number) => {
+      const state = createMatch({
+        seed: 3,
+        ruleset: {
+          ...defaultRuleset,
+          scoring: { ...defaultRuleset.scoring, maxRounds: 5, lastRoundFactor: factor },
+        },
+        terrainConfig: defaultTerrainConfig,
+        players: [
+          { name: 'a', isBot: true },
+          { name: 'b', isBot: true },
+        ],
+      });
+      state.phase = 'intermission';
+      state.pendingPhase = 'combat';
+      state.round = 4;
+      return state;
+    };
+    expect(announcementTitle(lastNext(1))).toBe('Final round');
+    expect(announcementTitle(lastNext(2))).toBe('Golden round');
+    expect(announcementLines(lastNext(2)).map((l) => l.text)).toEqual([
+      'Every point counts ×2',
+      'Fire!',
+    ]);
   });
 });
