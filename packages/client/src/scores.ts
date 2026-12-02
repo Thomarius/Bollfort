@@ -227,7 +227,7 @@ export function endOfMatchText(state: MatchState, humanPlayer: number): string {
   if (winners.length === 0) return t('end.nobody');
 
   // Whole sentences for each, "on points" or not: where it goes differs between languages.
-  const points = state.endedBy === 'round_cap';
+  const points = state.endedBy === 'round_cap' || state.endedBy === 'all_out';
   const say = (plain: TextKey, onPoints: TextKey, params: TextParams = {}): string =>
     t(points ? onPoints : plain, params);
   if (isTeamMatch(state)) {

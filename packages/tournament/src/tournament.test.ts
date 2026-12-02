@@ -639,6 +639,12 @@ describe('a played match', () => {
     const out = placings(state([player(0, 20, 4), player(1, 30, 4)]), new Rng(1));
     expect(out.map((p) => p.team)).toEqual([1, 0]);
   });
+
+  it('places a match everyone went out of by score alone', () => {
+    const all = [player(0, 90, 2), player(1, 30, 5), player(2, 60, 5)];
+    const allOut = { ...state(all), endedBy: 'all_out' } as unknown as MatchState;
+    expect(placings(allOut, new Rng(1)).map((p) => p.team)).toEqual([0, 2, 1]);
+  });
 });
 
 describe('a table', () => {

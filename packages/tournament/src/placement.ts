@@ -10,7 +10,8 @@ export interface Placing {
  * A finished match's teams, best placed first (TOURNAMENT §1.6): teams still in by score,
  * then teams knocked out by how late they went out, the later first. A tie — a shared win
  * at the cap, a simultaneous knockout — goes to the higher score, then to the later
- * knockout, then to `coin`, the tournament's stream for this match.
+ * knockout, then to `coin`, the tournament's stream for this match. A match every team
+ * went out of, decided on points (`all_out`, PLAN §1.7), is placed by score alone.
  */
 export function placings(state: MatchState, coin: Rng): Placing[] {
   const teams = [...new Set(state.players.map((p) => p.team))].sort((a, b) => a - b);
@@ -21,10 +22,11 @@ export function placings(state: MatchState, coin: Rng): Placing[] {
     // Drawn for every team in team order, so the coin is the same whoever ties.
     return { team, score: teamScore(state, team), alive, outRound, coin: coin.nextU32() };
   });
+  const byScore = state.endedBy === 'all_out';
   rows.sort(
     (a, b) =>
       Number(b.alive) - Number(a.alive) ||
-      (a.alive ? 0 : b.outRound - a.outRound) ||
+      (a.alive || byScore ? 0 : b.outRound - a.outRound) ||
       b.score - a.score ||
       b.outRound - a.outRound ||
       a.coin - b.coin,

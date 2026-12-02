@@ -49,7 +49,7 @@ import { SnapshotSchema } from './snapshot.js';
  * `hazards.grunts`, the snapshot's raid — and fire at any island, your own and a teammate's too
  * (docs/MUTATORS.md §6, 2026-12-02).
  */
-export const PROTOCOL_VERSION = 52;
+export const PROTOCOL_VERSION = 53;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

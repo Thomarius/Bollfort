@@ -142,6 +142,9 @@ describe('the end of a match', () => {
     expect(endOfMatchText(lastStanding, 0)).toBe('Cy wins');
     const onPoints = state({ players, winners: [2], endedBy: 'round_cap' });
     expect(endOfMatchText(onPoints, 0)).toBe('Cy wins on points');
+    // Everyone out, the best score wins: on points too.
+    const allOut = state({ players, winners: [2], endedBy: 'all_out' });
+    expect(endOfMatchText(allOut, 0)).toBe('Cy wins on points');
   });
 
   it('calls a tie at the top a shared win, not a draw', () => {

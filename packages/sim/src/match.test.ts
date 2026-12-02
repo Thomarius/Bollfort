@@ -291,13 +291,58 @@ describe('round resolution', () => {
     expect(state.endedBy).toBe('elimination');
   });
 
-  it('calls a draw when the last players fail together', () => {
-    const state = startedMatch();
+  /** Every wall on `islands` razed, so their players fail at the next resolution. */
+  function raze(state: ReturnType<typeof startedMatch>, islands?: readonly number[]) {
     for (let i = 0; i < state.structure.length; i++) {
-      if (state.structure[i] === Structure.Wall) state.structure[i] = Structure.Empty;
+      if (
+        state.structure[i] === Structure.Wall &&
+        (islands === undefined || islands.includes(state.islandId[i]!))
+      ) {
+        state.structure[i] = Structure.Empty;
+      }
     }
+  }
+
+  it('gives the match to the best score when everyone is out, however early', () => {
+    const state = startedMatch(3);
+    raze(state, [1]);
+    state.players[0]!.score = 900;
+    runToResolution(state);
+    expect(state.players[0]!.eliminated).toBe(true);
+    expect(state.phase).not.toBe('game_over');
+    // The two left fail together; the one out first still has the most points.
+    raze(state);
+    state.players[1]!.score = 500;
+    state.players[2]!.score = 700;
     runToResolution(state);
     expect(state.phase).toBe('game_over');
+    expect(state.endedBy).toBe('all_out');
+    expect(state.draw).toBe(false);
+    expect(state.winners).toEqual([0]);
+  });
+
+  it('shares a win on points among the teams tied when everyone is out', () => {
+    const state = startedMatch(3);
+    for (const player of state.players) player.score = player.id === 1 ? 100 : 400;
+    raze(state);
+    runToResolution(state);
+    expect(state.endedBy).toBe('all_out');
+    expect(state.winners).toEqual([0, 2]);
+  });
+
+  it('calls a draw when the last players fail together, without allOutOnPoints', () => {
+    const ruleset = withoutRoundCap(withoutContinues(fastRuleset()));
+    ruleset.elimination.allOutOnPoints = false;
+    const state = beginMatch(createMatch(options(2, 42, ruleset)));
+    for (const player of state.players) {
+      const castle = state.castles.find((c) => c.islandId === player.islandId)!;
+      applyAction(state, { kind: 'select_castle', player: player.id, castleId: castle.id });
+    }
+    state.players[0]!.score = 900;
+    raze(state);
+    runToResolution(state);
+    expect(state.phase).toBe('game_over');
+    expect(state.endedBy).toBe('elimination');
     expect(state.winners).toEqual([]);
     expect(state.draw).toBe(true);
   });
@@ -383,7 +428,11 @@ describe('full match', () => {
     const { state } = recordRandomPlayout(options(3, 5), 5, 60_000);
     expect(state.phase).toBe('game_over');
     expect(state.players.filter((p) => !p.eliminated).length).toBeLessThanOrEqual(1);
-    for (const id of state.winners) expect(state.players[id]!.eliminated).toBe(false);
+    // A survivor wins; only a match everyone went out of is won by someone out.
+    if (state.endedBy !== 'all_out') {
+      for (const id of state.winners) expect(state.players[id]!.eliminated).toBe(false);
+    }
+    expect(state.winners.length).toBeGreaterThan(0);
   });
 
   it('keeps cycling rounds for as long as nobody breaks a wall', () => {

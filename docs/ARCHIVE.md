@@ -13498,3 +13498,19 @@ campaign's (STEAM_ACHIEVEMENTS.md §4.2–§4.3).
   came in 81–86 % of levels and was made easy; Thaw in 3 % of Level 3's, medium. To check against
   the users' recordings once a campaign is recorded.
 - **Icons**: thirteen more, the campaign's on a field of sea, so they read as a set.
+
+## 16zs. Everyone out: the points decide (2026-12-02, PLAN §1.7)
+
+A versus match under Sudden death, Crazy tiles and Grunts ended with all eight players out, the
+last two in round 9, and its headline said draw although the table ranked a clear leader (1685
+points against 1287). Simultaneous elimination had been a draw whatever the scores since the
+start (`elimination.simultaneousIsDraw`); with one life it stopped being rare.
+
+- **The user's decision**: when every team is out, the best team score wins, a tie shared —
+  however early each went out, since one out early has usually banked far less. Considering only
+  the teams out in the last round was offered and declined.
+- **Built** as `elimination.allOutOnPoints` (on in the default ruleset, off in the schema's
+  default so older recordings replay as they ended) and a new end, `all_out` (hashed by the next
+  code, so no older hash changed; protocol 53). The headline says "wins on points"; Sole
+  survivor is not earned by it (it reads `elimination`), First win is; the Photo finish award
+  counts every player; a tournament places such a match by score alone.

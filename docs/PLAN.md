@@ -43,7 +43,7 @@ LOBBY
 -> CANNON_PLACE    place the cannons you earned, ending early once done
 -> COMBAT ...
 -> GAME_OVER       last player standing, or the best score at the round cap;
-                   simultaneous elimination is a draw
+                   everyone out, the best score of all
 ```
 
 Phase durations are in `ruleset.phases`. The intermission is not decoration: its length
@@ -194,8 +194,12 @@ to 20), or earlier when one player is left. **The cap is the main win condition,
 tie-breaker**: most matches reach it, so the scoring formula is the game's balance and
 elimination the exception. At the cap the highest score among those still in wins, and a
 tie is a shared win — which is not a draw. **A player who is out cannot win however many
-points they had**, which keeps attacking worth it for somebody behind. Simultaneous
-elimination is a draw whatever the scores.
+points they had** while anybody is still in, which keeps attacking worth it for somebody
+behind. **When everyone is out, the points decide** (the user's, 2026-12-02), however early
+each went out — whoever went out early has usually banked far less — and a tie is shared
+(`elimination.allOutOnPoints`, the match ending `all_out`; tournaments place such a match by
+score alone). It replaced a draw whatever the scores, which Sudden death made common;
+`simultaneousIsDraw` still decides for recordings made before.
 
 Points are banked at each build-phase resolution, after the sweep, by every player holding
 a sealed castle:

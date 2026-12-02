@@ -153,15 +153,18 @@ export function awardCandidates(log: MatchLog, state: Judged, humanPlayer = -1):
       t('award.frontRunner.detail', { n: front[1], rounds: seen }),
     );
 
-  // A close win at the cap, for each winner: by under 5% of their score.
-  if (state.endedBy === 'round_cap' && state.winners.length > 0) {
+  // A close win on points, for each winner: by under 5% of their score. At the cap only
+  // those still in were in the running; with everyone out, everyone was.
+  const allOut = state.endedBy === 'all_out';
+  if ((state.endedBy === 'round_cap' || allOut) && state.winners.length > 0) {
+    const running = (s: { eliminated: boolean }): boolean => allOut || !s.eliminated;
     const scores = standings(state as MatchState)
-      .filter((s) => !s.eliminated)
+      .filter(running)
       .map((s) => s.score);
     const [first = 0, second = 0] = scores;
     const winnerSet = new Set(state.winners);
     const runnerUp = standings(state as MatchState).find(
-      (s) => !winnerSet.has(s.player) && !s.eliminated,
+      (s) => !winnerSet.has(s.player) && running(s),
     );
     const margin = first - (runnerUp?.score ?? second);
     if (runnerUp !== undefined && first > 0 && margin > 0 && margin < first * 0.05) {

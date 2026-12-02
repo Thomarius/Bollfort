@@ -236,6 +236,7 @@
   "elimination": {
     "onZeroEnclosedCastles": true,
     "simultaneousIsDraw": true,
+    "allOutOnPoints": true,
     "continues": 2,
     "extraCannonsPerContinue": 1,
     "resetPieceScheduleOnContinue": true,

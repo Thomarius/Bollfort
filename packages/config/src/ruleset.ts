@@ -826,6 +826,13 @@ export const RulesetSchema = z
       onZeroEnclosedCastles: z.boolean(),
       simultaneousIsDraw: z.boolean(),
       /**
+       * When every team is out, the best team score wins however early each went out, a
+       * tie shared (the user's, 2026-12-02): a match where everyone fell, Sudden death's
+       * above all, still has a winner. Over `simultaneousIsDraw` when set. Off by
+       * default so recordings made before replay as they ended.
+       */
+      allOutOnPoints: z.boolean().default(false),
+      /**
        * Lives. Failing to seal a castle spends one instead of ending the match: the
        * island is wiped, a fresh castle is chosen, and a new ring is raised around it.
        * Zero means failing is final, which is how the game behaved before this existed.

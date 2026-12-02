@@ -436,8 +436,10 @@ function stripEliminated(state: MatchState, playerId: number): void {
  *
  * Outlasting every other team wins however the scores stand. At the cap the best team
  * score among those still in wins, and a tie is shared — a team that is out never wins
- * on points, which is what keeps attacking worth it for a side behind. The winners are
- * every member of the winning teams.
+ * on points while another is still in, which is what keeps attacking worth it for a side
+ * behind. When every team is out at once, under `allOutOnPoints` the best team score of
+ * all wins, whenever each went out (PLAN §1.7). The winners are every member of the
+ * winning teams.
  */
 function checkGameOver(state: MatchState): boolean {
   if (state.ruleset.campaign !== undefined) {
@@ -453,14 +455,14 @@ function checkGameOver(state: MatchState): boolean {
   if (aliveTeams.length > 1 && !capped) return false;
   const membersOf = (teams: readonly number[]): number[] =>
     state.players.filter((p) => teams.includes(p.team)).map((p) => p.id);
+  const onPoints = (teams: readonly number[]): number[] => {
+    const top = Math.max(...teams.map((t) => teamScore(state, t)));
+    return membersOf(teams.filter((t) => teamScore(state, t) === top));
+  };
   if (aliveTeams.length > 1) {
-    const top = Math.max(...aliveTeams.map((t) => teamScore(state, t)));
-    endMatch(
-      state,
-      membersOf(aliveTeams.filter((t) => teamScore(state, t) === top)),
-      false,
-      'round_cap',
-    );
+    endMatch(state, onPoints(aliveTeams), false, 'round_cap');
+  } else if (aliveTeams.length === 0 && state.ruleset.elimination.allOutOnPoints) {
+    endMatch(state, onPoints([...new Set(state.players.map((p) => p.team))]), false, 'all_out');
   } else {
     endMatch(
       state,
@@ -1116,6 +1118,7 @@ const MATCH_END_CODES: readonly MatchEnd[] = [
   'round_cap',
   'level_cleared',
   'level_lost',
+  'all_out',
 ];
 /** The same for loadouts; a variant added goes at the end. */
 const VARIANT_CODES: readonly TowerVariant[] = [

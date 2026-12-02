@@ -281,7 +281,9 @@ export const SnapshotSchema = z
     nextShotId: z.number().int().nonnegative(),
     winners: z.array(z.number().int().nonnegative()),
     draw: z.boolean(),
-    endedBy: z.enum(['elimination', 'round_cap', 'level_cleared', 'level_lost']).nullable(),
+    endedBy: z
+      .enum(['elimination', 'round_cap', 'level_cleared', 'level_lost', 'all_out'])
+      .nullable(),
     /** A campaign level's fleet; absent from versus play's snapshots. */
     campaign: CampaignSnapshotSchema.optional(),
     /** The Grunts mutator's raid; absent without it. */

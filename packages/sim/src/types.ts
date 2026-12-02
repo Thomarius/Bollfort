@@ -496,7 +496,7 @@ export type MatchEvent =
  * with several still in, when the highest score among them wins. A campaign level ends
  * cleared, every player still in it the winners, or lost (docs/CAMPAIGN.md §8.3, §9).
  */
-export type MatchEnd = 'elimination' | 'round_cap' | 'level_cleared' | 'level_lost';
+export type MatchEnd = 'elimination' | 'round_cap' | 'level_cleared' | 'level_lost' | 'all_out';
 
 export interface RoundResult {
   player: number;
