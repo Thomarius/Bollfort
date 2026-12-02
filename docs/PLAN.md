@@ -2104,6 +2104,13 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     kept, dropped, or kept for the campaign alone (its ruleset is built from versus play's, so
     the one switch covers both today).
 
+17. **Mutators — designed, not built** (the user's, 2026-12-02; `docs/MUTATORS.md`): optional rule
+    variations for versus, chosen at the table, any combination but Easy patching with Purist.
+    Thirteen in three stages: eight that are only ruleset values (Sudden death, Rush hour, Loose
+    cannons, Sloppy masonry, Arsenal, Easy patching, Purist, Sprint) with the frame, then Golden
+    round, Earthquake and Stiff pieces, then Ice age (the campaign's ice) and Crazy tiles; Grunts
+    after, with a design pass of its own. Special towers keep their own switch.
+
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the
 UI polish, all in ARCHIVE 11h; 11.11 the second visual pass and 11.12 the first
