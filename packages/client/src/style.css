@@ -9151,10 +9151,25 @@ body.in-match .backdrop-life {
   }
 }
 
+/* The rays turn and grow by their gradients, not by a transform: a box turned and scaled spills
+   past the summary, which scrolls, and held at its last frame it left both scrollbars showing. */
+@property --rays-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --rays-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 @keyframes cleared-rays {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) rotate(0) scale(0.4);
+    --rays-turn: 0deg;
+    --rays-scale: 0.4;
   }
 
   25% {
@@ -9163,7 +9178,8 @@ body.in-match .backdrop-life {
 
   to {
     opacity: 0;
-    transform: translate(-50%, -50%) rotate(50deg) scale(1.3);
+    --rays-turn: 50deg;
+    --rays-scale: 1.3;
   }
 }
 
@@ -9291,9 +9307,11 @@ body.in-match .backdrop-life {
       route-bob 2.4s ease-in-out 2.05s infinite;
   }
 
+  /* Sideways the headline's stamp, scaled up as it lands, is cut rather than scrolled to. */
   body.flourishes .end-screen:not(.held) .campaign-end.cleared {
     position: relative;
     isolation: isolate;
+    overflow-x: hidden;
   }
 
   body.flourishes .end-screen:not(.held) .campaign-end.cleared .headline {
@@ -9309,20 +9327,28 @@ body.in-match .backdrop-life {
       cleared-shine 900ms ease-in-out 750ms both;
   }
 
+  /* As wide as the summary, so nothing of it reaches past its sides, and lifted by half its
+     height, so nothing past its foot. */
   body.flourishes .end-screen:not(.held) .campaign-end.cleared::before {
     content: '';
     position: absolute;
-    left: 50%;
+    left: 0;
+    right: 0;
     top: 2rem;
     z-index: 0;
-    width: 26rem;
     height: 26rem;
-    border-radius: 50%;
+    transform: translateY(-50%);
     background: repeating-conic-gradient(
+      from var(--rays-turn),
       color-mix(in srgb, var(--accent) 22%, transparent) 0 6deg,
       transparent 6deg 18deg
     );
-    mask: radial-gradient(circle, #000 0, #000 18%, transparent 62%);
+    mask: radial-gradient(
+      circle,
+      #000 0,
+      #000 calc(3.3rem * var(--rays-scale)),
+      transparent calc(11.4rem * var(--rays-scale))
+    );
     pointer-events: none;
     animation: cleared-rays 2.4s ease-out 150ms both;
   }
@@ -11496,9 +11522,11 @@ body.reduced-motion .menu button.choice-card:hover {
     0 0 10px color-mix(in srgb, var(--swatch) 45%, transparent);
 }
 
+/* Without the gap `.shape` keeps before a name, which set it off-centre to the left. */
 .colour-picker .colour-choice .shape {
   width: 1.35rem;
   height: 1.35rem;
+  margin: 0;
   transition: transform 120ms;
 }
 

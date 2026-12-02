@@ -1200,8 +1200,10 @@ export async function runSession(
           structuresChanged = true;
           break;
         case 'phase_changed':
-          // A gun still falling as its phase ends lands at once: combat fires it.
-          scene.flourishes.landAll();
+          // A gun still falling as combat begins lands at once: combat fires it. Not as the
+          // cannon phase ends, into its intermission: the last gun placed ends the phase in the
+          // same step, and would never be seen to fall.
+          if (event.phase !== 'intermission') scene.flourishes.landAll();
           controls.resetRotation();
           territoryChanged = true;
           structuresChanged = true;
