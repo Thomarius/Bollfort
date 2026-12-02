@@ -410,4 +410,27 @@ describe("the campaign's graph (CAMPAIGN §14.1)", () => {
       expect(html).toContain('Final battle');
     }
   });
+
+  it('gives each upgrade link one tip, whether chosen or not, alone or in co-op', () => {
+    // Tips open on hover, and a mark is inside its link: two tips there would open together.
+    const tips = (html: string): number[] =>
+      [...html.matchAll(/<li class="path-link upgrade[^]*?<\/li>/g)].map(
+        (m) => m[0].match(/data-tip=/g)?.length ?? 0,
+      );
+    const base = campaign('normal', 'tips');
+    expect(tips(campaignGraphMarkup(config, base))).toEqual([1, 1]);
+    const alone = { ...base, carry: { ...base.carry, upgrades: [['shotSpeed' as UpgradeKind]] } };
+    const aloneHtml = campaignGraphMarkup(config, alone);
+    expect(tips(aloneHtml)).toEqual([1, 1]);
+    expect(aloneHtml).toMatch(/class="path-upgrade"[^>]*data-tip=/);
+    const team = {
+      ...alone,
+      players: [{ name: 'Ada' }, { name: 'Bo' }],
+      carry: { ...alone.carry, upgrades: [['shotSpeed' as UpgradeKind], []] },
+    };
+    const teamHtml = campaignGraphMarkup(config, team);
+    expect(tips(teamHtml)).toEqual([1, 1]);
+    expect(teamHtml).toContain('Ada: ');
+    expect(teamHtml).toContain('Bo: …');
+  });
 });

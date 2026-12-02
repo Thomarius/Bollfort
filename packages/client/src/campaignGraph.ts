@@ -22,34 +22,47 @@ import { upgradeName } from './campaignScreens.js';
  * other upgrade places.
  */
 
-function upgradeMark(upgrade: PathUpgrade, player: number): string {
+/** An upgrade taken, by its name: a tower's own where the card was a tower. */
+function takenName(upgrade: PathUpgrade): string {
+  return upgrade.kind === 'tower' && upgrade.tower !== null
+    ? towerName(variantKind(upgrade.tower))
+    : upgradeName(upgrade.kind);
+}
+
+/** A player's upgrade on its badge, with its name as its tip where `tip`. */
+function upgradeMark(upgrade: PathUpgrade, player: number, tip: boolean): string {
   const colour = playerCssColour(player);
-  const name =
-    upgrade.kind === 'tower' && upgrade.tower !== null
-      ? towerName(variantKind(upgrade.tower))
-      : upgradeName(upgrade.kind);
   const icon =
     upgrade.kind === 'tower' && upgrade.tower !== null
       ? towerSvg(variantKind(upgrade.tower), colour)
       : UPGRADE_ICONS[upgrade.kind];
-  return `<span class="path-upgrade" style="color:${colour}" data-tip="${escape(name)}">${icon}</span>`;
+  const tipped = tip ? ` data-tip="${escape(takenName(upgrade))}"` : '';
+  return `<span class="path-upgrade" style="color:${colour}"${tipped}>${icon}</span>`;
 }
 
-/** The link after a stage: a plain line, or an upgrade's badge and what each player took there. */
+/**
+ * The link after a stage: a plain line, or an upgrade's badge and what each player took there.
+ * One tip only, since a tip shows on hover and the mark is inside the link, so both would open
+ * together: that an upgrade comes, until one is taken; then alone, the upgrade's name on its
+ * mark; in co-op, who took what on the link.
+ */
 function linkMarkup(stage: PathStage, players: readonly string[]): string {
   const upgrade = stage.upgrade;
   if (upgrade === null) return '<li class="path-link" aria-hidden="true"></li>';
   const chosen = upgrade.taken.some((u) => u !== null);
+  const team = players.length > 1;
   const marks = chosen
-    ? upgrade.taken.map((u, player) => (u === null ? '' : upgradeMark(u, player))).join('')
+    ? upgrade.taken.map((u, player) => (u === null ? '' : upgradeMark(u, player, !team))).join('')
     : `<span class="path-badge">${BADGE}</span>`;
-  const tip =
-    players.length > 1 && chosen
+  const tip = !chosen
+    ? t('campaign.pathUpgradeTip')
+    : team
       ? upgrade.taken
-          .map((u, p) => `${players[p] ?? ''}: ${u === null ? '…' : upgradeName(u.kind)}`)
+          .map((u, p) => `${players[p] ?? ''}: ${u === null ? '…' : takenName(u)}`)
           .join(' · ')
-      : t('campaign.pathUpgradeTip');
-  return `<li class="path-link upgrade${chosen ? ' taken' : ''}" data-tip="${escape(tip)}"><span class="path-marks">${marks}</span><small>${escape(t('campaign.pathUpgrade'))}</small></li>`;
+      : null;
+  const tipped = tip === null ? '' : ` data-tip="${escape(tip)}"`;
+  return `<li class="path-link upgrade${chosen ? ' taken' : ''}"${tipped}><span class="path-marks">${marks}</span><small>${escape(t('campaign.pathUpgrade'))}</small></li>`;
 }
 
 function stageMarkup(stage: PathStage): string {

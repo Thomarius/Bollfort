@@ -3,6 +3,7 @@ import { SHIP_KINDS, type ArtConfig } from '@bollfort/config';
 import { SHIP_SIZE, shipPosition, type MatchState } from '@bollfort/sim';
 
 import { clearDrawn } from './clearDrawn.js';
+import { levelCleared } from './retreat.js';
 import { playerColour, tileX, tileY, type ViewTransform } from './theme.js';
 
 /**
@@ -66,7 +67,10 @@ export class SeaMarks {
   drawHealth(state: MatchState, view: ViewTransform): void {
     const fleet = state.campaign;
     const rules = state.ruleset.campaign;
-    const shown = fleet !== null && rules !== undefined && fleet.ships.length > 0;
+    // Not once the level is cleared: the fleet is drawn sailing off (`retreat.ts`) while the
+    // sim's ships stay where they were, and their health would be left hanging in the sea.
+    const shown =
+      fleet !== null && rules !== undefined && fleet.ships.length > 0 && !levelCleared(state);
     if (!shown && !this.healthShown) return;
     const g = this.health;
     clearDrawn(g);
