@@ -315,6 +315,10 @@ export type MatchEvent =
       continuesRemaining: number;
     }
   | { kind: 'walls_swept'; tick: number; tiles: number[] }
+  /** Crazy tiles' wild piece fitting nowhere, passed over (docs/MUTATORS.md §5.2). */
+  | { kind: 'piece_skipped'; tick: number; player: number; pieceId: number }
+  /** Ice age's ice, laid as a build phase opens (docs/MUTATORS.md §5.1). */
+  | { kind: 'ice_formed'; tick: number; tiles: number[] }
   /** An Earthquake's tiles, as a build phase opens (docs/MUTATORS.md §4.2). */
   | { kind: 'walls_quaked'; tick: number; tiles: number[] }
   /** An Architect's repair as a barrage ends: the walls it rebuilt for its owner. */

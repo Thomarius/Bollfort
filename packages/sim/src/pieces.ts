@@ -159,6 +159,30 @@ const BASE_SHAPES: Readonly<Record<string, readonly Cell[]>> = {
   ],
 };
 
+/** Cells from a picture, `#` a cell, any other character none; rows top to bottom. */
+function drawn(picture: readonly string[]): Cell[] {
+  const cells: Cell[] = [];
+  picture.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] === '#') cells.push([x, y]);
+  });
+  return cells;
+}
+
+/**
+ * Crazy tiles' pieces (docs/MUTATORS.md §5.2, the user's designs of 2026-12-02): eight cells each,
+ * dealt only from `build.wildPiece`, never by the size bands. After the base shapes, so every
+ * piece before them keeps its id and old recordings their pieces.
+ */
+const WILD_SHAPES: Readonly<Record<string, readonly Cell[]>> = {
+  bar_8: drawn(['####', '####']),
+  c_8: drawn(['###', '#', '#', '###']),
+  stair_8: drawn(['##', ' ##', '  ##', '   ##']),
+  corner_8: drawn(['###', '###', '##']),
+  h_8: drawn(['#  #', '####', '#  #']),
+  ring_8: drawn(['###', '# #', '###']),
+  pyramid_8: drawn(['  #', ' ###', '## ##']),
+};
+
 /** Rotates 90 degrees clockwise and shifts back to the origin. */
 function rotateCw(cells: readonly Cell[]): Cell[] {
   const rotated = cells.map(([x, y]) => [-y, x] as Cell);
@@ -192,9 +216,10 @@ function buildPiece(id: number, name: string, base: readonly Cell[]): PieceDef {
   return { id, name, size: base.length, rotations, bounds: sizes };
 }
 
-export const PIECE_CATALOGUE: readonly PieceDef[] = Object.entries(BASE_SHAPES).map(
-  ([name, base], index) => buildPiece(index, name, base),
-);
+export const PIECE_CATALOGUE: readonly PieceDef[] = Object.entries({
+  ...BASE_SHAPES,
+  ...WILD_SHAPES,
+}).map(([name, base], index) => buildPiece(index, name, base));
 
 const BY_NAME = new Map(PIECE_CATALOGUE.map((p) => [p.name, p]));
 
@@ -206,6 +231,12 @@ export function pieceByName(name: string): PieceDef {
     );
   }
   return piece;
+}
+
+/** Whether the piece at this place in the queue is Crazy tiles' wild one (§5.2). */
+export function isWildSlot(ruleset: Ruleset, index: number): boolean {
+  const wild = ruleset.build.wildPiece;
+  return wild !== null && index === wild.slot && ruleset.build.pieceScript?.[index] === undefined;
 }
 
 export function pieceById(id: number): PieceDef {
@@ -293,6 +324,14 @@ export function pieceAt(ruleset: Ruleset, seed: number, round: number, index: nu
   // The tutorial's pieces, each the one its gap needs (docs/TUTORIAL.md); no match has any.
   const scripted = ruleset.build.pieceScript?.[index];
   if (scripted !== undefined) return pieceByName(scripted).id;
+  // Crazy tiles (docs/MUTATORS.md §5.2): one place of every round's queue from the wild pieces,
+  // drawn from the same coordinates mixed apart from the bag's draw.
+  const wild = ruleset.build.wildPiece;
+  if (wild !== null && index === wild.slot) {
+    const rng = new Rng(mix32(drawSeed(seed, round, index) ^ 0x27d4eb2f));
+    const entry = wild.pieces[rng.nextWeightedIndex(wild.pieces.map((p) => p.weight))];
+    return pieceByName((entry as { name: string }).name).id;
+  }
   const pool = poolForRound(ruleset, round);
   const rng = new Rng(drawSeed(seed, round, index));
   return pool.ids[rng.nextWeightedIndex(pool.weights)] as number;

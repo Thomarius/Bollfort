@@ -215,7 +215,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 48 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -287,9 +287,10 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
 - **Mutators** (PLAN §11 item 17; `docs/MUTATORS.md`, approved 2026-12-02): optional rule
   variations for versus chosen at the table, each a partial ruleset in `config/mutators.default.json`
   merged after the settings (`applySettings`), named in the ruleset's `mutators`; any combination
-  but Easy patching with Purist. M1 (the frame and the eight values mutators) and M2 (Golden
-  round, Earthquake, Stiff pieces) built; the users' play of them next, then M3 (Ice age, Crazy
-  tiles, its shapes chosen with the user first). Special towers keep their own switch.
+  but Easy patching with Purist. M1–M3 built (the frame, the eight values mutators, Golden
+  round, Earthquake, Stiff pieces, Ice age, Crazy tiles with the user's shapes); the users' play
+  of them next, then Grunts (M4) after a design pass of its own. Special towers keep their own
+  switch.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

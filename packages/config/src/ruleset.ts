@@ -740,6 +740,21 @@ export const RulesetSchema = z
        */
       fixedOrientation: z.boolean().default(false),
       /**
+       * Crazy tiles (docs/MUTATORS.md §5.2): the place `slot` of every round's queue (0 the
+       * first) is drawn from these pieces, by weight, in place of the bag; null, never. A wild
+       * piece that fits nowhere on its holder's ground is passed over. Null by default, so
+       * recordings made before it replay.
+       */
+      wildPiece: z
+        .strictObject({
+          slot: z.number().int().nonnegative(),
+          pieces: z
+            .array(z.strictObject({ name: z.string(), weight: z.number().positive() }))
+            .min(1),
+        })
+        .nullable()
+        .default(null),
+      /**
        * After the build clock runs out, a short window in which every player may place
        * the one piece they are holding, and no more — so a piece being lined up as the
        * clock hit zero is not simply lost. Ends early once everyone still in has used
@@ -898,8 +913,21 @@ export const RulesetSchema = z
          * many of its own wall tiles, drawn from the seed; null, none.
          */
         quake: z.strictObject({ tiles: z.number().int().positive() }).nullable().default(null),
+        /**
+         * Ice age (§5.1): as each build phase opens, `patches` patches of up to `patchSize`
+         * tiles, drawn in the island's own coordinates and laid on every island alike, lasting
+         * `buildPhases` build phases; null, none.
+         */
+        ice: z
+          .strictObject({
+            patches: z.number().int().positive(),
+            patchSize: z.number().int().positive(),
+            buildPhases: z.number().int().positive(),
+          })
+          .nullable()
+          .default(null),
       })
-      .default({ quake: null }),
+      .default({ quake: null, ice: null }),
 
     /**
      * The campaign level this match plays (docs/CAMPAIGN.md §15.1); absent in versus play,

@@ -1092,6 +1092,12 @@ export async function runSession(
           structuresChanged = true;
           break;
         }
+        case 'ice_formed':
+          // Ice age (docs/MUTATORS.md §5.1): each tile frosted over as a Frost Cannon's would be.
+          for (const tile of event.tiles) {
+            scene.noteFrost(tile % session.state.width, Math.floor(tile / session.state.width));
+          }
+          break;
         case 'tile_frozen':
           scene.noteFrost(
             event.tile % session.state.width,
@@ -1229,6 +1235,10 @@ export async function runSession(
           territoryChanged = true;
           break;
         }
+        case 'piece_skipped':
+          // Crazy tiles (docs/MUTATORS.md §5.2): the person's wild piece had no room anywhere.
+          if (event.player === session.humanPlayer) hud.callout(t('mutators.pieceSkipped'));
+          break;
         case 'walls_quaked': {
           // An Earthquake (docs/MUTATORS.md §4.2): each tile goes as a shot's would, in every
           // look; the screen shaken once if any of them was the person's.

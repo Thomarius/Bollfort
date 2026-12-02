@@ -1329,5 +1329,10 @@
   "mutator.earthquake": "Earthquake",
   "mutator.earthquake.what": "Every build phase opens with a few of each island's walls crumbling",
   "mutator.stiffPieces": "Stiff pieces",
-  "mutator.stiffPieces.what": "Each piece comes turned at random and cannot be turned"
+  "mutator.stiffPieces.what": "Each piece comes turned at random and cannot be turned",
+  "mutator.crazyTiles": "Crazy tiles",
+  "mutator.crazyTiles.what": "Every round deals one huge, odd piece of eight tiles",
+  "mutators.pieceSkipped": "Your crazy piece fits nowhere: passed over",
+  "mutator.iceAge": "Ice age",
+  "mutator.iceAge.what": "Patches of ice form on every island alike, and take no wall nor gun for two build phases"
 }

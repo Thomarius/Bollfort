@@ -2,8 +2,9 @@
 
 Optional rule variations for versus play, chosen by the host at the table, designed with the user
 on 2026-12-02. Each is small: a few values of the ruleset, or one small mechanic. Any combination
-may be played together, but for the one pair excluded in §3. **M1 and M2 built** (2026-12-02: the
-frame, the eight values mutators, Golden round, Earthquake, Stiff pieces); M3–M4 not yet (§7). Retired into the ARCHIVE once all are.
+may be played together, but for the one pair excluded in §3. **M1–M3 built** (2026-12-02: the
+frame, the eight values mutators, Golden round, Earthquake, Stiff pieces, Ice age, Crazy tiles);
+Grunts (M4) not yet (§7). Retired into the ARCHIVE once all are.
 
 **Special towers are not a mutator** (the user's, 2026-12-02): they have grown into a major part
 of the game and keep their own switch (`settings.specials`), which may yet become on by default.
@@ -159,50 +160,53 @@ dealing each island the mirrored orientation would need per-island pieces, so it
 The campaign's ice (`sim/campaign/ice.ts`, CAMPAIGN §7) reused: frozen land takes no piece and no
 gun, is not wall, and lasts a number of build phases, counted down as each battle opens.
 
-`hazards.ice: { patches, patchSize, buildPhases } | null` (3 patches of 1–3 tiles, lasting 2
-build phases, to start). As each build phase opens, the patches are drawn once in the island's own
-coordinates (`streamFor(seed, 'ice')` forked by round) and stamped onto every island through the
-pattern's translation and mirroring (`terrain.ts`), so **every island gets the same ice**. A tile
-is frozen only where it is land with no structure and no ice already, so the patches differ where
-the islands' walls do.
+`hazards.ice: { patches, patchSize, buildPhases } | null` (3 patches of up to 3 tiles, lasting 2
+build phases). As each build phase opens, before the freezes are started, the patches are drawn
+once on island 1's land in its own coordinates (`streamFor(seed, 'ice')` forked by round, each
+patch grown a tile at a time) and stamped onto every live island (`sim/src/iceAge.ts`), so **every
+island gets the same ice**. The match keeps no island placements, so each island's frame is found
+from the land itself: its box laid over island 1's every way it may be mirrored, the one that
+matches taken. A tile freezes only where the land is free and not frozen already, so the patches
+differ where the islands' walls do. One event, `ice_formed`, with every tile: each style's frost on
+each, and one frost sound.
 
-The changes to the simulation:
+The changes to the simulation, none of which changes a match without lasting ice:
 
-- `match.ts` ages the ice only in a campaign (`ageIce`, line 738) and clears every freeze when a
-  phase ends in versus (line 851): both gates become "is there lasting ice".
-- `freezeFromFleet` takes its duration from the campaign's rules; a shared `freezeLasting(state,
-tile, builds)` is split out for both callers.
+- `match.ts` ages lasting ice as each battle opens in every match (`ageIce`, which does nothing
+  without any), and as a build phase ends keeps lasting ice in every match, where versus play
+  cleared every freeze.
+- A gun is refused on lasting ice in every match (`canPlaceCannon`), where only a campaign asked.
 - Every style already draws a freeze (the Frost Cannon's), and placements and bots already meet
-  frozen tiles.
+  frozen tiles: at Level 5, whole matches with no plan gone otherwise.
 
 ### 5.2 Crazy tiles
 
 `build.wildPiece: { slot, pieces: [{ name, weight }] } | null`. Position `slot` (3, the fourth
 piece) of every round's queue is drawn from the wild pieces instead of the bag, by `pieceAt`, from
-the same draw seed. It is never part of the size bands, so the size schedule is untouched.
+the same coordinates mixed apart from the bag's draw (`isWildSlot`). It is never part of the size
+bands, so it goes with Easy patching and Purist.
 
-**Skipped when it fits nowhere** (the user's, 2026-12-02): there is no discarding a piece, so a wild
-piece that fits nowhere would end its holder's build phase. When it becomes the player's current
-piece, and after every placement on that player's island while they hold it (a teammate may be
-building there), the simulation checks for any legal placement on their island; finding none, the
-queue moves on to the next piece and an event `piece_skipped` tells the client. A check is one
-scan of the island per rotation, done rarely.
+**Passed over when it fits nowhere** (the user's, 2026-12-02): there is no discarding a piece, so a
+wild piece that fits nowhere would end its holder's build phase. As a build phase opens and after
+every placement, each player holding a wild piece is checked for any legal placement where they may
+build, in the rotations the rules allow (`fitsAnywhere`, `passUnplaceable` in `placement.ts`);
+finding none, the queue moves on to the next piece and an event `piece_skipped` brings the person a
+callout. Only a player holding a wild piece is scanned, so it costs nothing the rest of the time.
 
-The shapes, 6–9 cells, odd but buildable with; to be chosen with the user:
+**The shapes are the user's** (2026-12-02), eight cells each, appended to the catalogue after the
+base shapes so every old piece keeps its id (`WILD_SHAPES` in `sim/pieces.ts`, drawn from pictures):
 
 ```
-crazy_c7   crazy_h7   crazy_stair8   crazy_ring8   crazy_s9    crazy_y6
-###        #.#        #...           ###         ##...       ....#
-#..        ###        ##..           #.#         .#...       #####
-###        #.#        .##.           ###         .###.
-                      ..##                       ...#.
-                                                 ...##
+bar_8   c_8   stair_8   corner_8   h_8    ring_8   pyramid_8
+####    ###   ##        ###        #  #   ###        #
+####    #      ##       ###        ####   # #       ###
+        #       ##      ##         #  #   ###      ## ##
+        ###      ##
 ```
 
-They join `BASE_SHAPES` in `sim/pieces.ts`. Before building: check the piece preview, the ghost
-and every style's corner piece cope with a piece wider than 3x3, and time the bots' placement
-search on a 9-cell piece (its cost grows with the cells and rotations; the planning budget is
-tight, CLAUDE.md's gotchas).
+The ghost draws any piece's cells, and there is no piece preview; the bots search them as any piece
+(their placement keys allow eight cells' offsets), at no cost a tick worth measuring: Level 5's
+p99.9 was 13.5 ms with them, 15.6 ms without.
 
 ## 6. Grunts (a separate stage)
 
@@ -236,7 +240,7 @@ its own design pass before building.
    field and the protocol bump, the lobby's checklist and chips, the end screen, the texts, the
    combination test — and the eight values mutators with it, since they are only config.
 2. **M2 — built 2026-12-02**: Golden round, Earthquake, Stiff pieces (protocol 50).
-3. **M3**: Ice age, Crazy tiles (the shapes chosen with the user first).
+3. **M3 — built 2026-12-02**: Ice age, Crazy tiles (protocol 51).
 4. **M4**: Grunts, after its own design pass.
 
 Each stage is played by the users before the next is built.

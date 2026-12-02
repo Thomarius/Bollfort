@@ -100,5 +100,55 @@
         "fixedOrientation": true
       }
     }
+  },
+  "crazyTiles": {
+    "ruleset": {
+      "build": {
+        "wildPiece": {
+          "slot": 3,
+          "pieces": [
+            {
+              "name": "bar_8",
+              "weight": 1
+            },
+            {
+              "name": "c_8",
+              "weight": 1
+            },
+            {
+              "name": "stair_8",
+              "weight": 1
+            },
+            {
+              "name": "corner_8",
+              "weight": 1
+            },
+            {
+              "name": "h_8",
+              "weight": 1
+            },
+            {
+              "name": "ring_8",
+              "weight": 1
+            },
+            {
+              "name": "pyramid_8",
+              "weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "iceAge": {
+    "ruleset": {
+      "hazards": {
+        "ice": {
+          "patches": 3,
+          "patchSize": 3,
+          "buildPhases": 2
+        }
+      }
+    }
   }
 }

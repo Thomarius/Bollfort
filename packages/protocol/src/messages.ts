@@ -44,9 +44,10 @@ import { SnapshotSchema } from './snapshot.js';
  * table's choice in its settings and its listing, their names in the ruleset (docs/MUTATORS.md,
  * 2026-12-02). 50: the mutators' mechanics in the ruleset — Golden round's
  * `scoring.lastRoundFactor`, Earthquake's `hazards`, Stiff pieces' `build.fixedOrientation`
- * (docs/MUTATORS.md M2, 2026-12-02).
+ * (docs/MUTATORS.md M2, 2026-12-02). 51: Crazy tiles' `build.wildPiece` and Ice age's
+ * `hazards.ice` in the ruleset (docs/MUTATORS.md M3, 2026-12-02).
  */
-export const PROTOCOL_VERSION = 50;
+export const PROTOCOL_VERSION = 51;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

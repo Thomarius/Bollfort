@@ -2,16 +2,25 @@ import { defaultRuleset, defaultTerrainConfig, type Ruleset } from '@bollfort/co
 import { describe, expect, it } from 'vitest';
 
 import { createMatch } from './match.js';
-import { dealtRotation, pieceAt, sameRotation } from './pieces.js';
-import { canPlacePiece, currentPieceId, currentRotation } from './placement.js';
+import { dealtRotation, pieceAt, pieceById, pieceByName, sameRotation } from './pieces.js';
+import {
+  canPlacePiece,
+  currentPieceId,
+  currentRotation,
+  fitsAnywhere,
+  passUnplaceable,
+} from './placement.js';
 import { quake } from './quake.js';
+import { formIce } from './iceAge.js';
+import { startFreezes } from './frost.js';
+import { ageIce } from './campaign/ice.js';
 import { stateFromAscii } from './testing.js';
 import { Structure, type MatchState } from './types.js';
 
 /** The mechanics mutators bring (docs/MUTATORS.md §4): each off unless its mutator is chosen. */
 
 function withQuake(tiles: number): Ruleset {
-  return { ...defaultRuleset, hazards: { quake: { tiles } } };
+  return { ...defaultRuleset, hazards: { ...defaultRuleset.hazards, quake: { tiles } } };
 }
 
 /** Island 1's ring of wall round a castle beside island 2's, with a gun on island 1. */
@@ -122,10 +131,159 @@ describe('Stiff pieces', () => {
   });
 });
 
+describe('Crazy tiles', () => {
+  const WILD = ['bar_8', 'c_8', 'stair_8', 'corner_8', 'h_8', 'ring_8', 'pyramid_8'];
+  const crazy: Ruleset = {
+    ...defaultRuleset,
+    build: {
+      ...defaultRuleset.build,
+      wildPiece: { slot: 3, pieces: WILD.map((name) => ({ name, weight: 1 })) },
+    },
+  };
+
+  it("has the user's seven shapes, eight cells each", () => {
+    for (const name of WILD) expect(pieceByName(name).size, name).toBe(8);
+    expect(pieceByName('ring_8').rotations).toHaveLength(1);
+    expect(pieceByName('bar_8').rotations).toHaveLength(2);
+    expect(pieceByName('pyramid_8').rotations).toHaveLength(4);
+  });
+
+  it('deals a wild piece at its slot of every round and the bag everywhere else', () => {
+    for (let round = 1; round <= 10; round++) {
+      expect(WILD).toContain(pieceById(pieceAt(crazy, 7, round, 3)).name);
+      for (const index of [0, 1, 2, 4, 5]) {
+        expect(pieceAt(crazy, 7, round, index)).toBe(pieceAt(defaultRuleset, 7, round, index));
+      }
+    }
+    // Drawn, not fixed.
+    const drawnNames = new Set(
+      Array.from({ length: 30 }, (_, r) => pieceById(pieceAt(crazy, 7, r + 1, 3)).name),
+    );
+    expect(drawnNames.size).toBeGreaterThan(3);
+  });
+
+  it("passes over a wild piece with no room on its holder's island, and only then", () => {
+    const fitted = (seed: number): boolean => {
+      // Island 1 has a 3x3 of free land and no more: room for the ring and the corner only.
+      // Island 2's 7x7 has room for any of them.
+      const state = stateFromAscii(
+        `
+        #####.#########
+        #,,,#.#,,,,,,,#
+        #,,,#.#,,,,,,,#
+        #,,,#.#,,,,,,,#
+        #####.#,,,,,,,#
+        ......#,,,,,,,#
+        ......#,,,,,,,#
+        ......#,,,,,,,#
+        ......#########
+      `,
+        crazy,
+        `
+        11111.222222222
+        11111.222222222
+        11111.222222222
+        11111.222222222
+        11111.222222222
+        ......222222222
+        ......222222222
+        ......222222222
+        ......222222222
+      `,
+      );
+      state.phase = 'build';
+      state.seed = seed;
+      for (const player of state.players) {
+        player.pieceRound = 1;
+        player.pieceIndex = 3;
+      }
+      const name = pieceById(currentPieceId(state, 0)).name;
+      const fits = name === 'ring_8' || name === 'corner_8';
+      expect(fitsAnywhere(state, 0)).toBe(fits);
+      expect(fitsAnywhere(state, 1)).toBe(true);
+      passUnplaceable(state);
+      expect(state.players[0]!.pieceIndex).toBe(fits ? 3 : 4);
+      expect(state.players[1]!.pieceIndex).toBe(3);
+      expect(state.events.filter((e) => e.kind === 'piece_skipped')).toHaveLength(fits ? 0 : 1);
+      return fits;
+    };
+    // Seeds enough to deal both a piece that fits and one that does not.
+    const outcomes = new Set(Array.from({ length: 12 }, (_, seed) => fitted(seed + 1)));
+    expect(outcomes).toEqual(new Set([true, false]));
+  });
+});
+
+describe('Ice age', () => {
+  const icy: Ruleset = {
+    ...defaultRuleset,
+    hazards: { ...defaultRuleset.hazards, ice: { patches: 3, patchSize: 3, buildPhases: 2 } },
+  };
+
+  /** A real map of four, mirrored islands, at a build phase's opening. */
+  function opening(): MatchState {
+    const state = createMatch({
+      seed: 21,
+      ruleset: icy,
+      terrainConfig: defaultTerrainConfig,
+      players: [0, 1, 2, 3].map((i) => ({ name: `p${i}`, isBot: true })),
+    });
+    state.round = 2;
+    return state;
+  }
+
+  it('lays the same ice on every island, mirrored as the islands are', () => {
+    const state = opening();
+    formIce(state);
+    const byIsland = [1, 2, 3, 4].map(
+      (id) => state.frozen.filter((f) => state.islandId[f.tile] === id).length,
+    );
+    expect(byIsland[0]).toBeGreaterThan(0);
+    expect(new Set(byIsland).size).toBe(1);
+    // Equal on every island: a frame found for each, its mirroring and all; none would mean 0.
+    const event = state.events.find((e) => e.kind === 'ice_formed');
+    expect(event?.kind === 'ice_formed' ? event.tiles.length : 0).toBe(state.frozen.length);
+  });
+
+  it('takes no piece in its build phases and is gone after them', () => {
+    const state = opening();
+    formIce(state);
+    state.phase = 'build';
+    startFreezes(state);
+    const tile = (state.frozen[0] as { tile: number }).tile;
+    const x = tile % state.width;
+    const y = Math.floor(tile / state.width);
+    const player = (state.islandId[tile] as number) - 1;
+    // Any rotation of the held piece with a cell on the ice is refused for it.
+    let refused = false;
+    for (let r = 0; r < 4; r++) {
+      if (canPlacePiece(state, player, r, x, y) === 'frozen') refused = true;
+    }
+    expect(refused).toBe(true);
+    // Two build phases: aged as each of the next two battles opens.
+    ageIce(state);
+    expect(state.frozen.some((f) => f.tile === tile)).toBe(true);
+    ageIce(state);
+    expect(state.frozen.some((f) => f.tile === tile)).toBe(false);
+  });
+
+  it('is none by default', () => {
+    const state = createMatch({
+      seed: 21,
+      ruleset: defaultRuleset,
+      terrainConfig: defaultTerrainConfig,
+      players: [0, 1].map((i) => ({ name: `p${i}`, isBot: true })),
+    });
+    formIce(state);
+    expect(state.frozen).toEqual([]);
+  });
+});
+
 describe('the mechanics by default', () => {
   it('are all off, so a match without mutators is the base game', () => {
     expect(defaultRuleset.scoring.lastRoundFactor).toBe(1);
     expect(defaultRuleset.hazards.quake).toBeNull();
     expect(defaultRuleset.build.fixedOrientation).toBe(false);
+    expect(defaultRuleset.build.wildPiece).toBeNull();
+    expect(defaultRuleset.hazards.ice).toBeNull();
   });
 });

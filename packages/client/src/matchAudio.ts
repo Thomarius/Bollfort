@@ -223,6 +223,11 @@ export class MatchAudio {
           this.audio.play('lullaby');
           break;
 
+        case 'ice_formed':
+          // Ice age: one frost for the whole board's ice, not one a tile.
+          this.audio.play('frost_impact', 0.7);
+          break;
+
         case 'tile_frozen':
           // The freeze over the shot's own impact, which `shot_impact` has played on the same
           // tick (the user's tower_frost.mp3, 2026-10-21).

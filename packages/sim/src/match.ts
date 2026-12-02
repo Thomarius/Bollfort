@@ -9,11 +9,13 @@ import { applyEnclosure } from './enclosure.js';
 import { heldPoints, holdingsOf, type Holding } from './scoring.js';
 import { sweepOrphanedWalls } from './sweep.js';
 import { quake } from './quake.js';
+import { formIce } from './iceAge.js';
 import { Hasher } from './hash.js';
 import {
   canPlaceAnyCannon,
   legalCannonPlacements,
   placeCannon,
+  passUnplaceable,
   placePiece,
   type Rejection,
 } from './placement.js';
@@ -740,10 +742,10 @@ function beginPendingPhase(state: MatchState): void {
       player.openingPlacement = false;
     }
     enterPhase(state, 'combat', state.ruleset.phases.combatMs);
-    if (state.campaign !== null) {
-      ageIce(state);
-      openBattle(state);
-    }
+    // Lasting ice ages a build phase as each battle opens, a campaign's or Ice age's; with none,
+    // nothing is done.
+    ageIce(state);
+    if (state.campaign !== null) openBattle(state);
     return;
   }
   if (next === 'build') {
@@ -768,8 +770,12 @@ function beginPendingPhase(state: MatchState): void {
     cannon_place: state.ruleset.phases.cannonPlaceMs,
   };
   enterPhase(state, next, durations[next] ?? 0);
+  // Ice age's ice (docs/MUTATORS.md §5.1), laid before the freezes are started with the rest.
+  if (next === 'build') formIce(state);
   // The Frost Cannons' freezes run from the build phase's first tick.
   if (next === 'build') startFreezes(state);
+  // Crazy tiles: a wild piece dealt first that fits nowhere is passed over at once.
+  if (next === 'build') passUnplaceable(state);
   // The fleet's first wave comes as the castles are chosen, and another with every build phase.
   if (state.campaign !== null && next === 'castle_select') formWave(state);
   if (state.campaign !== null && next === 'build') openBuild(state);
@@ -855,8 +861,9 @@ function advancePhase(state: MatchState): void {
       if (state.tick >= state.phaseEndTick || allSpent) {
         state.overtime = false;
         // Every freeze ends with the phase, a whole phase's too: the cannon phase is never frozen.
-        // A campaign's ice lasts its build phases, aged as each battle opens (CAMPAIGN §7).
-        state.frozen = state.campaign === null ? [] : state.frozen.filter(lasting);
+        // Lasting ice — a campaign's (CAMPAIGN §7), Ice age's (docs/MUTATORS.md §5.1) — lasts its
+        // build phases, aged as each battle opens.
+        state.frozen = state.frozen.filter(lasting);
         // The build phase's wave in whole, however soon its overtime ended (CAMPAIGN §5.2).
         flushArrivals(state);
         resolveRound(state);
@@ -991,6 +998,8 @@ export function applyAction(state: MatchState, action: Action): Rejection | null
       // A campaign's grunts walled in are done for, to the builder's credit (the user's,
       // 2026-11-25): building round them is play, not only shooting at them.
       if (state.campaign !== null) clearWalledIn(state, action.player);
+      // Crazy tiles: a wild piece this placement left no room for is passed over.
+      passUnplaceable(state);
       // Overtime ending early, once everyone has used it, is noticed by the next step
       // rather than here: a resolution can end the match, and one run from inside an
       // action would end it before the tick it belongs to had been stepped.

@@ -9,7 +9,15 @@ import {
   type PlayerState,
 } from './types.js';
 import { applyEnclosure } from './enclosure.js';
-import { dealtRotation, pieceAt, pieceCells, sameRotation } from './pieces.js';
+import {
+  dealtRotation,
+  isWildSlot,
+  pieceAt,
+  pieceById,
+  pieceCells,
+  sameRotation,
+  type Cell,
+} from './pieces.js';
 import { isFrozen } from './frost.js';
 import { gruntAt } from './campaign/grunts.js';
 import { upgradesOf } from './campaign/state.js';
@@ -185,6 +193,50 @@ export function placePiece(
 }
 
 /**
+ * Whether the player's held piece could go down anywhere they may build, in any rotation the
+ * rules allow it: a scan of the board's free land, stopping at the first fit.
+ */
+export function fitsAnywhere(state: MatchState, playerId: number): boolean {
+  if (buildRefusal(state, playerId) !== null) return true;
+  const player = state.players[playerId] as PlayerState;
+  const pieceId = currentPieceId(state, playerId);
+  const dealt = currentRotation(state, playerId);
+  const rotations = pieceById(pieceId).rotations;
+  for (let i = 0; i < state.structure.length; i++) {
+    if (state.terrain[i] !== Terrain.Land || state.structure[i] !== Structure.Empty) continue;
+    if (!mayBuildOn(state, player, state.islandId[i] as number)) continue;
+    const tx = i % state.width;
+    const ty = (i - tx) / state.width;
+    for (let r = 0; r < rotations.length; r++) {
+      if (dealt !== null && !sameRotation(pieceId, r, dealt)) continue;
+      const cells = rotations[r] as readonly Cell[];
+      // Each cell of the piece tried on this tile, so every fit covering it is found.
+      for (const [ox, oy] of cells) {
+        if (cellsRefusal(state, player, cells, tx - ox, ty - oy) === null) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Crazy tiles (docs/MUTATORS.md §5.2): a wild piece that fits nowhere on its holder's ground is
+ * passed over, the queue moving on to the next piece — there is no discarding a piece, so it
+ * would end their build phase. Asked as a build phase opens and after every placement, since a
+ * teammate's piece may take the last room for it; only a player holding a wild piece is scanned.
+ */
+export function passUnplaceable(state: MatchState): void {
+  if (state.ruleset.build.wildPiece === null || state.phase !== 'build') return;
+  for (const player of state.players) {
+    if (player.eliminated || !isWildSlot(state.ruleset, player.pieceIndex)) continue;
+    if (fitsAnywhere(state, player.id)) continue;
+    const pieceId = currentPieceId(state, player.id);
+    player.pieceIndex++;
+    state.events.push({ kind: 'piece_skipped', tick: state.tick, player: player.id, pieceId });
+  }
+}
+
+/**
  * Whether a player may build on this island: their own, or a teammate's when the rules
  * let this kind of player help. Separate islands never share a piece — the channel
  * between them is water — so asking cell by cell is enough.
@@ -236,8 +288,9 @@ export function canPlaceCannon(
       if (state.structure[i] !== Structure.Empty) return 'occupied';
       if (state.territory[i] !== player.islandId) return 'not_territory';
       if (gruntAt(state, i) !== null) return 'grunt';
-      // A frost ship's ice takes no gun either, whatever the phase (CAMPAIGN §7).
-      if (state.campaign !== null && iced(state, i)) return 'frozen';
+      // Lasting ice takes no gun either, whatever the phase: a frost ship's (CAMPAIGN §7), Ice
+      // age's (docs/MUTATORS.md §5.1).
+      if (iced(state, i)) return 'frozen';
     }
   }
   return null;
