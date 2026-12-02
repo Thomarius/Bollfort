@@ -994,6 +994,19 @@ export function applyAction(state: MatchState, action: Action): Rejection | null
       advancePhase(state); // may end the phase early once everyone has placed
       return null;
     }
+    case 'skip_cannons': {
+      if (state.ruleset.cannons.skipAfterMisses === null) return 'skip_off';
+      if (state.phase !== 'cannon_place') return 'wrong_phase';
+      const player = state.players[action.player];
+      if (player === undefined) return 'unknown_player';
+      if (player.eliminated) return 'eliminated';
+      // A castle still to choose comes first: its guns are not yet earned.
+      if (owesCastleChoice(player)) return 'wrong_phase';
+      if (player.cannonsToPlace === 0) return 'no_cannons_left';
+      player.cannonsToPlace = 0;
+      advancePhase(state); // may end the phase, as the last placement would
+      return null;
+    }
   }
 }
 

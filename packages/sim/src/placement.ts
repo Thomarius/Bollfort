@@ -47,7 +47,9 @@ export type Rejection =
   | 'special_too_dear'
   | 'frozen'
   /** A campaign's grunt stands there (docs/CAMPAIGN.md §6.2). */
-  | 'grunt';
+  | 'grunt'
+  /** The rules have no skipping of cannons (`cannons.skipAfterMisses`). */
+  | 'skip_off';
 
 export function playerOf(state: MatchState, id: number): PlayerState | null {
   return state.players[id] ?? null;

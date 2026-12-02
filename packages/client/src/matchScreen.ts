@@ -21,6 +21,7 @@ import {
   cannonImg,
   placeIconPx,
   placeIconsHtml,
+  skipMeterHtml,
   switchHintHtml,
   turnHintHtml,
 } from './towerIcons.js';
@@ -833,8 +834,15 @@ export async function runSession(
       special !== null && maySwitchTower(state, human)
         ? switchHintHtml(variantKind(special), tower === null, colour, cannon, turnButton)
         : null;
+    const misses = controls.cannonMisses();
+    const meter = misses === null ? null : skipMeterHtml(misses.count, misses.limit);
     const w = ghost.footprint?.w ?? 2;
-    hud.labels.showPlaceIcons(scene.screenAt(ghost.tile.x + w + 0.3, ghost.tile.y), icons, hint);
+    hud.labels.showPlaceIcons(
+      scene.screenAt(ghost.tile.x + w + 0.3, ghost.tile.y),
+      icons,
+      hint,
+      meter,
+    );
   }
 
   // The flourishes (PLAN §11 item 15, `render/flourishes.ts`): each asked for only while

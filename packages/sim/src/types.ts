@@ -224,7 +224,9 @@ export type Action =
   | { kind: 'fire'; player: number; x: number; y: number }
   | { kind: 'place_piece'; player: number; x: number; y: number; rotation: number }
   /** `special` places the player's tower instead of an ordinary cannon. */
-  | { kind: 'place_cannon'; player: number; x: number; y: number; special?: true | undefined };
+  | { kind: 'place_cannon'; player: number; x: number; y: number; special?: true | undefined }
+  /** The cannons left this phase given up (`cannons.skipAfterMisses`, an experiment). */
+  | { kind: 'skip_cannons'; player: number };
 
 export type ActionKind = Action['kind'];
 

@@ -38,9 +38,10 @@ import { SnapshotSchema } from './snapshot.js';
  * its ship in the snapshot (CAMPAIGN §10, CA17, 2026-11-29). 45: a seat's colour in a campaign's
  * room, and a person's choice of it (2026-11-29). 46: a campaign fleet's waves scaled for a team
  * (`fleet.waveScale`, 2026-11-30). 47: CA18's upgrades, Sea mines and the Icebreaker — their kinds,
- * each player's in a level's ruleset, the mines in the snapshot (CAMPAIGN §10.1, 2026-12-01).
+ * each player's in a level's ruleset, the mines in the snapshot (CAMPAIGN §10.1, 2026-12-01). 48: `skip_cannons`, the cannons left given up after
+ * refused placements (`cannons.skipAfterMisses`, an experiment, 2026-12-02).
  */
-export const PROTOCOL_VERSION = 47;
+export const PROTOCOL_VERSION = 48;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -72,6 +73,10 @@ export const ActionSchema = z.discriminatedUnion('kind', [
     y: z.number().int(),
     /** The player's special tower rather than an ordinary cannon; absent means a cannon. */
     special: z.literal(true).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('skip_cannons'),
+    player: z.number().int().nonnegative(),
   }),
 ]);
 

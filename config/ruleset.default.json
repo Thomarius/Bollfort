@@ -20,7 +20,8 @@
     "firstRewardForMainCastle": true,
     "footprint": [2, 2],
     "inertWhenNotEnclosed": true,
-    "maxTotal": null
+    "maxTotal": null,
+    "skipAfterMisses": 5
   },
   "shots": {
     "baseFlightMs": 1600,

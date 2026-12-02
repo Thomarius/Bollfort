@@ -448,7 +448,7 @@ export function campaignResumeMarkup(
   const list =
     running.length === 0
       ? `<p class="note">${t('campaign.noneRunning')}</p>` +
-        `<button id="create" class="primary">${withIcon('flag', t('campaign.new'))}</button>`
+        `<button id="create" class="primary">${withIcon('ship', t('campaign.new'))}</button>`
       : `<ul class="saved-list">${listed.map((e) => savedRow(config, e, e.id === confirming)).join('')}</ul>`;
   return `
     <div class="menu campaign-resume tournament-resume">

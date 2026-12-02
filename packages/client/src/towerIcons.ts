@@ -267,6 +267,24 @@ export function placeIconsHtml(
 }
 
 /**
+ * The run of refused cannon clicks towards giving up the rest (`cannons.skipAfterMisses`, an
+ * experiment, 2026-12-02): a skip mark and a pip a click, filled as they are made, so the
+ * last one is seen coming. Null until the first refusal, so the row is quiet in play as usual.
+ */
+export function skipMeterHtml(count: number, limit: number): string | null {
+  if (count <= 0) return null;
+  const pips = Array.from(
+    { length: limit },
+    (_, k) => `<span class="pip${k < count ? ' on' : ''}"></span>`,
+  ).join('');
+  return (
+    `<svg class="icon skip" viewBox="0 0 16 16" aria-hidden="true">` +
+    `<path d="M2 3 L8 8 L2 13 Z M8 3 L14 8 L8 13 Z" fill="currentColor"/></svg>` +
+    pips
+  );
+}
+
+/**
  * The right button's hint under the icons, while it would switch: the mouse, a turning arrow,
  * and what a click switches to — the tower's emblem, or a cannon back from it, `cannon` where
  * given (the row's own, `placeIconsHtml`).

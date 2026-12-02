@@ -698,6 +698,14 @@ export const RulesetSchema = z
       inertWhenNotEnclosed: z.boolean(),
       /** Hard cap on total cannons per player; null = uncapped. */
       maxTotal: z.number().int().positive().nullable(),
+      /**
+       * An experiment (the user's, 2026-12-02), the switch for it: after this many refused
+       * placements in a row, a person's cannon phase ends and the cannons left are lost, so a
+       * player short of room is not made to fill it. The client counts the refusals, which
+       * never reach the match, and sends `skip_cannons` at the last; the match refuses it
+       * while this is null. Null, off, by default so recordings made before it replay.
+       */
+      skipAfterMisses: z.number().int().positive().nullable().default(null),
     }),
 
     shots: z.strictObject({

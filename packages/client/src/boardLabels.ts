@@ -186,15 +186,22 @@ export class BoardLabels {
     node: HTMLElement;
     row: HTMLElement;
     hint: HTMLElement;
+    meter: HTMLElement;
     icons: string;
   } | null = null;
 
   /**
    * The cannon phase beside the cursor: a row of icons, a cannon each still to place or the
    * tower chosen (`placeIconsHtml`), and under it the right button's hint while it would
-   * switch (`switchHintHtml`). Written only when they change. Null hides it.
+   * switch (`switchHintHtml`), and the run of refused clicks towards skipping the rest
+   * (`skipMeterHtml`) once it has begun. Written only when they change. Null hides it.
    */
-  showPlaceIcons(at: { x: number; y: number } | null, icons: string, hint: string | null): void {
+  showPlaceIcons(
+    at: { x: number; y: number } | null,
+    icons: string,
+    hint: string | null,
+    meter: string | null = null,
+  ): void {
     if (at === null) {
       this.placeIcons?.node.remove();
       this.placeIcons = null;
@@ -207,11 +214,13 @@ export class BoardLabels {
       row.className = 'row';
       const hintNode = document.createElement('div');
       hintNode.className = 'hint';
-      node.append(row, hintNode);
+      const meterNode = document.createElement('div');
+      meterNode.className = 'skip-meter';
+      node.append(row, hintNode, meterNode);
       this.bannerRoot.append(node);
-      this.placeIcons = { node, row, hint: hintNode, icons: '' };
+      this.placeIcons = { node, row, hint: hintNode, meter: meterNode, icons: '' };
     }
-    const { node, row, hint: hintNode } = this.placeIcons;
+    const { node, row, hint: hintNode, meter: meterNode } = this.placeIcons;
     // Not `row.innerHTML !== icons`: reading it serialises the row every frame, up to eight
     // images' data URLs, and an SVG's `<polygon/>` reads back as `<polygon></polygon>`, so
     // the tower's and the generic icons never compared equal and were parsed every frame.
@@ -224,6 +233,11 @@ export class BoardLabels {
       hintNode.innerHTML = hint ?? '';
     }
     hintNode.hidden = hint === null;
+    if (meterNode.dataset['html'] !== (meter ?? '')) {
+      meterNode.dataset['html'] = meter ?? '';
+      meterNode.innerHTML = meter ?? '';
+    }
+    meterNode.hidden = meter === null;
     node.style.left = `${at.x}px`;
     node.style.top = `${at.y}px`;
   }

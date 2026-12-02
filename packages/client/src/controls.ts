@@ -284,6 +284,12 @@ export class Controls {
   private towerChosen = false;
   /** The cannon placement the tower was last chosen for at its start (`chooseTowerAtStart`). */
   private towerStart: string | null = null;
+  /**
+   * Refused cannon placements in a row, and the cannon placement they were made in
+   * (`placementKey`), for skipping the rest (`cannons.skipAfterMisses`, an experiment). Counted
+   * here because a refused move never reaches the match: only the skip does.
+   */
+  private misses = { start: '', count: 0 };
   /** The sealing preview's last answer, asked again only when the question changes. */
   private sealing: { key: string; cells: Cell[] } = { key: '', cells: [] };
   /** The territory as the board stands, kept with the board's sum it was computed for. */
@@ -507,15 +513,49 @@ export class Controls {
           this.cue('piece_invalid');
           return;
         }
-        if (canPlaceCannon(this.state, player, tile.x, tile.y, special) !== null) {
-          this.cue('piece_invalid');
-        }
+        const refused = canPlaceCannon(this.state, player, tile.x, tile.y, special) !== null;
+        if (refused) this.cue('piece_invalid');
         this.submit(action);
+        this.countMiss(refused);
         return;
       }
       default:
         return;
     }
+  }
+
+  /** Which cannon placement this is: each round's, and a campaign's opening apart from it. */
+  private placementKey(): string {
+    const player = this.state.players[this.humanPlayer];
+    return `${this.state.round}:${player?.openingPlacement ?? false}`;
+  }
+
+  /**
+   * A cannon click counted towards skipping the rest: a refused one adds to the run, a placed one
+   * ends it. At the ruleset's count the cannons left are given up, the run starting afresh.
+   */
+  private countMiss(refused: boolean): void {
+    const limit = this.state.ruleset.cannons.skipAfterMisses;
+    if (limit === null) return;
+    const start = this.placementKey();
+    if (this.misses.start !== start || !refused) this.misses = { start, count: 0 };
+    if (!refused) return;
+    this.misses.count++;
+    if (this.misses.count < limit) return;
+    this.misses.count = 0;
+    const skip: Action = { kind: 'skip_cannons', player: this.humanPlayer };
+    if (this.allows(skip)) this.submit(skip);
+  }
+
+  /**
+   * The run of refused cannon clicks towards skipping the rest, for the meter by the cursor; null
+   * while the rules have no skipping.
+   */
+  cannonMisses(): { count: number; limit: number } | null {
+    const limit = this.state.ruleset.cannons.skipAfterMisses;
+    if (limit === null) return null;
+    const count = this.misses.start === this.placementKey() ? this.misses.count : 0;
+    return { count, limit };
   }
 
   private castleAt(x: number, y: number) {

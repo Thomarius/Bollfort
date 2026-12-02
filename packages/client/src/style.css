@@ -2237,8 +2237,35 @@ table.final tr.you td {
   opacity: 0.9;
 }
 
-.place-icons .hint[hidden] {
+.place-icons .hint[hidden],
+.place-icons .skip-meter[hidden] {
   display: none;
+}
+
+/* Refused cannon clicks towards giving up the rest (cannons.skipAfterMisses, an experiment): a
+   pip each, filling red, the last one ending the person's cannon phase. */
+.place-icons .skip-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.place-icons .skip-meter .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: #ff6a70;
+}
+
+.place-icons .skip-meter .pip {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  border: 1px solid #ff6a70;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.place-icons .skip-meter .pip.on {
+  background: #ff6a70;
 }
 
 .place-icons .hint .icon {

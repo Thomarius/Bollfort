@@ -332,3 +332,78 @@ describe('the cannons still to place', () => {
     expect(controls.placingTower).toBe(false);
   });
 });
+
+describe('skipping the cannons left (cannons.skipAfterMisses)', () => {
+  const ROOM = `
+    ..........
+    .########.
+    .#,,,,,,#.
+    .#,@@,,,#.
+    .#,@@,,,#.
+    .#,,,,,,#.
+    .########.
+    ..........
+  `;
+  /** Player 0 placing guns, their clicks applied as a session would, refusals dropped. */
+  function placing(skipAfterMisses: number | null) {
+    const base = fastRuleset();
+    const state = stateFromAscii(ROOM, {
+      ...base,
+      cannons: { ...base.cannons, skipAfterMisses },
+    });
+    applyEnclosure(state);
+    state.phase = 'cannon_place';
+    state.phaseEndTick = 100_000;
+    const player = state.players[0]!;
+    player.startingCastleId = state.castles[0]!.id;
+    player.cannonsToPlace = 3;
+    const sent: string[] = [];
+    const controls = new Controls(
+      undefined as unknown as HTMLCanvasElement,
+      undefined as unknown as Scene,
+      state,
+      0,
+      (action) => {
+        sent.push(action.kind);
+        applyAction(state, action);
+      },
+    );
+    const click = (x: number, y: number): void => {
+      controls.hoverTile = { x, y };
+      controls.accept();
+    };
+    return { state, controls, sent, click };
+  }
+
+  it('gives up the rest after the count of refusals in a row, a placement starting it afresh', () => {
+    const { state, controls, sent, click } = placing(3);
+    click(0, 0);
+    click(0, 0);
+    expect(controls.cannonMisses()).toEqual({ count: 2, limit: 3 });
+    click(6, 2); // placed: the run starts again
+    expect(controls.cannonMisses()).toEqual({ count: 0, limit: 3 });
+    expect(state.players[0]!.cannonsToPlace).toBe(2);
+    click(0, 0);
+    click(0, 0);
+    expect(sent).not.toContain('skip_cannons');
+    click(0, 0);
+    expect(sent.at(-1)).toBe('skip_cannons');
+    expect(state.players[0]!.cannonsToPlace).toBe(0);
+  });
+
+  it('is never sent while the rules have none, nor counted', () => {
+    const { state, controls, sent, click } = placing(null);
+    for (let k = 0; k < 10; k++) click(0, 0);
+    expect(sent).not.toContain('skip_cannons');
+    expect(controls.cannonMisses()).toBeNull();
+    expect(state.players[0]!.cannonsToPlace).toBe(3);
+    // And the match refuses one sent anyway.
+    expect(applyAction(state, { kind: 'skip_cannons', player: 0 })).toBe('skip_off');
+  });
+
+  it('is refused outside the cannon phase', () => {
+    const { state } = placing(3);
+    state.phase = 'build';
+    expect(applyAction(state, { kind: 'skip_cannons', player: 0 })).toBe('wrong_phase');
+  });
+});

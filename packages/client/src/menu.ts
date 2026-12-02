@@ -217,7 +217,7 @@ function modeGrid(): string {
   const board = t('menu.campaignBoard');
   return (
     `<div class="mode-grid">${tournaments}` +
-    `<button id="new-campaign">${withIcon('flag', t('menu.newCampaign'))}</button>` +
+    `<button id="new-campaign">${withIcon('ship', t('menu.newCampaign'))}</button>` +
     `<button id="resume-campaign"${running ? '' : ' disabled'}>${withIcon('resume', t('menu.resumeCampaign'))}</button>` +
     `<button id="campaign-board" class="board-icon" aria-label="${board}" data-tip="${board}">${ICONS.podium}</button>` +
     `</div>`

@@ -2091,6 +2091,16 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
       one as the player count changes, a seat taken stamped;
       the upgrade cards dealt and turned, a shine over the one chosen, a ship sailing the route to
       the next level, a level cleared with a fanfare — after checking what those screens do already.
+16. **Skipping the cannons left — an experiment, built for the user to try** (the user's,
+    2026-12-02): after `cannons.skipAfterMisses` refused cannon clicks in a row (5, in
+    `config/ruleset.default.json`; null switches it off, the schema's default so old recordings
+    replay), a person's cannon phase ends and the cannons left are lost, so ground is not filled
+    with guns only because they were earned — mostly for the campaign. A placement starts the run
+    afresh. The client counts the refusals, which never reach the match, and sends
+    `skip_cannons` (protocol 48) at the last; the match refuses it while the switch is null. A
+    pip a refusal under the gun icons by the cursor shows the run. Bots never skip. To decide:
+    kept, dropped, or kept for the campaign alone (its ruleset is built from versus play's, so
+    the one switch covers both today).
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the

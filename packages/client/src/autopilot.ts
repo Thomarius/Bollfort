@@ -16,6 +16,7 @@ const MOVE_MS: Record<Action['kind'], number> = {
   place_piece: 260,
   place_cannon: 320,
   fire: 200,
+  skip_cannons: 0,
 };
 /** How long it rests on the tile before the move is made: long over a castle, as people ponder. */
 const DWELL_MS: Record<Action['kind'], number> = {
@@ -23,6 +24,7 @@ const DWELL_MS: Record<Action['kind'], number> = {
   place_piece: 650,
   place_cannon: 450,
   fire: 160,
+  skip_cannons: 0,
 };
 
 /**
@@ -100,6 +102,7 @@ export class Autopilot {
   }
 
   private tileOf(action: Action): Vec | null {
+    if (action.kind === 'skip_cannons') return null;
     if (action.kind !== 'select_castle') return { x: action.x, y: action.y };
     const castle = this.state.castles.find((c) => c.id === action.castleId);
     return castle === undefined
