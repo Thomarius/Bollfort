@@ -855,12 +855,23 @@ const CampaignSaveSchema = z.strictObject({
 - **Saved** after every level, cleared or lost, and when a campaign is started. Never mid-level: a
   level left is replayed from its start (`carry` is the level's start).
 - `parseSave` tells another version from a damage, as the tournament's does.
-- **Resume** lists the saves (Resume campaign); a co-op save is the **host's**, resumed by the host
-  opening a room with it; any people may take the seats (names in the save are labels).
+- **The menu** (the user's, 2026-12-02): **New campaign** and **Resume campaign** under the
+  tournaments' New and Resume, in one grid with them so they line up, Resume only while one is
+  running; then a podium for the leaderboards. Its rules are How to play's Campaign tab and the new
+  campaign's screen; the menu's "?" for them was dropped. `?campaign=menu`, `=resume` and `=board`
+  open each.
+- **Resume** lists the running campaigns, filtered by their number of players where they differ;
+  a co-op save is the **host's**, resumed by the host opening a room with it; any people may take
+  the seats (names in the save are labels).
 - Level seeds: from the campaign's seed and the stage, `campaign-level:<stage>`, so a level played
   again after a defeat is the same map (the user's, 2026-11-26).
-- A **finished** campaign — won, or out of continues — is kept as its record, listed apart and
-  opened on its end; only the player deletes it.
+- A **finished** campaign — won, or out of continues — goes on a **leaderboard** (the user's,
+  2026-12-02): one for each difficulty and number of players, a co-op team's points being its
+  members' together; the best `campaign.boardSize` (10) of each are kept, by points, the earlier
+  first on equal points, lost runs as well as won. One placing below that is deleted as it is
+  written (`writeCampaign`), so there is no Delete for a finished campaign; those finished before
+  there were boards are sorted onto them as the boards first open. A campaign's end says where it
+  placed and leads on to its board; each entry opens on its end. On this computer only.
 
 ## 13. Online co-op
 

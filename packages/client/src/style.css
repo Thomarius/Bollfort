@@ -6584,7 +6584,8 @@ body.reduced-motion .look-gallery .card img {
 
 /* The home menu's ways in, dashed when there is nothing behind one (the menus' polish,
    2026-11-30): Resume with nothing saved had looked nearly as live as New beside it. */
-.menu.home .split > button:disabled {
+.menu.home .split > button:disabled,
+.menu.home .mode-grid > button:disabled {
   border-style: dashed;
   opacity: 0.7;
 }
@@ -6781,7 +6782,8 @@ body.reduced-motion .look-gallery .card img {
 /* A tournament's lobby: the match in one tab, the tournament in the other (lobby.ts). Segmented, as
    How to play's sections and the Options' pages are (the menus' polish, 2026-11-30): underlined
    tabs had been a second kind of tab in the game. */
-.lobby-tabs {
+.lobby-tabs,
+.campaign-tabs {
   display: flex;
   width: min(22rem, 100%);
   margin-top: 1rem;
@@ -6791,7 +6793,8 @@ body.reduced-motion .look-gallery .card img {
   background: var(--field);
 }
 
-.menu .lobby-tabs .tab {
+.menu .lobby-tabs .tab,
+.menu .campaign-tabs .tab {
   flex: 1;
   width: auto;
   min-height: 2rem;
@@ -6804,13 +6807,15 @@ body.reduced-motion .look-gallery .card img {
   font-size: 13px;
 }
 
-.menu .lobby-tabs .tab.on {
+.menu .lobby-tabs .tab.on,
+.menu .campaign-tabs .tab.on {
   background: var(--surface-3);
   color: var(--accent);
   box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
 }
 
-.menu .lobby-tabs .tab:hover:not(.on) {
+.menu .lobby-tabs .tab:hover:not(.on),
+.menu .campaign-tabs .tab:hover:not(.on) {
   background: transparent;
   color: var(--ink);
 }
@@ -8487,11 +8492,13 @@ body.reduced-motion .ui-choice.switch button::after {
    narrow window, the looks under the rest. */
 .menu.home {
   display: grid;
-  grid-template-columns: minmax(0, 30rem) minmax(0, 24rem);
+  /* 32.5rem for the tournaments' and the campaign's grid on one line in every language: it needs
+     446 pixels in Hessian, the longest (measured 2026-12-02). */
+  grid-template-columns: minmax(0, 32.5rem) minmax(0, 24rem);
   gap: 1.5rem;
   align-items: stretch;
   justify-content: center;
-  width: min(56rem, 94vw);
+  width: min(58rem, 94vw);
   padding: 0;
   border: none;
   background: none;
@@ -11145,6 +11152,205 @@ body.reduced-motion .menu .tile .tile-check {
   margin-top: 1.25rem;
 }
 
+/* The running campaigns (the user's, 2026-12-02), as the saved tournaments are: each with a
+   players' mark before it, a filter of segmented tabs over them where they differ. */
+.menu.campaign-resume {
+  width: min(42rem, 94vw);
+}
+
+.menu.campaign-resume .campaign-tabs {
+  margin-bottom: 0.25rem;
+}
+
+/* The mark, the words and the buttons on one line, as a tournament's are without the mark. */
+.campaign-resume .saved-list .saved-text {
+  flex-basis: 14rem;
+}
+
+.saved-list .saved-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  color: var(--accent);
+}
+
+.saved-list .saved-icon svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.menu .saved-list .saved-buttons .resume {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+/* The leaderboards (the user's, 2026-12-02): a tab row for the difficulty and one for the players,
+   and the open board as a table of its every place, the empty ones dimmed, so the window keeps
+   its size from tab to tab. */
+.menu.campaign-board {
+  width: min(44rem, 96vw);
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.menu.campaign-board h1 {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.menu.campaign-board h1 svg.icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.menu.campaign-board > .note {
+  margin: 0.2rem 0 0.4rem;
+}
+
+.menu .campaign-tabs {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.menu .campaign-tabs + .campaign-tabs {
+  margin-top: 0.45rem;
+}
+
+.campaign-board table.board {
+  width: 100%;
+  margin-top: 0.9rem;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.campaign-board table.board th {
+  padding: 0 0.6rem 0.45rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.campaign-board table.board td {
+  height: 2.6rem;
+  padding: 0 0.6rem;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.campaign-board table.board th.points,
+.campaign-board table.board td.points {
+  text-align: right;
+}
+
+.campaign-board table.board td.points {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.campaign-board table.board th.date,
+.campaign-board table.board td.date {
+  color: var(--muted);
+  text-align: right;
+}
+
+.campaign-board table.board td.names {
+  max-width: 13rem;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.campaign-board table.board tbody tr:not(.empty):hover td {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.campaign-board table.board tr.empty td {
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+.campaign-board table.board tr.empty .place {
+  opacity: 0.45;
+}
+
+/* A place: a numbered disc, the first three in gold, silver and bronze. */
+.campaign-board .place {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.campaign-board .place.medal-1 {
+  border-color: #e3c25a;
+  background: color-mix(in srgb, #e3c25a 22%, var(--field));
+  color: #f4dc80;
+}
+
+.campaign-board .place.medal-2 {
+  border-color: #b8c0cc;
+  background: color-mix(in srgb, #b8c0cc 18%, var(--field));
+  color: #dde3ec;
+}
+
+.campaign-board .place.medal-3 {
+  border-color: #c58a55;
+  background: color-mix(in srgb, #c58a55 20%, var(--field));
+  color: #e6b088;
+}
+
+.campaign-board .result {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--muted);
+}
+
+.campaign-board .result.won {
+  color: #9ed38a;
+}
+
+.campaign-board .result svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.menu.campaign-board table.board button.view {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+}
+
+.menu.campaign-board table.board button.view svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.menu.campaign-board > #back {
+  margin-top: 1rem;
+}
+
 /* A choice of upgrade or tower as cards (the menus' polish, 2026-11-30): equal columns of a set
    width, centred, each card the row's height, its icon in a disc over its name and a line. */
 .menu.campaign-upgrade {
@@ -11459,14 +11665,42 @@ body.reduced-motion .menu button.choice-card:hover {
   width: min(48rem, 96vw);
 }
 
-/* The menu's Campaign button, its "?" beside it for the campaign's rules. */
-.campaign-row .campaign-help {
-  flex: 0 0 auto;
-  width: auto;
-  padding-inline: 0.85rem;
+/* The tournaments' and the campaign's buttons as one grid, so they line up (the user's,
+   2026-12-02): New in the first column, Resume in the second, each column as wide as its longest
+   words and the rest shared; the campaign's podium in a narrow third, which the tournament's Resume
+   stretches across. Rows and columns spaced as the menu's other rows are. */
+.menu .mode-grid {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr) 2.6rem;
+  gap: 0.75rem 0.5rem;
+  margin-top: 0.75rem;
 }
 
-.campaign-row .campaign-help svg {
+.menu .mode-grid > button {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 0.75rem;
+}
+
+.menu .mode-grid > .wide {
+  grid-column: span 2;
+}
+
+/* On one line wherever the panel has its full width; narrower, they wrap rather than spill. */
+@media (min-width: 1040px) {
+  .menu .mode-grid > button {
+    white-space: nowrap;
+  }
+}
+
+.menu .mode-grid > .board-icon {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.menu .mode-grid > .board-icon svg {
   width: 1.15rem;
   height: 1.15rem;
 }

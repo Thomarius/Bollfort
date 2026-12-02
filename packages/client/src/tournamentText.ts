@@ -69,6 +69,21 @@ export function settingsLine(settings: TournamentSettings): string {
  * When a tournament was last played, as the reader says it: today's and yesterday's by the time
  * alone, this year's without the year, older ones in full (the menus' polish, 2026-11-23).
  */
+/**
+ * The day something was played, without its time: "12 Nov.", the year only when not this one —
+ * for a table, where the time is more than its column needs (a campaign's leaderboard).
+ */
+export function playedOn(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const locale = language() === 'en' ? 'en-GB' : 'de-DE';
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  }).format(date);
+}
+
 export function playedWhen(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';

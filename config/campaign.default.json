@@ -1,5 +1,6 @@
 {
   "menuButton": true,
+  "boardSize": 10,
   "levels": [
     {
       "shapes": ["coast"],

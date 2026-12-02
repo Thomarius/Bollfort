@@ -212,6 +212,12 @@ export const CampaignConfigSchema = z
      * opening its screen for trying it.
      */
     menuButton: z.boolean(),
+    /**
+     * How many finished campaigns each leaderboard keeps, one board a difficulty and a number of
+     * players (the user's, 2026-12-02): a finished campaign that places below it is deleted, so
+     * the saves never grow past it.
+     */
+    boardSize: z.number().int().positive(),
     levels: perLevel(LevelSchema),
     difficulties: z.strictObject({
       easy: DifficultySchema,

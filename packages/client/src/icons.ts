@@ -15,6 +15,10 @@ export const ICONS = {
     '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
   ),
   resume: stroke('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'),
+  // The campaign's leaderboards: a podium of three, a star over its first place.
+  podium: stroke(
+    '<path d="M2 21h20M9 21V11h6v10M3 21v-6h6M15 21v-8h6v8M12 3.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 5.6l2-.3z"/>',
+  ),
   help: stroke(
     '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
   ),

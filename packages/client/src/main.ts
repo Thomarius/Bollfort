@@ -34,7 +34,7 @@ import { createTournament } from '@bollfort/tournament';
 import { openLobby } from './lobbyFlow.js';
 import { runSession } from './matchScreen.js';
 import { campaignLevelSetup } from './campaignLevel.js';
-import { openCampaignMenu } from './campaignFlow.js';
+import { openCampaignBoard, openCampaignMenu, openCampaignResume } from './campaignFlow.js';
 import { showLoading } from './loading.js';
 import { installDemo, startDemo } from './demo.js';
 import { openKeyboard } from './padKeyboard.js';
@@ -151,8 +151,13 @@ function start(): void {
     showMenu();
     startDemo();
   } else if (params.get('campaign') === 'menu') {
-    // The campaign's screen, whether or not the menu shows its button (CA8).
+    // The campaign's screens, whether or not the menu shows their row (CA8): a new campaign,
+    // `=resume` the running ones, `=board` the leaderboards.
     openCampaignMenu({ menu: () => showMenu() });
+  } else if (params.get('campaign') === 'resume') {
+    openCampaignResume({ menu: () => showMenu() });
+  } else if (params.get('campaign') === 'board') {
+    openCampaignBoard({ menu: () => showMenu() });
   } else if (params.get('campaign') === '1') {
     // A campaign level alone, for trying it until the campaign has its screens (CA1).
     playLocal(campaignLevelSetup(params, chosenSeed(), t('menu.defaultName'), preferredStyles()));

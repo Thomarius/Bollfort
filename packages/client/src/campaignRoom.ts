@@ -22,7 +22,7 @@ import { browserId } from './browserId.js';
 import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
 import { saveColour, storedColour } from './colourChoice.js';
 import { wireTowerInfo } from './towerInfo.js';
-import { writeCampaign } from './campaignSaves.js';
+import { endingBoard, writeCampaign } from './campaignSaves.js';
 import {
   campaignRoomMarkup,
   campaignStartBlocked,
@@ -50,7 +50,8 @@ const SERVER_WAIT_MS = 2000;
 export interface CampaignRoomLink {
   send: ServerConnection['send'];
   /** Leaves the room for the menu. */
-  leave(): void;
+  /** Out of the room, to the menu or to `then`. */
+  leave(then?: () => void): void;
   /** The lobby's own wiring of what the room's screen shares with it: the code's Copy. */
   wireCopies(code: string, invite: string | null): void;
 }
@@ -124,6 +125,7 @@ export class CampaignRoom {
       code,
       invite,
       justCleared: this.justCleared,
+      ...(this.save?.finished === true ? { board: endingBoard(this.save) } : {}),
     };
     const sails = Object.values(defaultConfigBundle.art.campaign.sails);
     app!.innerHTML = campaignRoomMarkup(config, view, sails);
@@ -183,6 +185,21 @@ export class CampaignRoom {
     });
     on('leave', () => link.leave());
     on('back', () => link.leave());
+    // On to the campaign's leaderboard, out of the room. Loaded as it is wanted: the campaign's
+    // screens lead into this room, and this would otherwise lead back into them.
+    on('to-board', () => {
+      const save = this.save;
+      link.leave(() => {
+        void import('./campaignFlow.js').then(({ openCampaignBoard }) =>
+          openCampaignBoard(
+            { menu: () => void import('./menu.js').then(({ showMenu }) => showMenu()) },
+            save === null
+              ? undefined
+              : { difficulty: save.difficulty, players: save.players.length },
+          ),
+        );
+      });
+    });
   }
 
   /**

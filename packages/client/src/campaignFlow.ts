@@ -24,15 +24,20 @@ import { PHASES, type Phase } from '@bollfort/sim';
 
 import { app, audio, params, showError } from './app.js';
 import { chooseWithShine } from './campaignMotion.js';
+import { boardOf, categoryOf, runningOf, type BoardCategory } from './campaignBoard.js';
 import {
   deleteCampaign,
+  endingBoard,
   loadCampaign,
   newCampaignId,
   savedCampaigns,
+  tidyBoards,
   writeCampaign,
 } from './campaignSaves.js';
 import {
+  campaignBoardMarkup,
   campaignMenuMarkup,
+  campaignResumeMarkup,
   defeatMarkup,
   introMarkup,
   levelEndButton,
@@ -40,6 +45,7 @@ import {
   soloSeatInner,
   upgradeMarkup,
   victoryMarkup,
+  type PlayersFilter,
 } from './campaignScreens.js';
 import { t } from './i18n.js';
 import { openHowToPlay } from './howToPlay.js';
@@ -63,25 +69,19 @@ import { DEFAULT_SETTINGS, localMatchFor, localSession, type Setup } from './ses
 /** Where the campaign's screens lead out to. */
 export interface CampaignExits {
   menu: () => void;
+  /** Where a campaign that could not be opened is told of, if not on the new campaign's screen. */
+  notice?: (text: string) => void;
 }
 
 const config = defaultConfigBundle.campaign;
 
-/** The campaign menu: a new campaign by its difficulty, or a saved one to go on with. */
+/** A new campaign: its difficulty and its players, and the way in. */
 export function openCampaignMenu(exits: CampaignExits, notice: string | null = null): void {
   audio.music('music_menu');
   let chosen: CampaignDifficulty = 'normal';
   let players = 1;
-  let confirming: string | null = null;
   const draw = (): void => {
-    app!.innerHTML = campaignMenuMarkup(
-      config,
-      chosen,
-      savedCampaigns(),
-      confirming,
-      notice,
-      players,
-    );
+    app!.innerHTML = campaignMenuMarkup(config, chosen, notice, players);
   };
   draw();
   const root = app!;
@@ -89,7 +89,6 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
     const button = (event.target as HTMLElement).closest('button');
     if (button === null || !root.contains(button) || button.disabled) return;
     audio.play('select');
-    const id = button.dataset.id ?? null;
     if (button.classList.contains('players')) {
       players = Number(button.dataset.players ?? 1);
     } else if (button.classList.contains('difficulty')) {
@@ -111,17 +110,6 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
       const saved = writeCampaign(save);
       showCampaign(save, exits, saved ? null : t('campaign.couldNotSave'));
       return;
-    } else if (button.classList.contains('resume') && id !== null) {
-      leave();
-      playCampaign(id, exits);
-      return;
-    } else if (button.classList.contains('delete')) {
-      confirming = id;
-    } else if (button.classList.contains('confirm-delete') && id !== null) {
-      deleteCampaign(id);
-      confirming = null;
-    } else if (button.classList.contains('cancel-delete')) {
-      confirming = null;
     } else if (button.id === 'campaign-how') {
       // How to play at the campaign's own pages (CA13), over this screen.
       openHowToPlay(undefined, () => audio.play('select'), 'campaign');
@@ -138,14 +126,112 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
   root.addEventListener('click', onClick);
 }
 
-/** Opens a saved campaign where it stands. */
-export function playCampaign(id: string, exits: CampaignExits): void {
+/** The running campaigns, filtered by how many play each, to go on with or delete. */
+export function openCampaignResume(exits: CampaignExits, notice: string | null = null): void {
+  audio.music('music_menu');
+  let filter: PlayersFilter = 'all';
+  let confirming: string | null = null;
+  const draw = (): void => {
+    app!.innerHTML = campaignResumeMarkup(
+      config,
+      runningOf(savedCampaigns()),
+      filter,
+      confirming,
+      notice,
+    );
+  };
+  draw();
+  const root = app!;
+  const onClick = (event: Event): void => {
+    const button = (event.target as HTMLElement).closest('button');
+    if (button === null || !root.contains(button) || button.disabled) return;
+    audio.play('select');
+    const id = button.dataset.id ?? null;
+    if (button.dataset.filter !== undefined) {
+      const value = button.dataset.filter;
+      filter = value === 'all' ? 'all' : (Number(value) as 1 | 2 | 3);
+      confirming = null;
+    } else if (button.classList.contains('resume') && id !== null) {
+      leave();
+      // On from there as from the menu; only a campaign that cannot open comes back here.
+      playCampaign(id, { ...exits, notice: (text) => openCampaignResume(exits, text) });
+      return;
+    } else if (button.classList.contains('delete')) {
+      confirming = id;
+    } else if (button.classList.contains('confirm-delete') && id !== null) {
+      deleteCampaign(id);
+      confirming = null;
+    } else if (button.classList.contains('cancel-delete')) {
+      confirming = null;
+    } else if (button.id === 'create') {
+      leave();
+      openCampaignMenu(exits);
+      return;
+    } else if (button.id === 'back') {
+      leave();
+      exits.menu();
+      return;
+    }
+    notice = null;
+    draw();
+  };
+  const leave = (): void => root.removeEventListener('click', onClick);
+  root.addEventListener('click', onClick);
+}
+
+/**
+ * The leaderboards, open at `category`: by default the board of the campaign finished last, or a
+ * player alone at Normal. Those finished before there were boards are sorted onto them here, and
+ * whatever places below a board's last deleted (`tidyBoards`).
+ */
+export function openCampaignBoard(exits: CampaignExits, category?: BoardCategory): void {
+  audio.music('music_menu');
+  tidyBoards();
+  const size = config.boardSize;
+  const last = savedCampaigns().find((e) => e.kind === 'ok' && e.save.finished);
+  let open: BoardCategory =
+    category ??
+    (last?.kind === 'ok' ? categoryOf(last.save) : { difficulty: 'normal', players: 1 });
+  const draw = (): void => {
+    app!.innerHTML = campaignBoardMarkup(config, boardOf(savedCampaigns(), open, size), open, size);
+  };
+  draw();
+  const root = app!;
+  const onClick = (event: Event): void => {
+    const button = (event.target as HTMLElement).closest('button');
+    if (button === null || !root.contains(button) || button.disabled) return;
+    audio.play('select');
+    if (button.dataset.difficulty !== undefined) {
+      open = { ...open, difficulty: button.dataset.difficulty as CampaignDifficulty };
+    } else if (button.dataset.players !== undefined) {
+      open = { ...open, players: Number(button.dataset.players) };
+    } else if (button.classList.contains('view') && button.dataset.id !== undefined) {
+      leave();
+      const shown = open;
+      playCampaign(button.dataset.id, { menu: () => openCampaignBoard(exits, shown) }, true);
+      return;
+    } else if (button.id === 'back') {
+      leave();
+      exits.menu();
+      return;
+    }
+    draw();
+  };
+  const leave = (): void => root.removeEventListener('click', onClick);
+  root.addEventListener('click', onClick);
+}
+
+/**
+ * Opens a saved campaign where it stands; `fromBoard` when opened from the leaderboards, whose
+ * Back the end then is.
+ */
+export function playCampaign(id: string, exits: CampaignExits, fromBoard = false): void {
   const save = loadCampaign(id);
   if (save === null) {
-    openCampaignMenu(exits, t('campaign.gone'));
+    openCampaignResume(exits, t('campaign.gone'));
     return;
   }
-  showCampaign(save, exits, null);
+  showCampaign(save, exits, null, fromBoard);
 }
 
 /**
@@ -153,19 +239,33 @@ export function playCampaign(id: string, exits: CampaignExits): void {
  * save kept as its record — its defeat while a lost level waits to be played again, and the next
  * level's intro otherwise.
  */
-function showCampaign(save: CampaignSave, exits: CampaignExits, notice: string | null): void {
+function showCampaign(
+  save: CampaignSave,
+  exits: CampaignExits,
+  notice: string | null,
+  fromBoard = false,
+): void {
   audio.music('music_menu');
   // A co-op campaign is played in a room, opened by its host, where it is shown (CAMPAIGN §13).
   if (save.players.length > 1 && !save.finished) {
     void openCampaignRoom(readCommon(), save, () =>
-      openCampaignMenu(exits, t('campaign.noServer')),
+      exits.notice === undefined
+        ? openCampaignMenu(exits, t('campaign.noServer'))
+        : exits.notice(t('campaign.noServer')),
     );
     return;
   }
   if (save.finished) {
-    app!.innerHTML = won(config, save) ? victoryMarkup(config, save) : defeatMarkup(config, save);
+    // Where it placed on its board, which its end says and leads on to.
+    const board = endingBoard(save, fromBoard);
+    app!.innerHTML = won(config, save)
+      ? victoryMarkup(config, save, board)
+      : defeatMarkup(config, save, true, board);
     drawCampaignGraph(app!, config, save);
-    wire({ back: () => exits.menu() });
+    wire({
+      back: () => exits.menu(),
+      'to-board': () => openCampaignBoard(exits, categoryOf(save)),
+    });
     return;
   }
   if (save.defeated) {

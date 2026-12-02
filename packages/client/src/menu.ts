@@ -34,7 +34,9 @@ import type { RoomListing } from '@bollfort/protocol';
 import { openNewTournament, openResumeList, type TournamentExits } from './tournamentMenu.js';
 import { savedTournaments } from './tournamentSaves.js';
 import { playTournament } from './tournamentFlow.js';
-import { openCampaignMenu } from './campaignFlow.js';
+import { openCampaignBoard, openCampaignMenu, openCampaignResume } from './campaignFlow.js';
+import { runningOf } from './campaignBoard.js';
+import { savedCampaigns } from './campaignSaves.js';
 import { showTitle } from './pageTitle.js';
 
 /** The menu: who you are and how the game looks. */
@@ -190,15 +192,28 @@ function wireSteamRows(): void {
 }
 
 /**
- * The Campaign button, while the config shows it: the campaign is early work, and one switch
- * (`campaign.menuButton`) takes it out of the menu (the user's, 2026-11-25).
+ * The tournaments' and the campaign's buttons, as one grid so they line up (the user's,
+ * 2026-12-02): New in the first column, Resume in the second, each column as wide as its longest
+ * words; the campaign's leaderboards on a podium in a narrow third, which the tournament's Resume
+ * stretches across, so both rows end at the panel's edge. Each Resume only while there is one to
+ * go on with. The campaign's, while the config shows it (`campaign.menuButton`, 2026-11-25); its
+ * rules are How to play's Campaign tab, and its "?" here was dropped (the user's, 2026-12-02).
  */
-function campaignRow(): string {
-  if (!defaultConfigBundle.campaign.menuButton) return '';
-  // Its "?" opens How to play at the campaign's rules (the user's, 2026-11-29).
+function modeGrid(): string {
+  const tournaments =
+    `<button id="new-tournament">${withIcon('trophy', t('menu.newTournament'))}</button>` +
+    `<button id="resume-tournament" class="wide"${savedTournaments().length === 0 ? ' disabled' : ''}>${withIcon('resume', t('menu.resumeTournament'))}</button>`;
+  if (!defaultConfigBundle.campaign.menuButton) {
+    return `<div class="mode-grid">${tournaments}</div>`;
+  }
+  const running = runningOf(savedCampaigns()).length > 0;
+  const board = t('menu.campaignBoard');
   return (
-    `<div class="split campaign-row"><button id="campaign">${withIcon('flag', t('menu.campaign'))}</button>` +
-    `<button id="campaign-rules" class="campaign-help" aria-label="${t('menu.campaignRules')}" data-tip="${t('menu.campaignRules')}">${ICONS.help}</button></div>`
+    `<div class="mode-grid">${tournaments}` +
+    `<button id="new-campaign">${withIcon('flag', t('menu.newCampaign'))}</button>` +
+    `<button id="resume-campaign"${running ? '' : ' disabled'}>${withIcon('resume', t('menu.resumeCampaign'))}</button>` +
+    `<button id="campaign-board" class="board-icon" aria-label="${board}" data-tip="${board}">${ICONS.podium}</button>` +
+    `</div>`
   );
 }
 
@@ -238,11 +253,7 @@ export function showMenu(notice: string | null = null, findGame = false): void {
       <div class="split find-row">
         <button id="find-game">${withIcon('search', t('menu.findGame'))}</button>
       </div>
-      <div class="split tournament-row">
-        <button id="new-tournament">${withIcon('trophy', t('menu.newTournament'))}</button>
-        <button id="resume-tournament"${savedTournaments().length === 0 ? ' disabled' : ''}>${withIcon('resume', t('menu.resumeTournament'))}</button>
-      </div>
-      ${campaignRow()}
+      ${modeGrid()}
       <div class="split">
         <button id="tutorial" class="quiet${tutorialDone() ? '' : ' fresh'}">${withIcon('flag', t('menu.tutorial'))}</button>
         <button id="how-to-play" class="quiet${howToPlaySeen() ? '' : ' fresh'}">${withIcon('help', t('menu.howToPlay'))}</button>
@@ -386,14 +397,18 @@ export function showMenu(notice: string | null = null, findGame = false): void {
     openResumeList(exits());
   });
 
-  // The campaign (docs/CAMPAIGN.md), early work, its button behind `campaign.menuButton`.
-  document.querySelector('#campaign')?.addEventListener('click', () => {
+  // The campaign (docs/CAMPAIGN.md), its row behind `campaign.menuButton`.
+  document.querySelector('#new-campaign')?.addEventListener('click', () => {
     audio.play('select');
     openCampaignMenu({ menu: () => showMenu() });
   });
-  document.querySelector('#campaign-rules')?.addEventListener('click', () => {
+  document.querySelector('#resume-campaign')?.addEventListener('click', () => {
     audio.play('select');
-    openHowToPlay(undefined, () => audio.play('select'), 'campaign');
+    openCampaignResume({ menu: () => showMenu() });
+  });
+  document.querySelector('#campaign-board')?.addEventListener('click', () => {
+    audio.play('select');
+    openCampaignBoard({ menu: () => showMenu() });
   });
 
   document.querySelector('#play')?.addEventListener('click', () => {

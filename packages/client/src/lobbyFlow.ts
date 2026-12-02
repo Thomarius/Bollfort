@@ -815,11 +815,12 @@ function roomLobby(
   let isCampaign = false;
   const campaignLink: CampaignRoomLink = {
     send: (message) => connection.send(message),
-    leave: () => {
+    leave: (then) => {
       started = true;
       connection.close();
       leaveSteam();
-      showMenu();
+      if (then === undefined) showMenu();
+      else then();
     },
     wireCopies: (code, invite) => {
       wireCopy('#copy-code', '#room-code', code);

@@ -18,9 +18,11 @@ import { describe, expect, it } from 'vitest';
 
 import { campaignGraphMarkup } from './campaignGraph.js';
 import { setLanguage } from './i18n.js';
+import { runningOf } from './campaignBoard.js';
 import { deleteCampaign, loadCampaign, savedCampaigns, writeCampaign } from './campaignSaves.js';
 import {
   campaignMenuMarkup,
+  campaignResumeMarkup,
   campaignRoomMarkup,
   campaignStartBlocked,
   defeatMarkup,
@@ -77,7 +79,7 @@ function outcome(cleared: boolean, score: number, rounds = 3): LevelOutcome {
 describe('the campaign screens', () => {
   it('offer the four difficulties, easiest first', () => {
     // A number is kept with its noun by a no-break space; read here as a plain one.
-    const markup = campaignMenuMarkup(config, 'veteran', [], null, null).replace(/\u00a0/g, ' ');
+    const markup = campaignMenuMarkup(config, 'veteran', null).replace(/\u00a0/g, ' ');
     const order = [...markup.matchAll(/data-difficulty="(\w+)"/g)].map((m) => m[1]);
     expect(order).toEqual(['easy', 'normal', 'veteran', 'legend']);
     // Chosen by its edge and tick, in the same lettering as the rest, so it keeps its size.
@@ -89,7 +91,9 @@ describe('the campaign screens', () => {
     expect(markup).toContain('Points × 2');
     expect(markup).toContain('Starts at level 2, +500');
     expect(markup).toContain('3 upgrades');
-    expect(markup).toContain('No campaign saved yet.');
+    // The saves are not here: the running ones are under Resume campaign, the finished on the
+    // leaderboards (the user's, 2026-12-02).
+    expect(markup).not.toContain('saved-list');
     // The colour is chosen where a level is set, not here (the user's, 2026-11-30).
     expect(markup).not.toContain('colour-choice');
   });
@@ -105,8 +109,10 @@ describe('the campaign screens', () => {
       ['c-1', 'ok'],
       ['c-3', 'version'],
     ]);
-    const markup = campaignMenuMarkup(config, 'normal', saved, 'c-1', null);
+    const markup = campaignResumeMarkup(config, runningOf(saved), 'all', 'c-1', null);
     expect(markup).toContain('Veteran · Level 1 of 6 · 500 points');
+    // Both are solo: no filter to choose from.
+    expect(markup).not.toContain('campaign-tabs');
     expect(markup).toContain('Really delete');
     expect(loadCampaign('c-2', area)?.difficulty).toBe('veteran');
     deleteCampaign('c-2', area);
@@ -169,16 +175,36 @@ describe('the campaign screens', () => {
     expect(defeatMarkup(config, early)).toContain('Play the level again');
   });
 
-  it('keep a finished campaign as its record, listed apart and opened on its end', () => {
+  it('list the running campaigns apart from the finished, filtered by their players', () => {
     const area = memoryStorage();
     writeCampaign(campaign('normal', 'c-1'), area);
-    const over = recordLevel(config, campaign('legend', 'c-2'), outcome(false, 0), NOW);
-    expect(over.finished).toBe(true);
+    writeCampaign(
+      newCampaign(config, {
+        id: 'c-2',
+        difficulty: 'normal',
+        names: ['Ada', 'Bo'],
+        seed: 3,
+        now: NOW,
+      }),
+      area,
+    );
+    const over = recordLevel(config, campaign('legend', 'c-3'), outcome(false, 0), NOW);
     writeCampaign(over, area);
-    const markup = campaignMenuMarkup(config, 'normal', savedCampaigns(area), null, null);
-    expect(markup).toContain('Finished campaigns');
-    expect(markup).toContain('>View<');
-    expect(markup.indexOf('c-1')).toBeLessThan(markup.indexOf('Finished campaigns'));
+    const running = runningOf(savedCampaigns(area));
+    expect(running.map((e) => e.id).sort()).toEqual(['c-1', 'c-2']);
+    const all = campaignResumeMarkup(config, running, 'all', null, null);
+    // A filter where they differ: all, alone and two together, no three.
+    expect(all).toContain('data-filter="all"');
+    expect(all).toContain('data-filter="2"');
+    expect(all).not.toContain('data-filter="3"');
+    expect(all).toContain('data-id="c-1"');
+    expect(all).toContain('data-id="c-2"');
+    const two = campaignResumeMarkup(config, running, 2, null, null);
+    expect(two).not.toContain('data-id="c-1"');
+    expect(two).toContain('data-id="c-2"');
+    // A filter left on a kind no longer saved shows them all again.
+    expect(campaignResumeMarkup(config, running, 3, null, null)).toContain('data-id="c-1"');
+    expect(campaignResumeMarkup(config, [], 'all', null, null)).toContain('id="create"');
   });
 
   it('show a level lost with its retry, and the campaign over with its path', () => {
@@ -239,7 +265,7 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
   });
 
   it('offers co-op for two and three in the campaign menu', () => {
-    const html = campaignMenuMarkup(config, 'normal', [], null, null, 2);
+    const html = campaignMenuMarkup(config, 'normal', null, 2);
     expect(html).toContain('data-players="1"');
     expect(html).toContain('2 players, online');
     expect(html).toMatch(/class="tile players chosen" data-players="2"/);

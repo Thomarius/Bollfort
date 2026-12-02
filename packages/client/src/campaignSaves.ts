@@ -1,4 +1,8 @@
+import { defaultConfigBundle } from '@bollfort/config';
 import { parseCampaignSave, type CampaignSave } from '@bollfort/campaign';
+
+import { placeOf, prunedIds } from './campaignBoard.js';
+import type { EndingBoard } from './campaignScreens.js';
 
 /**
  * Campaigns saved on this computer (docs/CAMPAIGN.md §12), in the browser's local storage as the
@@ -53,15 +57,31 @@ export function loadCampaign(id: string, area: Storage | null = storage()): Camp
   return entry.kind === 'ok' ? entry.save : null;
 }
 
-/** Saves a campaign whole. False when the browser refused, which the player must be told. */
+/**
+ * Saves a campaign whole. False when the browser refused, which the player must be told. A
+ * finished one goes on its leaderboard, and whatever that pushes below the board's last is
+ * deleted (`tidyBoards`): solo and co-op alike are written here, so nothing else need remember.
+ */
 export function writeCampaign(save: CampaignSave, area: Storage | null = storage()): boolean {
   if (area === null) return false;
   try {
     area.setItem(PREFIX + save.id, JSON.stringify(save));
-    return true;
   } catch {
     return false;
   }
+  if (save.finished) tidyBoards(area);
+  return true;
+}
+
+/**
+ * Deletes the finished campaigns below their leaderboard's last (`campaign.boardSize`): as each
+ * one finishes, and as the boards open, for those finished before there were boards.
+ */
+export function tidyBoards(
+  area: Storage | null = storage(),
+  size = defaultConfigBundle.campaign.boardSize,
+): void {
+  for (const id of prunedIds(savedCampaigns(area), size)) deleteCampaign(id, area);
 }
 
 export function deleteCampaign(id: string, area: Storage | null = storage()): void {
@@ -76,4 +96,14 @@ export function deleteCampaign(id: string, area: Storage | null = storage()): vo
 export function newCampaignId(now: Date): string {
   const tail = Math.floor(Math.random() * 0xffffffff).toString(36);
   return `c-${now.getTime().toString(36)}-${tail}`;
+}
+
+/** A finished campaign's place on its board, as its end shows it; `opened` from the board. */
+export function endingBoard(
+  save: CampaignSave,
+  opened = false,
+  area: Storage | null = storage(),
+): EndingBoard {
+  const size = defaultConfigBundle.campaign.boardSize;
+  return { place: placeOf(savedCampaigns(area), save, size), size, opened };
 }

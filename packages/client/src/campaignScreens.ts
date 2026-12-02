@@ -33,9 +33,10 @@ import { escape } from './html.js';
 import { chip, rankPips, tile } from './menuParts.js';
 import { ICONS, withIcon } from './icons.js';
 import { formatNumber, t } from './i18n.js';
+import type { BoardCategory } from './campaignBoard.js';
 import type { SavedCampaign } from './campaignSaves.js';
 import { shapeSvg } from './shapes.js';
-import { playedWhen } from './tournamentText.js';
+import { playedOn, playedWhen } from './tournamentText.js';
 import { cannonSvg, towerSvg } from './towerIcons.js';
 import { towerCostText, towerName } from './towers.js';
 
@@ -271,6 +272,10 @@ export function upgradeMarkup(config: CampaignConfig, save: CampaignSave, player
     </div>`;
 }
 
+/**
+ * One running campaign in the Continue list: who plays it, alone or how many together, where it
+ * stands and when it was last played, and its buttons; `confirming` asks before a delete.
+ */
 function savedRow(config: CampaignConfig, entry: SavedCampaign, confirming: boolean): string {
   const id = escape(entry.id);
   const remove = confirming
@@ -282,19 +287,20 @@ function savedRow(config: CampaignConfig, entry: SavedCampaign, confirming: bool
     return `<li class="saved unreadable"><div class="saved-text"><b>${t('campaign.title')}</b><small>${escape(why)}</small></div><div class="saved-buttons">${remove}</div></li>`;
   }
   const { save } = entry;
-  const where = save.finished ? t('campaign.finishedLine') : stageLine(config, save);
   const line = t('campaign.savedLine', {
     difficulty: difficultyName(save.difficulty),
-    where,
+    where: stageLine(config, save),
     score: teamTotal(save),
   });
   const when = t('tournament.lastPlayed', { date: playedWhen(save.playedAt) });
-  // A finished campaign is kept as its record, opened on its end.
+  const count = save.players.length;
+  const who = count === 1 ? t('campaign.tab1') : t('campaign.coopLine', { n: count });
   const resume = confirming
     ? ''
-    : `<button class="resume" data-id="${id}">${t(save.finished ? 'campaign.view' : 'campaign.resume')}</button>`;
+    : `<button class="resume" data-id="${id}">${withIcon('resume', t('campaign.resume'))}</button>`;
   return (
-    `<li class="saved"><div class="saved-text"><b>${escape(save.players.map((p) => p.name).join(', '))}</b>` +
+    `<li class="saved"><span class="saved-icon" data-tip="${escape(who)}">${playersIcon(count)}</span>` +
+    `<div class="saved-text"><b>${escape(save.players.map((p) => p.name).join(', '))}</b>` +
     `<small>${escape(line)}</small><small>${escape(when)}</small></div>` +
     `<div class="saved-buttons">${resume}${remove}</div></li>`
   );
@@ -333,14 +339,14 @@ function rank(d: CampaignDifficulty): string {
 }
 
 /**
- * The campaign menu: a new campaign by its difficulty and its players, and the saved ones to go on
- * with. The colour is chosen where a level is set, solo or co-op alike (the user's, 2026-11-30).
+ * A new campaign, by its difficulty and its players (the user's, 2026-12-02: reached from the main
+ * menu's New campaign, as a tournament is; the running ones are under Resume campaign and the
+ * finished on the leaderboards). The colour is chosen where a level is set, solo or co-op alike
+ * (the user's, 2026-11-30).
  */
 export function campaignMenuMarkup(
   config: CampaignConfig,
   chosen: CampaignDifficulty,
-  saved: readonly SavedCampaign[],
-  confirming: string | null,
   notice: string | null,
   /** People to play it: one alone, two or three in a co-op room (CAMPAIGN §13). */
   players = 1,
@@ -369,27 +375,144 @@ export function campaignMenuMarkup(
       ),
     )
     .join('');
-  const done = (e: SavedCampaign): boolean => e.kind === 'ok' && e.save.finished;
-  const rows = (entries: readonly SavedCampaign[]): string =>
-    `<ul class="saved-list">${entries.map((e) => savedRow(config, e, e.id === confirming)).join('')}</ul>`;
-  const going = saved.filter((e) => !done(e));
-  const finished = saved.filter(done);
-  const list =
-    (going.length === 0 ? `<p class="note">${t('campaign.none')}</p>` : rows(going)) +
-    (finished.length === 0 ? '' : `<h2>${t('campaign.finishedTitle')}</h2>${rows(finished)}`);
   return `
     <div class="menu campaign-menu tournament-resume">
-      <h1>${t('campaign.title')}</h1>
+      <h1>${t('campaign.new')}</h1>
       ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
-      <h2>${t('campaign.new')}</h2>
       <span class="tile-label">${escape(t('campaign.difficulty'))}</span>
       <div class="tiles campaign-difficulties" style="--tiles:${offered.length}">${difficulties}</div>
       <span class="tile-label">${escape(t('campaign.players'))}</span>
       <div class="tiles campaign-players" style="--tiles:3">${seats}</div>
       <button id="start-campaign" class="primary">${withIcon('play', t('campaign.start'))}</button>
-      <h2>${t('campaign.resumeTitle')}</h2>
-      ${list}
       <button id="campaign-how" class="quiet">${withIcon('help', t('menu.howToPlay'))}</button>
+      <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.back'))}</button>
+    </div>`;
+}
+
+/** Which running campaigns the Continue list shows: all, or those of one number of players. */
+export type PlayersFilter = 'all' | 1 | 2 | 3;
+
+/** A row of segmented tabs, the open one marked, as the lobby's and How to play's are. */
+function tabRow(
+  name: string,
+  label: string,
+  tabs: readonly { value: string; text: string; on: boolean }[],
+): string {
+  return (
+    `<div class="campaign-tabs" role="tablist" aria-label="${escape(label)}">` +
+    tabs
+      .map(
+        (tab) =>
+          `<button class="tab${tab.on ? ' on' : ''}" role="tab" data-${name}="${tab.value}" aria-selected="${tab.on}">${escape(tab.text)}</button>`,
+      )
+      .join('') +
+    `</div>`
+  );
+}
+
+/** A number of players as a tab: alone, two, three. */
+function playersTab(n: number): string {
+  return t(n === 1 ? 'campaign.tab1' : n === 2 ? 'campaign.tab2' : 'campaign.tab3');
+}
+
+/**
+ * The running campaigns, the one played last first, to go on with (the user's, 2026-12-02, as a
+ * tournament's are): filtered by how many play each, the filter shown only where they differ —
+ * a co-op campaign goes on only with its teammates, so that is how one is looked for.
+ */
+export function campaignResumeMarkup(
+  config: CampaignConfig,
+  running: readonly SavedCampaign[],
+  filter: PlayersFilter,
+  confirming: string | null,
+  notice: string | null,
+): string {
+  const count = (e: SavedCampaign): number | null =>
+    e.kind === 'ok' ? e.save.players.length : null;
+  const kinds = [1, 2, 3].filter((n) => running.some((e) => count(e) === n));
+  // A filter left on a kind no longer saved (its last one deleted) shows them all again.
+  const shown: PlayersFilter = filter !== 'all' && !kinds.includes(filter) ? 'all' : filter;
+  const tabs =
+    kinds.length > 1
+      ? tabRow('filter', t('campaign.players'), [
+          { value: 'all', text: t('campaign.tabAll'), on: shown === 'all' },
+          ...kinds.map((n) => ({ value: String(n), text: playersTab(n), on: shown === n })),
+        ])
+      : '';
+  const listed = running.filter((e) => shown === 'all' || count(e) === shown);
+  const list =
+    running.length === 0
+      ? `<p class="note">${t('campaign.noneRunning')}</p>` +
+        `<button id="create" class="primary">${withIcon('flag', t('campaign.new'))}</button>`
+      : `<ul class="saved-list">${listed.map((e) => savedRow(config, e, e.id === confirming)).join('')}</ul>`;
+  return `
+    <div class="menu campaign-resume tournament-resume">
+      <h1>${t('campaign.resumeTitle')}</h1>
+      ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
+      ${tabs}
+      ${list}
+      <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.back'))}</button>
+    </div>`;
+}
+
+/** A place on a board: its number, the first three in a medal's colours. */
+function placeMark(place: number): string {
+  const medal = place <= 3 ? ` medal-${place}` : '';
+  return `<span class="place${medal}">${place}</span>`;
+}
+
+/**
+ * The leaderboards (the user's, 2026-12-02): a tab for each difficulty and for each number of
+ * players, the board of the two open — always all its places, the empty ones dimmed, so the window
+ * keeps its size from tab to tab. Each campaign on it opens on its end.
+ */
+export function campaignBoardMarkup(
+  config: CampaignConfig,
+  board: readonly CampaignSave[],
+  category: BoardCategory,
+  size: number,
+): string {
+  const offered = CAMPAIGN_DIFFICULTIES.filter((d) => config.difficulties[d].offered);
+  const difficulties = tabRow(
+    'difficulty',
+    t('campaign.difficulty'),
+    offered.map((d) => ({ value: d, text: difficultyName(d), on: d === category.difficulty })),
+  );
+  const players = tabRow(
+    'players',
+    t('campaign.players'),
+    [1, 2, 3].map((n) => ({ value: String(n), text: playersTab(n), on: n === category.players })),
+  );
+  const rows = Array.from({ length: size }, (_, k) => {
+    const save = board[k];
+    if (save === undefined) {
+      // The board's first empty place says why it is empty; the rest are only its places.
+      const note = board.length === 0 && k === 0 ? escape(t('campaign.boardEmpty')) : '';
+      return `<tr class="empty"><td>${placeMark(k + 1)}</td><td colspan="5">${note}</td></tr>`;
+    }
+    const result = won(config, save)
+      ? `<span class="result won">${CHECK}${escape(t('campaign.boardWon'))}</span>`
+      : `<span class="result lost">${escape(t('campaign.boardLost', { n: save.stage + 1 }))}</span>`;
+    const names = save.players.map((p) => p.name).join(', ');
+    return (
+      `<tr><td>${placeMark(k + 1)}</td>` +
+      `<td class="names" title="${escape(names)}">${escape(names)}</td>` +
+      `<td>${result}</td>` +
+      `<td class="points">${escape(formatNumber(teamTotal(save)))}</td>` +
+      `<td class="date">${escape(playedOn(save.playedAt))}</td>` +
+      `<td><button class="view quiet" data-id="${escape(save.id)}" aria-label="${escape(t('campaign.view'))}" data-tip="${escape(t('campaign.view'))}">${ICONS.eye}</button></td></tr>`
+    );
+  }).join('');
+  return `
+    <div class="menu campaign-board">
+      <h1>${withIcon('podium', t('campaign.board'))}</h1>
+      <p class="note">${escape(t('campaign.boardNote', { n: size }))}</p>
+      ${difficulties}
+      ${players}
+      <table class="board">
+        <thead><tr><th>${t('campaign.colPlace')}</th><th>${t('campaign.players')}</th><th>${t('campaign.colResult')}</th><th class="points">${t('hud.colPoints')}</th><th class="date">${t('campaign.colDate')}</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
       <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.back'))}</button>
     </div>`;
 }
@@ -563,6 +686,41 @@ function endingMarkup(
     </div>`;
 }
 
+/**
+ * A finished campaign's leaderboard, as its end shows it: `place` where it stands on its board,
+ * from 1, or null where it did not place, or absent where not to say; `opened` when the end was
+ * opened from the board, which its Back then returns to.
+ */
+export interface EndingBoard {
+  place?: number | null;
+  size?: number;
+  opened?: boolean;
+}
+
+/** Where the campaign placed, as a pill, once it is finished. */
+function placeChip(board: EndingBoard): string[] {
+  if (board.place === undefined || board.opened === true) return [];
+  return [
+    chip(
+      ICONS.podium,
+      board.place === null
+        ? t('campaign.notPlaced', { n: board.size ?? 10 })
+        : t('campaign.place', { n: board.place }),
+    ),
+  ];
+}
+
+/** A finished campaign's buttons: back to the menu and on to its board, or back to the board. */
+function endingButtons(board: EndingBoard): string {
+  if (board.opened === true) {
+    return `<button id="back" class="primary" data-back>${withIcon('back', t('campaign.toBoard'))}</button>`;
+  }
+  return (
+    `<button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>` +
+    `<button id="to-board" class="primary">${withIcon('podium', t('campaign.board'))}</button>`
+  );
+}
+
 /** The levels cleared of the run, as a pill. */
 function clearedChip(config: CampaignConfig, save: CampaignSave): string {
   const cleared = save.history.filter((h) => h.result === 'cleared').length;
@@ -577,14 +735,19 @@ function clearedChip(config: CampaignConfig, save: CampaignSave): string {
  * else for a continue — or, with no continue left, the campaign's end, its total and each level
  * cleared on its path.
  */
-export function defeatMarkup(config: CampaignConfig, save: CampaignSave, host = true): string {
+export function defeatMarkup(
+  config: CampaignConfig,
+  save: CampaignSave,
+  host = true,
+  board: EndingBoard = {},
+): string {
   const free = freeRetry(save);
   const label = free ? t('campaign.tryAgain') : t('campaign.continueLevel');
   const back = (primary: boolean): string =>
     `<button id="back" class="${primary ? 'primary' : 'quiet'}" data-back>${withIcon('back', t('campaign.menu'))}</button>`;
   // In a co-op room the choice is the host's, whose save it is; the others wait for it.
   const buttons = save.finished
-    ? back(true)
+    ? endingButtons(board)
     : host
       ? `${back(false)}<button id="retry-level" class="primary">${withIcon('resume', label)}</button>`
       : `${back(false)}<p class="note">${t('campaign.waitHost')}</p>`;
@@ -593,6 +756,7 @@ export function defeatMarkup(config: CampaignConfig, save: CampaignSave, host = 
         chip(rank(save.difficulty), difficultyName(save.difficulty)),
         chip(MARKS.points, t('campaign.total', { n: teamTotal(save) })),
         clearedChip(config, save),
+        ...placeChip(board),
       ]
     : [
         chip(rank(save.difficulty), difficultyName(save.difficulty)),
@@ -612,7 +776,11 @@ export function defeatMarkup(config: CampaignConfig, save: CampaignSave, host = 
 }
 
 /** The campaign won: the trophy, its total large, what the run took, and each level on its path. */
-export function victoryMarkup(config: CampaignConfig, save: CampaignSave): string {
+export function victoryMarkup(
+  config: CampaignConfig,
+  save: CampaignSave,
+  board: EndingBoard = {},
+): string {
   const used = save.carry.continuesUsed;
   const total = teamTotal(save);
   return endingMarkup(
@@ -628,10 +796,11 @@ export function victoryMarkup(config: CampaignConfig, save: CampaignSave): strin
         used === 0 ? t('campaign.noContinueUsed') : t('campaign.continuesUsed', { n: used }),
       ),
       chip(MARKS.rounds, t('campaign.roundsPlayed', { n: save.carry.roundsPlayed })),
+      ...placeChip(board),
     ],
     campaignGraphMarkup(config, save),
     `<p class="ending-total" data-count="${total}"><b>${escape(formatNumber(total))}</b><small>${escape(t('hud.colPoints'))}</small></p>`,
-    `<button id="back" class="primary" data-back>${withIcon('back', t('campaign.menu'))}</button>`,
+    endingButtons(board),
   );
 }
 
@@ -653,6 +822,8 @@ export interface CampaignRoomView {
   invite: string | null;
   /** The level before was just cleared here: its record shown over the next one's intro. */
   justCleared: boolean;
+  /** A finished campaign's place on its board, as this page has it saved. */
+  board?: EndingBoard;
 }
 
 /** The seats of a co-op room: who sits where, who is ready, and the seats still free. */
@@ -734,8 +905,8 @@ export function campaignRoomMarkup(
   const host = view.humanPlayer === view.hostId;
   if (save === null) return waitingRoom();
   if (view.level === null || view.shape === null) {
-    if (save.finished && won(config, save)) return victoryMarkup(config, save);
-    if (save.finished || save.defeated) return defeatMarkup(config, save, host);
+    if (save.finished && won(config, save)) return victoryMarkup(config, save, view.board);
+    if (save.finished || save.defeated) return defeatMarkup(config, save, host, view.board);
     return waitingRoom();
   }
   const record = save.history.at(-1);
