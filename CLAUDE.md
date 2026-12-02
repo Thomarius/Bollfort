@@ -93,7 +93,7 @@ leave your seat undriven on the way, so you are soon knocked out), `&speed=10`,
 `&bots=thread` to keep a local match's bots off their worker (ARCHIVE 13k),
 `&style=flat|pixel|night|cyberpunk|blueprint|parchment|bricks|glass|chocolate|halloween|sakura|oktoberfest|opera|office|undersea|electric|cartoon|christmas|noir|sports|pirates|anime|mythology|wildwest` for both looks (a one-look style sets only its own)
 (`&buildStyle=`, `&combatStyle=` for one), `&watch=1&level=8` to observe a bot match (`&personality=offensive` fixes every bot's),
-`?campaign=menu` a new campaign's screen (`&snapshot=game_over` plays each level out at once; `=resume` the running ones, `=board` the leaderboards), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once
+`?campaign=menu` a new campaign's screen (`&snapshot=game_over` plays each level out at once; `=resume` the running ones, `=board` the leaderboards), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once, `?campaignTraining=1` the campaign's training (`&campaignTrainingOffer=1` its offer again on New campaign, `docs/CAMPAIGN_TUTORIAL.md`)
 (`?tutorialOffer=1` the first start's offer of it again, `docs/TUTORIAL.md`),
 `&climax=1` every style's climax held at its height,
 `&rounds=12` for the round cap, `&specials=1` for special towers (`&tower=bertha3`, a tower at its cost, the person's),
@@ -277,7 +277,9 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   continues only replay; each player chooses one of two upgrades after certain levels; CA16 the
   stat upgrades built and set by bot sweeps; CA17 eight special towers as an upgrade card, built
   and set by bot sweeps, the Lullaby dropped; CA18 Sea mines and the Icebreaker
-  added, three cards an offer, the ships' health pips for everyone, CAMPAIGN §10.1); the users' online co-op session next, its recordings to fit the bots'
+  added, three cards an offer, the ships' health pips for everyone, CAMPAIGN §10.1); **the campaign's
+  training** (2026-12-02, `docs/CAMPAIGN_TUTORIAL.md`, ARCHIVE 16zq, approved): a scripted solo
+  level of two rounds on the fleet script `campaign.script`, offered on New campaign's first click; the users' online co-op session next, its recordings to fit the bots'
   aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
   hashes. Where the design lacks a number, the local reference notes it names are the fallback.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games

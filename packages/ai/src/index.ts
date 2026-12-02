@@ -10,3 +10,4 @@ export * from './seating.js';
 export * from './coverage.js';
 export * from './rollout.js';
 export * from './buildPlanning.js';
+export { leadOnShip } from './fleetAim.js';

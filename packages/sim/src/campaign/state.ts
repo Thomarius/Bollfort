@@ -129,6 +129,12 @@ export interface CampaignState {
   sea: Uint8Array;
   /** Around the map's edge, clockwise: from the terrain too. */
   spawnPoints: SpawnPoint[];
+  /**
+   * The fleet's scripted shots fired this battle, in a level played by a script (the campaign's
+   * training, docs/CAMPAIGN_TUTORIAL.md §5); absent from every other level, and hashed only where
+   * present, so theirs are as they were.
+   */
+  scriptFired?: number;
 }
 
 const KIND_CODES: readonly ShipKind[] = ['raider', 'transport', 'frostship'];
@@ -209,6 +215,7 @@ export function hashCampaign(h: Hasher, campaign: CampaignState): void {
     h.u32(campaign.mines.length);
     for (const m of campaign.mines) h.i32(m.tile).i32(m.owner).i32(m.round);
   }
+  if (campaign.scriptFired !== undefined) h.i32(campaign.scriptFired);
 }
 
 /**

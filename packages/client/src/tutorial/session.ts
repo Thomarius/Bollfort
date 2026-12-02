@@ -11,21 +11,36 @@ import { TutorialDirector } from './director.js';
 import { YOU } from './board.js';
 
 /**
- * The tutorial's match, ticked as a local match is but with no bots: the director plays the
- * rival and holds the clocks, and stands between you and the rules (docs/TUTORIAL.md §5).
- * Never recorded, and no achievement but its own is counted from it (§6): it is a lesson, not
- * a match anyone played.
+ * What a guided match's script does to it (the tutorial's, docs/TUTORIAL.md §5, and the campaign's
+ * training's, docs/CAMPAIGN_TUTORIAL.md §5): holds it still for a note, lets your moves through
+ * or not, makes the other side's before each tick, and reads what each tick brought.
  */
-export class TutorialMatch {
-  readonly director: TutorialDirector;
+export interface MatchDirector {
+  /** Whether the match is held still for a note to be read. */
+  readonly holding: boolean;
+  allows(state: MatchState, action: Action): boolean;
+  before(state: MatchState): Action[];
+  after(state: MatchState, events: readonly MatchEvent[]): void;
+  /** A note read: on to what follows it. */
+  continue(state: MatchState): void;
+}
+
+/**
+ * A guided match, ticked as a local match is but with no bots: the director plays the other side
+ * and holds the clocks, and stands between you and the rules. Never recorded, and no achievement
+ * but its own is counted from it (docs/TUTORIAL.md §6): it is a lesson, not a match anyone played.
+ */
+export class DirectedMatch<D extends MatchDirector> {
   readonly humanPlayer = YOU;
   halted = false;
   private accumulator = 0;
   private readonly tickMs: number;
   private events: MatchEvent[] = [];
 
-  constructor(readonly state: MatchState) {
-    this.director = new TutorialDirector(state);
+  constructor(
+    readonly state: MatchState,
+    readonly director: D,
+  ) {
     this.tickMs = 1000 / state.ruleset.tickRateHz;
   }
 
@@ -48,7 +63,7 @@ export class TutorialMatch {
    * background does not come back to a rush. A note stops it on the tick that brought it.
    */
   advance(elapsedMs: number): MatchEvent[] {
-    // Held still while paused, or while a note of the tutorial's is read.
+    // Held still while paused, or while a note is read.
     if (this.halted || this.director.holding) return [];
     this.accumulator += Math.min(elapsedMs, 250);
     while (this.accumulator >= this.tickMs && !this.director.holding) {
@@ -65,7 +80,7 @@ export class TutorialMatch {
     this.director.continue(this.state);
   }
 
-  /** One tick: the rival's moves and the clocks, the step, and what it brought. */
+  /** One tick: the other side's moves and the clocks, the step, and what it brought. */
   tick(): void {
     if (this.finished) return;
     for (const action of this.director.before(this.state)) applyAction(this.state, action);
@@ -73,5 +88,12 @@ export class TutorialMatch {
     const fresh = drainEvents(this.state);
     this.events.push(...fresh);
     this.director.after(this.state, fresh);
+  }
+}
+
+/** The tutorial's match (docs/TUTORIAL.md §5): its director plays the rival. */
+export class TutorialMatch extends DirectedMatch<TutorialDirector> {
+  constructor(state: MatchState) {
+    super(state, new TutorialDirector(state));
   }
 }

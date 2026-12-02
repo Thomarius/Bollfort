@@ -38,6 +38,56 @@ import {
 } from '@bollfort/sim';
 
 /**
+ * Where to aim for a shot of this player's to meet the ship along its present run: the tile under
+ * its middle as it will be when the shot lands, from the gun that would fire, worked out again from
+ * the new tile a few times, since the tile chooses the gun and the gun the flight. A bot's lead, and
+ * the campaign's training's help with leading (docs/CAMPAIGN_TUTORIAL.md §4). Null with no gun
+ * ready or the tile off the map.
+ */
+export function leadOnShip(
+  state: MatchState,
+  playerId: number,
+  ship: Ship,
+): { x: number; y: number; flight: number; now: { x: number; y: number } } | null {
+  const now = middleTile(shipPosition(ship, state.tick));
+  let at = now;
+  let flight = 0;
+  for (let i = 0; i < 3; i++) {
+    const f = flightFrom(state, playerId, at.x, at.y);
+    if (f === null) return null;
+    flight = f;
+    at = middleTile(shipPosition(ship, state.tick + flight));
+  }
+  if (at.x < 0 || at.y < 0 || at.x >= state.width || at.y >= state.height) return null;
+  return { ...at, flight, now };
+}
+
+/** The flight of a shot fired now at (x, y), from the gun the rules would fire; null for none. */
+function flightFrom(state: MatchState, playerId: number, x: number, y: number): number | null {
+  const cannon = findReadyCannon(state, playerId, x, y);
+  if (cannon === null) return null;
+  return delayOf(state, cannon, x, y);
+}
+
+/**
+ * How long until a shot from this gun at (x, y) does its work, or null out of range: a shell's
+ * flight; nothing for a bolt or a beam, which strike on the tick they fire; a wave's travel.
+ */
+function delayOf(state: MatchState, cannon: Cannon, x: number, y: number): number | null {
+  const fromX = cannonCentreX(cannon);
+  const fromY = cannonCentreY(cannon);
+  const range = state.ruleset.shots.maxRangeTiles;
+  if (range !== null && distanceSquared(fromX, fromY, x, y) > range * range) return null;
+  if (cannon.kind === 'subwoofer') {
+    const along = Math.max(Math.abs(x - fromX), Math.abs(y - fromY));
+    const speed = subwooferOf(state, cannon.cost).waveTilesPerSecond;
+    return Math.ceil((along * state.ruleset.tickRateHz) / speed);
+  }
+  if (strikesOnFiring(cannon.kind)) return 0;
+  return shotFlightTicks(state, cannon, fromX, fromY, x, y);
+}
+
+/**
  * A bot's aim in a campaign level (docs/CAMPAIGN.md CA12): at the fleet's ships and the grunts
  * ashore, where versus play's `Gunner` aims at rivals' walls, of which a campaign has none.
  *
@@ -136,51 +186,21 @@ export class FleetAim {
     return px > at.x - 128 && px < at.x + span + 128 && py > at.y - 128 && py < at.y + span + 128;
   }
 
-  /**
-   * Where to aim for the shot to meet the ship along its present run: the tile under its middle
-   * as it will be when the shot lands, from the gun that would fire, worked out again from the
-   * new tile a few times, since the tile chooses the gun and the gun the flight.
-   */
+  /** Where to aim for the shot to meet the ship along its present run (`leadOnShip`). */
   private lead(
     state: MatchState,
     ship: Ship,
   ): { x: number; y: number; flight: number; now: { x: number; y: number } } | null {
-    const now = middleTile(shipPosition(ship, state.tick));
-    let at = now;
-    let flight = 0;
-    for (let i = 0; i < 3; i++) {
-      const f = this.flightTo(state, at.x, at.y);
-      if (f === null) return null;
-      flight = f;
-      at = middleTile(shipPosition(ship, state.tick + flight));
-    }
-    if (at.x < 0 || at.y < 0 || at.x >= state.width || at.y >= state.height) return null;
-    return { ...at, flight, now };
+    return leadOnShip(state, this.playerId, ship);
   }
 
   /** The flight of a shot fired now at (x, y), from the gun the rules would fire; null for none. */
   private flightTo(state: MatchState, x: number, y: number): number | null {
-    const cannon = findReadyCannon(state, this.playerId, x, y);
-    if (cannon === null) return null;
-    return this.delayOf(state, cannon, x, y);
+    return flightFrom(state, this.playerId, x, y);
   }
 
-  /**
-   * How long until a shot from this gun at (x, y) does its work, or null out of range: a shell's
-   * flight; nothing for a bolt or a beam, which strike on the tick they fire; a wave's travel.
-   */
   private delayOf(state: MatchState, cannon: Cannon, x: number, y: number): number | null {
-    const fromX = cannonCentreX(cannon);
-    const fromY = cannonCentreY(cannon);
-    const range = state.ruleset.shots.maxRangeTiles;
-    if (range !== null && distanceSquared(fromX, fromY, x, y) > range * range) return null;
-    if (cannon.kind === 'subwoofer') {
-      const along = Math.max(Math.abs(x - fromX), Math.abs(y - fromY));
-      const speed = subwooferOf(state, cannon.cost).waveTilesPerSecond;
-      return Math.ceil((along * state.ruleset.tickRateHz) / speed);
-    }
-    if (strikesOnFiring(cannon.kind)) return 0;
-    return shotFlightTicks(state, cannon, fromX, fromY, x, y);
+    return delayOf(state, cannon, x, y);
   }
 
   /** Its impact tower ready to fire, the nearest first as a click would fire it; null for none. */

@@ -2035,8 +2035,9 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     3. **The grunts' strength** (the user's, 2026-11-25), judged again in play after the second
        playtest's changes: `grunts.allowance`, the difficulties' `gruntFactor`, `grunts.timing`,
        `threat.perGrunt`, the transports in the pools.
-    4. **CA13's rest**: campaign achievements proposed in `docs/STEAM_ACHIEVEMENTS.md`; new sound
-       cues (a ship's bell, grunts landing, freezing), each credited.
+    4. **CA13's rest**: campaign achievements, not yet designed, to be proposed in
+       `docs/STEAM_ACHIEVEMENTS.md` — among them one for finishing the campaign's training (the
+       user's, 2026-12-02); new sound cues (a ship's bell, grunts landing, freezing), each credited.
     5. **Co-op's colours** (CA10–CA11): walls, ground and castles drawn in the first player's
        colour, since every style colours them by island and the island is the team's; a design
        question for the user first (a team colour, or each castle its holder's).
@@ -2057,6 +2058,14 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
        shrunk and bobbing. The towers (+15.2 on average, re-measured) stand above the stat upgrades
        (+6 to +10), accepted for now. Left: the users' play.
     7. The open questions of CAMPAIGN.md §17, settled in play.
+    8. **The campaign's training — done** (the user's, 2026-12-02; `docs/CAMPAIGN_TUTORIAL.md`,
+       ARCHIVE 16zq; approved with its texts the same day): a scripted solo level of
+       two rounds teaching what the campaign adds — three ships whose shots break and freeze your
+       wall, both gaps closed in one build phase, soldiers walled in inside an old wall beside others
+       left at a castle with no wall, that castle's fall watched close, the rest beaten with guns —
+       offered on the first click of New campaign and from a Training button beside How to play on
+       its screen. Built on a fleet script in the level's ruleset (`campaign.script`), absent from
+       every real level.
 
 15. **Flourishes — done** (agreed 2026-12-01, the user's, from a survey of what already animates): new
     animations in a match and the menus, for a more professional finish. Display only — no sim,

@@ -223,6 +223,8 @@ export function createMatch(options: MatchOptions): MatchState {
       mines: [],
       sea,
       spawnPoints: generated.spawnPoints,
+      // A level played by a script (the campaign's training) counts its scripted shots.
+      ...(ruleset.campaign.script === undefined ? {} : { scriptFired: 0 }),
     };
   }
 

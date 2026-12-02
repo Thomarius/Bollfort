@@ -147,7 +147,8 @@ export interface TutorialHooks {
   allows(action: Action): boolean;
   /** The tiles to point at, drawn as a leak is. */
   marks(): readonly Cell[];
-  camera(): 'board' | 'you' | 'rival';
+  /** Where the camera goes: the whole board, an island, or close on a tile (the training's). */
+  camera(): 'board' | 'you' | 'rival' | { x: number; y: number; zoom?: number };
   /** Whether the fireworks may go up: the win is told last. */
   celebrating(): boolean;
   /** Whether the islands' banners stay up once the match is over, to be explained. */
@@ -1351,11 +1352,15 @@ export async function runSession(
     const on = tutorial.camera();
     const player =
       on === 'you' ? session.humanPlayer : on === 'rival' ? 1 - session.humanPlayer : -1;
-    const centre = islandCentre.get(player);
+    const centre = typeof on === 'object' ? on : islandCentre.get(player);
     const target =
       centre === undefined
         ? whole
-        : { zoom: TUTORIAL_ZOOM, focusX: centre.x + 0.5, focusY: centre.y + 0.5 };
+        : {
+            zoom: (typeof on === 'object' ? on.zoom : undefined) ?? TUTORIAL_ZOOM,
+            focusX: centre.x + 0.5,
+            focusY: centre.y + 0.5,
+          };
     const from = tutorialView ?? whole;
     const k = motionReduced() ? 1 : 1 - Math.exp(-(now - (tutorialAt ?? now)) / TUTORIAL_CAMERA_MS);
     tutorialAt = now;

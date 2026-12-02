@@ -26,7 +26,14 @@ import {
   towerFromParams,
 } from './session.js';
 import type { Common } from './menu.js';
-import { playTutorial, showMenu, startSteamJoins, tournamentExits } from './menu.js';
+import {
+  campaignExits,
+  playTraining,
+  playTutorial,
+  showMenu,
+  startSteamJoins,
+  tournamentExits,
+} from './menu.js';
 import { openNewTournament, openResumeList } from './tournamentMenu.js';
 import { writeTournament } from './tournamentSaves.js';
 import { TOURNAMENT_LIMITS } from './tournamentSetup.js';
@@ -125,6 +132,7 @@ if (params.get('icons') === 'sheet') {
     'join',
     'tournament',
     'tutorial',
+    'campaignTraining',
     'demo',
     'storeArt',
     'steamLobby',
@@ -146,6 +154,9 @@ function start(): void {
   if (params.get('tutorial') === '1') {
     // Straight into the tutorial (docs/TUTORIAL.md), for looking at it.
     playTutorial();
+  } else if (params.get('campaignTraining') === '1') {
+    // Straight into the campaign's training (docs/CAMPAIGN_TUTORIAL.md), for looking at it.
+    playTraining();
   } else if (params.get('demo') === '1') {
     // Straight into the demo, for looking at it; a click comes back to the menu.
     showMenu();
@@ -153,7 +164,7 @@ function start(): void {
   } else if (params.get('campaign') === 'menu') {
     // The campaign's screens, whether or not the menu shows their row (CA8): a new campaign,
     // `=resume` the running ones, `=board` the leaderboards.
-    openCampaignMenu({ menu: () => showMenu() });
+    openCampaignMenu(campaignExits());
   } else if (params.get('campaign') === 'resume') {
     openCampaignResume({ menu: () => showMenu() });
   } else if (params.get('campaign') === 'board') {

@@ -12242,6 +12242,29 @@ body.reduced-motion .campaign-victory .ending-emblem {
   background: linear-gradient(90deg, #2f7a32, #5fae5a);
 }
 
+/* The campaign's training pointing at the threat bar while its card explains it, and again as the
+   win is put down to it (docs/CAMPAIGN_TUTORIAL.md §4): ringed in the HUD's accent, pulsing. An
+   outline set off from the bar, so nothing in the HUD moves. */
+body.training-threat .bar .threat {
+  border-radius: 0.6rem;
+  outline: 2px solid var(--hud-accent);
+  outline-offset: 0.4rem;
+  animation: training-threat-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes training-threat-pulse {
+  from {
+    outline-color: var(--hud-accent);
+  }
+  to {
+    outline-color: color-mix(in srgb, var(--hud-accent) 25%, transparent);
+  }
+}
+
+body.reduced-motion.training-threat .bar .threat {
+  animation: none;
+}
+
 /* A campaign's callout over the board (CA9): a few words, in, held, out. */
 .campaign-callout {
   position: fixed;

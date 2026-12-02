@@ -350,6 +350,8 @@ export function campaignMenuMarkup(
   notice: string | null,
   /** People to play it: one alone, two or three in a co-op room (CAMPAIGN §13). */
   players = 1,
+  /** Whether the training is still to be played to its end, its button marked until then. */
+  trainingFresh = false,
 ): string {
   const offered = CAMPAIGN_DIFFICULTIES.filter((d) => config.difficulties[d].offered);
   const difficulties = offered
@@ -384,7 +386,10 @@ export function campaignMenuMarkup(
       <span class="tile-label">${escape(t('campaign.players'))}</span>
       <div class="tiles campaign-players" style="--tiles:3">${seats}</div>
       <button id="start-campaign" class="primary">${withIcon('play', t('campaign.start'))}</button>
-      <button id="campaign-how" class="quiet">${withIcon('help', t('menu.howToPlay'))}</button>
+      <div class="split">
+        <button id="campaign-training" class="quiet${trainingFresh ? ' fresh' : ''}">${withIcon('flag', t('campaign.training'))}</button>
+        <button id="campaign-how" class="quiet">${withIcon('help', t('menu.howToPlay'))}</button>
+      </div>
       <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.back'))}</button>
     </div>`;
 }

@@ -1,4 +1,9 @@
-import { SHIP_KINDS, type CampaignLevelRules, type ShipKind } from '@bollfort/config';
+import {
+  SHIP_KINDS,
+  type CampaignLevelRules,
+  type CampaignScript,
+  type ShipKind,
+} from '@bollfort/config';
 
 import { ticksFor } from '../match.js';
 import { streamFor } from '../rng.js';
@@ -166,6 +171,10 @@ export function besideLand(state: MatchState, ship: Ship): boolean {
 export function formWave(state: MatchState): void {
   const fleet = fleetOf(state);
   const rules = rulesOf(state);
+  if (rules.script !== undefined) {
+    arriveScripted(state, rules.script);
+    return;
+  }
   const inLevel = roundsInLevel(state);
   const bonus = inLevel + Math.max(0, inLevel - 2);
   const left = fleet.pool[0] + fleet.pool[1] + fleet.pool[2];
@@ -186,6 +195,37 @@ export function formWave(state: MatchState): void {
   fleet.pool = pool;
   fleet.wave = wave;
   fleet.nextArrivalTick = state.tick;
+}
+
+/**
+ * A scripted level's ships for this round, all at once as it opens (docs/CAMPAIGN_TUTORIAL.md
+ * §5): each on its own tile, taken from the pool, its id its place in the script. The script is
+ * trusted with its tiles, which the training's tests hold to open water.
+ */
+function arriveScripted(state: MatchState, script: CampaignScript): void {
+  const fleet = fleetOf(state);
+  for (;;) {
+    const next = script.ships[fleet.nextShipId];
+    if (next === undefined || next.round > state.round) return;
+    const k = SHIP_KINDS.indexOf(next.kind);
+    fleet.pool = fleet.pool.map((n, i) => (i === k ? Math.max(0, n - 1) : n)) as KindCounts;
+    const ship: Ship = {
+      id: fleet.nextShipId++,
+      kind: next.kind,
+      x: next.x,
+      y: next.y,
+      hits: 0,
+      heading: headingTowardsNearestCastle(state, next.x, next.y),
+      run: null,
+      runs: 0,
+      restUntilTick: -1,
+      arrivedTick: state.tick,
+      shotId: null,
+      nextLandTick: 0,
+    };
+    fleet.ships = [...fleet.ships, ship];
+    state.events.push({ kind: 'ship_arrived', tick: state.tick, ship: { ...ship } });
+  }
 }
 
 /** Ships come only while a castle is chosen and while the walls are rebuilt (CAMPAIGN §4). */
@@ -279,6 +319,10 @@ function launch(state: MatchState, kind: ShipKind): boolean {
 function planRun(state: MatchState, ship: Ship): void {
   const rules = rulesOf(state);
   const rate = state.ruleset.tickRateHz;
+  if (rules.script !== undefined) {
+    scriptedRun(state, ship, rules.script);
+    return;
+  }
   const rng = streamFor(state.seed, `campaign-run:${ship.id}:${ship.runs}`);
   ship.runs++;
   ship.heading = headingTowardsNearestCastle(state, ship.x, ship.y);
@@ -309,6 +353,35 @@ function planRun(state: MatchState, ship: Ship): void {
 }
 
 /**
+ * A scripted ship's next run: the next of its runs, round and round, as far as the water is free
+ * (docs/CAMPAIGN_TUTORIAL.md §5). Its length never reads the battle's time left, which the
+ * training holds well ahead while a task is open. A ship with no runs stays where it is.
+ */
+function scriptedRun(state: MatchState, ship: Ship, script: CampaignScript): void {
+  const runs = script.ships[ship.id]?.runs ?? [];
+  const next = runs[ship.runs % Math.max(1, runs.length)];
+  ship.runs++;
+  if (next === undefined) return;
+  const { dx, dy } = next;
+  let tiles = 0;
+  while (
+    tiles < next.tiles &&
+    shipFits(state, ship.x + dx * (tiles + 1), ship.y + dy * (tiles + 1), ship.id)
+  ) {
+    tiles++;
+  }
+  if (tiles === 0) return;
+  ship.heading = headingOf(dx, dy);
+  ship.run = {
+    dx,
+    dy,
+    tiles,
+    startTick: state.tick,
+    ticksPerTile: ticksFor(next.tileMs, state.ruleset.tickRateHz),
+  };
+}
+
+/**
  * Ships whose runs are over stand where they ended; in a battle, they rest a whole number of
  * seconds drawn from `timing.restMs`, then set off again (the user's, 2026-11-28).
  */
@@ -331,7 +404,9 @@ function sail(state: MatchState): void {
       ship.run = null;
       if (inBattle) {
         const rng = streamFor(state.seed, `campaign-rest:${ship.id}:${ship.runs}`);
-        const rest = rests[rng.nextInt(rests.length)] as number;
+        // A scripted ship rests as long as its script says (docs/CAMPAIGN_TUTORIAL.md §5).
+        const scripted = rulesOf(state).script?.ships[ship.id]?.restMs;
+        const rest = scripted ?? (rests[rng.nextInt(rests.length)] as number);
         ship.restUntilTick = state.tick + ticksFor(rest, state.ruleset.tickRateHz);
       }
     } else if (rested(ship)) {

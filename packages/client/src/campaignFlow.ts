@@ -57,6 +57,7 @@ import { readCommon } from './menu.js';
 import { runSession, type MatchExits } from './matchScreen.js';
 import { preferredStyles, storedName } from './prefs.js';
 import { DEFAULT_SETTINGS, localMatchFor, localSession, type Setup } from './session.js';
+import { trainingDone } from './training/offer.js';
 
 /**
  * Playing a campaign (docs/CAMPAIGN.md §2, §14.1, CA8): the campaign menu, a level's intro, the
@@ -71,6 +72,8 @@ export interface CampaignExits {
   menu: () => void;
   /** Where a campaign that could not be opened is told of, if not on the new campaign's screen. */
   notice?: (text: string) => void;
+  /** The campaign's training (docs/CAMPAIGN_TUTORIAL.md), from the new campaign's screen. */
+  training?: () => void;
 }
 
 const config = defaultConfigBundle.campaign;
@@ -81,7 +84,7 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
   let chosen: CampaignDifficulty = 'normal';
   let players = 1;
   const draw = (): void => {
-    app!.innerHTML = campaignMenuMarkup(config, chosen, notice, players);
+    app!.innerHTML = campaignMenuMarkup(config, chosen, notice, players, !trainingDone());
   };
   draw();
   const root = app!;
@@ -109,6 +112,10 @@ export function openCampaignMenu(exits: CampaignExits, notice: string | null = n
       });
       const saved = writeCampaign(save);
       showCampaign(save, exits, saved ? null : t('campaign.couldNotSave'));
+      return;
+    } else if (button.id === 'campaign-training' && exits.training !== undefined) {
+      leave();
+      exits.training();
       return;
     } else if (button.id === 'campaign-how') {
       // How to play at the campaign's own pages (CA13), over this screen.

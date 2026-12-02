@@ -9,6 +9,7 @@ import {
   FleetTimingSchema,
   GruntTimingSchema,
   MapShapeSchema,
+  ShipKindSchema,
   UpgradeKindSchema,
 } from './campaign.js';
 
@@ -588,8 +589,61 @@ export const CampaignLevelSchema = z.strictObject({
   carry: z.strictObject({
     scores: z.array(z.number().int()),
   }),
+  /**
+   * The fleet played by a script in place of its chance (docs/CAMPAIGN_TUTORIAL.md §5): the
+   * campaign's training only, where every lesson needs a certainty. Absent in every real level, so
+   * their fleet, grunts and fingerprints are as they were.
+   */
+  script: z
+    .strictObject({
+      /**
+       * Every ship of the level in the order they come, which are their ids: each arrives as the
+       * round it names opens its build phase (0, as the castles are chosen) on its tile, the
+       * top-left of its footprint, and sails its runs in turn in every battle, round and round,
+       * resting between them. A ship with no runs stays where it came.
+       */
+      ships: z
+        .array(
+          z.strictObject({
+            kind: ShipKindSchema,
+            round: z.number().int().nonnegative(),
+            x: z.number().int().nonnegative(),
+            y: z.number().int().nonnegative(),
+            runs: z.array(
+              z.strictObject({
+                dx: z.number().int().min(-1).max(1),
+                dy: z.number().int().min(-1).max(1),
+                tiles: z.number().int().positive(),
+                tileMs: z.number().int().positive(),
+              }),
+            ),
+            restMs: z.number().int().nonnegative(),
+          }),
+        )
+        .min(1)
+        .refine(
+          (ships) => ships.every((s, i) => i === 0 || (ships[i - 1]?.round ?? 0) <= s.round),
+          {
+            message: "the script's ships come in the order of their rounds",
+          },
+        ),
+      /**
+       * The fleet's targets by battle, the first battle's first: fired in order, one at each turn
+       * the fleet's guns have, by whichever ship's turn it is. Spent, the fleet fires at `splashes`
+       * in turn, water by the coast, so it never falls silent and breaks nothing more.
+       */
+      shots: z.array(z.array(z.strictObject({ x: z.number().int(), y: z.number().int() }))),
+      splashes: z.array(z.strictObject({ x: z.number().int(), y: z.number().int() })).min(1),
+      /**
+       * Each grunt's blow, by its id: the moment of every battle it strikes in, or null for none —
+       * so a castle falls when the lesson needs it and no other blow falls.
+       */
+      smashMs: z.array(z.number().int().nonnegative().nullable()),
+    })
+    .optional(),
 });
 export type CampaignLevelRules = z.infer<typeof CampaignLevelSchema>;
+export type CampaignScript = NonNullable<CampaignLevelRules['script']>;
 
 export const RulesetSchema = z
   .strictObject({

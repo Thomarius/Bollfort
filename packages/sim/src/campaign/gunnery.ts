@@ -4,6 +4,7 @@ import {
   variantOf,
   type BerthaVariant,
   type CampaignLevelRules,
+  type CampaignScript,
   type TowerCost,
 } from '@bollfort/config';
 
@@ -78,6 +79,22 @@ export function fleetTarget(state: MatchState): number | null {
   return best;
 }
 
+/**
+ * A scripted level's next target (docs/CAMPAIGN_TUTORIAL.md §5): the battle's own in order, then
+ * the water by the coast in turn, so the fleet never falls silent and breaks nothing the lesson does
+ * not need broken.
+ */
+function scriptedTarget(state: MatchState, script: CampaignScript): number {
+  const fleet = fleetOf(state);
+  const fired = fleet.scriptFired ?? 0;
+  fleet.scriptFired = fired + 1;
+  const own = script.shots[state.round - 1] ?? [];
+  const tile =
+    own[fired] ??
+    (script.splashes[(fired - own.length) % script.splashes.length] as { x: number; y: number });
+  return tile.y * state.width + tile.x;
+}
+
 /** A ship's centre at a tick, in 1/256 of a tile. */
 function centreOf(ship: Ship, tick: number): { x: number; y: number } {
   const at = shipPosition(ship, tick);
@@ -98,7 +115,8 @@ export function fireFleet(state: MatchState): void {
   const ready = fleet.ships.filter((s) => s.shotId === null);
   if (ready.length === 0) return;
   const ship = ready.find((s) => s.id > fleet.fireCursor) ?? (ready[0] as Ship);
-  const target = fleetTarget(state);
+  const target =
+    rules.script === undefined ? fleetTarget(state) : scriptedTarget(state, rules.script);
   if (target === null) return;
   const toX = target % state.width;
   const toY = (target - toX) / state.width;
@@ -319,6 +337,7 @@ export function hitShips(state: MatchState, shot: Shot): boolean {
 export function openFire(state: MatchState): void {
   const fleet = fleetOf(state);
   fleet.struck = [];
+  if (fleet.scriptFired !== undefined) fleet.scriptFired = 0;
   fleet.nextFireTick =
     state.tick + ticksFor(rulesOf(state).fleet.fire.everyMs, state.ruleset.tickRateHz);
 }

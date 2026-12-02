@@ -22,6 +22,8 @@ import {
   tutorialOfferFacts,
 } from './tutorial/offer.js';
 import { startTutorial } from './tutorial/start.js';
+import { offerTraining, shouldOfferTraining, trainingOfferFacts } from './training/offer.js';
+import { startTraining } from './training/start.js';
 import { builtVersion, versionLabel } from './version.js';
 import { joinSteam, openLobby } from './lobbyFlow.js';
 import { forgetMatch, keptMatch } from './steam/backToMatch.js';
@@ -34,7 +36,12 @@ import type { RoomListing } from '@bollfort/protocol';
 import { openNewTournament, openResumeList, type TournamentExits } from './tournamentMenu.js';
 import { savedTournaments } from './tournamentSaves.js';
 import { playTournament } from './tournamentFlow.js';
-import { openCampaignBoard, openCampaignMenu, openCampaignResume } from './campaignFlow.js';
+import {
+  openCampaignBoard,
+  openCampaignMenu,
+  openCampaignResume,
+  type CampaignExits,
+} from './campaignFlow.js';
 import { runningOf } from './campaignBoard.js';
 import { savedCampaigns } from './campaignSaves.js';
 import { showTitle } from './pageTitle.js';
@@ -398,9 +405,19 @@ export function showMenu(notice: string | null = null, findGame = false): void {
   });
 
   // The campaign (docs/CAMPAIGN.md), its row behind `campaign.menuButton`.
+  // The first click of New campaign offers the campaign's training once (docs/CAMPAIGN_TUTORIAL.md
+  // §2); Not now goes on to the new campaign's screen.
   document.querySelector('#new-campaign')?.addEventListener('click', () => {
     audio.play('select');
-    openCampaignMenu({ menu: () => showMenu() });
+    if (shouldOfferTraining(trainingOfferFacts(new URLSearchParams(location.search)))) {
+      offerTraining(
+        playTraining,
+        () => openCampaignMenu(campaignExits()),
+        () => audio.play('select'),
+      );
+      return;
+    }
+    openCampaignMenu(campaignExits());
   });
   document.querySelector('#resume-campaign')?.addEventListener('click', () => {
     audio.play('select');
@@ -436,6 +453,17 @@ export function showMenu(notice: string | null = null, findGame = false): void {
 /** The lobby for a match on this computer: the menu's Single match, and the tutorial's way on. */
 export function openSingleMatch(): void {
   void openLobby(readCommon(), null).catch((e: unknown) => showError(t('error.couldNotOpen'), e));
+}
+
+/** The campaign's screens' ways out: the menu, and the training from the new campaign's screen. */
+export function campaignExits(): CampaignExits {
+  return { menu: () => showMenu(), training: playTraining };
+}
+
+/** The campaign's training (docs/CAMPAIGN_TUTORIAL.md), back to the menu or on to a campaign. */
+export function playTraining(): void {
+  document.querySelector('.training-offer')?.remove();
+  startTraining({ menu: () => showMenu(), campaign: () => openCampaignMenu(campaignExits()) });
 }
 
 /** The tutorial (docs/TUTORIAL.md), back to the menu or on to a first match. */

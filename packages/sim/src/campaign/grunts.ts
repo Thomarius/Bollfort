@@ -310,7 +310,13 @@ export function openGruntsBattle(state: MatchState): void {
   const [from, to] = rulesOf(state).grunts.timing.smashWindowMs;
   const first = ticks(state, from);
   const last = Math.max(first, ticks(state, to));
+  const script = rulesOf(state).script;
   fleet.grunts = fleet.grunts.map((g) => {
+    // A scripted level's grunts strike when the script says, or never (docs/CAMPAIGN_TUTORIAL.md).
+    if (script !== undefined) {
+      const at = script.smashMs[g.id] ?? null;
+      return { ...g, nextActTick: at === null ? -1 : state.tick + ticks(state, at) };
+    }
     const rng = streamFor(state.seed, `campaign-smash:${g.id}:${state.round}`);
     return { ...g, nextActTick: state.tick + first + rng.nextInt(last - first + 1) };
   });
