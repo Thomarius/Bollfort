@@ -2069,7 +2069,8 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     clear), and the screen's edges pulsing in a build phase's last seconds (too much). Packages:
     - **AN1 — In a match — built** (ARCHIVE 16zk), for the user to try: the points and guns a resolution banks flying from the island into
       the HUD's score and the cannon count; a ring and the crown's pop when the person's own
-      castle seals; a cannon dropped in from above, its shadow growing, squashed as it lands; and
+      castle seals; a cannon dropped in from above, its shadow growing, squashed as it lands (the
+      special towers heavier, a ring and their badge stamped on, ARCHIVE 16zn); and
       an elimination as a moment — the island's guns going up one after another, the island
       greying, smoke rising.
     - **AN2 — The menus — built** (ARCHIVE 16zl), for the user to try: the next screen sliding in from the side of the button that opened it,

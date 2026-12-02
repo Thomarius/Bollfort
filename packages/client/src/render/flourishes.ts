@@ -14,25 +14,57 @@ export interface ScreenPoint {
   y: number;
 }
 
-/** A cannon falling onto its footprint, in tiles, as the style's own gun. */
+/**
+ * A special tower's landing, beyond an ordinary gun's: heavier, a ring in its owner's colour, and
+ * its badge stamped on after. The badge is the towers' layer's own drawing (`drawEmblem`), lent to
+ * the flourishes until it has landed.
+ */
+export interface TowerLanding {
+  /** Its owner's colour, for the ring. */
+  colour: number;
+  /** Draws the badge into `g` at its place on the board, at `alpha`; returns its centre there. */
+  badge: (g: Graphics, view: ViewTransform, alpha: number) => ScreenPoint;
+  /** The badge is down: the towers' layer draws it from now on. */
+  onStamped: () => void;
+}
+
+/**
+ * A cannon falling onto its footprint, in tiles, as the style's own gun; none for a tower that
+ * does not fall, whose landing is all that is shown.
+ */
 interface Drop {
   x: number;
   y: number;
   w: number;
   h: number;
-  sprite: Sprite;
+  sprite: Sprite | null;
   start: number;
   landed: boolean;
   onLand: () => void;
   onDone: () => void;
+  tower: TowerLanding | null;
 }
 
-/** A ring breaking out from a castle's middle, in tiles. */
+/** A ring breaking out from a castle's middle, or a tower's footprint, in tiles. */
 interface Ring {
   x: number;
   y: number;
   colour: number;
   start: number;
+  ms: number;
+  /** How far it spreads, in tiles. */
+  reach: number;
+  /** The seal's glint over it. */
+  glint: boolean;
+}
+
+/** A tower's badge being stamped on, over its place: drawn by its tower, scaled about its centre. */
+interface Stamp {
+  tower: TowerLanding;
+  start: number;
+  /** The badge's drawing, in a container that scales it about the badge's centre. */
+  holder: Container;
+  g: Graphics;
 }
 
 /** Something flying across the screen into the HUD: a spark of points, or a gun. */
@@ -101,6 +133,8 @@ export class Flourishes {
   private readonly smoke = new Particles();
   private readonly drops: Drop[] = [];
   private readonly dropLayer = new Container();
+  private readonly stampLayer = new Container();
+  private stamps: Stamp[] = [];
   private readonly trail = new Particles();
   private readonly flyerLayer = new Container();
 
@@ -111,7 +145,13 @@ export class Flourishes {
   private laters: Later[] = [];
 
   constructor(private readonly tune: Flourish) {
-    this.board.addChild(this.shadows.container, this.rings, this.dropLayer, this.smoke.container);
+    this.board.addChild(
+      this.shadows.container,
+      this.rings,
+      this.dropLayer,
+      this.stampLayer,
+      this.smoke.container,
+    );
     this.screen.addChild(this.trail.container, this.flyerLayer);
   }
 
@@ -119,6 +159,7 @@ export class Flourishes {
   private busy(): boolean {
     return (
       this.drops.length > 0 ||
+      this.stamps.length > 0 ||
       this.ringList.length > 0 ||
       this.flyers.length > 0 ||
       this.puffs.length > 0 ||
@@ -130,32 +171,47 @@ export class Flourishes {
   /**
    * A cannon falling onto its footprint as `texture`, the style's own gun drawn for a footprint
    * of that size; `onLand` as it touches down (the style's dust), `onDone` when its squash is
-   * over and the style's gun should stand there instead.
+   * over and the style's gun should stand there instead. A special tower falls heavier and is
+   * followed by its ring and its badge (`tower`); one with no `texture` is not seen to fall at all,
+   * only to land.
    */
   dropCannon(
     cells: { x: number; y: number; w: number; h: number },
-    texture: Texture,
+    texture: Texture | null,
     onLand: () => void,
     onDone: () => void,
+    tower: TowerLanding | null = null,
   ): void {
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5, 1);
-    this.dropLayer.addChild(sprite);
-    this.drops.push({ ...cells, sprite, start: performance.now(), landed: false, onLand, onDone });
+    let sprite: Sprite | null = null;
+    if (texture !== null) {
+      sprite = new Sprite(texture);
+      sprite.anchor.set(0.5, 1);
+      this.dropLayer.addChild(sprite);
+    }
+    // Not falling, it is down at once: its squash's time is its landing's.
+    const fall = tower === null ? this.tune.dropMs : this.tune.towerDropMs;
+    const start = performance.now() - (sprite === null ? fall : 0);
+    this.drops.push({ ...cells, sprite, start, landed: false, onLand, onDone, tower });
   }
 
-  /** Lands every cannon still falling at once: its phase is over. */
+  /** Lands every cannon still falling at once, and stamps every badge: its phase is over. */
   landAll(): void {
     for (const drop of this.drops.splice(0)) {
       if (!drop.landed) drop.onLand();
       drop.onDone();
-      drop.sprite.destroy();
+      drop.tower?.onStamped();
+      drop.sprite?.destroy();
+    }
+    for (const stamp of this.stamps.splice(0)) {
+      stamp.tower.onStamped();
+      release(stamp.holder);
     }
   }
 
   /** The ring breaking out from a castle as it seals, centred on (`x`, `y`) in tiles. */
   sealRing(x: number, y: number, colour: number): void {
-    this.ringList.push({ x, y, colour, start: performance.now() });
+    const { sealRingMs: ms, sealRingTiles: reach } = this.tune;
+    this.ringList.push({ x, y, colour, start: performance.now(), ms, reach, glint: true });
   }
 
   /**
@@ -254,6 +310,7 @@ export class Flourishes {
     this.rings.visible = true;
     this.runLaters(now);
     this.drawDrops(view, now);
+    this.drawStamps(view, now);
     this.drawRings(view, now);
     this.drawSmoke(view, now);
     this.drawFlyers(now);
@@ -268,11 +325,15 @@ export class Flourishes {
   }
 
   private drawDrops(view: ViewTransform, now: number): void {
-    const { dropMs, dropHeightTiles, squashMs } = this.tune;
     const tile = view.tile;
     this.shadows.begin();
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const drop = this.drops[i] as Drop;
+      const heavy = drop.tower !== null;
+      const dropMs = heavy ? this.tune.towerDropMs : this.tune.dropMs;
+      const dropHeightTiles = heavy ? this.tune.towerDropHeightTiles : this.tune.dropHeightTiles;
+      const squashMs = heavy ? this.tune.towerSquashMs : this.tune.squashMs;
+      const depth = heavy ? this.tune.towerSquash : 0.22;
       const t = (now - drop.start) / dropMs;
       const cx = view.originX + (drop.x + drop.w / 2) * tile;
       const foot = view.originY + (drop.y + drop.h) * tile;
@@ -286,17 +347,20 @@ export class Flourishes {
         if (!drop.landed) {
           drop.landed = true;
           drop.onLand();
+          if (drop.tower !== null) this.towerRing(drop, now);
         }
         const s = (now - drop.start - dropMs) / squashMs;
         if (s >= 1) {
           drop.onDone();
-          drop.sprite.destroy();
+          drop.sprite?.destroy();
           this.drops.splice(i, 1);
+          if (drop.tower !== null) this.stamp(drop.tower, now);
           continue;
         }
         // Squashed flat as it lands, springing back a little past round and settling.
-        squash = 1 - 0.22 * (1 - s) * Math.cos(Math.PI * 2.5 * s);
+        squash = 1 - depth * (1 - s) * Math.cos(Math.PI * 2.5 * s);
       }
+      if (drop.sprite === null) continue;
       const near = Math.min(1, Math.max(0, t));
       this.shadows.disc(
         cx,
@@ -315,15 +379,78 @@ export class Flourishes {
     this.shadows.end();
   }
 
+  /** A tower's ring as it lands, from its footprint's middle, wider for a wider tower. */
+  private towerRing(drop: Drop, now: number): void {
+    const tower = drop.tower as TowerLanding;
+    this.ringList.push({
+      x: drop.x + drop.w / 2,
+      y: drop.y + drop.h / 2,
+      colour: tower.colour,
+      start: now,
+      ms: this.tune.towerRingMs,
+      reach: (this.tune.towerRingTiles * Math.max(drop.w, drop.h)) / 2,
+      glint: false,
+    });
+  }
+
+  /** A tower down: its badge to be stamped on after a beat. */
+  private stamp(tower: TowerLanding, now: number): void {
+    const holder = new Container();
+    const g = new Graphics();
+    holder.addChild(g);
+    holder.visible = false;
+    this.stampLayer.addChild(holder);
+    this.stamps.push({ tower, start: now + this.tune.stampDelayMs, holder, g });
+  }
+
+  /**
+   * Each badge coming down on its tower as a stamp does: large and faint, pressed past its size,
+   * and settling, with a flash of white as it strikes. Drawn afresh each frame, for the half second
+   * one takes: a tower is bought at most once a round.
+   */
+  private drawStamps(view: ViewTransform, now: number): void {
+    if (this.stamps.length === 0) return;
+    const { stampMs } = this.tune;
+    for (let i = this.stamps.length - 1; i >= 0; i--) {
+      const stamp = this.stamps[i] as Stamp;
+      const t = (now - stamp.start) / stampMs;
+      if (t < 0) continue;
+      if (t >= 1) {
+        stamp.tower.onStamped();
+        release(stamp.holder);
+        this.stamps.splice(i, 1);
+        continue;
+      }
+      // Down from 2.4 times its size in the first 45%, pressed to 0.88, back to 1.
+      const scale =
+        t < 0.45
+          ? 2.4 - 1.52 * easeIn(t / 0.45)
+          : 0.88 + 0.12 * Math.sin(((t - 0.45) / 0.55) * (Math.PI / 2));
+      const alpha = Math.min(1, t / 0.3);
+      const g = stamp.g;
+      clearDrawn(g);
+      const centre = stamp.tower.badge(g, view, alpha);
+      // The strike: a white disc over it, fading from the moment it is down.
+      if (t >= 0.45) {
+        const flash = 1 - (t - 0.45) / 0.55;
+        g.circle(centre.x, centre.y, view.tile * 0.62);
+        g.fill({ color: 0xffffff, alpha: 0.75 * flash * flash });
+      }
+      stamp.holder.pivot.set(centre.x, centre.y);
+      stamp.holder.position.set(centre.x, centre.y);
+      stamp.holder.scale.set(scale);
+      stamp.holder.visible = true;
+    }
+  }
+
   private drawRings(view: ViewTransform, now: number): void {
     const g = this.rings;
     clearDrawn(g);
     if (this.ringList.length === 0) return;
-    const { sealRingMs, sealRingTiles } = this.tune;
-    this.ringList = this.ringList.filter((r) => now - r.start < sealRingMs);
+    this.ringList = this.ringList.filter((r) => now - r.start < r.ms);
     const tile = view.tile;
     for (const ring of this.ringList) {
-      const t = (now - ring.start) / sealRingMs;
+      const t = (now - ring.start) / ring.ms;
       const cx = view.originX + ring.x * tile;
       const cy = view.originY + ring.y * tile;
       // Two rings, the second a beat behind, easing out as a shock front does.
@@ -334,7 +461,7 @@ export class Flourishes {
         const k = (t - delay) / (1 - delay);
         if (k <= 0) continue;
         const eased = 1 - (1 - k) * (1 - k) * (1 - k);
-        g.circle(cx, cy, Math.max(1, eased * sealRingTiles * reach * tile));
+        g.circle(cx, cy, Math.max(1, eased * ring.reach * reach * tile));
         g.stroke({
           color: ring.colour,
           width: Math.max(1, (1 - k) * tile * 0.45),
@@ -343,7 +470,7 @@ export class Flourishes {
       }
       // The pop: a four-pointed glint over the castle, flaring and gone in the first third.
       const p = t / 0.35;
-      if (p < 1) {
+      if (ring.glint && p < 1) {
         const r = tile * 2.2 * Math.sin(Math.PI * p);
         const waist = r * 0.16;
         g.poly([
@@ -463,11 +590,16 @@ export class Flourishes {
 
   destroy(): void {
     this.drops.length = 0;
+    this.stamps = [];
     this.flyers = [];
     // The particles' sprites and every sprite in flight are children of the two layers.
     release(this.board);
     release(this.screen);
   }
+}
+
+function easeIn(t: number): number {
+  return t * t;
 }
 
 function easeInOut(t: number): number {

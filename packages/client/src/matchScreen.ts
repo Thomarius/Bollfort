@@ -1119,16 +1119,42 @@ export async function runSession(
           for (let dy = 0; dy < h; dy++) {
             for (let dx = 0; dx < w; dx++) cells.push({ x: event.x + dx, y: event.y + dy });
           }
-          // Dropped in from above where the flourishes are on (PLAN §11 item 15): an ordinary
-          // gun only, whose picture the style draws as its icon; the towers set down as before.
-          if (flourishes() && event.cannonKind === 'cannon') {
+          // Dropped in from above where the flourishes are on (PLAN §11 item 15), as the style's
+          // own gun. A special tower falls heavier, breaks out a ring in its owner's colour and
+          // has its badge stamped on (bought at most once a round, it can carry more), and the
+          // person's own shakes the screen by its cost, as only their own walls' hits do. A
+          // Fortified Tower is wall, laid over the wall it replaces, and is not seen to fall: it
+          // only lands.
+          if (flourishes()) {
             const id = event.cannonId;
-            board.noteFalling(id);
+            const kind = event.cannonKind;
+            const falls = kind !== 'fortified';
+            const own = event.player === session.humanPlayer;
+            const cost = event.cannonCost;
+            if (falls) board.noteFalling(id);
             scene.flourishes.dropCannon(
               { x: event.x, y: event.y, w, h },
-              scene.cannonTexture(event.player, Math.max(w, h) * scene.tilePx()),
-              () => scene.noteLanding(cells, event.player),
-              () => board.landed(id),
+              falls ? scene.cannonTexture(event.player, Math.max(w, h) * scene.tilePx()) : null,
+              () => {
+                scene.noteLanding(cells, event.player);
+                if (kind !== 'cannon' && own)
+                  scene.shake(cost * defaultArtConfig.effects.flourishes.towerShakePerCost);
+              },
+              () => {
+                if (falls) board.landed(id);
+              },
+              kind === 'cannon'
+                ? null
+                : scene.towerLanding({
+                    id,
+                    kind,
+                    cost,
+                    owner: event.player,
+                    x: event.x,
+                    y: event.y,
+                    w,
+                    h,
+                  }),
             );
           } else {
             scene.noteLanding(cells, event.player);

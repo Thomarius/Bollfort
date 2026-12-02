@@ -1,4 +1,9 @@
-import { defaultArtConfig, type ArtConfig, type ArtStyle } from '@bollfort/config';
+import {
+  defaultArtConfig,
+  type ArtConfig,
+  type ArtStyle,
+  type SpecialKind,
+} from '@bollfort/config';
 import { firesItself, strikesOnFiring, type MatchState, type Ship, type Shot } from '@bollfort/sim';
 import {
   Application,
@@ -26,8 +31,8 @@ import { styleDefinition } from '../styles/registry.js';
 import type { ThemeMaker } from '../styles/definition.js';
 import { release } from './release.js';
 import { FortifiedDisplay } from './fortified.js';
-import { Flourishes } from './flourishes.js';
-import { TowerMarks } from './towerMarks.js';
+import { Flourishes, type TowerLanding } from './flourishes.js';
+import { drawEmblem, badgeCentre, TowerMarks } from './towerMarks.js';
 import { SeaMarks } from './seaMarks.js';
 import { CampaignMarks, FleetLayer, fleetShotsAsShots, minesAsShots } from './campaignMarks.js';
 import { DroneMarks } from './drones.js';
@@ -815,19 +820,27 @@ export class Scene {
     drain: readonly DrainWash[];
   } | null = null;
 
-  /** Remaining shake, in milliseconds. */
+  /** Remaining shake, in milliseconds, and its strength, a share of a hit's. */
   private shaking = 0;
+  private shakeStrength = 1;
 
-  /** Shakes the board, for a hit on the player's own wall. */
-  shake(): void {
-    if (shakeReach() === 0) return;
-    this.shaking = this.art.generators.fx.shakeMs;
+  /**
+   * Shakes the board, for a hit on the player's own wall; `strength` a share of a hit's (a tower
+   * of theirs set down). One already going stronger is kept.
+   */
+  shake(strength = 1): void {
+    if (shakeReach() === 0 || strength <= 0) return;
+    const { shakeMs } = this.art.generators.fx;
+    if (this.shaking > 0 && (this.shaking / shakeMs) * this.shakeStrength > strength) return;
+    this.shaking = shakeMs;
+    this.shakeStrength = strength;
   }
 
   private applyShake(deltaMs: number): void {
     this.shaking = Math.max(0, this.shaking - deltaMs);
     const amount =
       (this.shaking / this.art.generators.fx.shakeMs) *
+      this.shakeStrength *
       this.art.generators.fx.shakePx *
       shakeReach();
     // Whole pixels: the pixel style is drawn on the pixel grid, and a fractional offset
@@ -897,6 +910,34 @@ export class Scene {
   noteShot(shot: Shot, state?: MatchState): void {
     const shown = state === undefined ? shot : this.fortified.shot(shot, state);
     for (const slot of this.all()) slot.theme.noteShot(shown);
+  }
+
+  /**
+   * A special tower's landing for the flourishes (`Flourishes.dropCannon`): its ring in its owner's
+   * colour and its badge, as the towers' layer draws it, in the colours of the look in front as
+   * each frame comes. The badge is held off that layer until stamped on.
+   */
+  towerLanding(tower: {
+    id: number;
+    kind: SpecialKind;
+    cost: number;
+    owner: number;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }): TowerLanding {
+    this.towers.holdBadge(tower.id);
+    const colour = (): number => playerColour(this.slots[this.shown.to].art, tower.owner, 'light');
+    return {
+      colour: colour(),
+      badge: (g, view, alpha) => {
+        const { kind, cost, x, y, w, h } = tower;
+        drawEmblem(g, view, kind, cost, x, y, w, h, colour(), alpha);
+        return badgeCentre(view, x, y, w, h);
+      },
+      onStamped: () => this.towers.showBadge(tower.id),
+    };
   }
 
   /** On the looks on screen, for the same reason as impacts. */

@@ -13263,8 +13263,10 @@ what flies to the HUD. Tunables in `art.effects.flourishes`.
   never read back as the cursor's image is), its shadow growing, and squashes as it lands; the
   style's dust as it touches, its own gun drawn in its place as the squash ends. Until then the
   board as drawn leaves it out (`withoutFalling`, tested), so the style's gun never stands under
-  the falling one. Towers set down as before. A phase change or a rejoin's snapshot lands every
-  gun still falling at once.
+  the falling one. Towers set down as before (dropped too since, 16zn). Combat beginning or a
+  rejoin's snapshot lands every gun still falling at once — not the intermission before combat,
+  which the last gun placed opens in the same step, so it had never been seen to fall (fixed
+  2026-12-02).
 - **The points flying into the HUD**: at a resolution, sparks of each player's light colour from
   their ground, as just counted, into their score in the roster (the team's in a team match),
   launched over the first 60% of the tally; each landing makes the score jump.
@@ -13338,3 +13340,27 @@ dealt, turned and one chosen. **Dropped** (the user's, 2026-12-01): a countdown 
 a match's opening already holds four seconds — the camera on the player's island, "You are here",
 the phase's banner — and online the server starts the match's clock, which a countdown on the
 page could only hold back by delaying the start itself.
+
+## 16zn. Flourishes: the special towers dropped in (2026-12-02, PLAN §11 item 15)
+
+The towers had been left out of AN1's drop, and felt left out (the user's). Of five suggestions the
+user chose three, together: the same drop with its emblem, a heavier one, and the emblem stamped
+on. Not chosen: an effect of each tower's own as it lands, and a sound of its own.
+
+- **Heavier**: a tower falls six tiles rather than three, over 420 ms rather than 260, and
+  squashes deeper (32% of its height rather than 22%) and longer. As it touches, a ring breaks out
+  from its footprint in its owner's colour, half as far again for a 3x3, without the seal's glint.
+- **Its badge stamped on**: the badge hung under it (`drawEmblem`, the towers' layer's own drawing)
+  is held off that layer while it falls (`TowerMarks.holdBadge`); 120 ms after the squash it comes
+  down from 2.4 times its size, is pressed to 0.88 with a flash of white, and settles, and the
+  layer draws it from then on. A tower is bought at most once a round, so it can carry more than a
+  gun.
+- **The person's own shakes the screen**, by its cost: 0.34 of a hit's shake for each cannon it
+  cost (`Scene.shake(strength)`, a stronger shake under way kept). Only theirs, as only their own
+  walls' hits shake it; in the cannon phase, so combat stays as clear as AN1 left it.
+- **The Fortified Tower is not seen to fall**: it is wall, laid over the wall it replaces. It
+  stands at once, then has its ring, shake and stamp.
+
+Tunables in `art.effects.flourishes` (`tower*`, `stamp*`). Looked at in headless Chrome with the
+GPU, by bursts of screenshots in Flat: a Big Bertha and a Drone Tower dropped by bots, a Fortified
+Tower by the autopilot.

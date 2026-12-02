@@ -1253,6 +1253,22 @@ export const ArtConfigSchema = z
         dropHeightTiles: z.number().positive(),
         /** Its squash as it lands, before the style's own gun takes its place. */
         squashMs: z.number().int().positive(),
+        /**
+         * A special tower dropped in heavier, as bought at most once a round: its fall and height;
+         * its squash, how long and how deep (a share of its height); the ring in its owner's
+         * colour as it lands, how long and how far for a 2x2 (a 3x3 half as far again); then its
+         * badge stamped on, after a beat. The person's own shakes the screen, by its cost.
+         */
+        towerDropMs: z.number().int().positive(),
+        towerDropHeightTiles: z.number().positive(),
+        towerSquashMs: z.number().int().positive(),
+        towerSquash: z.number().min(0).max(1),
+        towerRingMs: z.number().int().positive(),
+        towerRingTiles: z.number().positive(),
+        stampDelayMs: z.number().int().nonnegative(),
+        stampMs: z.number().int().positive(),
+        /** The shake for the person's own tower, a share of a hit's for each cannon it cost. */
+        towerShakePerCost: z.number().nonnegative(),
         /** The ring breaking out from a castle of the person's as it seals, and how far. */
         sealRingMs: z.number().int().positive(),
         sealRingTiles: z.number().positive(),

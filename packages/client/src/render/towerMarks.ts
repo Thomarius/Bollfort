@@ -63,7 +63,18 @@ const INNER = 0.68;
 const PIP = 0.17;
 const PIP_GAP = 0.27;
 
-function drawEmblem(
+/** Where a tower's badge is centred, in the board's pixels: just under its gun's foot. */
+export function badgeCentre(
+  view: ViewTransform,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): { x: number; y: number } {
+  return { x: tileX(view, x + w / 2), y: tileY(view, y + h) + view.tile * DROP };
+}
+
+export function drawEmblem(
   g: Graphics,
   view: ViewTransform,
   kind: SpecialKind,
@@ -75,8 +86,7 @@ function drawEmblem(
   fill: number,
   alpha = 1,
 ): void {
-  const cx = tileX(view, x + w / 2);
-  const cy = tileY(view, y + h) + view.tile * DROP;
+  const { x: cx, y: cy } = badgeCentre(view, x, y, w, h);
   const radius = (view.tile * BADGE) / 2;
   g.circle(cx, cy, radius);
   g.fill({ color: 0x0a0a12, alpha: 0.82 * alpha });
@@ -538,6 +548,11 @@ export class TowerMarks {
   /** The effects, every frame while any plays. */
   private readonly effects = new Graphics();
   private key = '';
+  /**
+   * Towers whose badge is not drawn yet, by id: one falling in, its badge to be stamped on by the
+   * flourishes (`Flourishes.dropCannon`), which then hands it back (`showBadge`).
+   */
+  private readonly held = new Set<number>();
   private blasts: Blast[] = [];
   private bolts: Bolt[] = [];
   private beams: Beam[] = [];
@@ -558,6 +573,15 @@ export class TowerMarks {
     );
   }
 
+  /** A tower's badge left off until `showBadge`: it is being dropped in. */
+  holdBadge(id: number): void {
+    this.held.add(id);
+  }
+
+  showBadge(id: number): void {
+    this.held.delete(id);
+  }
+
   /** Every tower's emblem: its owner's light colour while it fires, stone grey while inert. */
   draw(state: MatchState, view: ViewTransform, art: ArtConfig, humanPlayer: number): void {
     this.drawReach(state, view, art, humanPlayer);
@@ -566,14 +590,14 @@ export class TowerMarks {
     this.drawSleep(state, view);
     let key = `${viewKey(view)}|${art.players.map((p) => p.light).join(',')}`;
     for (const c of state.cannons) {
-      if (c.kind !== 'cannon')
+      if (c.kind !== 'cannon' && !this.held.has(c.id))
         key += `|${c.kind}${c.cost}${c.owner}:${c.x},${c.y},${c.w},${c.h},${c.active}`;
     }
     if (key === this.key) return;
     this.key = key;
     clearDrawn(this.emblems);
     for (const c of state.cannons) {
-      if (c.kind === 'cannon') continue;
+      if (c.kind === 'cannon' || this.held.has(c.id)) continue;
       const fill = c.active ? playerColour(art, c.owner, 'light') : 0x9a9aa4;
       drawEmblem(this.emblems, view, c.kind, c.cost, c.x, c.y, c.w, c.h, fill);
     }
