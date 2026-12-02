@@ -2104,7 +2104,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     kept, dropped, or kept for the campaign alone (its ruleset is built from versus play's, so
     the one switch covers both today).
 
-17. **Mutators — being built, M1–M3 done** (the user's, 2026-12-02; `docs/MUTATORS.md`): optional rule
+17. **Mutators — built, M1–M4** (the users' play of them next) (the user's, 2026-12-02; `docs/MUTATORS.md`): optional rule
     variations for versus, chosen at the table, any combination but Easy patching with Purist.
     Thirteen in three stages: eight that are only ruleset values (Sudden death, Rush hour, Loose
     cannons, Sloppy masonry, Arsenal, Easy patching, Purist, Sprint) with the frame, then Golden

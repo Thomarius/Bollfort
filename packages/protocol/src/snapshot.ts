@@ -5,7 +5,7 @@ import {
   TerrainConfigSchema,
   TowerVariantSchema,
 } from '@bollfort/config';
-import { PHASES, copyCampaign, type CampaignState, type MatchState } from '@bollfort/sim';
+import { PHASES, copyCampaign, copyRaid, type CampaignState, type MatchState } from '@bollfort/sim';
 import { z } from 'zod';
 
 /**
@@ -143,6 +143,33 @@ const counts = z.tuple([int.nonnegative(), int.nonnegative(), int.nonnegative()]
  * `state.campaign` a match changes as it steps. The open sea and the spawn points come from the
  * terrain, which the page draws from the seed itself.
  */
+/** A grunt, a campaign's or the Grunts mutator's. */
+const GruntSnapshotSchema = z.strictObject({
+  id: z.number().int().nonnegative(),
+  x: z.number().int(),
+  y: z.number().int(),
+  facing: z.number().int().min(0).max(3),
+  nextStepTick: z.number().int(),
+  nextActTick: z.number().int(),
+  nextBreedTick: z.number().int(),
+});
+
+/** The Grunts mutator's raid (docs/MUTATORS.md §6, protocol 52): its grunts and transports. */
+const RaidSnapshotSchema = z.strictObject({
+  grunts: z.array(GruntSnapshotSchema),
+  nextGruntId: z.number().int().nonnegative(),
+  landings: z.array(
+    z.strictObject({
+      island: z.number().int().positive(),
+      tile: z.number().int().nonnegative(),
+      sea: z.number().int(),
+      left: z.number().int().nonnegative(),
+      nextLandTick: z.number().int(),
+      since: z.number().int(),
+    }),
+  ),
+});
+
 const CampaignSnapshotSchema = z.strictObject({
   pool: counts,
   wave: counts,
@@ -192,17 +219,7 @@ const CampaignSnapshotSchema = z.strictObject({
   fireCursor: int,
   aimed: z.array(int.nonnegative()),
   struck: z.array(int.nonnegative()),
-  grunts: z.array(
-    z.strictObject({
-      id: int.nonnegative(),
-      x: int,
-      y: int,
-      facing: int.min(0).max(3),
-      nextStepTick: int,
-      nextActTick: int,
-      nextBreedTick: int,
-    }),
-  ),
+  grunts: z.array(GruntSnapshotSchema),
   nextGruntId: int.nonnegative(),
   gruntsLeft: int.nonnegative(),
   frostshipCountdown: int.nullable(),
@@ -267,6 +284,8 @@ export const SnapshotSchema = z
     endedBy: z.enum(['elimination', 'round_cap', 'level_cleared', 'level_lost']).nullable(),
     /** A campaign level's fleet; absent from versus play's snapshots. */
     campaign: CampaignSnapshotSchema.optional(),
+    /** The Grunts mutator's raid; absent without it. */
+    raid: RaidSnapshotSchema.optional(),
   })
   .refine((s) => s.players.length >= s.ruleset.players.min, {
     message: 'fewer players than the ruleset allows',
@@ -312,6 +331,7 @@ export function captureSnapshot(state: MatchState): Snapshot {
     draw: state.draw,
     endedBy: state.endedBy,
     ...(state.campaign === null ? {} : { campaign: campaignSnapshot(state.campaign) }),
+    ...(state.raid === null ? {} : { raid: copyRaid(state.raid) }),
   };
 }
 
@@ -383,5 +403,6 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
       spawnPoints: state.campaign.spawnPoints,
     });
   }
+  if (snapshot.raid !== undefined && state.raid !== null) state.raid = copyRaid(snapshot.raid);
   state.events = [];
 }

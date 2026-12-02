@@ -10,6 +10,7 @@ import { heldPoints, holdingsOf, type Holding } from './scoring.js';
 import { sweepOrphanedWalls } from './sweep.js';
 import { quake } from './quake.js';
 import { formIce } from './iceAge.js';
+import { clearIslandGrunts, closeRaid, hashRaid, newRaid, openRaid } from './raid.js';
 import { Hasher } from './hash.js';
 import {
   canPlaceAnyCannon,
@@ -39,7 +40,7 @@ import { castleTaken, fallbackCastle } from './campaign/coop.js';
 import { advanceFleet, flushArrivals, formWave, openBattle, openBuild } from './campaign/fleet.js';
 import { hashCampaign, upgradesOf } from './campaign/state.js';
 import { landFleetShots } from './campaign/gunnery.js';
-import { advanceGrunts, clearRing, clearWalledIn } from './campaign/grunts.js';
+import { advanceGrunts, clearRing, clearWalledIn, openGruntsBattle } from './campaign/grunts.js';
 import { ageIce, lasting } from './campaign/ice.js';
 import {
   PHASES,
@@ -183,6 +184,7 @@ export function createMatch(options: MatchOptions): MatchState {
     frozen: [],
     waves: [],
     campaign: null,
+    raid: null,
     nextCannonId: 0,
     nextShotId: 0,
     winners: [],
@@ -230,6 +232,8 @@ export function createMatch(options: MatchOptions): MatchState {
       ...(ruleset.campaign.script === undefined ? {} : { scriptFired: 0 }),
     };
   }
+  // The Grunts mutator's raid (docs/MUTATORS.md §6), in versus play only.
+  state.raid = newRaid(state);
 
   state.events.push({
     kind: 'phase_changed',
@@ -420,6 +424,8 @@ function stripEliminated(state: MatchState, playerId: number): void {
   const islandId = (state.players[playerId] as PlayerState).islandId;
   removeGuns(state, playerId);
   state.waves = state.waves.filter((wave) => wave.owner !== playerId);
+  // The Grunts mutator's grunts on the island go with it, out or wiped for a continue.
+  clearIslandGrunts(state, islandId);
   for (let i = 0; i < state.owner.length; i++) {
     if (state.owner[i] === islandId && state.structure[i] === Structure.Wall) state.owner[i] = 0;
   }
@@ -746,6 +752,8 @@ function beginPendingPhase(state: MatchState): void {
     // nothing is done.
     ageIce(state);
     if (state.campaign !== null) openBattle(state);
+    // The Grunts mutator's grunts each strike once in the battle (docs/MUTATORS.md §6.2).
+    if (state.raid !== null) openGruntsBattle(state);
     return;
   }
   if (next === 'build') {
@@ -772,6 +780,8 @@ function beginPendingPhase(state: MatchState): void {
   enterPhase(state, next, durations[next] ?? 0);
   // Ice age's ice (docs/MUTATORS.md §5.1), laid before the freezes are started with the rest.
   if (next === 'build') formIce(state);
+  // The Grunts mutator's transports, in a round with a landing (§6.1).
+  if (next === 'build') openRaid(state);
   // The Frost Cannons' freezes run from the build phase's first tick.
   if (next === 'build') startFreezes(state);
   // Crazy tiles: a wild piece dealt first that fits nowhere is passed over at once.
@@ -864,6 +874,8 @@ function advancePhase(state: MatchState): void {
         // Lasting ice — a campaign's (CAMPAIGN §7), Ice age's (docs/MUTATORS.md §5.1) — lasts its
         // build phases, aged as each battle opens.
         state.frozen = state.frozen.filter(lasting);
+        // The Grunts mutator's transports leave with the phase (docs/MUTATORS.md §6.1).
+        closeRaid(state);
         // The build phase's wave in whole, however soon its overtime ended (CAMPAIGN §5.2).
         flushArrivals(state);
         resolveRound(state);
@@ -997,7 +1009,7 @@ export function applyAction(state: MatchState, action: Action): Rejection | null
       applyEnclosure(state);
       // A campaign's grunts walled in are done for, to the builder's credit (the user's,
       // 2026-11-25): building round them is play, not only shooting at them.
-      if (state.campaign !== null) clearWalledIn(state, action.player);
+      if (state.campaign !== null || state.raid !== null) clearWalledIn(state, action.player);
       // Crazy tiles: a wild piece this placement left no room for is passed over.
       passUnplaceable(state);
       // Overtime ending early, once everyone has used it, is noticed by the next step
@@ -1265,5 +1277,7 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
   }
   // A campaign's fleet, only in a campaign: versus play hashes as it always did.
   if (state.campaign !== null) hashCampaign(h, state.campaign);
+  // The Grunts mutator's raid, only under it: every other match hashes as it always did.
+  if (state.raid !== null) hashRaid(h, state.raid);
   return h.hex;
 }

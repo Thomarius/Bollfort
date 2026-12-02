@@ -1,4 +1,4 @@
-import type { CampaignLevelRules } from '@bollfort/config';
+import type { CampaignLevelRules, GruntTiming } from '@bollfort/config';
 
 import { ticksFor } from '../match.js';
 import { streamFor } from '../rng.js';
@@ -15,6 +15,7 @@ import {
 import { SHIP_SIZE } from './fleet.js';
 import { iced } from './ice.js';
 import type { CampaignState, Grunt, Ship } from './state.js';
+import { landRaid } from '../raid.js';
 
 /**
  * The enemy ashore (docs/CAMPAIGN.md §6.2–§6.4): grunts that transports land while the round's
@@ -41,16 +42,34 @@ function fleetOf(state: MatchState): CampaignState {
   return state.campaign as CampaignState;
 }
 
+/** Whatever holds the match's grunts: a campaign's fleet, or the Grunts mutator's raid. */
+interface GruntHost {
+  grunts: Grunt[];
+  nextGruntId: number;
+}
+
+function hostOf(state: MatchState): GruntHost | null {
+  return state.campaign ?? state.raid;
+}
+
+/** The grunts' clocks: the campaign's, or the Grunts mutator's (docs/MUTATORS.md §6). */
+function timingOf(state: MatchState): GruntTiming {
+  const timing = state.ruleset.campaign?.grunts.timing ?? state.ruleset.hazards.grunts?.timing;
+  if (timing === undefined) throw new Error('grunts with no timing');
+  return timing;
+}
+
 function ticks(state: MatchState, ms: number): number {
   return ticksFor(ms, state.ruleset.tickRateHz);
 }
 
 /** The grunt on a tile, if any. */
 export function gruntAt(state: MatchState, i: number): Grunt | null {
-  if (state.campaign === null) return null;
+  const host = hostOf(state);
+  if (host === null) return null;
   const x = i % state.width;
   const y = (i - x) / state.width;
-  return state.campaign.grunts.find((g) => g.x === x && g.y === y) ?? null;
+  return host.grunts.find((g) => g.x === x && g.y === y) ?? null;
 }
 
 /**
@@ -59,7 +78,7 @@ export function gruntAt(state: MatchState, i: number): Grunt | null {
  * a birth anyway: the escape flood is 8-connected, so it never touches open ground even at a
  * corner. Only a breach lets them in, and the ground is no longer sealed once the barrage ends.)
  */
-function freeForGrunt(state: MatchState, x: number, y: number): boolean {
+export function freeForGrunt(state: MatchState, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= state.width || y >= state.height) return false;
   const i = y * state.width + x;
   return (
@@ -82,17 +101,17 @@ export function gruntAllowance(state: MatchState, roundsInLevel: number): number
 }
 
 /** A new grunt on (x, y), facing `facing`, its clocks started now. */
-function spawn(
+export function spawn(
   state: MatchState,
   x: number,
   y: number,
   facing: number,
   from: number | null,
 ): Grunt {
-  const fleet = fleetOf(state);
-  const timing = rulesOf(state).grunts.timing;
+  const host = hostOf(state) as GruntHost;
+  const timing = timingOf(state);
   const grunt: Grunt = {
-    id: fleet.nextGruntId++,
+    id: host.nextGruntId++,
     x,
     y,
     facing,
@@ -101,8 +120,9 @@ function spawn(
     nextActTick: -1,
     nextBreedTick: state.tick + ticks(state, timing.breedMs),
   };
-  fleet.grunts = [...fleet.grunts, grunt];
-  fleet.gruntsLeft--;
+  host.grunts = [...host.grunts, grunt];
+  // A campaign's round has an allowance; the Grunts mutator's landings count their own.
+  if (state.campaign !== null) state.campaign.gruntsLeft--;
   state.events.push({ kind: 'grunt_landed', tick: state.tick, grunt: { ...grunt }, from });
   return grunt;
 }
@@ -130,7 +150,11 @@ function facingTowards(dx: number, dy: number): number {
 function towardsCastle(state: MatchState, grunt: Grunt): { dx: number; dy: number } | null {
   let best: { dx: number; dy: number } | null = null;
   let bestD = Infinity;
+  // In versus play only the castles of the island it stands on: islands are apart, and every
+  // castle on the map is the campaign's one island's.
+  const island = state.raid === null ? null : state.islandId[grunt.y * state.width + grunt.x];
   for (const castle of state.castles) {
+    if (island !== null && castle.islandId !== island) continue;
     const dx = 2 * castle.x + castle.w - (2 * grunt.x + 1);
     const dy = 2 * castle.y + castle.h - (2 * grunt.y + 1);
     const d = Math.abs(dx) + Math.abs(dy);
@@ -195,8 +219,8 @@ function breed(state: MatchState): void {
  * three blocked, it faces the castle and waits. A castle tile ahead: it has arrived, and faces it.
  */
 function walk(state: MatchState): void {
-  const every = ticks(state, rulesOf(state).grunts.timing.stepMs);
-  for (const grunt of fleetOf(state).grunts) {
+  const every = ticks(state, timingOf(state).stepMs);
+  for (const grunt of (hostOf(state) as GruntHost).grunts) {
     if (state.tick < grunt.nextStepTick) continue;
     grunt.nextStepTick = state.tick + every;
     const goal = towardsCastle(state, grunt);
@@ -227,8 +251,8 @@ function walk(state: MatchState): void {
  * resolution before, the castle is taken (§6.5). Facing anything else, its blow falls on nothing.
  */
 function smash(state: MatchState): void {
-  const fleet = fleetOf(state);
-  for (const grunt of fleet.grunts) {
+  const fleet = state.campaign;
+  for (const grunt of (hostOf(state) as GruntHost).grunts) {
     if (grunt.nextActTick < 0 || state.tick < grunt.nextActTick) continue;
     grunt.nextActTick = -1;
     const [dx, dy] = FACINGS[grunt.facing] as readonly [number, number];
@@ -237,13 +261,14 @@ function smash(state: MatchState): void {
     if (x < 0 || y < 0 || x >= state.width || y >= state.height) continue;
     const i = y * state.width + x;
     if (state.structure[i] === Structure.Castle) {
-      takeCastle(state, grunt.id, x, y);
+      // Taking castles is a campaign's alone (docs/MUTATORS.md §6.2).
+      if (fleet !== null) takeCastle(state, grunt.id, x, y);
       continue;
     }
     if (state.structure[i] !== Structure.Wall || state.owner[i] === 0) continue;
     state.structure[i] = Structure.Empty;
     state.owner[i] = 0;
-    fleet.struck = [...fleet.struck, i];
+    if (fleet !== null) fleet.struck = [...fleet.struck, i];
     // For the Architects' repair after the battle (CAMPAIGN §10).
     noteLostWall(state, i);
     state.events.push({ kind: 'wall_smashed', tick: state.tick, gruntId: grunt.id, tile: i });
@@ -278,15 +303,20 @@ function takeCastle(state: MatchState, gruntId: number, x: number, y: number): v
  * smashing. Their list is replaced, not changed in place, as every list a copy might share.
  */
 export function advanceGrunts(state: MatchState): void {
-  const fleet = state.campaign;
-  if (fleet === null) return;
+  const host = hostOf(state);
+  if (host === null) return;
   const building = state.phase === 'build';
   const fighting = state.phase === 'combat' && state.tick < state.phaseEndTick;
   if (!building && !fighting) return;
-  fleet.grunts = fleet.grunts.map((g) => ({ ...g }));
+  host.grunts = host.grunts.map((g) => ({ ...g }));
   if (building) {
-    land(state);
-    breed(state);
+    if (state.campaign !== null) {
+      land(state);
+      breed(state);
+    } else {
+      // The Grunts mutator's transports (docs/MUTATORS.md §6.1); they never breed.
+      landRaid(state);
+    }
     walk(state);
   } else {
     smash(state);
@@ -314,12 +344,13 @@ export function openGruntsBuild(state: MatchState, roundsInLevel: number): void 
  * playtest, 2026-11-26.)
  */
 export function openGruntsBattle(state: MatchState): void {
-  const fleet = fleetOf(state);
-  const [from, to] = rulesOf(state).grunts.timing.smashWindowMs;
+  const host = hostOf(state);
+  if (host === null) return;
+  const [from, to] = timingOf(state).smashWindowMs;
   const first = ticks(state, from);
   const last = Math.max(first, ticks(state, to));
-  const script = rulesOf(state).script;
-  fleet.grunts = fleet.grunts.map((g) => {
+  const script = state.ruleset.campaign?.script;
+  host.grunts = host.grunts.map((g) => {
     // A scripted level's grunts strike when the script says, or never (docs/CAMPAIGN_TUTORIAL.md).
     if (script !== undefined) {
       const at = script.smashMs[g.id] ?? null;
@@ -345,7 +376,7 @@ export function killGrunts(
   strike: Strike,
 ): void {
   const hit = new Set(tiles);
-  if (hit.size === 0 || fleetOf(state).grunts.length === 0) return;
+  if (hit.size === 0 || (hostOf(state)?.grunts.length ?? 0) === 0) return;
   kill(state, by, 'shot', strike, (g) => hit.has(g.y * state.width + g.x));
 }
 
@@ -372,13 +403,17 @@ function kill(
   strike: Strike,
   doomed: (grunt: Grunt) => boolean,
 ): void {
-  const fleet = fleetOf(state);
+  const host = hostOf(state) as GruntHost;
+  const fleet = state.campaign;
   const player: PlayerState | undefined = state.players[by];
-  const killed = fleet.grunts.filter(doomed);
+  const killed = host.grunts.filter(doomed);
   if (killed.length === 0) return;
-  fleet.grunts = fleet.grunts.filter((g) => !killed.includes(g));
-  fleet.gruntsKilled += killed.length;
-  const { gruntPoints, multiplier } = rulesOf(state).scoring;
+  host.grunts = host.grunts.filter((g) => !killed.includes(g));
+  if (fleet !== null) fleet.gruntsKilled += killed.length;
+  // Points for a kill are a campaign's; versus play's grunts score nothing (the user's,
+  // docs/MUTATORS.md §6.3).
+  const { gruntPoints, multiplier } =
+    fleet === null ? { gruntPoints: 0, multiplier: 0 } : rulesOf(state).scoring;
   for (const grunt of killed) {
     const points = player === undefined ? 0 : Math.round(gruntPoints * multiplier);
     if (player !== undefined) player.score += points;

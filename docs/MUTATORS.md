@@ -2,9 +2,9 @@
 
 Optional rule variations for versus play, chosen by the host at the table, designed with the user
 on 2026-12-02. Each is small: a few values of the ruleset, or one small mechanic. Any combination
-may be played together, but for the one pair excluded in §3. **M1–M3 built** (2026-12-02: the
-frame, the eight values mutators, Golden round, Earthquake, Stiff pieces, Ice age, Crazy tiles);
-Grunts (M4) not yet (§7). Retired into the ARCHIVE once all are.
+may be played together, but for the one pair excluded in §3. **All built** (M1–M4, 2026-12-02:
+the frame, the eight values mutators, Golden round, Earthquake, Stiff pieces, Ice age, Crazy tiles,
+Grunts); the users' play of them next. Retired into the ARCHIVE once all are.
 
 **Special towers are not a mutator** (the user's, 2026-12-02): they have grown into a major part
 of the game and keep their own switch (`settings.specials`), which may yet become on by default.
@@ -208,31 +208,83 @@ The ghost draws any piece's cells, and there is no piece preview; the bots searc
 (their placement keys allow eight cells' offsets), at no cost a tick worth measuring: Level 5's
 p99.9 was 13.5 ms with them, 15.6 ms without.
 
-## 6. Grunts (a separate stage)
+## 6. Grunts (M4, designed and built 2026-12-02)
 
-Built after everything above, as the most work (the user's, 2026-12-02). Kept short here; it gets
-its own design pass before building.
+Designed with the user on 2026-12-02. **No fixed camp** (the user's): a spawn point that never
+moves is walled round once and the threat is gone. Instead the grunts come by sea, somewhere new
+each time.
 
-- **A camp on every island**: an indestructible 2x2 structure on the land tile farthest from every
-  castle, found in the island's own coordinates so it stands at the same place on each.
-- **Every k rounds** (2 to start), as the build phase opens, n grunts (2 to start) come out beside
-  it. They behave as the campaign's do (CAMPAIGN §6.3–§6.4): they walk towards the nearest castle
-  while the walls are rebuilt, blocking pieces and guns where they stand, and strike once in a
-  battle, smashing the wall they face. Taking an unheld castle is left out of versus at first.
-- **Killed by any shot landing on one, and by walling them in** (the user's, 2026-12-02). Players
-  may fire at their own island; a shot there harms none of their own structures, as a campaign
-  shot at the team's own land already does (`strikable`). Whether a teammate's island stays
-  refused is open.
-- **The work**: grunts live in `CampaignState` and are driven behind `state.campaign !== null`,
-  reading `ruleset.campaign.grunts`. They move into a slice of state and a ruleset field of their
-  own, shared by the campaign and versus, hashed where they are today. The campaign keeps its
-  behaviour and its rules; only the hash's layout may move, which old campaign recordings
-  survive, since a recording replays only against the code that made it anyway.
-- **Bots**: their pieces are refused where a grunt stands and their rollouts copy the grunts, so
-  they build legally. They need to learn to aim at grunts on their own island, as the campaign's
-  bots aim at ships (`FleetAim`).
-- **Open**: does the camp count as land for territory? Does lifting the own-island refusal apply
-  to every match (it was a guard against wasted clicks), or under Grunts only?
+### 6.1 The landing
+
+- **Every second round, a landing**: as the build phase of rounds 2, 4, 6, … opens, each live
+  island gets a transport. A **growing wave** (the user's): 1 grunt at the first landing, one more
+  at each after — 1, 2, 3, 4, 5 over a ten-round match (`hazards.grunts: { everyRounds: 2, first:
+1, growth: 1, timing }`).
+- **Where**: a coast tile drawn from the seed for that landing, in the island's own coordinates,
+  and stamped onto every island through its frame (as Ice age's ice, `iceAge.ts`'s frames, §5.1),
+  so **every island is landed on at the same spot**, and a different one each time. Drawn among
+  island 1's land tiles with sea beside them; the landing point is the land tile, and the ship
+  stands on the water beside it.
+- **The ship** is the campaign's transport, each style's own drawing, there for the landing's build
+  phase only: it appears as the phase opens, puts its grunts ashore one by one (the campaign's
+  `landMs` apart) on the free tiles round its landing point, nearest first, and is gone as the
+  phase ends. Not a target and not in the way: it is the sim's landing point drawn as a ship, not a
+  campaign ship. Where every tile round the point is taken (wall built there), the grunts left wait
+  aboard and land as tiles free up; whatever has not landed by the phase's end is lost.
+- **No breeding** (the user's): the wave is all there is.
+
+### 6.2 The grunts
+
+As the campaign's (CAMPAIGN §6.3–§6.4), but each keeps to its island:
+
+- In the build phase they walk towards **the nearest castle of the island they are on**, blocking
+  pieces and guns where they stand.
+- In each battle each strikes once, at a moment drawn for it, the wall tile it faces. **No taking
+  castles** in versus.
+- They stay from round to round until killed; a player's continue (the island wiped) and their
+  elimination take their island's grunts away.
+
+### 6.3 Killing them
+
+- **By any shot landing on one**, and by being **walled in** (sealed ground clears them, the
+  campaign's `clearWalledIn`). No points for either (the user's).
+- **Every player may fire at their own island, in every match** (the user's, 2026-12-02): the
+  refusal (`own_island`) was a guard against wasted clicks, and goes for good. A shot there harms
+  none of their own structures (`strikable` already refuses them) and scores nothing, so outside
+  Grunts it only costs the gun its reload. A teammate's island likewise, harmlessly, so a team can
+  clear each other's grunts (to confirm with the user).
+
+### 6.4 As built
+
+- **State**: not moved out of the campaign after all. The grunts' code (`campaign/grunts.ts`) works
+  on whichever holds the match's grunts — a campaign's fleet, or the mutator's raid,
+  `state.raid` (`sim/src/raid.ts`: the grunts, the next id, this phase's landings) — so the
+  campaign's state, its hash and its behaviour are untouched; the raid is hashed only where it
+  exists, so every other match hashes as before. The timing is the campaign's in a campaign and
+  `hazards.grunts.timing` otherwise; a castle is never taken, a kill scores nothing and nothing is
+  counted outside a campaign. The raid travels in the snapshot (protocol 52) and in a bot's
+  rollout copy.
+- **Landings** (`openRaid`, `landRaid`, `closeRaid`): the spot drawn among island 1's coast tiles
+  and carried to each island by `islandFrames.ts` (Ice age's frames, moved there); a grunt landed
+  every `landMs` on the free tile nearest the point within `landingRadius` (2), nearest first;
+  the ship gone at the phase's end with whatever was aboard. A continue or an elimination takes
+  the island's grunts with it.
+- **Walking to the island's own castles**: `towardsCastle` reads only the castles of the island
+  the grunt stands on outside a campaign.
+- **The client**: `CampaignMarks` draws `raidShips(state)` — each landing as a transport on the
+  water beside its point, bow to the shore — and the raid's grunts, as a campaign's, in every style.
+- **Fire at any island, in every match**: `fire` and the client's `mayTarget` lose both refusals;
+  `own_island` and `teammate_island` stay in `Rejection` for old recordings.
+- **Bots**: half their shots, while grunts stand on their island, go to the one nearest a castle
+  that no shot of theirs is already falling on (`Gunner.gruntToShoot`); outside the mutator they
+  draw nothing new, so every other match plays as before. Their pieces are refused where a grunt
+  stands and their rollouts copy the raid: no plan went otherwise in Level 5 matches.
+- **Measured** (two Level 5 matches of three bots): 45 grunts landed a match (1 to 5 a landing, on
+  three islands), 22 and 30 killed — walled in 12 and 10, shot 10 and 20 — and 15 still standing at
+  the end; but **only one wall smashed in the two matches**. A grunt sliding along a wall faces
+  along it and strikes nothing (the campaign's rule, kept since turning them to the castle made
+  them far too strong there). Weak as they are; for the users' play to judge, and to strengthen
+  if wanted.
 
 ## 7. Order of work
 
@@ -241,6 +293,6 @@ its own design pass before building.
    combination test — and the eight values mutators with it, since they are only config.
 2. **M2 — built 2026-12-02**: Golden round, Earthquake, Stiff pieces (protocol 50).
 3. **M3 — built 2026-12-02**: Ice age, Crazy tiles (protocol 51).
-4. **M4**: Grunts, after its own design pass.
+4. **M4 — built 2026-12-02**: Grunts (§6, protocol 52).
 
 Each stage is played by the users before the next is built.

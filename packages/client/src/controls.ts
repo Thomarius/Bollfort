@@ -19,7 +19,6 @@ import {
   specialRefusal,
   pieceCells,
   startingRingTiles,
-  sameTeam,
   type Action,
   type Cannon,
   type MatchState,
@@ -69,13 +68,11 @@ export function inputMode(state: MatchState, playerId: number): InputMode {
  * cursor never looks ready over ground the shot would be refused on.
  */
 export function mayTarget(state: MatchState, playerId: number, x: number, y: number): boolean {
-  // A campaign's guns fire anywhere: at the ships, and at what comes ashore (CAMPAIGN §5.6).
-  if (state.campaign !== null) return true;
-  const island = state.islandId[y * state.width + x] as number;
-  if (island === 0) return true;
-  const own = island === state.players[playerId]?.islandId;
-  if (own) return state.ruleset.shots.damagesOwnWalls;
-  return !sameTeam(state, playerId, island - 1);
+  // Any tile on the map (the user's, 2026-12-02, docs/MUTATORS.md §6.3): your own island and a
+  // teammate's too, where a shot harms nothing of your team's — under Grunts, it kills them.
+  return (
+    state.players[playerId] !== undefined && x >= 0 && y >= 0 && x < state.width && y < state.height
+  );
 }
 
 /**

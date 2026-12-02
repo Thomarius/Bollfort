@@ -80,23 +80,27 @@ describe('forming teams', () => {
 });
 
 describe('no attacking a teammate', () => {
-  it('refuses a shot at a teammate’s island', () => {
-    const state = teamed();
-    state.phase = 'combat';
-    state.cannons.push({
-      id: 0,
-      owner: 0,
-      kind: 'cannon',
-      cost: 1,
-      x: 3,
-      y: 3,
-      w: 1,
-      h: 1,
-      active: true,
-      shotIds: [],
-    });
-    expect(fire(state, 0, 11, 1)).toEqual({ rejection: 'teammate_island' });
-    expect('shot' in fire(state, 0, 19, 1)).toBe(true); // the other team is fair game
+  it('fires at a teammate’s island as at anyone’s (MUTATORS §6.3)', () => {
+    const shoot = (x: number): boolean => {
+      const state = teamed();
+      state.phase = 'combat';
+      state.cannons.push({
+        id: 0,
+        owner: 0,
+        kind: 'cannon',
+        cost: 1,
+        x: 3,
+        y: 3,
+        w: 1,
+        h: 1,
+        active: true,
+        shotIds: [],
+      });
+      return 'shot' in fire(state, 0, x, 1);
+    };
+    // A teammate's: fired, but harming nothing of the team's, as the next test shows.
+    expect(shoot(11)).toBe(true);
+    expect(shoot(19)).toBe(true); // the other team is fair game
   });
 
   it('never clears a teammate’s wall, even with a crater that reaches it', () => {

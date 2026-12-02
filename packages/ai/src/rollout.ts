@@ -1,6 +1,7 @@
 import {
   applyAction,
   copyCampaign,
+  copyRaid,
   inFlight,
   step,
   type MatchState,
@@ -217,6 +218,8 @@ function copyOf(state: MatchState, events: MatchState['events'] = []): MatchStat
     waves: state.waves.map((w) => ({ ...w, lanes: w.lanes.map((l) => ({ ...l })) })),
     // A campaign's fleet and grunts move as a rollout steps, so they are its own (CAMPAIGN CA5).
     campaign: state.campaign === null ? null : copyCampaign(state.campaign),
+    // The Grunts mutator's grunts walk and land as a rollout steps, so they are its own too.
+    raid: state.raid === null ? null : copyRaid(state.raid),
     winners: [...state.winners],
     events: [...events],
   };

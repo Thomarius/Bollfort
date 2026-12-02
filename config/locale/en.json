@@ -1334,5 +1334,7 @@
   "mutator.crazyTiles.what": "Every round deals one huge, odd piece of eight tiles",
   "mutators.pieceSkipped": "Your crazy piece fits nowhere: passed over",
   "mutator.iceAge": "Ice age",
-  "mutator.iceAge.what": "Patches of ice form on every island alike, and take no wall nor gun for two build phases"
+  "mutator.iceAge.what": "Patches of ice form on every island alike, and take no wall nor gun for two build phases",
+  "mutator.grunts": "Grunts",
+  "mutator.grunts.what": "Every second round a ship lands grunts on every island at one spot, more each time; they smash walls until shot or walled in"
 }

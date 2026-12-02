@@ -3,6 +3,7 @@ import type { ArtConfig, ShipKind } from '@bollfort/config';
 import {
   HEADINGS,
   SHIP_SIZE,
+  raidShips,
   shipPosition,
   type Grunt,
   type MatchState,
@@ -189,20 +190,22 @@ export class CampaignMarks {
     retreatMs = 0,
   ): FleetFrame {
     const fleet = state.campaign;
+    // The Grunts mutator's transports and grunts (docs/MUTATORS.md §6), drawn as a campaign's.
+    const raid = state.raid;
     const idle =
       this.seen.size === 0 &&
       this.leaving.length === 0 &&
       this.sinking.length === 0 &&
       this.tracks.size === 0 &&
       this.poofs.length === 0;
-    if (fleet === null && idle) return (this.frame = NO_FLEET);
+    if (fleet === null && raid === null && idle) return (this.frame = NO_FLEET);
     const fadeTicks = (fadeMs / 1000) * state.ruleset.tickRateHz;
     const now = state.tick + tickFraction;
     const moving = !motionReduced();
     const frame: FleetFrame = { ships: [], rings: [], grunts: [], poofs: [] };
 
     const seen = new Map<number, { ship: Ship; x: number; y: number; heading: number }>();
-    for (const ship of fleet?.ships ?? []) {
+    for (const ship of fleet?.ships ?? raidShips(state)) {
       // Between this tick's place and the next's, as shots are drawn between ticks.
       const a = shipPosition(ship, state.tick);
       const b = shipPosition(ship, state.tick + 1);
@@ -266,7 +269,7 @@ export class CampaignMarks {
       });
     }
 
-    this.advanceGrunts(frame, fleet?.grunts ?? [], deltaMs, moving);
+    this.advanceGrunts(frame, fleet?.grunts ?? raid?.grunts ?? [], deltaMs, moving);
     if (levelCleared(state) && retreatMs > 0)
       this.retreat(state, frame, deltaMs, retreatMs, moving);
     else this.retreatMs = null;

@@ -272,6 +272,11 @@ export function stateFromAscii(
     nextCannonId: cannons.length,
     nextShotId: 0,
     campaign,
+    // The Grunts mutator's raid where the rules have it, its grunts placed by a test itself.
+    raid:
+      ruleset.hazards.grunts !== null && campaign === null
+        ? { grunts: [], nextGruntId: 0, landings: [] }
+        : null,
     winners: [],
     draw: false,
     endedBy: null,

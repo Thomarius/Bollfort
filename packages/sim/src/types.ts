@@ -1,4 +1,5 @@
 import type { CampaignState, FleetShot, Grunt, Ship } from './campaign/state.js';
+import type { RaidState } from './raid.js';
 import type { Ruleset, SpecialKind, TerrainConfig, TowerVariant } from '@bollfort/config';
 
 export const Terrain = { Water: 0, Land: 1 } as const;
@@ -569,6 +570,8 @@ export interface MatchState {
   waves: Wave[];
   /** A campaign level's fleet and counters (docs/CAMPAIGN.md); null in versus play. */
   campaign: CampaignState | null;
+  /** The Grunts mutator's landings and grunts (docs/MUTATORS.md §6); null without it. */
+  raid: RaidState | null;
 
   nextCannonId: number;
   nextShotId: number;

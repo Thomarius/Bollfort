@@ -132,7 +132,7 @@ describe('what a click means', () => {
     }
   });
 
-  it('never lets the cursor aim at a teammate’s island, or your own', () => {
+  it('lets the cursor aim anywhere, a teammate’s island and your own too (MUTATORS §6.3)', () => {
     const { state } = afterContinue(3);
     state.players[1]!.team = state.players[0]!.team;
     const tileOf = (island: number) => {
@@ -141,8 +141,8 @@ describe('what a click means', () => {
     };
     const mate = tileOf(2);
     const own = tileOf(1);
-    expect(mayTarget(state, 0, mate.x, mate.y)).toBe(false);
-    expect(mayTarget(state, 0, own.x, own.y)).toBe(false);
+    expect(mayTarget(state, 0, mate.x, mate.y)).toBe(true);
+    expect(mayTarget(state, 0, own.x, own.y)).toBe(true);
     // Open water is anybody's to aim at.
     const water = state.islandId.findIndex((v) => v === 0);
     expect(mayTarget(state, 0, water % state.width, Math.floor(water / state.width))).toBe(true);

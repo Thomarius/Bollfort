@@ -1331,5 +1331,7 @@
   "mutator.crazyTiles.what": "Jede Runde bringt ein riesiges, schräges Teil aus acht Feldern",
   "mutators.pieceSkipped": "Dein verrücktes Teil passt nirgends hin: übersprungen",
   "mutator.iceAge": "Eiszeit",
-  "mutator.iceAge.what": "Auf jeder Insel bildet sich gleiches Eis, auf dem zwei Bauphasen lang weder Mauer noch Kanone steht"
+  "mutator.iceAge.what": "Auf jeder Insel bildet sich gleiches Eis, auf dem zwei Bauphasen lang weder Mauer noch Kanone steht",
+  "mutator.grunts": "Landtruppen",
+  "mutator.grunts.what": "Jede zweite Runde setzt ein Schiff auf jeder Insel an derselben Stelle Soldaten ab, jedes Mal mehr; sie zertrümmern Mauern, bis sie erschossen oder eingemauert werden"
 }

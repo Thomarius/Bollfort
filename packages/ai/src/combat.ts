@@ -41,6 +41,9 @@ import { weakestWall } from './tactics.js';
  * A bot's guns: which wall to shoot and when — breaching the opponent who threatens most,
  * or where its targeting trait says — and whose shots have been landing on its own walls.
  */
+/** The share of a bot's shots that go to grunts on its own island while any stand there. */
+const GRUNT_SHARE = 0.5;
+
 export class Gunner {
   constructor(
     private readonly playerId: number,
@@ -89,12 +92,48 @@ export class Gunner {
       this.nextShotTick = state.tick + ticksFor(this.profile.fireIntervalMs, state);
       return at === null ? null : { kind: 'fire', player: this.playerId, x: at.x, y: at.y };
     }
-    const aimed = this.pickTarget(state, rng);
+    // The Grunts mutator's grunts on its own island (docs/MUTATORS.md §6.3): every other shot,
+    // while any stands there that no shot of its own is falling on yet.
+    const grunt =
+      state.raid !== null && rng.nextFloat() < GRUNT_SHARE ? this.gruntToShoot(state) : null;
+    const aimed =
+      grunt === null
+        ? this.pickTarget(state, rng)
+        : { kind: 'fire' as const, player: this.playerId, ...grunt };
     this.nextShotTick = state.tick + ticksFor(this.profile.fireIntervalMs, state);
     if (aimed === null || aimed.kind !== 'fire') return aimed;
     const shot = this.missed(state, rng, aimed);
     this.lastShot = { x: shot.x, y: shot.y, tick: state.tick };
     return shot;
+  }
+
+  /**
+   * A grunt on its own island to shoot (the Grunts mutator, docs/MUTATORS.md §6.3), the nearest to
+   * one of the island's castles first — the one about to smash its wall — or null: none, or every
+   * one already under a shot of its own. Grunts stand still in a battle, so the aim is the tile.
+   */
+  private gruntToShoot(state: MatchState): { x: number; y: number } | null {
+    const raid = state.raid;
+    const island = state.players[this.playerId]?.islandId;
+    if (raid === null || raid.grunts.length === 0 || island === undefined) return null;
+    const targeted = new Set(
+      state.shots.filter((s) => s.owner === this.playerId).map((s) => s.toY * state.width + s.toX),
+    );
+    let best: { x: number; y: number } | null = null;
+    let bestD = Infinity;
+    for (const g of raid.grunts) {
+      const i = g.y * state.width + g.x;
+      if (state.islandId[i] !== island || targeted.has(i)) continue;
+      for (const c of state.castles) {
+        if (c.islandId !== island) continue;
+        const d = Math.abs(2 * g.x + 1 - (2 * c.x + c.w)) + Math.abs(2 * g.y + 1 - (2 * c.y + c.h));
+        if (d < bestD) {
+          bestD = d;
+          best = { x: g.x, y: g.y };
+        }
+      }
+    }
+    return best;
   }
 
   /**
@@ -125,7 +164,7 @@ export class Gunner {
         }
         const i = y * state.width + x;
         if (state.structure[i] === Structure.Wall || state.terrain[i] === Terrain.Water) continue;
-        // The rules refuse a shot at its own island or a teammate's.
+        // Never its own team's ground: a shot there harms nothing (but a grunt, aimed apart).
         const island = state.islandId[i] as number;
         if (island !== 0 && sameTeam(state, this.playerId, island - 1)) continue;
         beside.push(i);
@@ -303,7 +342,7 @@ export class Gunner {
         const centre = cy * state.width + cx;
         if (seen.has(centre) || taken.has(centre)) continue;
         seen.add(centre);
-        // The rules refuse a shot at its own island or a teammate's.
+        // Never its own team's ground: a shot there harms nothing (but a grunt, aimed apart).
         const island = state.islandId[centre] as number;
         if (island !== 0 && sameTeam(state, this.playerId, island - 1)) continue;
         let score = 0;

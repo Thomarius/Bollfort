@@ -45,9 +45,11 @@ import { SnapshotSchema } from './snapshot.js';
  * 2026-12-02). 50: the mutators' mechanics in the ruleset — Golden round's
  * `scoring.lastRoundFactor`, Earthquake's `hazards`, Stiff pieces' `build.fixedOrientation`
  * (docs/MUTATORS.md M2, 2026-12-02). 51: Crazy tiles' `build.wildPiece` and Ice age's
- * `hazards.ice` in the ruleset (docs/MUTATORS.md M3, 2026-12-02).
+ * `hazards.ice` in the ruleset (docs/MUTATORS.md M3, 2026-12-02). 52: the Grunts mutator —
+ * `hazards.grunts`, the snapshot's raid — and fire at any island, your own and a teammate's too
+ * (docs/MUTATORS.md §6, 2026-12-02).
  */
-export const PROTOCOL_VERSION = 51;
+export const PROTOCOL_VERSION = 52;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

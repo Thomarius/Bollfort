@@ -153,22 +153,11 @@ export function fire(
   if (tx < 0 || ty < 0 || tx >= state.width || ty >= state.height) {
     return { rejection: 'out_of_bounds' };
   }
-  // Refused rather than fired and wasted: a shot here could only ever hit your own
-  // wall, which neither damages it nor scores.
-  // In a campaign any tile: the sea for the ships, the team's own land for what comes ashore
-  // (docs/CAMPAIGN.md §5.6). Such a shot never harms the team's walls, `strikable` sees to that.
-  const island = state.islandId[ty * state.width + tx] as number;
-  if (state.campaign === null) {
-    if (!state.ruleset.shots.damagesOwnWalls && island === player.islandId) {
-      return { rejection: 'own_island' };
-    }
-    // A teammate's island never, whatever the rules say about your own: a team cannot
-    // attack itself in any way.
-    if (island !== 0 && island !== player.islandId && sameTeam(state, playerId, island - 1)) {
-      return { rejection: 'teammate_island' };
-    }
-  }
-
+  // Any tile, your own island and a teammate's too (the user's, 2026-12-02, docs/MUTATORS.md
+  // §6.3): it was refused as a guard against wasted clicks, but under the Grunts mutator a shot is
+  // how a grunt on your own ground is killed. Such a shot harms none of your team's structures and
+  // scores nothing — `strikable` sees to that — so elsewhere it only costs the gun its reload.
+  // `own_island` and `teammate_island` stay in `Rejection` for recordings made before.
   const cannon = findReadyCannon(state, playerId, tx, ty);
   if (!cannon) return { rejection: 'no_ready_cannon' };
 
@@ -379,6 +368,9 @@ export function resolveImpacts(state: MatchState): void {
     if (state.campaign !== null) {
       // A shell that struck no ship may stay in the sea as a mine (Sea mines, §10.1).
       if (!hitShips(state, shot)) layMine(state, shot);
+      hitGrunts(state, shot, crater);
+    } else if (state.raid !== null) {
+      // The Grunts mutator's grunts die to any shot, on any island (docs/MUTATORS.md §6.3).
       hitGrunts(state, shot, crater);
     }
   }

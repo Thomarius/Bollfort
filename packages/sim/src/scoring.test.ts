@@ -34,11 +34,12 @@ function fireAndLand(state: MatchState, x: number, y: number): void {
 }
 
 describe('whose wall a shot may damage', () => {
-  it('refuses a target on your own island', () => {
+  it('fires at your own island, harming none of it and scoring nothing (MUTATORS §6.3)', () => {
     const state = firing();
-    expect(fire(state, 0, 13, 1)).toEqual({ rejection: 'own_island' });
-    // Any tile of your own island, not only wall: nothing there is an opponent's.
-    expect(fire(state, 0, 2, 1)).toEqual({ rejection: 'own_island' });
+    const wall = 1 * state.width + 13;
+    fireAndLand(state, 13, 1);
+    expect(state.structure[wall]).toBe(Structure.Wall);
+    expect(state.players[0]!.wallsDestroyed).toBe(0);
   });
 
   it("clears an opponent's wall and credits the shooter", () => {

@@ -926,8 +926,24 @@ export const RulesetSchema = z
           })
           .nullable()
           .default(null),
+        /**
+         * Grunts (§6): every `everyRounds` rounds, as the build phase opens, a transport lands
+         * grunts on every live island at one spot drawn for all — `first` at the first landing,
+         * `growth` more at each after; the campaign's grunt timing. Null, none.
+         */
+        grunts: z
+          .strictObject({
+            everyRounds: z.number().int().positive(),
+            first: z.number().int().positive(),
+            growth: z.number().int().nonnegative(),
+            /** The free tiles round the landing point the grunts may land on, by distance. */
+            landingRadius: z.number().int().nonnegative(),
+            timing: GruntTimingSchema,
+          })
+          .nullable()
+          .default(null),
       })
-      .default({ quake: null, ice: null }),
+      .default({ quake: null, ice: null, grunts: null }),
 
     /**
      * The campaign level this match plays (docs/CAMPAIGN.md §15.1); absent in versus play,

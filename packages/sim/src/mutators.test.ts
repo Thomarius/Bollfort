@@ -11,6 +11,8 @@ import {
   passUnplaceable,
 } from './placement.js';
 import { quake } from './quake.js';
+import { landRaid, openRaid, raidShips, raidSize } from './raid.js';
+import { fire, resolveImpacts } from './shots.js';
 import { formIce } from './iceAge.js';
 import { startFreezes } from './frost.js';
 import { ageIce } from './campaign/ice.js';
@@ -278,6 +280,92 @@ describe('Ice age', () => {
   });
 });
 
+describe('Grunts', () => {
+  const raiding: Ruleset = {
+    ...defaultRuleset,
+    hazards: {
+      ...defaultRuleset.hazards,
+      grunts: {
+        everyRounds: 2,
+        first: 1,
+        growth: 1,
+        landingRadius: 2,
+        timing: { landMs: 1000, breedMs: 10000, stepMs: 1600, smashWindowMs: [500, 9500] },
+      },
+    },
+  };
+
+  function raidAt(round: number, players = 4): MatchState {
+    const state = createMatch({
+      seed: 33,
+      ruleset: raiding,
+      terrainConfig: defaultTerrainConfig,
+      players: Array.from({ length: players }, (_, i) => ({ name: `p${i}`, isBot: true })),
+    });
+    state.round = round;
+    state.phase = 'build';
+    return state;
+  }
+
+  it('lands a growing wave every second round, none between', () => {
+    expect([1, 2, 3, 4, 5, 6, 8, 10].map((r) => raidSize(raidAt(r, 2)))).toEqual([
+      0, 1, 0, 2, 0, 3, 4, 5,
+    ]);
+  });
+
+  it('brings a transport to every island at the same spot, and lands its grunts', () => {
+    const state = raidAt(4);
+    openRaid(state);
+    const landings = state.raid!.landings;
+    expect(landings.map((l) => l.island)).toEqual([1, 2, 3, 4]);
+    // The same spot on each: the same land round it, the coast's sea beside it.
+    for (const l of landings) {
+      expect(state.islandId[l.tile]).toBe(l.island);
+      expect(state.islandId[l.sea]).toBe(0);
+    }
+    expect(raidShips(state)).toHaveLength(4);
+    // Two grunts each this round, a landing a second apart.
+    for (let t = 0; t < 3 * 30; t++) {
+      landRaid(state);
+      state.tick++;
+    }
+    const byIsland = [1, 2, 3, 4].map(
+      (id) =>
+        state.raid!.grunts.filter((g) => state.islandId[g.y * state.width + g.x] === id).length,
+    );
+    expect(byIsland).toEqual([2, 2, 2, 2]);
+    expect(landings.length).toBe(4);
+  });
+
+  it('lets a player shoot a grunt on their own island', () => {
+    const state = raidAt(2, 2);
+    openRaid(state);
+    landRaid(state);
+    const grunt = state.raid!.grunts.find(
+      (g) => state.islandId[g.y * state.width + g.x] === state.players[0]!.islandId,
+    )!;
+    expect(grunt).toBeDefined();
+    state.phase = 'combat';
+    state.cannons.push({
+      id: 99,
+      owner: 0,
+      kind: 'cannon',
+      cost: 1,
+      x: grunt.x,
+      y: grunt.y,
+      w: 1,
+      h: 1,
+      active: true,
+      shotIds: [],
+    } as never);
+    const fired = fire(state, 0, grunt.x, grunt.y);
+    expect('shot' in fired).toBe(true);
+    if ('shot' in fired) state.tick = fired.shot.impactTick;
+    resolveImpacts(state);
+    expect(state.raid!.grunts.some((g) => g.id === grunt.id)).toBe(false);
+  });
+});
+
 describe('the mechanics by default', () => {
   it('are all off, so a match without mutators is the base game', () => {
     expect(defaultRuleset.scoring.lastRoundFactor).toBe(1);
@@ -285,5 +373,6 @@ describe('the mechanics by default', () => {
     expect(defaultRuleset.build.fixedOrientation).toBe(false);
     expect(defaultRuleset.build.wildPiece).toBeNull();
     expect(defaultRuleset.hazards.ice).toBeNull();
+    expect(defaultRuleset.hazards.grunts).toBeNull();
   });
 });

@@ -35,3 +35,7 @@ export * from './playout.js';
 export * from './testing.js';
 export * from './debug.js';
 export * from './campaign/towers.js';
+export * from './raid.js';
+export * from './quake.js';
+export * from './iceAge.js';
+export * from './islandFrames.js';

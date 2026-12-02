@@ -1331,5 +1331,7 @@
   "mutator.crazyTiles.what": "Jede Rund bringt e riesisch, schepp Teil aus acht Felder",
   "mutators.pieceSkipped": "Dei verrückt Teil basst nirgends hie: iwwersprunge",
   "mutator.iceAge": "Eiszeit",
-  "mutator.iceAge.what": "Uff jeder Insel gibt's es gleiche Eis, do druff steht zwaa Bauphase lang kaa Mauer unn kaa Kanon"
+  "mutator.iceAge.what": "Uff jeder Insel gibt's es gleiche Eis, do druff steht zwaa Bauphase lang kaa Mauer unn kaa Kanon",
+  "mutator.grunts": "Landtruppe",
+  "mutator.grunts.what": "Jed zwatt Rund bringt e Schiff uff jed Insel an de selbe Stell Soldate, jedesmol mehr; die haache Mauern kaputt, bis se verschosse odder eigemauert sinn"
 }

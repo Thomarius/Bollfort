@@ -150,5 +150,23 @@
         }
       }
     }
+  },
+  "grunts": {
+    "ruleset": {
+      "hazards": {
+        "grunts": {
+          "everyRounds": 2,
+          "first": 1,
+          "growth": 1,
+          "landingRadius": 2,
+          "timing": {
+            "landMs": 1866,
+            "breedMs": 11733,
+            "stepMs": 1600,
+            "smashWindowMs": [500, 9500]
+          }
+        }
+      }
+    }
   }
 }
