@@ -13364,3 +13364,32 @@ on. Not chosen: an effect of each tower's own as it lands, and a sound of its ow
 Tunables in `art.effects.flourishes` (`tower*`, `stamp*`). Looked at in headless Chrome with the
 GPU, by bursts of screenshots in Flat: a Big Bertha and a Drone Tower dropped by bots, a Fortified
 Tower by the autopilot.
+
+## 16zo. What a climax may cover (2026-12-02)
+
+Playing the campaign, the user found Wild West's high noon bars hiding their ground as a build
+phase closed. A climax runs through the last seconds of every build phase, all of overtime and the
+whole final round, and several styles draw it at the screen's edges, which in a versus match is
+mostly open sea but in a campaign is land: a level's coast runs to the map's edge. Read style by
+style, six hid part of the board: Wild West's bars (0.92 opaque, 7% of the height top and bottom),
+Chocolate's melt (opaque, over the board's own top rows), Mythology's gods, Office's tubes,
+Undersea's anglerfish and Halloween's eyes at the edges; Anime's focus lines only dimmed it (40%).
+Undersea's darkening at the edges, first read as reaching 60%, is seven rings of 12% side by side,
+a flat 12%, and was left as it was. The rest are tints, light, weather or corner pieces, and the
+ten supporter styles already keep theirs to the margins beside the map, sized from them and left
+out where there is none.
+
+Of four ways offered the user chose the second: **a climax is as opaque as its style likes in the
+margin beyond the board, and over the board no more than `art.effects.climaxOverBoard`, 0.3**
+(`render/climaxCover.ts`, tested). Bands are split into the parts beyond the board and the part over
+it (`fillCover`, plain rectangles, no mask); a shape is faded whole where its box reaches over the
+board (`coverAlpha`), so a god leaning in fades rather than being cut; Anime's lines are split
+where each leaves the board (`exitDistance`). Chocolate's melt now hangs from the screen's top,
+solid in any margin above the board. Not chosen: leaving such decoration out wherever there is no
+margin (the effects would vanish from the campaign's maps), and a letterbox for Wild West, the
+camera easing out between its bars, which would have shrunk the board by 14% for a whole final
+round.
+
+`&climax=1` holds every climax at its height, and `tools/climax.sh` shoots each style's on a
+campaign level's map into a contact sheet (`SUPPORTER=1`, `MODE=versus`); the sheet of all 34 was
+looked at after the change.

@@ -35,6 +35,7 @@ import {
 import { cutInSvg, type Hero } from './anime/portraits.js';
 import { cannonBase } from './cannonBase.js';
 import { clearDrawn } from './clearDrawn.js';
+import { boardRect, exitDistance } from './climaxCover.js';
 import { climaxLevel, cornerSpot, hurry } from './corner.js';
 import { IslandParts } from './islandParts.js';
 import { hash } from './noise.js';
@@ -1317,19 +1318,33 @@ export class AnimeTheme extends ShapeTheme implements Theme {
     const far = Math.hypot(view.width, view.height) * 0.6;
     const inner = Math.hypot(view.width, view.height - view.top) * 0.33;
     const beat = motionReduced() ? 0 : Math.floor(this.clock / 90);
-    for (let k = 0; k < focusLines; k++) {
+    // Each line cut where it leaves the board: faint over it, as bright as before beyond it
+    // (`climaxCover`). The wedge is narrow, so where its middle leaves stands for all of it.
+    const board = boardRect(state, view);
+    const lines = Array.from({ length: focusLines }, (_, k) => {
       const a = ((k + hash(k, beat, 7830) * 0.6) / focusLines) * Math.PI * 2;
       const r0 = inner * (1 + 0.35 * hash(k, beat, 7831));
       const w = 0.012 + 0.018 * hash(k, beat, 7832);
+      const exit = exitDistance(board, cx, cy, Math.cos(a), Math.sin(a));
+      return { a, r0, w, cut: Math.min(far, Math.max(r0, exit)) };
+    });
+    // The wedge's tip at `r0`, and its width there as the whole line's taper has it.
+    const piece = (a: number, w: number, r0: number, from: number, to: number): void => {
+      const half = (r: number): number => (w * (r - r0)) / (far - r0);
       g.poly([
-        cx + Math.cos(a) * r0,
-        cy + Math.sin(a) * r0,
-        cx + Math.cos(a - w) * far,
-        cy + Math.sin(a - w) * far,
-        cx + Math.cos(a + w) * far,
-        cy + Math.sin(a + w) * far,
+        cx + Math.cos(a - half(from)) * from,
+        cy + Math.sin(a - half(from)) * from,
+        cx + Math.cos(a - half(to)) * to,
+        cy + Math.sin(a - half(to)) * to,
+        cx + Math.cos(a + half(to)) * to,
+        cy + Math.sin(a + half(to)) * to,
+        cx + Math.cos(a + half(from)) * from,
+        cy + Math.sin(a + half(from)) * from,
       ]);
-    }
+    };
+    for (const { a, r0, w, cut } of lines) if (cut > r0) piece(a, w, r0, r0, cut);
+    g.fill({ color: WHITE, alpha: Math.min(0.4 * level, this.art.effects.climaxOverBoard) });
+    for (const { a, r0, w, cut } of lines) if (far > cut) piece(a, w, r0, cut, far);
     g.fill({ color: WHITE, alpha: 0.4 * level });
   }
 

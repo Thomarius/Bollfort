@@ -48,6 +48,7 @@ import {
 } from './theme.js';
 import { hash } from './noise.js';
 import { weatherFor } from './pixel/atmosphere.js';
+import { boardRect } from './climaxCover.js';
 import { climaxLevel, roseSpot } from './corner.js';
 import { ChocolateSeaLife } from './seaLife.js';
 import type { SceneryItem } from './scenery.js';
@@ -1948,46 +1949,64 @@ export class ChocolateTheme extends ShapeTheme implements Theme {
   }
 
   /**
-   * The heat of the climax (`climaxLevel`): chocolate melting down from the top of the
-   * board, drips gathering and falling, while the shared border and dusk carry the meaning.
+   * The heat of the climax (`climaxLevel`): chocolate melting down from the top of the screen,
+   * across the board's width, drips gathering and falling, while the shared border and dusk carry
+   * the meaning. Solid in any margin above the board, faint over it (`climaxCover`): over the
+   * board's top rows it hid a campaign's land, which runs to the map's edge.
    */
   private drawHeat(state: MatchState, view: ViewTransform): void {
-    // Coming in, the melt creeps down from the top of the board.
+    // Coming in, the melt creeps down from the top of the screen.
     const heat = climaxLevel(state, this.art);
     if (heat === 0) return;
     const g = this.lateGfx;
     const t = view.tile;
     const { palette } = this.art;
-    const left = Math.max(0, view.originX);
-    const right = Math.min(view.width, view.originX + this.width * t);
-    const top = Math.max(view.top, view.originY);
+    const board = boardRect(state, view);
+    const left = board.x0;
+    const right = board.x1;
+    const top = view.top;
     const still = motionReduced();
-    g.rect(left, top, right - left, t * 0.28 * heat);
     const count = Math.max(6, Math.round((right - left) / (t * 1.8)));
-    for (let k = 0; k < count; k++) {
+    const drips = Array.from({ length: count }, (_, k) => {
       const x = left + ((right - left) * (k + 0.5)) / count + (hash(k, 160) - 0.5) * t;
       const period = 2600 + 1800 * hash(k, 161);
       const phase = still ? 0.5 : (((this.clock / period + hash(k, 162)) % 1) + 1) % 1;
       const max = t * (0.8 + 1.4 * hash(k, 163)) * heat;
-      const grow = Math.min(1, phase / 0.75);
-      const length = max * grow;
+      const length = max * Math.min(1, phase / 0.75);
       const w = t * (0.2 + 0.1 * hash(k, 164));
-      g.rect(x - w / 2, top, w, length);
-      g.circle(x, top + length, w * 0.7);
       // Gathered to its fullest, the drop lets go and falls.
-      if (phase > 0.75) {
-        const fall = (phase - 0.75) / 0.25;
-        g.circle(x, top + max + fall * t * 3, w * 0.65);
+      const drop = phase > 0.75 ? top + max + ((phase - 0.75) / 0.25) * t * 3 : null;
+      return { x, length, w, drop };
+    });
+    // Twice: what lies in the margin above the board solid, then what lies over the board faint.
+    const passes = [
+      { from: top, to: board.y0, alpha: 1 },
+      { from: board.y0, to: Infinity, alpha: Math.min(1, this.art.effects.climaxOverBoard) },
+    ];
+    for (const { from, to, alpha } of passes) {
+      if (to <= from) continue;
+      const within = (y: number): boolean => y >= from && y < to;
+      const rect = (x: number, y: number, w: number, h: number): void => {
+        const y0 = Math.max(y, from);
+        const y1 = Math.min(y + h, to);
+        if (y1 > y0) g.rect(x, y0, w, y1 - y0);
+      };
+      rect(left, top, right - left, t * 0.28 * heat);
+      for (const d of drips) {
+        rect(d.x - d.w / 2, top, d.w, d.length);
+        if (within(top + d.length)) g.circle(d.x, top + d.length, d.w * 0.7);
+        if (d.drop !== null && within(d.drop)) g.circle(d.x, d.drop, d.w * 0.65);
       }
+      // Dark chocolate, so it stands out against the milk of the river, with a glossy streak.
+      g.fill({ color: hex(palette.craterDark), alpha });
+      g.stroke({ width: Math.max(1, t * 0.05), color: hex(palette.shadow), alpha: 0.6 * alpha });
+      for (const d of drips) {
+        const y0 = Math.max(top + t * 0.1 * heat, from);
+        const y1 = Math.min(top + t * 0.45 * heat, to);
+        if (y1 > y0) g.moveTo(d.x - t * 0.04, y0).lineTo(d.x - t * 0.04, y1);
+      }
+      g.stroke({ width: Math.max(1, t * 0.05), color: hex(palette.waterFoam), alpha: 0.5 * alpha });
     }
-    // Dark chocolate, so it stands out against the milk of the river, with a glossy streak.
-    g.fill({ color: hex(palette.craterDark) });
-    g.stroke({ width: Math.max(1, t * 0.05), color: hex(palette.shadow), alpha: 0.6 });
-    for (let k = 0; k < count; k++) {
-      const x = left + ((right - left) * (k + 0.5)) / count + (hash(k, 160) - 0.5) * t;
-      g.moveTo(x - t * 0.04, top + t * 0.1 * heat).lineTo(x - t * 0.04, top + t * 0.45 * heat);
-    }
-    g.stroke({ width: Math.max(1, t * 0.05), color: hex(palette.waterFoam), alpha: 0.5 });
   }
 
   // ------------------------------------------------------------------ overlay

@@ -9,6 +9,7 @@ import { timerSpot, type TimerSpot } from '../timerSpot.js';
 import { cannonBase } from './cannonBase.js';
 import { hash } from './noise.js';
 import { IslandParts } from './islandParts.js';
+import { boardRect, coverAlpha } from './climaxCover.js';
 import { climax, climaxLevel, roseSpot } from './corner.js';
 import { weatherFor, type Weather } from './pixel/atmosphere.js';
 import type { SceneryItem } from './scenery.js';
@@ -1640,6 +1641,8 @@ export class OfficeTheme extends ShapeTheme implements Theme {
     const top = view.top;
     const h = view.height - top;
     const tubes = Math.max(2, Math.floor(h / (t * 8)));
+    const board = boardRect(state, view);
+    const cap = this.art.effects.climaxOverBoard;
     for (let side = 0; side < 2; side++) {
       for (let n = 0; n < tubes; n++) {
         const blink = still
@@ -1649,12 +1652,15 @@ export class OfficeTheme extends ShapeTheme implements Theme {
             : 1;
         const x = side === 0 ? t * 0.4 : view.width - t * 1;
         const y = top + (h * (n + 0.5)) / tubes - t * 2;
-        g.roundRect(x - t * 0.5, y - t * 0.5, t * 1.6, t * 5, t * 0.5);
-        g.fill({ color: 0xe8f4ff, alpha: this.style.flickerAlpha * 0.6 * blink * level });
+        // Faint where the tube's glow reaches over the board (`climaxCover`).
+        const box = { x: x - t * 0.5, y: y - t * 0.5, w: t * 1.6, h: t * 5 };
+        const over = (alpha: number): number => coverAlpha(board, box, alpha, cap);
+        g.roundRect(box.x, box.y, box.w, box.h, t * 0.5);
+        g.fill({ color: 0xe8f4ff, alpha: over(this.style.flickerAlpha * 0.6 * blink * level) });
         g.roundRect(x, y, t * 0.6, t * 4, t * 0.3);
         g.fill({
           color: 0xf4fbff,
-          alpha: Math.min(1, this.style.flickerAlpha * 3) * blink * level,
+          alpha: over(Math.min(1, this.style.flickerAlpha * 3) * blink * level),
         });
       }
     }

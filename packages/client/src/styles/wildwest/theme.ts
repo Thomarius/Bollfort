@@ -8,6 +8,7 @@ import type { TimerSpot } from '../../timerSpot.js';
 
 import { cannonBase } from '../../render/cannonBase.js';
 import { clearDrawn } from '../../render/clearDrawn.js';
+import { boardRect, fillCover } from '../../render/climaxCover.js';
 import { climaxLevel, cornerSpot, hurry } from '../../render/corner.js';
 import { IslandParts } from '../../render/islandParts.js';
 import { hash } from '../../render/noise.js';
@@ -1035,8 +1036,8 @@ export class WildWestTheme extends ShapeTheme implements Theme {
 
   /**
    * The climax (`climaxLevel`): high noon. The screen's top and bottom close in to a western's
-   * widescreen bars, below the HUD and over nothing in play's middle; the heat shimmers in bands
-   * along them. The bars stand still with motion reduced; the shimmer is not drawn.
+   * widescreen bars, below the HUD and over nothing in play's middle, faint where they cross the
+   * board; the heat shimmers in bands along them. The bars stand still with motion reduced; the shimmer is not drawn.
    */
   private drawNoon(state: MatchState, view: ViewTransform): void {
     const level = climaxLevel(state, this.art);
@@ -1044,9 +1045,11 @@ export class WildWestTheme extends ShapeTheme implements Theme {
     const g = this.lateGfx;
     const span = view.height - view.top;
     const bar = span * this.style.barShare * level;
-    g.rect(0, view.top, view.width, bar);
-    g.rect(0, view.height - bar, view.width, bar);
-    g.fill({ color: 0x120c08, alpha: 0.92 });
+    // Solid beyond the board, faint over it: the bars hid the person's ground (`climaxCover`).
+    const board = boardRect(state, view);
+    const cap = this.art.effects.climaxOverBoard;
+    fillCover(g, board, { x: 0, y: view.top, w: view.width, h: bar }, 0x120c08, 0.92, cap);
+    fillCover(g, board, { x: 0, y: view.height - bar, w: view.width, h: bar }, 0x120c08, 0.92, cap);
     if (motionReduced()) return;
     const t = view.tile;
     for (const base of [view.top + bar, view.height - bar]) {

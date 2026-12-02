@@ -8,6 +8,7 @@ import type { TimerSpot } from '../timerSpot.js';
 
 import { cannonBase } from './cannonBase.js';
 import { hash } from './noise.js';
+import { boardRect, coverAlpha } from './climaxCover.js';
 import { climax, climaxLevel, cornerSpot, pressing } from './corner.js';
 import { IslandParts } from './islandParts.js';
 import { weatherFor, type Weather } from './pixel/atmosphere.js';
@@ -1675,6 +1676,8 @@ export class UnderseaTheme extends ShapeTheme implements Theme {
       g.fill({ color: 0x020a12, alpha: 0.12 * level });
     }
     // The lures, each on its stalk over a fish barely seen in the dark.
+    const board = boardRect(state, view);
+    const cap = this.art.effects.climaxOverBoard;
     const lures = this.style.lures;
     for (let n = 0; n < lures; n++) {
       const side = n % 2 === 0 ? 1 : -1;
@@ -1685,20 +1688,28 @@ export class UnderseaTheme extends ShapeTheme implements Theme {
       // The fish under it, lit faintly from above: a gaping jaw, a few teeth.
       const fx = x - side * t * 0.9;
       const fy = y + t * 0.9;
+      // Faint where the fish or its lure's glow reaches over the board (`climaxCover`).
+      const box = {
+        x: Math.min(x, fx) - t,
+        y: y - t * 0.9,
+        w: Math.abs(x - fx) + t * 2,
+        h: fy - y + t * 1.5,
+      };
+      const over = (alpha: number): number => coverAlpha(board, box, alpha, cap);
       g.ellipse(fx, fy, t * 1, t * 0.6);
-      g.fill({ color: 0x0a1a24, alpha: 0.85 * level });
+      g.fill({ color: 0x0a1a24, alpha: over(0.85 * level) });
       for (let k = 0; k < 3; k++) {
         const tx = fx + side * t * (0.55 + 0.12 * k);
         g.poly([tx - t * 0.04, fy - t * 0.05, tx + t * 0.04, fy - t * 0.05, tx, fy + t * 0.1]);
       }
-      g.fill({ color: 0xdfeef2, alpha: 0.7 * level });
+      g.fill({ color: 0xdfeef2, alpha: over(0.7 * level) });
       g.moveTo(fx + side * t * 0.3, fy - t * 0.5).quadraticCurveTo(
         x - side * t * 0.2,
         y - t * 0.3,
         x,
         y,
       );
-      g.stroke({ width: Math.max(1, t * 0.05), color: 0x1a3442, alpha: level });
+      g.stroke({ width: Math.max(1, t * 0.05), color: 0x1a3442, alpha: over(level) });
       const flicker = still ? 1 : 0.75 + 0.25 * Math.sin(this.clock / 230 + n * 3);
       for (const [r, a] of [
         [0.9, 0.08],
@@ -1706,10 +1717,10 @@ export class UnderseaTheme extends ShapeTheme implements Theme {
         [0.3, 0.2],
       ] as const) {
         g.circle(x, y, t * r);
-        g.fill({ color: 0xbff4ff, alpha: a * flicker * level });
+        g.fill({ color: 0xbff4ff, alpha: over(a * flicker * level) });
       }
       g.circle(x, y, t * 0.14);
-      g.fill({ color: 0xf4feff, alpha: flicker * level });
+      g.fill({ color: 0xf4feff, alpha: over(flicker * level) });
     }
     if (still) return;
     this.sinceWhale += deltaMs;

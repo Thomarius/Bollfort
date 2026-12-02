@@ -7,6 +7,7 @@ import type { TimerSpot } from '../timerSpot.js';
 
 import { cannonBase } from './cannonBase.js';
 import { clearDrawn } from './clearDrawn.js';
+import { boardRect, coverAlpha } from './climaxCover.js';
 import { climaxLevel, cornerSpot, hurry } from './corner.js';
 import { IslandParts } from './islandParts.js';
 import {
@@ -832,7 +833,7 @@ export class MythologyTheme extends ShapeTheme implements Theme {
   /**
    * The climax (`climaxLevel`): the gods leaning out of their clouds at the screen's edges to
    * watch, Zeus and Hera on the left, Athena and Poseidon on the right facing in, coming in as
-   * the climax does and nodding — over nothing in play.
+   * the climax does and nodding — over nothing in play, faint where one reaches over the board.
    */
   private drawGods(state: MatchState, view: ViewTransform): void {
     this.godStamps.begin();
@@ -842,6 +843,8 @@ export class MythologyTheme extends ShapeTheme implements Theme {
       const u = Math.max(view.tile * this.style.godTiles, (view.height - view.top) * 0.05);
       const still = motionReduced();
       const span = view.height - view.top;
+      const board = boardRect(state, view);
+      const cap = this.art.effects.climaxOverBoard;
       const places = [
         { which: 0, side: -1, y: view.top + span * 0.22 },
         { which: 1, side: -1, y: view.top + span * 0.72 },
@@ -854,11 +857,14 @@ export class MythologyTheme extends ShapeTheme implements Theme {
         const inset = u * (2.4 * level - 1.4);
         const x = side < 0 ? inset : view.width - inset;
         const nod = still ? 0 : Math.sin((this.clock + which * 900) / 700) * 0.05;
+        // The god and his cloud reach about two and a half heads either side and from one above
+        // to two and a half below (`drawGod`): faint where any of that is over the board.
+        const box = { x: x - u * 2.5, y: y - u * 1.2, w: u * 5, h: u * 3.7 };
         this.godStamps.place(god, x, y, {
           scale: -side,
           scaleY: 1,
           rotation: nod * -side,
-          alpha: Math.min(1, level * 1.5),
+          alpha: coverAlpha(board, box, Math.min(1, level * 1.5), cap),
         });
       }
     }

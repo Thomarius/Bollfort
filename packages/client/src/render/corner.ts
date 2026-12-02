@@ -4,6 +4,7 @@ import { Terrain, type MatchState } from '@bollfort/sim';
 import { inFinalRound } from '../scores.js';
 import { timerSpot, type TimerSpot } from '../timerSpot.js';
 
+import { CLIMAX_HELD } from './climaxCover.js';
 import type { ViewTransform } from './theme.js';
 
 /**
@@ -34,6 +35,7 @@ const PRESSING_SECONDS = 5;
  * overtime border nor the final round's dusk, which say what they say only then.
  */
 export function climaxLevel(state: MatchState, art: ArtConfig): number {
+  if (CLIMAX_HELD) return 1;
   if ((state.phase === 'build' && state.overtime) || inFinalRound(state)) return 1;
   const closing = art.effects.climaxBuildSeconds;
   if (state.phase !== 'build' || closing <= 0) return 0;

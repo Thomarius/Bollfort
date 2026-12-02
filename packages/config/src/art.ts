@@ -1244,6 +1244,12 @@ export const ArtConfigSchema = z
        */
       climaxBuildSeconds: z.number().nonnegative(),
       /**
+       * The most a climax may cover the board, as an opacity (2026-12-02, the user's): what a
+       * style draws at the screen's edges at its climax is opaque in the margin beyond the board
+       * and no more than this over it, so no part of an island is hidden (`climaxCover.ts`).
+       */
+      climaxOverBoard: z.number().min(0).max(1),
+      /**
        * The flourishes (PLAN §11 item 15): drawn over every style, and none at Graphics Low or
        * under Reduced motion (`flourishes()`), where the effects above all stay.
        */

@@ -7,6 +7,7 @@ import { perf } from '../perf.js';
 import { timerSpot, type TimerSpot } from '../timerSpot.js';
 
 import { hash } from './noise.js';
+import { boardRect, coverAlpha } from './climaxCover.js';
 import { climaxLevel, roseSpot } from './corner.js';
 import { weatherFor, type Weather } from './pixel/atmosphere.js';
 import { HalloweenSeaLife } from './seaLife.js';
@@ -1709,6 +1710,8 @@ export class HalloweenTheme extends ShapeTheme implements Theme {
     const t = view.tile;
     const still = motionReduced();
     const pairs = this.style.eyePairs;
+    const board = boardRect(state, view);
+    const cap = this.art.effects.climaxOverBoard;
     for (let k = 0; k < pairs; k++) {
       // Round the edges of the screen: left, right and bottom, clear of the HUD bar.
       const side = k % 3;
@@ -1729,13 +1732,16 @@ export class HalloweenTheme extends ShapeTheme implements Theme {
         (Math.abs(phase - 0.4) < 0.02 ? 0.1 : 1) *
         hot;
       const size = t * (0.22 + 0.1 * hash(k, 264));
+      // Faint where the pair's glow reaches over the board (`climaxCover`).
+      const box = { x: x - size * 3, y: y - size * 1.2, w: size * 6, h: size * 2.4 };
+      const over = (alpha: number): number => coverAlpha(board, box, alpha, cap);
       for (const s of [-1, 1]) {
         g.ellipse(x + s * size * 1.4, y, size * 1.6, size * 1.2 * open);
-        g.fill({ color: hex(this.art.palette.emberMid), alpha: 0.18 });
+        g.fill({ color: hex(this.art.palette.emberMid), alpha: over(0.18) });
         g.ellipse(x + s * size * 1.4, y, size, size * 0.7 * open);
-        g.fill({ color: 0xffe066 });
+        g.fill({ color: 0xffe066, alpha: over(1) });
         g.ellipse(x + s * size * 1.4, y, size * 0.25, size * 0.6 * open);
-        g.fill({ color: 0x120d1a });
+        g.fill({ color: 0x120d1a, alpha: over(1) });
       }
     }
   }

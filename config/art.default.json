@@ -1563,6 +1563,7 @@
     "finalStampMs": 2600,
     "finalEmberCount": 18,
     "climaxBuildSeconds": 5,
+    "climaxOverBoard": 0.3,
     "flourishes": {
       "dropMs": 260,
       "dropHeightTiles": 3,
