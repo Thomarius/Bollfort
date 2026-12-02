@@ -3842,6 +3842,20 @@ body.demo #hud .hud-rest {
   margin: 0;
 }
 
+/* A setting that holds only somewhere (the island zoom, not in the campaign): a quiet line under
+   its name. */
+.settings-page .row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.settings-page .row-note {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 /* The volume sliders (volume.ts): the name, a speaker silencing it and bringing it back, the
    slider, and its percentage while the pointer is on the row or it is dragged. */
 .volumes {

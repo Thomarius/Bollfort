@@ -65,9 +65,16 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 /** The tab last shown, opened again next time — the volume's, for someone who keeps changing it. */
 let lastTab: SettingsTab = 'display';
 
-/** A row: a label, its tip where it has one, and its choice. */
-function row(name: string, select: string, tip?: string): string {
-  return `<label${tip === undefined ? '' : ` data-tip="${escape(tip)}"`}>${name} ${select}</label>`;
+/**
+ * A row: a label, its tip where it has one, and its choice; a note under the label where the
+ * setting holds only somewhere, seen without the tip (a controller shows none).
+ */
+function row(name: string, select: string, tip?: string, note?: string): string {
+  const label =
+    note === undefined
+      ? name
+      : `<span class="row-name">${name}<small class="row-note">${note}</small></span>`;
+  return `<label${tip === undefined ? '' : ` data-tip="${escape(tip)}"`}>${label} ${select}</label>`;
 }
 
 /** The rows, their controls wired, each setting saved and taken as it is chosen. */
@@ -131,11 +138,14 @@ export function settingsRows(actions: SettingsActions): HTMLElement {
         t('settings.buildZoom'),
         `<select class="build-zoom" data-ui="seg">${buildZoomOptions()}</select>`,
         t('settings.buildZoomTitle'),
+        // A campaign shows its whole shared map (the user's, 2026-11-25; `matchScreen.ts`).
+        t('settings.notInCampaign'),
       ) +
       row(
         t('settings.mouseWheel'),
         `<select class="mouse-wheel" data-ui="seg">${mouseWheelOptions()}</select>`,
         t('settings.mouseWheelTitle'),
+        t('settings.wheelZoomNotInCampaign'),
       ) +
       row(
         t('settings.towerBadges'),
