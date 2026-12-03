@@ -28,7 +28,8 @@ import { chip } from './menuParts.js';
 import { avatarImg, avatarUrl } from './steam/avatars.js';
 import { cannonSvg, dieSvg, towerSvg } from './towerIcons.js';
 import { towerName, towerWhat } from './towers.js';
-import { mutatorName, mutatorSummaryChip } from './mutators.js';
+import { mutatorIcon } from './mutatorIcons.js';
+import { mutatorIconRow, mutatorName, mutatorSummaryChip } from './mutators.js';
 
 /**
  * The lobby, as markup — one lobby for online and offline.
@@ -272,18 +273,21 @@ export function specialsSwitch(on: boolean): string {
 }
 
 /**
- * The host's button for the mutators (docs/MUTATORS.md), opening their window: it names the one
- * chosen, or counts them, or says none.
+ * The host's button for the mutators (docs/MUTATORS.md), opening their window: the flask and
+ * none, the one chosen by its mark and name, or the marks of several (the mutators' polish,
+ * 2026-12-03), their names said to a reader.
  */
 export function mutatorsButton(chosen: readonly string[]): string {
-  const shown =
+  const face =
     chosen.length === 0
-      ? t('lobby.mutatorsNone')
+      ? `${MARKS.mutator}<span>${escape(t('lobby.mutatorsNone'))}</span>`
       : chosen.length === 1
-        ? mutatorName(chosen[0] as string)
-        : t('lobby.mutatorsCount', { n: chosen.length });
+        ? `${mutatorIcon(chosen[0] as string)}<span>${escape(mutatorName(chosen[0] as string))}</span>`
+        : mutatorIconRow(chosen, 4);
+  const named =
+    chosen.length > 1 ? ` aria-label="${escape(chosen.map(mutatorName).join(', '))}"` : '';
   return `<label data-tip="${escape(t('lobby.mutatorsTitle'))}">${t('lobby.mutators')}
-        <button type="button" id="mutators" class="mutators-button${chosen.length > 0 ? ' on' : ''}">${MARKS.mutator}<span>${escape(shown)}</span></button>
+        <button type="button" id="mutators" class="mutators-button${chosen.length > 0 ? ' on' : ''}"${named}>${face}</button>
       </label>`;
 }
 

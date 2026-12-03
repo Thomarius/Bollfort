@@ -12,6 +12,7 @@ import { backgroundMuteSetting } from './displaySettings.js';
 import { applyMotion, onMotion } from './motion.js';
 import { applyFlourishes, onGraphics } from './graphics.js';
 import { installMenuMotion } from './menuMotion.js';
+import { installMutatorPills } from './mutators.js';
 import { perf } from './perf.js';
 
 /**
@@ -130,6 +131,9 @@ globalThis.addEventListener('unhandledrejection', (event) =>
  * first gesture resumes it (the users' wish, 2026-10-09).
  */
 export const audio = new Audio(audioManifest);
+
+// A mutators pill, wherever it is drawn, opens their window to read them by (`mutators.ts`).
+installMutatorPills(() => audio.play('select'));
 
 const unlock = (): void => audio.unlock();
 

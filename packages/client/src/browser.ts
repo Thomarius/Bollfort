@@ -4,6 +4,7 @@ import { escape } from './html.js';
 import type { TextKey } from '@bollfort/config';
 
 import { t } from './i18n.js';
+import { mutatorIcon } from './mutatorIcons.js';
 import { mutatorName } from './mutators.js';
 import { ICONS, withIcon } from './icons.js';
 
@@ -139,12 +140,15 @@ export function gamesMarkup(
       room.teamSize > 1 ? t('browser.teams', { n: room.teamSize }) : t('browser.ffa'),
       t('browser.free', { free: room.playerCount - room.people, players: room.playerCount }),
       room.towers ? t('browser.towersOn') : t('browser.towersOff'),
-      // Each mutator by its name (docs/MUTATORS.md), what it does on the lobby's chips.
-      ...(room.mutators ?? []).map(mutatorName),
     ].join(' · ');
+    // Each mutator by its mark, its name on hover (docs/MUTATORS.md); what it does on the lobby's
+    // pill.
+    const mutators = (room.mutators ?? [])
+      .map((id) => `<span data-tip="${escape(mutatorName(id))}">${mutatorIcon(id)}</span>`)
+      .join('');
     return (
       `<li><span class="host">${escape(room.host)}</span>` +
-      `<span class="detail">${detail}</span>` +
+      `<span class="detail">${detail}${mutators === '' ? '' : `<span class="mutator-icons">${mutators}</span>`}</span>` +
       `<button class="join-open" data-code="${escape(room.code)}">${t('browser.join')}</button></li>`
     );
   });

@@ -1048,6 +1048,17 @@ body.reduced-motion .find-games .refresh-games .fill {
   color: var(--muted);
 }
 
+.find-games .open-games .detail .mutator-icons {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.find-games .open-games .detail .mutator-icons svg.icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
 .find-games .open-games button {
   min-height: 2rem;
   padding: 0.2rem 0.9rem;
@@ -1221,6 +1232,10 @@ body {
 .mutator-mark svg.icon {
   width: 15px;
   height: 15px;
+}
+
+.mutator-mark svg.icon + svg.icon {
+  margin-left: 0.15rem;
 }
 
 .mutator-mark small {
@@ -8369,7 +8384,10 @@ body.reduced-motion .tower-menu .panel {
   color: var(--accent);
 }
 
-/* The window: a row a mutator, its tick, name and line, as the tower menu's panel. */
+/* The window (the mutators' polish, 2026-12-03): a card a mutator, its mark, name and line, under
+   its group's heading, four to a row so the whole of it fits a Steam Deck's 1280 × 800; a tick in
+   the card's corner while chosen. A foot of what the choice makes of the match, Clear all,
+   Surprise me and Done. A guest's (`read-only`) the chosen cards alone, and Done. */
 .mutator-menu {
   position: fixed;
   inset: 0;
@@ -8382,11 +8400,11 @@ body.reduced-motion .tower-menu .panel {
 .mutator-menu .panel {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
-  width: min(40rem, 94vw);
-  max-height: 92vh;
+  gap: 0.6rem;
+  width: min(62rem, 96vw);
+  max-height: 96vh;
   overflow-y: auto;
-  padding: 1.4rem 1.6rem;
+  padding: 1.1rem 1.4rem;
   border: var(--panel-edge);
   border-radius: var(--radius);
   background: var(--surface-solid);
@@ -8395,6 +8413,10 @@ body.reduced-motion .tower-menu .panel {
   font: 14px var(--ui-font);
   -webkit-font-smoothing: antialiased;
   animation: panel-in 160ms ease-out;
+}
+
+.mutator-menu.read-only .panel {
+  width: min(40rem, 96vw);
 }
 
 body.reduced-motion .mutator-menu .panel {
@@ -8420,24 +8442,56 @@ body.reduced-motion .mutator-menu .panel {
   cursor: var(--game-cursor-hover);
 }
 
-.mutator-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+.mutator-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
-@media (max-width: 640px) {
+.mutator-group h3 {
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mutator-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+/* A guest's: the chosen alone, a card a line, its mark beside its name and what it does. */
+.mutator-menu.read-only .mutator-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mutator-menu.read-only .mutator-list .mutator {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7rem;
+  align-items: center;
+}
+
+.mutator-menu.read-only .mutator-list .mark {
+  grid-row: span 2;
+}
+
+@media (max-width: 900px) {
   .mutator-list {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .mutator-list .mutator {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.6rem;
-  align-items: start;
-  padding: 0.6rem 0.75rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.5rem 0.65rem 0.55rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   background: var(--field);
@@ -8445,7 +8499,7 @@ body.reduced-motion .mutator-menu .panel {
   text-align: left;
 }
 
-.mutator-list .mutator:hover:not(:disabled) {
+.mutator-list button.mutator:hover:not(:disabled) {
   border-color: var(--accent);
 }
 
@@ -8459,21 +8513,43 @@ body.reduced-motion .mutator-menu .panel {
   cursor: default;
 }
 
-/* A box, ticked when on. */
+.mutator-list .mark svg.icon {
+  display: block;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+
+/* A box in the corner, ticked when on; a guest's cards are all chosen, so have none. */
 .mutator-list .tick {
-  grid-row: span 3;
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
   width: 1.1rem;
   height: 1.1rem;
-  margin-top: 0.1rem;
   border: 1.5px solid var(--muted);
   border-radius: 4px;
+  color: var(--on-accent);
+}
+
+.mutator-list .tick svg.icon {
+  display: none;
+  width: 100%;
+  height: 100%;
+  stroke-width: 3;
 }
 
 .mutator-list .mutator.on .tick {
   border-color: var(--accent);
-  background: var(--accent)
-    url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/%3E%3C/svg%3E')
-    center / 85% no-repeat;
+  background: var(--accent);
+}
+
+.mutator-list .mutator.on .tick svg.icon {
+  display: block;
+}
+
+.mutator-menu.read-only .tick {
+  display: none;
 }
 
 .mutator-list .name {
@@ -8482,17 +8558,109 @@ body.reduced-motion .mutator-menu .panel {
 
 .mutator-list .what {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .mutator-list .why {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   color: var(--accent);
   font-size: 12px;
 }
 
+.mutator-list .why svg.icon {
+  width: 13px;
+  height: 13px;
+}
+
 .mutator-menu .foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mutator-menu .summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mutator-menu .summary .mutator-icons svg.icon {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.mutator-menu .clear,
+.mutator-menu .surprise {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.6rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mutator-menu .surprise svg.icon {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+
+.mutator-menu .clear:hover:not(:disabled),
+.mutator-menu .surprise:hover {
+  border-color: var(--accent);
+}
+
+.mutator-menu .clear:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Marks side by side in a pill or button of fixed room, the rest counted (`mutatorIconRow`). */
+.mutator-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mutator-icons small {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* A mutators pill is a button, opening the window to read them by: dressed as the pills beside
+   it, not as a menu's button, so the title line keeps its height. */
+button.chip.mutator-chip,
+.menu button.chip.mutator-chip {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: 600 12px/1.2 var(--ui-font);
+  letter-spacing: normal;
+  cursor: var(--game-cursor-hover);
+}
+
+button.chip.mutator-chip:hover,
+.menu button.chip.mutator-chip:hover {
+  border-color: var(--accent);
+  background: var(--field);
 }
 
 .mutator-menu .done {

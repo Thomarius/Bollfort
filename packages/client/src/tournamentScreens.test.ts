@@ -154,7 +154,8 @@ describe('the new tournament form', () => {
     const chips = settingsChips(mutated.settings);
     // Sprint's five rounds, not the tournament's ten.
     expect(chips).toMatch(/>5\srounds/);
-    expect(chips).toMatch(/>2\smutators/);
+    // One pill of both marks, opening the window to read them by.
+    expect(chips).toContain('data-mutators-view="suddenDeath,sprint"');
     expect(chips).toContain('Sudden death: ');
     expect(chips).toContain('Sprint: ');
   });

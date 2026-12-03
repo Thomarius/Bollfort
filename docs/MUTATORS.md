@@ -86,16 +86,29 @@ house down** (40 walls in one combat) under Arsenal and Loose cannons.
 
 ### On screen
 
-- **The lobby**: the host's Mutators button beside the towers' switch, naming the one chosen or
-  counting them, opens a window (`client/src/mutators.ts`): a row a mutator, its name and line, a
-  click turning it on or off at once, one excluded by a chosen one greyed with the reason. Mouse
-  only, as everything is; not remembered between tables. The table's pills show the chosen ones
-  to every seat, what each does on hover, and the rounds and lives as the match will play them —
-  one mutator its own pill, several a single "3 mutators" pill with their names on hover, so the
-  title line, and the lobby with it, never grows (the testers', 2026-12-03).
-- **In the match**: a flask after the round label, counted when several, their names on hover —
-  the HUD bar's one thing that takes the pointer. Golden round's banner (§4.1) to come.
-- **The end screen** shows their pills under the headline.
+- **Each mutator has a mark** (the polish, 2026-12-03, `client/src/mutatorIcons.ts`): a line
+  drawing on the campaign's 24-unit grid in the text's colour; Grunts wear the campaign's
+  soldier, Arsenal the Opening cannons upgrade's gun. `?icons=mutators` shows them at every size
+  used. The flask stays the mark of mutators as such.
+- **The lobby**: the host's Mutators button beside the towers' switch — the flask and None, the
+  one chosen by mark and name, or several by their marks — opens a window (`client/src/mutators.ts`):
+  a card a mutator, its mark, name and line, in four groups (Pace, Pieces, Castles and guns,
+  Hazards; the user's), four to a row, a click turning it on or off at once, one excluded by a
+  chosen one greyed with the reason and its blocker's mark. Its foot says what the choice makes of
+  the match (the marks, the rounds and lives), with Clear all and Surprise me (two or three that go
+  together, drawn by the page). Measured to fit a Steam Deck's 1280 × 800 unscrolled in every
+  language (German the longest, 725 px), which is why cards and not rows (the user's condition).
+  Mouse only, as everything is; not remembered between tables. The table's pills show the chosen
+  ones to every seat, what each does on hover, and the rounds and lives as the match will play
+  them — one mutator its own pill, several a single pill of their marks (five, then a count), so
+  the title line, and the lobby with it, never grows (the testers', 2026-12-03). **A click on the
+  pill opens the window to read them by**, the chosen alone and nothing to change, so a guest and a
+  controller reach them (the user's, 2026-12-03); a tournament's pills too.
+- **In the match**: after the round label, each mutator's mark while there are three at most —
+  measured beside "Runde 2 / 5" at eight players and 1024 pixels — a flask counting them beyond
+  (the user's), their names on hover; the HUD bar's one thing that takes the pointer.
+- **The end screen** shows their pills, each by its mark, under the headline; the games browser
+  lists a room's by their marks, names on hover.
 - Texts in every locale file (English, German, Hessian), or `locale.test.ts` fails.
 
 ## 3. Compatibility

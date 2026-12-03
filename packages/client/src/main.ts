@@ -81,6 +81,11 @@ if (params.get('icons') === 'sheet') {
   void import('./achievementSheet.js')
     .then(({ showAchievementSheet }) => showAchievementSheet())
     .catch((e: unknown) => showError('icons', e));
+} else if (params.get('icons') === 'mutators') {
+  // Every mutator's mark at the sizes it is shown (`mutatorIcons.ts`).
+  void Promise.all([import('./mutatorIcons.js'), import('./mutators.js')])
+    .then(([{ showMutatorIconSheet }, { mutatorName }]) => showMutatorIconSheet(mutatorName))
+    .catch((e: unknown) => showError('icons', e));
 } else if (params.get('icons') === 'boards') {
   void import('./iconSheet.js')
     .then(({ showBoardSheet }) => showBoardSheet())
