@@ -1,18 +1,23 @@
 import { defaultArtConfig, type ArtStyle } from '@bollfort/config';
-import { styleArt } from './styles/registry.js';
+import { styleArt, stylesFor } from './styles/registry.js';
+import { SUPPORTER_STYLES } from './styles/supporter.js';
 import { applyEnclosure, computeEnclosure, stateFromAscii, type MatchState } from '@bollfort/sim';
 
+import { renderResolution, storedGraphics } from './graphics.js';
+import { motionReduced } from './motion.js';
+import { loadPictures, savePicture } from './pictureStore.js';
 import { roseSpot } from './render/corner.js';
 import { createTheme, Scene } from './render/scene.js';
 import { timerSpot } from './timerSpot.js';
+import { builtVersion } from './version.js';
 
 /**
  * A small picture of each style beside the menu's look choices (PLAN 11.16 S1), drawn by
  * the style's own theme through a real `Scene`, so it is the look itself and not a
  * likeness. One fixed island — a sealed ring with guns and the crowned main castle, a
- * second castle outside it, sea round it all — rendered once per style on a canvas of its
- * own, kept as an image, and the renderer thrown away: the menu stays quick, and no
- * WebGL context outlives its picture.
+ * second castle outside it, sea round it all — rendered once per style, kept as an image, by a
+ * renderer the pictures queued together share and thrown away when they are taken: the menu
+ * stays quick, and no WebGL context outlives its pictures.
  */
 export const PREVIEW_BOARD = `
   ..............
@@ -73,16 +78,93 @@ export function holdPreviews(): () => void {
   };
 }
 
+/** Pictures queued and not yet taken; the shared renderer goes when none are left. */
+let waiting = 0;
+
+/** A picture's making, in its turn: one at a time, as each needs the shared renderer. */
+function enqueue<T>(make: () => Promise<T>): Promise<T> {
+  waiting++;
+  const made = queue.then(make).finally(() => {
+    if (--waiting === 0) release();
+  });
+  queue = made.catch(() => undefined);
+  return made;
+}
+
 /** The style's picture as a data URL, rendered the first time it is asked for. */
 export function stylePreview(style: ArtStyle): Promise<string> {
   let image = cache.get(style);
   if (image === undefined) {
     // Asked whether held as its turn comes, not as it is queued.
-    image = queue.then(() => resumed).then(() => render(style));
-    queue = image.catch(() => undefined);
+    image = remembered(style, 'look', () => enqueue(() => resumed.then(() => render(style))));
     cache.set(style, image);
   }
   return image;
+}
+
+/**
+ * The beginning of the key every picture is kept under between visits (`pictureStore.ts`):
+ * everything a picture is drawn by but its style — the build, the graphics' level (the glow's
+ * bloom), the renderer's density, reduced motion — so a picture is only ever shown where it
+ * would be drawn the same. Null where none are kept: the dev server, whose build's stamp
+ * stays as the code under it changes, and a build with no stamp.
+ */
+export function pictureKeyPrefix(
+  version: string | null = builtVersion(),
+  dev: boolean = import.meta.env.DEV,
+): string | null {
+  if (dev || version === null) return null;
+  const motion = motionReduced() ? 'still' : 'moving';
+  return `${version}|${storedGraphics()}|${renderResolution()}|${motion}|`;
+}
+
+/** The pictures kept, read once for the session. */
+let kept: Promise<Map<string, string>> | null = null;
+
+/**
+ * A picture kept from an earlier visit, or else made and kept. Never a supporter style's:
+ * their package changes with no change to the build's stamp, and an old picture would stay.
+ */
+function remembered<T extends string | null>(
+  style: ArtStyle,
+  kind: 'look' | 'corner',
+  make: () => Promise<T>,
+): Promise<T | string> {
+  const prefix = pictureKeyPrefix();
+  if (prefix === null || SUPPORTER_STYLES.some((s) => s.id === style)) return make();
+  const key = `${prefix}${kind}|${style}`;
+  kept ??= loadPictures(prefix);
+  return kept.then((pictures) => {
+    const picture = pictures.get(key);
+    if (picture !== undefined) return picture;
+    return make().then((made) => {
+      if (made !== null) void savePicture(key, made);
+      return made;
+    });
+  });
+}
+
+/**
+ * Every style's pictures, its look's and its corner's, behind the loading screen: kept ones
+ * read, the rest made and kept, so the menu never makes one while it is to move smoothly.
+ * Only the first start of a build has any to make. `progress` hears the share done.
+ */
+export async function preparePictures(progress: (done: number) => void): Promise<void> {
+  // Where none are kept, made at every start for nothing: the dev server's every reload.
+  if (pictureKeyPrefix() === null) {
+    progress(1);
+    return;
+  }
+  // Not the supporter styles, which are never kept: made at every start, they are left to the
+  // menu to ask for, as they were.
+  const styles = [...new Set([...stylesFor('build'), ...stylesFor('combat')])].filter(
+    (style) => !SUPPORTER_STYLES.some((s) => s.id === style),
+  );
+  const pictures = styles.flatMap((style) => [stylePreview(style), cornerPicture(style)]);
+  let done = 0;
+  const counted = (): void => progress(++done / pictures.length);
+  // A picture that fails is missing in the menu too, as it was before; the rest still come.
+  await Promise.all(pictures.map((picture) => picture.then(counted, counted)));
 }
 
 function render(style: ArtStyle): Promise<string> {
@@ -92,8 +174,25 @@ function render(style: ArtStyle): Promise<string> {
 }
 
 /**
+ * The renderer the queued pictures share, made for the first and let go when the queue is
+ * empty, so no WebGL context outlives its pictures. One renderer a picture, as once, spent
+ * about half of each picture making it: 13 ms for the context and 33 for its first render,
+ * which compiles its shaders, against 1 to 5 ms for a render once they are (2026-12-03).
+ */
+let shared: Scene | null = null;
+
+function release(): void {
+  // Not `destroy(true)`, which also releases what every renderer on the page shares: a
+  // picture made for the gallery over a running match (ARCHIVE 12b) took the match's
+  // pooled batches with it, and its next frame failed.
+  shared?.app.destroy({ removeView: true });
+  shared = null;
+}
+
+/**
  * A board in a style through a real `Scene`, its picture taken by `take` from the canvas once
- * drawn, and the renderer thrown away.
+ * drawn. The look replaces the last picture's on the shared renderer, and the board is drawn
+ * whole, so nothing of the picture before shows.
  */
 async function draw(
   style: ArtStyle,
@@ -102,12 +201,19 @@ async function draw(
   height: number,
   take: (canvas: HTMLCanvasElement) => string,
 ): Promise<string> {
-  const canvas = document.createElement('canvas');
-  const scene = new Scene();
   const art = styleArt(defaultArtConfig, style);
   const look = { theme: await createTheme(style, PREVIEW_SEED), art };
+  const looks = { build: look, combat: look };
   try {
-    await scene.init(canvas, { build: look, combat: look }, defaultArtConfig);
+    let scene = shared;
+    if (scene === null) {
+      scene = new Scene();
+      shared = scene;
+      const canvas = document.createElement('canvas');
+      await scene.init(canvas, looks, defaultArtConfig);
+    } else {
+      await scene.replaceLooks(looks);
+    }
     const enclosure = computeEnclosure(state);
     scene.resize(state, width, height);
     scene.showLooks({ from: 'build', to: 'build', lineY: null });
@@ -123,11 +229,10 @@ async function draw(
     }
     scene.render();
     return take(scene.app.canvas);
-  } finally {
-    // Not `destroy(true)`, which also releases what every renderer on the page shares: a
-    // picture made for the gallery over a running match (ARCHIVE 12b) took the match's
-    // pooled batches with it, and its next frame failed.
-    scene.app.destroy({ removeView: true });
+  } catch (error) {
+    // A renderer left halfway through a picture is not trusted with the next.
+    release();
+    throw error;
   }
 }
 
@@ -176,8 +281,7 @@ const corners = new Map<ArtStyle, Promise<string | null>>();
 export function cornerPicture(style: ArtStyle): Promise<string | null> {
   let image = corners.get(style);
   if (image === undefined) {
-    image = queue.then(() => renderCorner(style));
-    queue = image.catch(() => undefined);
+    image = remembered(style, 'corner', () => enqueue(() => renderCorner(style)));
     corners.set(style, image);
   }
   return image;

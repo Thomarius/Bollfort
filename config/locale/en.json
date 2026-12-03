@@ -422,6 +422,7 @@
   "hud.seconds": "{seconds}s",
   "error.uncaught": "Something went wrong",
   "loading.audio": "Loading sounds and music…",
+  "loading.pictures": "Painting the styles’ pictures…",
   "loading.clickToStart": "Click to start",
   "error.unhandled": "Something went wrong",
   "error.details": "Details",

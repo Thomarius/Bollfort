@@ -142,7 +142,8 @@ if (params.get('icons') === 'sheet') {
     'storeArt',
     'steamLobby',
   ];
-  void showLoading({ askClick: !routed.some((key) => params.has(key)) })
+  const toMenu = !routed.some((key) => params.has(key));
+  void showLoading({ askClick: toMenu, pictures: toMenu })
     .then(start)
     .catch((e: unknown) => showError(t('error.unhandled'), e));
 }

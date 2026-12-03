@@ -19,6 +19,11 @@ import { preferredStyles } from './prefs.js';
  * under it, the corner's buttons not yet shown, and the menu faded in under it. In a browser that
  * holds sound back until a first gesture, the screen waits once loaded for a click — "Click to
  * start" — so the menu's music begins with the menu rather than at some later click.
+ *
+ * On the way to the menu, the looks' pictures too (`preparePictures`), kept between visits: the
+ * gallery's, made while it was open, came in over a second and a half, and made in the menu
+ * they would stutter its movements. Only the first start of a build has any to make, about
+ * three seconds of them; every other start reads them back in a moment.
  */
 
 /** How long the screen takes to fade off the menu (`.loading-screen.done` in style.css). */
@@ -30,6 +35,8 @@ export interface LoadingOptions {
    * route a script or a link opens straight into a match or a lobby.
    */
   askClick: boolean;
+  /** Whether to make the looks' pictures: only on the way to the menu, which shows them. */
+  pictures: boolean;
 }
 
 /** Whether the screen is to wait for a click once loaded. */
@@ -58,16 +65,42 @@ export async function showLoading(options: LoadingOptions): Promise<void> {
   });
   const bar = root.querySelector<HTMLElement>('.bar')!;
   const fill = root.querySelector<HTMLElement>('.fill')!;
+  const words = root.querySelector<HTMLElement>('.words')!;
   document.body.append(root);
   let shown = -1;
+  // The bar is the sounds' half and the pictures' half, each its share done.
+  let sounds = 0;
+  let pictures = options.pictures ? 0 : 1;
+  const show = (): void => {
+    const percent = Math.round(((sounds + pictures) / 2) * 100);
+    if (percent <= shown) return;
+    shown = percent;
+    fill.style.width = `${percent}%`;
+    bar.setAttribute('aria-valuenow', String(percent));
+  };
+  // Beside the sounds, not after them: the one waits on the disk or the network, the other
+  // on the graphics card.
+  const drawn = options.pictures
+    ? import('./stylePreview.js')
+        .then(({ preparePictures }) =>
+          preparePictures((done) => {
+            pictures = done;
+            show();
+          }),
+        )
+        // Without them the menu makes them as it asks for them, as it once did.
+        .catch(() => undefined)
+    : Promise.resolve();
   try {
     await audio.load((done) => {
-      const percent = Math.round(done * 100);
-      if (percent <= shown) return;
-      shown = percent;
-      fill.style.width = `${percent}%`;
-      bar.setAttribute('aria-valuenow', String(percent));
+      sounds = done;
+      show();
     });
+    if (pictures < 1) {
+      words.textContent = t('loading.pictures');
+      bar.setAttribute('aria-label', t('loading.pictures'));
+    }
+    await drawn;
     if (wantsClick(options.askClick, audio.waitsForGesture, navigator.webdriver === true)) {
       await clickToStart(root);
     }

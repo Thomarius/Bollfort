@@ -1,8 +1,9 @@
 import { computeEnclosure } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
+import { saveGraphics } from './graphics.js';
 import { roseSpot } from './render/corner.js';
-import { cornerState, previewState } from './stylePreview.js';
+import { cornerState, pictureKeyPrefix, previewState } from './stylePreview.js';
 import { timerSpot } from './timerSpot.js';
 
 describe('the island each style is previewed on', () => {
@@ -31,5 +32,23 @@ describe('the open sea each style’s corner piece is pictured on', () => {
     // In the corner the island is not in.
     expect(spot!.x).toBeGreaterThan(state.width / 2);
     expect(spot!.y).toBeGreaterThan(state.height / 2);
+  });
+});
+
+describe('the key the looks’ pictures are kept under between visits', () => {
+  it('keeps none on the dev server, whose stamp stays as the code changes, nor unstamped', () => {
+    expect(pictureKeyPrefix('v0.11.2', true)).toBeNull();
+    expect(pictureKeyPrefix(null, false)).toBeNull();
+  });
+
+  it('changes with the build and the graphics, so no old picture is shown', () => {
+    saveGraphics('high');
+    const high = pictureKeyPrefix('v0.11.2', false);
+    saveGraphics('low');
+    const low = pictureKeyPrefix('v0.11.2', false);
+    expect(high).toMatch(/^v0\.11\.2\|high\|/);
+    expect(low).toMatch(/^v0\.11\.2\|low\|1\|/);
+    expect(pictureKeyPrefix('v0.11.3', false)).not.toBe(low);
+    saveGraphics('medium');
   });
 });

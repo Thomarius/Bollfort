@@ -419,6 +419,7 @@
   "hud.seconds": "{seconds} s",
   "error.uncaught": "Etwas ist schiefgelaufen",
   "loading.audio": "Klänge und Musik werden geladen …",
+  "loading.pictures": "Die Bilder der Stile werden gemalt …",
   "loading.clickToStart": "Klicken zum Starten",
   "error.unhandled": "Etwas ist schiefgelaufen",
   "error.details": "Details",

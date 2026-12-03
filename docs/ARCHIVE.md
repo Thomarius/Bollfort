@@ -13710,3 +13710,33 @@ its beat's own frame. Measured in the cut (`scdet`), three shots had come out th
 running past the end of their clips (`after`), and every cut after them early, up to 0.15 s — so
 the earlier cuts' peak had drifted more than their timings showed; their starts moved back, and
 `assemble` now refuses a shot past its clip's end.
+
+## 16zy. The looks' pictures, kept between visits (2026-12-03, `stylePreview.ts`)
+
+The user found the looks' gallery slow to fill. Each card's picture was drawn by a renderer of its
+own, one after another, and came in over 2.7 to 3.2 s for the 24 styles (Direct3D, as Chrome and
+Electron use on Windows).
+
+- **Where the time went**, a picture at a time: 13 ms making the renderer, 33 ms its first render
+  (its shaders compiled for a new WebGL context), 13 ms the PNG, about 17 ms the theme and drawing.
+  A render once the shaders exist is 1 to 5 ms.
+- **A false lead**: headless Chrome on its OpenGL backend took about 225 ms to make each renderer,
+  all of it waiting for the GPU process inside the first `gl.getExtension`. Making the renderer at
+  the picture's size rather than the window's changed nothing there, and on Direct3D the whole
+  renderer takes 12 ms. Reverted; measure the client's GPU work with `--use-angle=d3d11`.
+- **One renderer for the queued pictures**: each style is swapped in with `replaceLooks`, as the
+  hover preview (`galleryLive.ts`) does, and the renderer goes once the queue is empty, so no WebGL
+  context outlives its pictures. 1.4 s for all 24. The twelve styles that hold still give
+  byte-identical pictures to before; the twelve that move by the clock differ in 0 to 3% of their
+  pixels, as two runs of the old code differ from each other.
+- **Kept between visits, made behind the loading screen** (the user's choice, so the menu never
+  makes one while it moves): `pictureStore.ts` keeps them in IndexedDB, never in the saves'
+  `localStorage`, under the build's stamp, the graphics' level, the density and reduced motion;
+  anything under another key is deleted as the store opens. All 48 (each style's look and corner
+  piece) are 450 KB as PNGs at density 1 and 1.1 MB at 2. The loading screen makes them beside
+  the sounds, its bar half each, and "Painting the styles' pictures…" once the sounds are done:
+  3.2 s at the first start of a build, against 0.6 s before; every later start 0.66 s against
+  0.63 s, and every card is there as the gallery opens.
+- **Not kept**: on the dev server, whose stamp stays as the code under it changes (nor made at
+  start there, which would add 3 s to every reload), and never a supporter style's, whose package
+  changes without the stamp.

@@ -419,6 +419,7 @@
   "hud.seconds": "{seconds} s",
   "error.uncaught": "Do is was schiefgange",
   "loading.audio": "Krach unn Musik werd gelade …",
+  "loading.pictures": "Die Bildcher werrn gemolt …",
   "loading.clickToStart": "Klick emol, dann geht’s los",
   "error.unhandled": "Do is was schiefgange",
   "error.details": "Details",
