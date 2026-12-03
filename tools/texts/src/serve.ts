@@ -1,4 +1,4 @@
-// `npm run texts [-- --port 8090]`: the game's texts, every language side by
+// `npm run texts -- [--port 8090] [--suggestions FILE]`: the game's texts, every language side by
 // side, edited in a page and saved back into their files. A tool for the repository only: no
 // build or release carries it. It listens on this machine alone and answers only requests
 // addressed to it by that name, so no web page elsewhere can write through it.
@@ -18,12 +18,23 @@ import {
   type Edit,
 } from './files.js';
 import { SECTION_TITLES } from './sections.js';
+import { loadSuggestions } from './suggestions.js';
 import { findUsage } from './usage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
-const portArg = process.argv.indexOf('--port');
-const port = portArg >= 0 ? Number(process.argv[portArg + 1]) : 8090;
+const argument = (name: string): string | undefined => {
+  const at = process.argv.indexOf(name);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+const port = Number(argument('--port') ?? 8090);
+// Relative to where it was typed: npm runs a script from the repository's root, and says
+// where it was called from in INIT_CWD.
+const suggestionsArg = argument('--suggestions');
+const suggestionsPath =
+  suggestionsArg === undefined
+    ? undefined
+    : resolve(process.env.INIT_CWD ?? process.cwd(), suggestionsArg);
 
 /** Everything the page shows, read afresh: the files may have changed since the last look. */
 function payload(): unknown {
@@ -37,7 +48,15 @@ function payload(): unknown {
   }));
   const keys = new Set(all.flatMap(({ texts }) => Object.keys(texts.en)));
   const usage = findUsage(root, keys);
+  // Read afresh with the texts, so a suggestion saved since shows as applied, not offered again.
+  const suggestions =
+    suggestionsPath === undefined
+      ? { suggestions: [], unknown: [] }
+      : loadSuggestions(root, collections, suggestionsPath);
   return {
+    suggestionsFile: suggestionsPath ?? null,
+    suggestions: suggestions.suggestions,
+    unknownSuggestions: suggestions.unknown,
     // For the uses' links into the editor, `vscode://file/<root>/<file>:<line>`.
     root: root.replace(/\\/g, '/'),
     languages: LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] })),
@@ -114,6 +133,17 @@ const server = createServer((request, response) => {
     send(response, 500, 'text/plain', String(error));
   });
 });
+
+// A suggestions file that does not read fails here, at once, rather than in the page.
+if (suggestionsPath !== undefined) {
+  const { suggestions, unknown } = loadSuggestions(root, findCollections(root), suggestionsPath);
+  const count = (status: string): number => suggestions.filter((s) => s.status === status).length;
+  console.log(
+    `${suggestions.length} suggestions from ${suggestionsPath}: ${count('open')} open, ` +
+      `${count('applied')} already in the files, ${count('outdated')} outdated (the text changed since)`,
+  );
+  for (const where of unknown) console.warn(`no such text, suggestion skipped: ${where}`);
+}
 
 server.listen(port, '127.0.0.1', () => {
   console.log(`The texts, at http://localhost:${port}/ (Ctrl+C to stop)`);

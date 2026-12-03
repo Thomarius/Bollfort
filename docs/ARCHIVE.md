@@ -13630,3 +13630,9 @@ it saved back correctly, sorted by where it is used.
 --batch` a repository; a `git show` a file took 1.4 s), much longer than English (over 1.3
   times and 8 characters, where a screen may overflow; 103 rows at first), problems, and not
   found by name. Keys are neither added nor renamed here: that stays with the code.
+- **Suggestions to review** (the user's, after a first review of every text proposed 256
+  changes): `--suggestions FILE`, a list of `{ key, language, form?, current, suggested,
+reason }`, puts each in as an unsaved edit, shown with the text it replaces, its reason and a
+  button to undo it or use it again, and a filter for them; accepting is leaving it, and one Save
+  writes the lot. A suggestion made against a text that has changed since is shown but not put
+  in; one already saved is not shown; one undone stays undone through a Reload.

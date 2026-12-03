@@ -205,6 +205,29 @@
         font-size: 11px;
         color: var(--problem);
       }
+      textarea.suggested {
+        background: #e8f0e0;
+      }
+      .suggestion {
+        margin-top: 3px;
+        padding: 3px 6px;
+        border-left: 3px solid #5a8f3c;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .suggestion.outdated {
+        border-left-color: #e08a00;
+      }
+      .suggestion .was {
+        color: #444;
+        font-style: italic;
+        white-space: pre-wrap;
+      }
+      .suggestion button {
+        margin-top: 3px;
+        font-size: 11px;
+        padding: 1px 6px;
+      }
       .legend {
         font-size: 12px;
         color: #ddd;
@@ -225,6 +248,7 @@
       <select id="filter">
         <option value="all">All texts</option>
         <option value="edited">Unsaved edits</option>
+        <option value="suggested" hidden>Suggestions</option>
         <option value="committed">Changed since the last commit</option>
         <option value="longer">Much longer than English</option>
         <option value="problem">Problems</option>
@@ -232,9 +256,11 @@
       </select>
       <span class="legend"
         ><b style="background: var(--edited)"></b>unsaved<b style="background: var(--committed)"></b
-        >since commit<b style="background: #e08a00"></b>longer</span
+        >since commit<b style="background: #e08a00"></b>longer<b style="background: #e8f0e0"></b
+        >suggested</span
       >
       <span class="spacer"></span>
+      <span id="suggestionCount" class="legend"></span>
       <span id="status"></span>
       <button id="reload" title="Read the files again; unsaved edits are kept">Reload</button>
       <button id="save" disabled>Save</button>
@@ -262,6 +288,13 @@
       };
       const editId = (collection, language, key, form) =>
         `${collection}|${language}|${key}|${form ?? ''}`;
+      /** The suggestions given with `--suggestions`, by edit id, as of the last load. */
+      let suggestions = new Map();
+      /**
+       * The suggestions already put in as edits on this page: put in once only, so one undone
+       * stays undone through a Reload.
+       */
+      const offered = new Set();
 
       function placeholders(text) {
         const found = new Set();
@@ -376,6 +409,25 @@
         return box;
       }
 
+      /** A suggestion under its box: why, what the file says, and the way back or forth. */
+      function suggestionBlock(suggestion, original, toggle) {
+        const block = el('div', { className: 'suggestion' });
+        if (suggestion.status === 'outdated') {
+          block.classList.add('outdated');
+          block.append(
+            el('div', {
+              textContent: 'Suggested for an older text, so not put in:',
+            }),
+            el('div', { className: 'was', textContent: suggestion.suggested }),
+          );
+        } else {
+          block.append(el('div', { className: 'was', textContent: `was: ${original}` }));
+        }
+        if (suggestion.reason) block.append(el('div', { textContent: suggestion.reason }));
+        block.append(toggle);
+        return block;
+      }
+
       function drawRow(collection, entry, section) {
         const keyCell = el('div', { className: 'key' }, entry.key);
         const enPlaceholders = placeholders(entry.texts.en);
@@ -397,15 +449,29 @@
           const boxes = [];
           if (text === null) {
             cell.append(el('div', { className: 'note', textContent: 'missing in the file' }));
-          } else if (typeof text === 'string') {
-            const box = textBox(collection, entry, code, undefined, text);
-            boxes.push({ box, form: undefined, original: text });
-            cell.append(box);
           } else {
-            for (const [form, value] of Object.entries(text)) {
+            const forms = typeof text === 'string' ? [[undefined, text]] : Object.entries(text);
+            for (const [form, value] of forms) {
               const box = textBox(collection, entry, code, form, value);
-              boxes.push({ box, form, original: value });
-              cell.append(el('label', { textContent: form }), box);
+              const item = { box, form, original: value };
+              if (form !== undefined) cell.append(el('label', { textContent: form }));
+              cell.append(box);
+              const suggestion = suggestions.get(editId(collection.id, code, entry.key, form));
+              if (suggestion !== undefined && suggestion.status !== 'applied') {
+                item.suggestion = suggestion;
+                item.toggle = el('button', { type: 'button' });
+                item.toggle.addEventListener('click', () => {
+                  const id = editId(collection.id, code, entry.key, form);
+                  const using = edits.get(id) === suggestion.suggested;
+                  box.value = using ? value : suggestion.suggested;
+                  if (box.value === value) edits.delete(id);
+                  else edits.set(id, box.value);
+                  refreshRow(rows.find((r) => r.entry === entry && r.collection === collection));
+                  refreshStatus();
+                });
+                cell.append(suggestionBlock(suggestion, value, item.toggle));
+              }
+              boxes.push(item);
             }
           }
           const note = el('div', { className: 'note' });
@@ -423,6 +489,7 @@
         row.problem = false;
         row.longer = false;
         row.edited = false;
+        row.suggested = false;
         for (const { code } of data.languages) {
           const { boxes, note } = row.cells[code];
           const problem = problemOf(collection, entry, code);
@@ -430,9 +497,16 @@
           row.problem ||= problem !== null;
           row.longer ||= long;
           note.textContent = problem ?? '';
-          for (const { box, form } of boxes) {
-            const edited = edits.has(editId(collection.id, code, entry.key, form));
+          for (const { box, form, suggestion, toggle } of boxes) {
+            const id = editId(collection.id, code, entry.key, form);
+            const edited = edits.has(id);
             row.edited ||= edited;
+            if (suggestion !== undefined) {
+              row.suggested = true;
+              const using = edits.get(id) === suggestion.suggested;
+              toggle.textContent = using ? 'Undo suggestion' : 'Use suggestion';
+              box.classList.toggle('suggested', using);
+            }
             box.classList.toggle('edited', edited);
             box.classList.toggle('problem', problem !== null);
             box.classList.toggle('longer', long);
@@ -497,6 +571,7 @@
 
       function matches(row, query, filter) {
         if (filter === 'edited' && !row.edited) return false;
+        if (filter === 'suggested' && !row.suggested) return false;
         if (filter === 'committed' && !changedSinceCommit(row.entry)) return false;
         if (filter === 'longer' && !row.longer) return false;
         if (filter === 'problem' && !row.problem) return false;
@@ -540,6 +615,10 @@
         $('save').disabled = count === 0;
         $('save').textContent =
           count === 0 ? 'Save' : `Save ${count} edit${count === 1 ? '' : 's'}`;
+        const shown = [...suggestions].filter(([, s]) => s.status !== 'applied');
+        const using = shown.filter(([id, s]) => edits.get(id) === s.suggested).length;
+        $('suggestionCount').textContent =
+          shown.length === 0 ? '' : `${using} of ${shown.length} suggestions in use`;
       }
 
       /** Reads the files again, keeping unsaved edits, less any the files now already say. */
@@ -556,6 +635,23 @@
           const text = entry?.texts[language];
           const original = typeof text === 'string' ? text : text?.[form];
           if (original === undefined || original === value) edits.delete(id);
+        }
+        suggestions = new Map();
+        for (const suggestion of data.suggestions) {
+          const id = editId(
+            suggestion.collection,
+            suggestion.language,
+            suggestion.key,
+            suggestion.form,
+          );
+          suggestions.set(id, suggestion);
+          if (suggestion.status === 'open' && !offered.has(id)) edits.set(id, suggestion.suggested);
+          offered.add(id);
+        }
+        $('filter').querySelector('[value="suggested"]').hidden = suggestions.size === 0;
+        if (data.unknownSuggestions.length > 0 && $('problems').textContent === '') {
+          $('problems').textContent =
+            `Suggestions naming no text there is, left out:\n${data.unknownSuggestions.join('\n')}`;
         }
         draw();
         $('main').scrollTop = scroll;

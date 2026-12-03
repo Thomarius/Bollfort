@@ -12,6 +12,7 @@ import {
   textsOf,
   type Collection,
 } from './files.js';
+import { loadSuggestions } from './suggestions.js';
 import { findUsage } from './usage.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -121,6 +122,61 @@ describe('saving', () => {
       { collection: 'game', language: 'de', key: 'credits.title', value: 'Mitwirkende' },
     ]);
     expect(result).toEqual({ written: [], problems: [], conflicts: ['game'] });
+  });
+});
+
+describe('suggestions', () => {
+  it('offers those made against the text as it is, and no others', () => {
+    const root = mkdtempSync(join(tmpdir(), 'bollfort-suggest-'));
+    try {
+      cpSync(join(repo, 'config/locale'), join(root, 'config/locale'), { recursive: true });
+      const collections = findCollections(root);
+      const texts = textsOf(collections[0]!, root);
+      const title = texts.de['credits.title'] as string;
+      const byline = texts.de['credits.byline'] as string;
+      const [plural, forms] = Object.entries(texts.en).find(([, t]) => typeof t !== 'string')!;
+      const one = (forms as { one: string }).one;
+      writeFileSync(
+        join(root, 'suggestions.json'),
+        JSON.stringify({
+          suggestions: [
+            {
+              key: 'credits.title',
+              language: 'de',
+              current: title,
+              suggested: 'Mitwirkende',
+              reason: 'why',
+            },
+            { key: 'credits.byline', language: 'de', current: 'older', suggested: 'x {name}' },
+            {
+              key: 'credits.byline',
+              language: 'hes',
+              current: 'older',
+              suggested: texts.hes['credits.byline'],
+            },
+            { key: plural, language: 'en', form: 'one', current: one, suggested: `${one}!` },
+            { key: 'no.such', language: 'de', current: 'a', suggested: 'b' },
+            { key: plural, language: 'en', current: one, suggested: 'a plural needs its form' },
+          ],
+        }),
+      );
+      const { suggestions, unknown } = loadSuggestions(
+        root,
+        collections,
+        join(root, 'suggestions.json'),
+      );
+      expect(suggestions.map((s) => [s.key, s.language, s.collection, s.status])).toEqual([
+        ['credits.title', 'de', 'game', 'open'],
+        ['credits.byline', 'de', 'game', 'outdated'],
+        ['credits.byline', 'hes', 'game', 'applied'],
+        [plural, 'en', 'game', 'open'],
+      ]);
+      expect(suggestions[0]!.reason).toBe('why');
+      expect(byline).not.toBe('older');
+      expect(unknown).toEqual(['no.such (de)', `${plural} (en)`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
