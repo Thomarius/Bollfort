@@ -2,6 +2,7 @@ import { defaultConfigBundle, offeredVariants } from '@bollfort/config';
 import { createTournament } from '@bollfort/tournament';
 
 import { app, audio, showError } from './app.js';
+import { openMutatorMenu } from './mutators.js';
 import { openTowerMenu } from './towerMenu.js';
 import { enhanceChoices } from './choices.js';
 import { t } from './i18n.js';
@@ -44,7 +45,9 @@ let lastForm: TournamentForm | null = null;
 
 export function openNewTournament(common: Common, exits: TournamentExits): void {
   const names = randomNames();
-  let form = lastForm ?? defaultForm(names);
+  // The last form while the page is open, but never its mutators: a new tournament starts with
+  // none (the user's, 2026-12-03).
+  let form = lastForm === null ? defaultForm(names) : { ...lastForm, mutators: [] };
   const draw = (): void => {
     app!.innerHTML = setupMarkup(form, common.name);
     enhanceChoices(app!);
@@ -132,6 +135,16 @@ export function openNewTournament(common: Common, exits: TournamentExits): void 
           }),
         click: () => audio.play('select'),
         alive: () => document.querySelector(`.mate-tower[data-mate="${mate}"]`) !== null,
+      });
+    } else if (target.id === 'mutators') {
+      // The lobby's window: every match of the tournament is played with the ones chosen.
+      audio.play('select');
+      openMutatorMenu({
+        chosen: form.mutators,
+        // The form as it stands when the change is made, redrawn under the window with each one.
+        onChoose: (mutators) => change({ mutators }),
+        click: () => audio.play('select'),
+        alive: () => document.querySelector('#mutators') !== null,
       });
     } else if (target.id === 'back') {
       audio.play('select');

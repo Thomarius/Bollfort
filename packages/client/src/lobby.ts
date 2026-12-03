@@ -225,10 +225,12 @@ function tableControls(view: LobbyView, isHost: boolean): string {
  * where they stand: the rounds and lives the config sets — no longer offered, so read nowhere
  * else — and for a guest, who has no controls, the teams, the players and the towers too. Beside
  * the title, so the lobby keeps the height it was measured at. A tournament's are its
- * own, above its road (`settingsChips`).
+ * own, above its road (`settingsChips`), for the host who holds its save; a teammate in its
+ * room, who has none, reads the match's rules from the table instead — the rounds, the lives,
+ * the towers and every mutator played (the user's, 2026-12-03).
  */
 export function tableChips(view: LobbyView): string {
-  if (view.tournament) return view.tournamentTab?.chips ?? '';
+  if (view.tournament && view.tournamentTab) return view.tournamentTab.chips;
   const { teamSize, specials } = view.settings;
   // As the match will play them: Sprint and Sudden death have the rounds and lives over the
   // settings' (docs/MUTATORS.md §2).
@@ -238,7 +240,8 @@ export function tableChips(view: LobbyView): string {
   // The host has the teams, the players and the towers in controls just below.
   const guest = view.humanPlayer !== view.hostId;
   const chips = [
-    ...(guest
+    // A tournament's teams stand in their columns, under their names.
+    ...(guest && !view.tournament
       ? [
           chip(
             playersIcon(Math.min(3, teamSize)),

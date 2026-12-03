@@ -18,7 +18,7 @@ import { escape } from './html.js';
 import { ICONS, withIcon } from './icons.js';
 import { rankPips, tile } from './menuParts.js';
 import { t } from './i18n.js';
-import { rangeOptions, specialsSwitch, towerFace } from './lobby.js';
+import { mutatorsButton, rangeOptions, specialsSwitch, towerFace } from './lobby.js';
 import { dieSvg } from './towerIcons.js';
 import { preferredSpecials } from './towers.js';
 
@@ -48,6 +48,8 @@ export interface TournamentForm {
   continues: number;
   /** Whether every match plays special towers. */
   specials: boolean;
+  /** The mutators every match is played with (docs/MUTATORS.md); none in a new form. */
+  mutators: string[];
 }
 
 const bundle = defaultConfigBundle;
@@ -57,6 +59,7 @@ export const TOURNAMENT_LIMITS: SettingLimits = {
   teamSize: bundle.server.lobbySettings.teamSize,
   maxRounds: bundle.tournament.maxRounds,
   continues: bundle.server.lobbySettings.continues,
+  mutators: bundle.mutators,
 };
 
 /** A level for a new teammate: the level a new seat's bot gets. */
@@ -97,6 +100,8 @@ export function defaultForm(names: NameSource): TournamentForm {
     continues: bundle.ruleset.elimination.continues,
     // As the host last set it, here or in a lobby.
     specials: preferredSpecials(),
+    // None, whatever the last tournament played (the user's, 2026-12-03), as a lobby starts.
+    mutators: [],
   };
 }
 
@@ -176,6 +181,7 @@ export function settingsOf(
     maxRounds: form.maxRounds,
     continues: form.continues,
     specials: form.specials,
+    ...(form.mutators.length > 0 ? { mutators: [...form.mutators] } : {}),
   };
 }
 
@@ -371,6 +377,7 @@ export function setupMarkup(form: TournamentForm, hostName: string): string {
             <label>${tipped(t('tournament.archnemesis'), t('tournament.tip.archnemesis'))}${choice('archnemesis', t('tournament.archnemesis'), ['no', 'yes'] as const, form.archnemesis ? 'yes' : 'no', (v) => (v === 'yes' ? t('tournament.archOn') : t('tournament.archOff')), 'switch')}</label>
             ${archName}
             ${specialsSwitch(form.specials)}
+            ${mutatorsButton(form.mutators)}
           </div>
         </section>
       </div>

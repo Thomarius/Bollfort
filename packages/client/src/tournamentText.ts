@@ -1,10 +1,16 @@
 import { stepsOf, type Save, type Step, type TournamentSettings } from '@bollfort/tournament';
 
-import { TOURNAMENT_LENGTHS } from '@bollfort/config';
+import {
+  applySettings,
+  defaultConfigBundle,
+  playableMutators,
+  TOURNAMENT_LENGTHS,
+} from '@bollfort/config';
 
 import { MARKS, playersIcon, UPGRADE_ICONS } from './campaignIcons.js';
 import { language, t } from './i18n.js';
 import { ICONS } from './icons.js';
+import { mutatorSummaryChip } from './mutators.js';
 import { chip, rankPips } from './menuParts.js';
 
 /** A tournament in words, for the resume list, the standings and the end. */
@@ -105,10 +111,24 @@ export function playedWhen(iso: string, now: Date = new Date()): string {
 /**
  * The settings that shape a tournament as pills beside its title (the menus' polish, 2026-11-30),
  * as the campaign's screens say where they stand: its length by its pips, the team size, the
- * league, the knockout, the rounds a match, and the towers where they are played.
+ * league, the knockout, the rounds a match, the towers where they are played, and its mutators —
+ * every one reviewable on hover, here and in the lobby between its matches, which shows these
+ * pills (the user's, 2026-12-03). The rounds as a match plays them: Sprint's over the settings'.
  */
 export function settingsChips(settings: TournamentSettings): string {
   const length = TOURNAMENT_LENGTHS.indexOf(settings.length);
+  const { ruleset, mutators: config } = defaultConfigBundle;
+  const rules = applySettings(
+    ruleset,
+    {
+      maxRounds: settings.maxRounds,
+      teamSize: settings.teamSize,
+      continues: settings.continues ?? ruleset.elimination.continues,
+      specials: settings.specials ?? false,
+      mutators: playableMutators(config, settings.mutators ?? []),
+    },
+    config,
+  );
   const chips = [
     chip(rankPips(length, TOURNAMENT_LENGTHS.length), t(`tournament.length.${settings.length}`)),
     chip(
@@ -122,8 +142,12 @@ export function settingsChips(settings: TournamentSettings): string {
       ICONS.bracket,
       settings.knockout === 'double' ? t('tournament.double') : t('tournament.single'),
     ),
-    chip(MARKS.rounds, t('tournament.roundsChip', { n: settings.maxRounds })),
+    chip(
+      MARKS.rounds,
+      t('tournament.roundsChip', { n: rules.scoring.maxRounds ?? settings.maxRounds }),
+    ),
     ...(settings.specials ? [chip(UPGRADE_ICONS.tower, t('lobby.specials'))] : []),
+    ...mutatorSummaryChip(rules.mutators),
   ];
   return `<div class="chips tournament-chips">${chips.join('')}</div>`;
 }

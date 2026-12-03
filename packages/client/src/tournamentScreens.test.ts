@@ -28,7 +28,7 @@ import {
   setupMarkup,
   type NameSource,
 } from './tournamentSetup.js';
-import { settingsLine, stageName } from './tournamentText.js';
+import { settingsChips, settingsLine, stageName } from './tournamentText.js';
 import { lobbyMarkup, type LobbyView } from './lobby.js';
 import { roomTable } from './tournamentRoom.js';
 import { bracketSvg } from './tournamentBracketView.js';
@@ -129,6 +129,34 @@ describe('the new tournament form', () => {
     setLanguage('en');
     const form = defaultForm(names());
     expect(settingsProblems(settingsOf(form, 'Ada', 1), TOURNAMENT_LIMITS)).toEqual([]);
+  });
+
+  it('offers the mutators, none chosen at first, and carries the chosen into the tournament', () => {
+    setLanguage('en');
+    const form = defaultForm(names());
+    expect(form.mutators).toEqual([]);
+    expect(setupMarkup(form, 'Ada')).toContain('id="mutators"');
+    expect(settingsOf(form, 'Ada', 1).mutators).toBeUndefined();
+    const chosen = { ...form, mutators: ['sprint', 'suddenDeath'] };
+    expect(settingsOf(chosen, 'Ada', 1).mutators).toEqual(['sprint', 'suddenDeath']);
+    // A pair the lobby refuses, the tournament refuses too.
+    const clash = settingsOf({ ...form, mutators: ['purist', 'easyPatching'] }, 'Ada', 1);
+    expect(settingsProblems(clash, TOURNAMENT_LIMITS)).not.toEqual([]);
+  });
+
+  it('shows its mutators in its pills, every one on hover, and the rounds as played', () => {
+    setLanguage('en');
+    const plain = tournament('t', 'now');
+    // The pills' spaces may be non-breaking.
+    expect(settingsChips(plain.settings)).toMatch(/>10\srounds/);
+    expect(settingsChips(plain.settings)).not.toContain('mutator-chip');
+    const mutated = tournament('m', 'now', { mutators: ['sprint', 'suddenDeath'] });
+    const chips = settingsChips(mutated.settings);
+    // Sprint's five rounds, not the tournament's ten.
+    expect(chips).toMatch(/>5\srounds/);
+    expect(chips).toMatch(/>2\smutators/);
+    expect(chips).toContain('Sudden death: ');
+    expect(chips).toContain('Sprint: ');
   });
 
   it('gives the team a named teammate for each seat, and takes them away again', () => {

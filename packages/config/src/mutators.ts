@@ -61,6 +61,22 @@ export function mutatorsProblem(config: MutatorsConfig, ids: readonly string[]):
 }
 
 /**
+ * A saved choice with whatever can no longer be played dropped, quietly: an id the config no
+ * longer knows, one chosen twice, one excluded by a mutator kept before it. For a choice saved
+ * long ago — a tournament's — so a mutator retired or renamed never stops it (the user's,
+ * 2026-12-03).
+ */
+export function playableMutators(config: MutatorsConfig, ids: readonly string[]): MutatorId[] {
+  const kept: MutatorId[] = [];
+  for (const id of ids) {
+    if (config[id] === undefined || kept.includes(id)) continue;
+    if (kept.some((other) => mutatorsExclude(config, id, other))) continue;
+    kept.push(id);
+  }
+  return kept;
+}
+
+/**
  * The rules with mutators applied, in the config's order whatever the order they were chosen
  * in, so one choice always makes one ruleset; their ids go into the ruleset's `mutators`, which
  * only names them, for the screens and the recording. Re-validated, as `applySettings` is.

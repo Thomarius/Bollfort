@@ -67,7 +67,13 @@ game, which no mutator touches.
   the shipped one when absent. The games browser lists a room's mutators by name.
 - **Achievements count** under every mutator (the user's, 2026-12-02). Several get easier under
   one (§2.1).
-- **Tournaments offer none**, at first: a tournament's save carries no mutators.
+- **Tournaments** (2026-12-03): chosen as one is made, beside the towers' switch, by the lobby's
+  window; none in a new one, whatever the last played. The save's settings carry them (optional:
+  one saved before plays none), and every match is played with them (`matchSettingsOf`); a
+  saved one the config no longer offers is dropped quietly (`playableMutators`). Its pills show
+  them, every one with what it does on hover, and the rounds as Sprint plays them — the host's
+  above its road and in the lobby between matches, a teammate in its room the table's own
+  (`tableChips`). A match decided by a roll ignores them, as it ignores the towers.
 - **Headless**: `--mutators suddenDeath,sprint`; a dev page: `&mutators=suddenDeath,sprint`.
 
 ### 2.1 Achievements a mutator makes easier

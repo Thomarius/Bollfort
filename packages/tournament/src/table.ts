@@ -1,4 +1,10 @@
-import type { MatchSettings, Personality, TowerVariant } from '@bollfort/config';
+import {
+  playableMutators,
+  type MatchSettings,
+  type MutatorsConfig,
+  type Personality,
+  type TowerVariant,
+} from '@bollfort/config';
 import type { MatchState } from '@bollfort/sim';
 
 import { placings } from './placement.js';
@@ -52,15 +58,22 @@ export function matchTable(save: Save, teams: readonly number[]): MatchTable {
 /**
  * The settings every match of a tournament is played on: its rounds, its team size, its
  * continues — the rules' own, `ruleContinues`, for a tournament saved before they were a
- * setting — and whether towers are played, never in one saved before them.
+ * setting — whether towers are played, never in one saved before them, and its mutators, any
+ * the config no longer offers dropped quietly (`playableMutators`), none in one saved before.
  */
-export function matchSettingsOf(save: Save, ruleContinues: number): MatchSettings {
+export function matchSettingsOf(
+  save: Save,
+  ruleContinues: number,
+  mutators: MutatorsConfig,
+): MatchSettings {
   const { maxRounds, teamSize, continues, specials } = save.settings;
+  const played = playableMutators(mutators, save.settings.mutators ?? []);
   return {
     maxRounds,
     teamSize,
     continues: continues ?? ruleContinues,
     specials: specials ?? false,
+    ...(played.length > 0 ? { mutators: played } : {}),
   };
 }
 

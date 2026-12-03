@@ -64,7 +64,11 @@ describe('a tournament match, played locally', () => {
       teams: table.seats.map((s) => s.team),
       ruleset: applySettings(
         defaultConfigBundle.ruleset,
-        matchSettingsOf(save, defaultConfigBundle.ruleset.elimination.continues),
+        matchSettingsOf(
+          save,
+          defaultConfigBundle.ruleset.elimination.continues,
+          defaultConfigBundle.mutators,
+        ),
         defaultConfigBundle.mutators,
       ),
       tournament: { id: save.id, step: progress.done },
@@ -112,9 +116,10 @@ describe('a tournament with special towers', () => {
   it('plays every match with them once switched on, the field’s bots bringing theirs', () => {
     const plain = tournament();
     const rules = defaultConfigBundle.ruleset.elimination.continues;
-    expect(matchSettingsOf(plain, rules).specials).toBe(false);
+    const mutators = defaultConfigBundle.mutators;
+    expect(matchSettingsOf(plain, rules, mutators).specials).toBe(false);
     const save: Save = { ...plain, settings: { ...plain.settings, specials: true } };
-    expect(matchSettingsOf(save, rules).specials).toBe(true);
+    expect(matchSettingsOf(save, rules, mutators).specials).toBe(true);
 
     const progress = new Progress(save);
     const table = matchTable(save, progress.next?.matches[progress.hostMatch] as number[]);
@@ -125,7 +130,7 @@ describe('a tournament with special towers', () => {
       specials: table.seats.map(() => 'architect2' as const),
       ruleset: applySettings(
         defaultConfigBundle.ruleset,
-        matchSettingsOf(save, rules),
+        matchSettingsOf(save, rules, mutators),
         defaultConfigBundle.mutators,
       ),
       thinkBudgetMs: Number.POSITIVE_INFINITY,
@@ -133,5 +138,36 @@ describe('a tournament with special towers', () => {
     const host = match.state.players[match.humanPlayer]!;
     expect(host.special).toBe('architect2');
     for (const player of match.state.players) expect(player.special).not.toBeNull();
+  });
+});
+
+describe('a tournament with mutators', () => {
+  const rules = defaultConfigBundle.ruleset.elimination.continues;
+  const mutators = defaultConfigBundle.mutators;
+
+  it('plays every match with the ones chosen as it was made, and none in one saved before', () => {
+    const plain = tournament();
+    expect(plain.settings.mutators).toBeUndefined();
+    expect(matchSettingsOf(plain, rules, mutators).mutators).toBeUndefined();
+    const save: Save = {
+      ...plain,
+      settings: { ...plain.settings, mutators: ['sprint', 'suddenDeath'] },
+    };
+    const settings = matchSettingsOf(save, rules, mutators);
+    expect(settings.mutators).toEqual(['sprint', 'suddenDeath']);
+    // As the match will play them: Sprint's rounds and Sudden death's lives over the tournament's.
+    const ruleset = applySettings(defaultConfigBundle.ruleset, settings, mutators);
+    expect(ruleset.scoring.maxRounds).toBe(5);
+    expect(ruleset.elimination.continues).toBe(0);
+    expect(ruleset.mutators).toEqual(['suddenDeath', 'sprint']);
+  });
+
+  it('drops quietly a mutator the config no longer offers, and plays on with the rest', () => {
+    const plain = tournament();
+    const save: Save = {
+      ...plain,
+      settings: { ...plain.settings, mutators: ['retiredOne', 'sprint'] },
+    };
+    expect(matchSettingsOf(save, rules, mutators).mutators).toEqual(['sprint']);
   });
 });

@@ -210,7 +210,11 @@ function matchFor(
     seed: mapSeed(save, step),
     styles: preferredStyles(),
     name: save.settings.hostName,
-    settings: matchSettingsOf(save, defaultConfigBundle.ruleset.elimination.continues),
+    settings: matchSettingsOf(
+      save,
+      defaultConfigBundle.ruleset.elimination.continues,
+      defaultConfigBundle.mutators,
+    ),
     teams: table.seats.map((s) => s.team),
     names: table.seats.map((s) => s.name),
     personalities: table.seats.map((s) => s.personality),

@@ -49,7 +49,11 @@ export function roomTable(save: Save, progress: Progress): TournamentTable | nul
       ...sentTower(towers[i] ?? 'drawn'),
     })),
     teamNames: teams.map((id) => save.teams[id]?.name ?? ''),
-    settings: matchSettingsOf(save, defaultConfigBundle.ruleset.elimination.continues),
+    settings: matchSettingsOf(
+      save,
+      defaultConfigBundle.ruleset.elimination.continues,
+      defaultConfigBundle.mutators,
+    ),
     seed: mapSeed(save, progress.done),
     tournament: { id: save.id, step: progress.done },
     stage: stageLabel(save, progress.done),

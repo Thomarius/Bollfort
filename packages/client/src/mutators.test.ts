@@ -57,7 +57,10 @@ describe('mutators on screen', () => {
     const several = mutatorSummaryChip(['sprint', 'earthquake', 'iceAge']);
     expect(several).toHaveLength(1);
     expect(several[0]).toContain('3');
-    expect(several[0]).toContain('Sprint · Earthquake · Ice age');
+    // Each on a line of its own, with what it does.
+    expect(several[0]).toContain('data-tip-lines');
+    expect(several[0]).toContain('Sprint: The match lasts five rounds');
+    expect(several[0]).toMatch(/Sprint: [^\n]*\nEarthquake: [^\n]*\nIce age: /);
   });
 
   it('show the lobby the rounds and lives the match will play', () => {
@@ -89,6 +92,27 @@ describe('mutators on screen', () => {
     expect(chips).toMatch(/5\srounds/);
     expect(chips).toMatch(/1\slife/);
     expect(chips).toContain('Sudden death');
+
+    // A teammate in a tournament's room, who holds no save and so no tab of the tournament's
+    // own, reads the match's rules from the table, every mutator among them.
+    const teammate: LobbyView = {
+      ...view,
+      humanPlayer: 1,
+      tournament: {
+        seats: [],
+        teamNames: ['Ada', 'Bo'],
+        settings: view.settings,
+        seed: 42,
+        tournament: { id: 't', step: 0 },
+        stage: '',
+      } as unknown as NonNullable<LobbyView['tournament']>,
+    };
+    const theirs = tableChips(teammate);
+    expect(theirs).toMatch(/5\srounds/);
+    expect(theirs).toContain('Sudden death: ');
+    expect(theirs).toContain('Sprint: ');
+    // The teams stand in their columns: no pill for them.
+    expect(theirs).not.toContain('Free-for-all');
   });
 
   it('head the last round Golden round, its points multiplied, under Golden round', () => {

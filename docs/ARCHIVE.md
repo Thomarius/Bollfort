@@ -13578,3 +13578,27 @@ score anyway.
   names the member until the whole team is out.
 - **Measured**: twenty 2v2 Level 5 matches under Sudden death; 11 were won by a team that had lost
   a member on the way, 7 of the 20 going to the round cap.
+
+## 16zv. Mutators in a tournament (2026-12-03, MUTATORS §2)
+
+Mutators had been left out of tournaments at first. The user asked for them, chosen as a
+tournament is made and played in every match.
+
+- **Cheap, since a match already takes them**: `MatchSettings` has carried `mutators` since
+  protocol 49, and every tournament match takes its settings from `matchSettingsOf`. No sim,
+  protocol or hash change.
+- **Chosen** in the setup's Shape, beside the towers' switch, by the lobby's own window. **None in
+  a new tournament** (the user's), whatever the last played, as a lobby starts; the form kept while
+  the page is open keeps everything else.
+- **Saved** as optional `mutators` in the tournament's settings, so one saved before plays none;
+  checked as it is made as a lobby checks them. **A mutator the config no longer offers is
+  dropped quietly** (the user's: none is ever expected to be dropped after release), and one
+  excluded by a mutator kept before it too (`playableMutators`), so a long tournament is never
+  stopped by it.
+- **Reviewable in the lobby during a tournament** (the user's): the tournament's pills show the
+  mutators — one by name, several as one pill — and on hover every one with what it does, a line
+  each (the lobby's pill now does the same); and the rounds as a match plays them, Sprint's five
+  over the tournament's ten. A teammate in an online tournament's room, who holds no save and had
+  no pills at all, now reads the match's rules from the table: rounds, lives, towers, mutators.
+- **Not** on the tournament's end screen (the user's), and a rolled match ignores them as it
+  ignores the towers.

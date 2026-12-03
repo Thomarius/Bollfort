@@ -35,14 +35,15 @@ export function mutatorWhat(id: MutatorId): string {
 
 /**
  * A table's mutators in the lobby's title line, which must keep its height (the testers',
- * 2026-12-03): one mutator its own pill, several one pill counting them, their names on hover, as
- * the HUD's flask shows them (`mutatorMark`).
+ * 2026-12-03): one mutator its own pill, several one pill counting them. On hover, each with what
+ * it does, a line each, so every one played can be read there — a tournament's too, whose lobby
+ * between matches is the place to review them (the user's, 2026-12-03).
  */
 export function mutatorSummaryChip(ids: readonly MutatorId[]): string[] {
   if (ids.length <= 1) return mutatorChips(ids);
-  const names = ids.map(mutatorName).join(' · ');
+  const lines = ids.map((id) => `${mutatorName(id)}: ${mutatorWhat(id)}`).join('\n');
   return [
-    `<span class="chip mutator-chip" data-tip="${escape(names)}">${MARKS.mutator}` +
+    `<span class="chip mutator-chip" data-tip="${escape(lines)}" data-tip-lines>${MARKS.mutator}` +
       `<span>${escape(t('lobby.mutatorsChip', { n: ids.length }))}</span></span>`,
   ];
 }

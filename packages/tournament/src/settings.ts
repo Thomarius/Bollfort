@@ -1,4 +1,12 @@
-import { BotTowerSchema, LevelSchema, MAX_LEVEL, TOURNAMENT_LENGTHS } from '@bollfort/config';
+import {
+  BotTowerSchema,
+  LevelSchema,
+  MAX_LEVEL,
+  MutatorIdSchema,
+  TOURNAMENT_LENGTHS,
+  mutatorsProblem,
+  type MutatorsConfig,
+} from '@bollfort/config';
 import { z } from 'zod';
 
 /**
@@ -50,6 +58,11 @@ export const TournamentSettingsSchema = z.strictObject({
    * them. Optional: tournaments saved before towers play without them.
    */
   specials: z.boolean().optional(),
+  /**
+   * The mutators every match is played with (docs/MUTATORS.md), chosen as it is made; none in a
+   * new one unless chosen. Optional: tournaments saved before them play none.
+   */
+  mutators: z.array(MutatorIdSchema).max(32).optional(),
 });
 export type TournamentSettings = z.infer<typeof TournamentSettingsSchema>;
 
@@ -59,6 +72,8 @@ export interface SettingLimits {
   teamSize: { min: number; max: number };
   maxRounds: { min: number; max: number };
   continues: { min: number; max: number };
+  /** The mutators on offer, against which a choice of them is checked; unchecked without. */
+  mutators?: MutatorsConfig;
 }
 
 /**
@@ -107,6 +122,10 @@ export function settingsProblems(settings: TournamentSettings, limits: SettingLi
     (continues < limits.continues.min || continues > limits.continues.max)
   ) {
     problems.push(`continues must be within ${limits.continues.min}-${limits.continues.max}`);
+  }
+  if (limits.mutators !== undefined) {
+    const problem = mutatorsProblem(limits.mutators, settings.mutators ?? []);
+    if (problem !== null) problems.push(problem);
   }
   return problems;
 }
