@@ -290,7 +290,7 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   variations for versus chosen at the table, each a partial ruleset in `config/mutators.default.json`
   merged after the settings (`applySettings`), named in the ruleset's `mutators`; any combination
   but Easy patching with Purist. All built (M1–M4: the frame, the eight values mutators, Golden
-  round, Earthquake, Stiff pieces, Ice age, Crazy tiles with the user's shapes, Grunts landed by
+  round, Earthquake, Stubborn pieces, Ice age, Crazy tiles with the user's shapes, Grunts landed by
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games

@@ -1267,7 +1267,7 @@
   "training.doneBody": "You know how to hold out against the fleet. Ready for a campaign?",
   "training.toCampaign": "New campaign",
   "training.welcome.title": "The campaign",
-  "training.welcome.body": "There is no rival here: an enemy fleet attacks from the sea. Hold out against it, level after level, alone or with up to two friends.",
+  "training.welcome.body": "An enemy fleet attacks from the sea. Hold out against it, level after level, alone or with up to two friends.",
   "training.fleet.title": "The fleet",
   "training.fleet.body": "Three ships attack: two raiders, and a frost ship whose shots leave ice. Ships shoot at your walls. The dots over a ship show how many hits it still takes to sink.",
   "training.sink.title": "Sink the ships",
@@ -1336,7 +1336,7 @@
   "mutator.goldenRound.what": "The last round's points count double",
   "mutator.earthquake": "Earthquake",
   "mutator.earthquake.what": "Each build phase starts with a few walls crumbling on every island",
-  "mutator.stiffPieces": "Stiff pieces",
+  "mutator.stiffPieces": "Stubborn pieces",
   "mutator.stiffPieces.what": "Each piece comes turned at random and cannot be turned",
   "mutator.crazyTiles": "Crazy tiles",
   "mutator.crazyTiles.what": "Every round deals one huge, odd piece of eight tiles",
@@ -1344,5 +1344,5 @@
   "mutator.iceAge": "Ice age",
   "mutator.iceAge.what": "The same patches of ice form on every island; nothing can be built on them for two build phases",
   "mutator.grunts": "Grunts",
-  "mutator.grunts.what": "Every other round a ship lands grunts at the same spot on every island, more each time; they smash walls until shot or walled in"
+  "mutator.grunts.what": "Every other round a ship lands soldiers at the same spot on every island, more each time; they smash walls until shot or walled in"
 }
