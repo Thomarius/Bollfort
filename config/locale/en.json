@@ -1303,6 +1303,7 @@
   "lobby.mutatorsTitle": "Optional twists on the rules, as many together as you like",
   "lobby.mutatorsNone": "None",
   "lobby.mutatorsCount": "{n} on",
+  "lobby.mutatorsChip": "{n} mutators",
   "mutators.title": "Mutators",
   "mutators.note": "Twists on the rules for this match. Click one to turn it on or off; any number may be played together.",
   "mutators.excludedBy": "Not with {name}",

@@ -23,7 +23,7 @@ Every mutator combines with them.
 | `purist`        | Purist         | Only four-cell pieces: `sizeSchedule` `[{ fromRound: 1, sizes: [4] }]`    | values   |
 | `sprint`        | Sprint         | Five rounds: `scoring.maxRounds` 5                                        | values   |
 | `goldenRound`   | Golden round   | The last round's points count double                                      | mechanic |
-| `earthquake`    | Earthquake     | Each build phase opens with N wall tiles per island crumbling             | mechanic |
+| `earthquake`    | Earthquake     | After each battle a share of every island's wall crumbles                 | mechanic |
 | `stiffPieces`   | Stiff pieces   | Each piece is dealt in a random orientation and cannot be turned          | mechanic |
 | `iceAge`        | Ice age        | Patches of ice on every island, as the campaign's frost ships leave       | mechanic |
 | `crazyTiles`    | Crazy tiles    | One very large, odd piece in every round's queue                          | mechanic |
@@ -44,7 +44,7 @@ game, which no mutator touches.
     "ruleset": { "build": { "sizeSchedule": [{ "fromRound": 1, "sizes": [1, 2, 3] }, "…"] } },
     "excludes": ["purist"]
   },
-  "earthquake": { "ruleset": { "hazards": { "quake": { "tiles": 4 } } } }
+  "earthquake": { "ruleset": { "hazards": { "quake": { "share": 0.2 } } } }
 }
 ```
 
@@ -84,7 +84,9 @@ house down** (40 walls in one combat) under Arsenal and Loose cannons.
   counting them, opens a window (`client/src/mutators.ts`): a row a mutator, its name and line, a
   click turning it on or off at once, one excluded by a chosen one greyed with the reason. Mouse
   only, as everything is; not remembered between tables. The table's pills show the chosen ones
-  to every seat, what each does on hover, and the rounds and lives as the match will play them.
+  to every seat, what each does on hover, and the rounds and lives as the match will play them —
+  one mutator its own pill, several a single "3 mutators" pill with their names on hover, so the
+  title line, and the lobby with it, never grows (the testers', 2026-12-03).
 - **In the match**: a flask after the round label, counted when several, their names on hover —
   the HUD bar's one thing that takes the pointer. Golden round's banner (§4.1) to come.
 - **The end screen** shows their pills under the headline.
@@ -123,20 +125,27 @@ ignore it.
 
 ### 4.2 Earthquake
 
-`hazards.quake: { tiles: N } | null` (N 4 to start). As each build phase opens, before the
-enclosure's refresh, each island not eliminated loses N of its own wall tiles, chosen from
+`hazards.quake: { share } | null` (0.2). Once the barrage's last shot is down, in the
+intermission before the build phase (§4.4), each island not eliminated loses that share of its own
+wall tiles — rounded, at least one while any stands (`quakeCount`) — chosen from
 `streamFor(seed, 'quake')` forked by round and island, in tile order. Only `Structure.Wall` —
-never a gun, a tower or a castle; the Fortified Tower is a tower. Fewer than N wall tiles, all of
-them go. No sweep of its own: wall a quake strands stays until the resolution's sweep, as wall a
+never a gun, a tower or a castle; the Fortified Tower is a tower. It was a fixed 4 tiles an island
+until the testers asked for a share (2026-12-03): people hold a median of 88 wall tiles at a
+build phase's end (52 to 136, the 10th to 90th percentiles of recorded play), so a fifth is some
+15 to 18 tiles, about four times the old quake. In effect far milder (ARCHIVE 16zt): over thirty
+matches of three bots, Level 5 failed 13.5 % of its seals under a fifth against 12.7 % under the
+fixed 4 and 11.9 % with no quake, Level 2 17.0 %, 15.3 % and 13.8 %; the walls are thinner (Level 5
+64 tiles at a phase's end, 73, 85) and fewer castles held, but bots repair what falls. No sweep of its own: wall a quake strands stays until the resolution's sweep, as wall a
 shot strands does.
 
 An event `walls_quaked` with the tiles (`sim/src/quake.ts`); the client plays each style's shot
 impact on them, shakes the screen once if any was the person's (`&shake=` and reduced motion
-respected), and a rumble of at most six quiet impacts. Bots repair as they repair a barrage. The
-phase's plan made in the intermission (`ai.planning`) is rolled out on a copy of the match, which
-steps the quake with it, so the plan already knows the damage; but the bot's check that the board
-went as planned counted its wall before the quake, and every plan was dropped at its first piece
-(59 phases of 60 in two matches) until the count took the quake's tiles off (`Bot.wallAtBuild`).
+respected), and a rumble of at most six quiet impacts. Bots repair as they repair a barrage. As
+first built, at the build phase's opening, the quake fell after the bots had begun the phase's
+plan in the intermission, and their check that the board went as planned dropped every plan at its
+first piece (59 phases of 60 in two matches) until the count took the quake's tiles off; dealt in
+the intermission now, before a bot may begin (`hazardsPending`), the plan starts from the quaked
+board and that correction is gone.
 
 ### 4.3 Stiff pieces
 
@@ -153,6 +162,18 @@ A known limit: the islands are mirrored copies, and a chiral piece in a fixed or
 quite the same piece on a mirrored island. The base game has this too, softened by turning;
 dealing each island the mirrored orientation would need per-island pieces, so it is not done.
 
+### 4.4 When the hazards come
+
+Earthquake, Ice age's ice and the Grunts' transports were dealt as the build phase opened, under
+the players' first piece. The testers asked to see them coming (2026-12-03), so all three are dealt
+in the intermission before the build phase, **once the barrage's last shot is down** — when the
+Architects rebuild, and after them — and are watched through the pause and the banner
+(`dealHazards` in `match.ts`). Each draws from the seed by round as before, so the draws are the
+same; only the moment moved. `state.hazardsRound` says the round's are dealt (hashed and in the
+snapshot only under a hazard, protocol 54), and a bot begins the phase's plan only after them
+(`hazardsPending`), so it plans on the board it will build on. The enclosure is still solved as the
+phase opens, so a quake's breaches count as the barrage's do.
+
 ## 5. The larger mechanics
 
 ### 5.1 Ice age
@@ -161,7 +182,8 @@ The campaign's ice (`sim/campaign/ice.ts`, CAMPAIGN §7) reused: frozen land tak
 gun, is not wall, and lasts a number of build phases, counted down as each battle opens.
 
 `hazards.ice: { patches, patchSize, buildPhases } | null` (3 patches of up to 3 tiles, lasting 2
-build phases). As each build phase opens, before the freezes are started, the patches are drawn
+build phases). In the intermission before each build phase (§4.4), after the Architects' repair so
+none thaws it, the patches are drawn
 once on island 1's land in its own coordinates (`streamFor(seed, 'ice')` forked by round, each
 patch grown a tile at a time) and stamped onto every live island (`sim/src/iceAge.ts`), so **every
 island gets the same ice**. The match keeps no island placements, so each island's frame is found
@@ -181,9 +203,13 @@ The changes to the simulation, none of which changes a match without lasting ice
 
 ### 5.2 Crazy tiles
 
-`build.wildPiece: { slot, pieces: [{ name, weight }] } | null`. Position `slot` (3, the fourth
-piece) of every round's queue is drawn from the wild pieces instead of the bag, by `pieceAt`, from
-the same coordinates mixed apart from the bag's draw (`isWildSlot`). It is never part of the size
+`build.wildPiece: { slots: [first, last], pieces: [{ name, weight }] } | null`. One position of
+every round's queue is drawn from the wild pieces instead of the bag, by `pieceAt`, from the same
+coordinates mixed apart from the bag's draw (`isWildSlot`). The position is drawn afresh each round
+between `slots`' two, both included — `[0, 9]`, the first piece to the tenth — from seed and round
+alone (`wildSlot`), so every player on that round holds it at the same place; it was always the
+fourth until the testers asked for it to vary (2026-12-03). People lay a median of 15 pieces a build
+phase and at least 10 in nine phases of ten, so the tenth place is nearly always reached. It is never part of the size
 bands, so it goes with Easy patching and Purist.
 
 **Passed over when it fits nowhere** (the user's, 2026-12-02): there is no discarding a piece, so a
@@ -216,7 +242,7 @@ each time.
 
 ### 6.1 The landing
 
-- **Every second round, a landing**: as the build phase of rounds 2, 4, 6, … opens, each live
+- **Every second round, a landing**: before the build phase of rounds 2, 4, 6, … each live
   island gets a transport. A **growing wave** (the user's): 1 grunt at the first landing, one more
   at each after — 1, 2, 3, 4, 5 over a ten-round match (`hazards.grunts: { everyRounds: 2, first:
 1, growth: 1, timing }`).
@@ -226,7 +252,8 @@ each time.
   island 1's land tiles with sea beside them; the landing point is the land tile, and the ship
   stands on the water beside it.
 - **The ship** is the campaign's transport, each style's own drawing, there for the landing's build
-  phase only: it appears as the phase opens, puts its grunts ashore one by one (the campaign's
+  phase only: it arrives in the intermission before it (§4.4), once the barrage's last shot is
+  down, and from the phase's first tick puts its grunts ashore one by one (the campaign's
   `landMs` apart) on the free tiles round its landing point, nearest first, and is gone as the
   phase ends. Not a target and not in the way: it is the sim's landing point drawn as a ship, not a
   campaign ship. Where every tile round the point is taken (wall built there), the grunts left wait

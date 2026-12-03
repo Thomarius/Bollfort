@@ -277,6 +277,7 @@ export function stateFromAscii(
       ruleset.hazards.grunts !== null && campaign === null
         ? { grunts: [], nextGruntId: 0, landings: [] }
         : null,
+    hazardsRound: 0,
     winners: [],
     draw: false,
     endedBy: null,

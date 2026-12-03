@@ -288,6 +288,8 @@ export const SnapshotSchema = z
     campaign: CampaignSnapshotSchema.optional(),
     /** The Grunts mutator's raid; absent without it. */
     raid: RaidSnapshotSchema.optional(),
+    /** The round whose mutators' hazards are dealt (protocol 54); absent before any. */
+    hazardsRound: z.number().int().nonnegative().optional(),
   })
   .refine((s) => s.players.length >= s.ruleset.players.min, {
     message: 'fewer players than the ruleset allows',
@@ -334,6 +336,7 @@ export function captureSnapshot(state: MatchState): Snapshot {
     endedBy: state.endedBy,
     ...(state.campaign === null ? {} : { campaign: campaignSnapshot(state.campaign) }),
     ...(state.raid === null ? {} : { raid: copyRaid(state.raid) }),
+    ...(state.hazardsRound === 0 ? {} : { hazardsRound: state.hazardsRound }),
   };
 }
 
@@ -406,5 +409,6 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
     });
   }
   if (snapshot.raid !== undefined && state.raid !== null) state.raid = copyRaid(snapshot.raid);
+  state.hazardsRound = snapshot.hazardsRound ?? 0;
   state.events = [];
 }

@@ -228,7 +228,8 @@ export function fitsAnywhere(state: MatchState, playerId: number): boolean {
 export function passUnplaceable(state: MatchState): void {
   if (state.ruleset.build.wildPiece === null || state.phase !== 'build') return;
   for (const player of state.players) {
-    if (player.eliminated || !isWildSlot(state.ruleset, player.pieceIndex)) continue;
+    if (player.eliminated) continue;
+    if (!isWildSlot(state.ruleset, state.seed, player.pieceRound, player.pieceIndex)) continue;
     if (fitsAnywhere(state, player.id)) continue;
     const pieceId = currentPieceId(state, player.id);
     player.pieceIndex++;

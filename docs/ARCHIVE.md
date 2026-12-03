@@ -13514,3 +13514,43 @@ start (`elimination.simultaneousIsDraw`); with one life it stopped being rare.
   code, so no older hash changed; protocol 53). The headline says "wins on points"; Sole
   survivor is not earned by it (it reads `elimination`), First win is; the Photo finish award
   counts every player; a tournament places such a match by score alone.
+
+## 16zt. The testers' first mutators and campaign notes (2026-12-03, MUTATORS §4.2, §4.4, §5.2)
+
+Five notes from the testers, triaged with the user before building.
+
+- **Ship health pips at the top of the screen**: a ship on the top rows of the sea had its pips
+  above the screen or under the HUD bar. They go as far below the hull as they would be above it
+  when, and only when, above would cross `view.top` (`SeaMarks.drawHealth`).
+- **The hazards before the build phase, not in it**: Earthquake, Ice age's ice and the Grunts'
+  transports were dealt as the build phase opened, under the first piece. The user chose to deal
+  them once the barrage's last shot is down, with the Architects' repair and after it (so no
+  Architect thaws the new ice), over dealing them the moment combat's clock runs out while shells
+  still fall. `dealHazards` runs once a round (`state.hazardsRound`, hashed and in the snapshot only
+  under a hazard; protocol 54), every draw by seed and round as before, so only the moment moved. A
+  bot begins its phase's plan only after them (`hazardsPending`), so it plans on the board it will
+  build on, and `Bot.wallAtBuild`'s correction for a quake still to come went. No phase went
+  otherwise than planned in the soaks below.
+- **Earthquake as a share**: `hazards.quake.share` 0.2, rounded, at least one tile while any
+  stands, in place of a fixed 4 tiles. People hold a median of 88 wall tiles at a build phase's end
+  in recorded play, so a fifth is about four times the old quake in tiles. Thirty matches of three
+  bots an arm (`--set hazards.quake=…` alone, since a `--mutators` mutator is merged over `--set`):
+
+  | Arm             | L5 failed seals | L5 out of 90 | L5 wall | L2 failed seals | L2 out of 90 | L2 wall |
+  | --------------- | --------------- | ------------ | ------- | --------------- | ------------ | ------- |
+  | No quake        | 11.9 %          | 0            | 85      | 13.8 %          | 4            | 76      |
+  | Fixed 4 (old)   | 12.7 %          | 0            | 73      | 15.3 %          | 9            | 60      |
+  | A tenth         | 13.1 %          | 0            | 71      | 16.6 %          | 9            | 57      |
+  | A fifth (built) | 13.5 %          | 1            | 64      | 17.0 %          | 8            | 48      |
+
+  Far milder than four times: bots repair what falls, and the cost shows as thinner walls and
+  fewer castles held (L5 1.83 → 1.64 a round, L2 1.10 → 0.89), not as rounds lost. The user chose a
+  fifth; the users' play decides.
+
+- **Crazy tiles' place drawn**: `build.wildPiece.slots` `[0, 9]`, the first piece to the tenth, drawn
+  afresh each round from seed and round alone (`wildSlot`), the same for every player on that round;
+  it was always the fourth. People lay a median of 15 pieces a phase and at least 10 in nine phases
+  of ten.
+- **The lobby's title line**: one pill a mutator wrapped it onto more lines and grew the panel.
+  Several mutators are one pill now, "3 mutators", their names on hover, as the HUD's flask shows
+  them; one is still its own pill.

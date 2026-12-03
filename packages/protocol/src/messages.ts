@@ -47,9 +47,11 @@ import { SnapshotSchema } from './snapshot.js';
  * (docs/MUTATORS.md M2, 2026-12-02). 51: Crazy tiles' `build.wildPiece` and Ice age's
  * `hazards.ice` in the ruleset (docs/MUTATORS.md M3, 2026-12-02). 52: the Grunts mutator —
  * `hazards.grunts`, the snapshot's raid — and fire at any island, your own and a teammate's too
- * (docs/MUTATORS.md §6, 2026-12-02).
+ * (docs/MUTATORS.md §6, 2026-12-02). 54: the mutators' hazards dealt once a barrage's last shot
+ * is down, `hazardsRound` in the snapshot; Earthquake's `hazards.quake.share` and Crazy tiles'
+ * `build.wildPiece.slots`, a place drawn each round (the testers', 2026-12-03).
  */
-export const PROTOCOL_VERSION = 53;
+export const PROTOCOL_VERSION = 54;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before

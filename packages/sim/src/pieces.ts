@@ -233,10 +233,27 @@ export function pieceByName(name: string): PieceDef {
   return piece;
 }
 
-/** Whether the piece at this place in the queue is Crazy tiles' wild one (§5.2). */
-export function isWildSlot(ruleset: Ruleset, index: number): boolean {
+/**
+ * Crazy tiles' place in a round's queue (docs/MUTATORS.md §5.2), or -1 without the mutator: drawn
+ * afresh each round between `slots`' two places, a pure function of seed and round like `pieceAt`,
+ * so every player on that round holds the wild piece at the same place and nothing is kept in the
+ * match. Mixed apart from every piece's draw, which mixes an index in where this mixes none.
+ */
+export function wildSlot(ruleset: Ruleset, seed: number, round: number): number {
   const wild = ruleset.build.wildPiece;
-  return wild !== null && index === wild.slot && ruleset.build.pieceScript?.[index] === undefined;
+  if (wild === null) return -1;
+  const [first, last] = wild.slots;
+  const rng = new Rng(mix32(mix32(mix32(seed) ^ Math.imul(round + 1, 0x9e3779b1)) ^ 0x165667b1));
+  return first + rng.nextInt(last - first + 1);
+}
+
+/** Whether the piece at this place in the round's queue is Crazy tiles' wild one (§5.2). */
+export function isWildSlot(ruleset: Ruleset, seed: number, round: number, index: number): boolean {
+  return (
+    ruleset.build.wildPiece !== null &&
+    index === wildSlot(ruleset, seed, round) &&
+    ruleset.build.pieceScript?.[index] === undefined
+  );
 }
 
 export function pieceById(id: number): PieceDef {
@@ -327,7 +344,7 @@ export function pieceAt(ruleset: Ruleset, seed: number, round: number, index: nu
   // Crazy tiles (docs/MUTATORS.md §5.2): one place of every round's queue from the wild pieces,
   // drawn from the same coordinates mixed apart from the bag's draw.
   const wild = ruleset.build.wildPiece;
-  if (wild !== null && index === wild.slot) {
+  if (wild !== null && index === wildSlot(ruleset, seed, round)) {
     const rng = new Rng(mix32(drawSeed(seed, round, index) ^ 0x27d4eb2f));
     const entry = wild.pieces[rng.nextWeightedIndex(wild.pieces.map((p) => p.weight))];
     return pieceByName((entry as { name: string }).name).id;

@@ -86,7 +86,11 @@ export class SeaMarks {
       if (left === 0) continue;
       const at = shipPosition(ship, tick);
       const cx = tileX(view, at.x / 256 + half);
-      const cy = tileY(view, at.y / 256 - 0.35);
+      // Over the ship, unless that is above the screen or under the HUD bar: a ship on the top
+      // rows of the sea has them under it instead, as far below as they would be above (the
+      // testers', 2026-12-03).
+      const above = tileY(view, at.y / 256 - 0.35);
+      const cy = above - pip < view.top ? tileY(view, at.y / 256 + SHIP_SIZE + 0.35) : above;
       const x0 = cx - ((left - 1) * step) / 2;
       for (let k = 0; k < left; k++) g.circle(x0 + k * step, cy, pip);
     }

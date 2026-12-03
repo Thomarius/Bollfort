@@ -11,6 +11,7 @@ import { tableChips, type LobbyView } from './lobby.js';
 import { announcementLines, announcementTitle } from './scores.js';
 import {
   mutatorChips,
+  mutatorSummaryChip,
   mutatorIds,
   mutatorMark,
   mutatorMenuMarkup,
@@ -48,6 +49,15 @@ describe('mutators on screen', () => {
     expect(mutatorChips(['sprint'])[0]).toContain('Sprint');
     expect(mutatorMark([])).toBe('');
     expect(mutatorMark(['sprint', 'rushHour'])).toContain('Sprint · Rush hour');
+  });
+
+  it('shows several mutators in the lobby as one pill counting them, the names on hover', () => {
+    expect(mutatorSummaryChip([])).toEqual([]);
+    expect(mutatorSummaryChip(['sprint'])).toEqual(mutatorChips(['sprint']));
+    const several = mutatorSummaryChip(['sprint', 'earthquake', 'iceAge']);
+    expect(several).toHaveLength(1);
+    expect(several[0]).toContain('3');
+    expect(several[0]).toContain('Sprint · Earthquake · Ice age');
   });
 
   it('show the lobby the rounds and lives the match will play', () => {

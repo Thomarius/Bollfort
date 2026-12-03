@@ -89,7 +89,7 @@
     "ruleset": {
       "hazards": {
         "quake": {
-          "tiles": 4
+          "share": 0.2
         }
       }
     }
@@ -105,7 +105,7 @@
     "ruleset": {
       "build": {
         "wildPiece": {
-          "slot": 3,
+          "slots": [0, 9],
           "pieces": [
             {
               "name": "bar_8",

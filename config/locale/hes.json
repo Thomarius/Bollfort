@@ -1300,6 +1300,7 @@
   "lobby.mutatorsTitle": "Annern Regele, so viel wie de willst zusamme",
   "lobby.mutatorsNone": "Kaa",
   "lobby.mutatorsCount": "{n} an",
+  "lobby.mutatorsChip": "{n} Mutatore",
   "mutators.title": "Mutatore",
   "mutators.note": "Annern Regele fer des Schbiel. Aan Klick macht aan an odder aus; so viel wie de willst gehn zusamme.",
   "mutators.excludedBy": "Net mit {name}",

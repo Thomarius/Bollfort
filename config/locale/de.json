@@ -1300,6 +1300,7 @@
   "lobby.mutatorsTitle": "Abwandlungen der Regeln, beliebig viele zusammen",
   "lobby.mutatorsNone": "Keine",
   "lobby.mutatorsCount": "{n} an",
+  "lobby.mutatorsChip": "{n} Mutatoren",
   "mutators.title": "Mutatoren",
   "mutators.note": "Abwandlungen der Regeln für dieses Spiel. Ein Klick schaltet einen an oder aus; beliebig viele lassen sich zusammen spielen.",
   "mutators.excludedBy": "Nicht mit {name}",

@@ -4,7 +4,7 @@ import { streamFor } from './rng.js';
 import { Structure, Terrain, type Freeze, type MatchState } from './types.js';
 
 /**
- * Ice age (docs/MUTATORS.md §5.1): as each build phase opens, patches of ice drawn once in the
+ * Ice age (docs/MUTATORS.md §5.1): once a barrage's last shot is down, patches of ice drawn once in the
  * island's own coordinates and stamped onto every island, so every player gets the same ice. It is
  * the campaign's ice (`campaign/ice.ts`, CAMPAIGN §7): no piece and no gun on it, not wall, lasting
  * `buildPhases` build phases, counted down as each battle opens.

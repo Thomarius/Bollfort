@@ -740,14 +740,17 @@ export const RulesetSchema = z
        */
       fixedOrientation: z.boolean().default(false),
       /**
-       * Crazy tiles (docs/MUTATORS.md §5.2): the place `slot` of every round's queue (0 the
-       * first) is drawn from these pieces, by weight, in place of the bag; null, never. A wild
-       * piece that fits nowhere on its holder's ground is passed over. Null by default, so
-       * recordings made before it replay.
+       * Crazy tiles (docs/MUTATORS.md §5.2): one place of every round's queue, drawn afresh each
+       * round between `slots`' two places (0 the first, both included) and the same for every
+       * player on that round, is drawn from these pieces, by weight, in place of the bag; null,
+       * never. A wild piece that fits nowhere on its holder's ground is passed over. Null by
+       * default, so recordings made before it replay.
        */
       wildPiece: z
         .strictObject({
-          slot: z.number().int().nonnegative(),
+          slots: z
+            .tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])
+            .refine(([a, b]) => a <= b, { message: 'the first place must not be after the last' }),
           pieces: z
             .array(z.strictObject({ name: z.string(), weight: z.number().positive() }))
             .min(1),
@@ -916,12 +919,16 @@ export const RulesetSchema = z
     hazards: z
       .strictObject({
         /**
-         * Earthquake (§4.2): as each build phase opens, each island not eliminated loses this
-         * many of its own wall tiles, drawn from the seed; null, none.
+         * Earthquake (§4.2): once a barrage's last shot is down, each island not eliminated loses
+         * this share of its own wall tiles, rounded, at least one while any stands, drawn from
+         * the seed; null, none.
          */
-        quake: z.strictObject({ tiles: z.number().int().positive() }).nullable().default(null),
+        quake: z
+          .strictObject({ share: z.number().positive().max(1) })
+          .nullable()
+          .default(null),
         /**
-         * Ice age (§5.1): as each build phase opens, `patches` patches of up to `patchSize`
+         * Ice age (§5.1): once a barrage's last shot is down, `patches` patches of up to `patchSize`
          * tiles, drawn in the island's own coordinates and laid on every island alike, lasting
          * `buildPhases` build phases; null, none.
          */
@@ -934,9 +941,10 @@ export const RulesetSchema = z
           .nullable()
           .default(null),
         /**
-         * Grunts (§6): every `everyRounds` rounds, as the build phase opens, a transport lands
-         * grunts on every live island at one spot drawn for all — `first` at the first landing,
-         * `growth` more at each after; the campaign's grunt timing. Null, none.
+         * Grunts (§6): every `everyRounds` rounds, once a barrage's last shot is down, a transport
+         * comes to land grunts in the build phase on every live island at one spot drawn for all —
+         * `first` at the first landing, `growth` more at each after; the campaign's grunt timing.
+         * Null, none.
          */
         grunts: z
           .strictObject({

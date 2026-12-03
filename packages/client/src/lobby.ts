@@ -28,7 +28,7 @@ import { chip } from './menuParts.js';
 import { avatarImg, avatarUrl } from './steam/avatars.js';
 import { cannonSvg, dieSvg, towerSvg } from './towerIcons.js';
 import { towerName, towerWhat } from './towers.js';
-import { mutatorChips, mutatorName } from './mutators.js';
+import { mutatorName, mutatorSummaryChip } from './mutators.js';
 
 /**
  * The lobby, as markup — one lobby for online and offline.
@@ -250,7 +250,7 @@ export function tableChips(view: LobbyView): string {
     chip(MARKS.rounds, t('lobby.roundsChip', { n: maxRounds })),
     chip(LIFE, t('lobby.livesChip', { n: continues + 1 })),
     ...(guest && specials ? [chip(UPGRADE_ICONS.tower, t('lobby.specials'))] : []),
-    ...mutatorChips(rules.mutators),
+    ...mutatorSummaryChip(rules.mutators),
   ];
   return `<div class="chips table-chips">${chips.join('')}</div>`;
 }

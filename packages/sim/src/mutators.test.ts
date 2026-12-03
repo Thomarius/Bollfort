@@ -1,8 +1,15 @@
 import { defaultRuleset, defaultTerrainConfig, type Ruleset } from '@bollfort/config';
 import { describe, expect, it } from 'vitest';
 
-import { createMatch } from './match.js';
-import { dealtRotation, pieceAt, pieceById, pieceByName, sameRotation } from './pieces.js';
+import { createMatch, hazardsPending, step } from './match.js';
+import {
+  dealtRotation,
+  pieceAt,
+  pieceById,
+  pieceByName,
+  sameRotation,
+  wildSlot,
+} from './pieces.js';
 import {
   canPlacePiece,
   currentPieceId,
@@ -10,7 +17,7 @@ import {
   fitsAnywhere,
   passUnplaceable,
 } from './placement.js';
-import { quake } from './quake.js';
+import { quake, quakeCount } from './quake.js';
 import { landRaid, openRaid, raidShips, raidSize } from './raid.js';
 import { fire, resolveImpacts } from './shots.js';
 import { formIce } from './iceAge.js';
@@ -21,8 +28,8 @@ import { Structure, type MatchState } from './types.js';
 
 /** The mechanics mutators bring (docs/MUTATORS.md §4): each off unless its mutator is chosen. */
 
-function withQuake(tiles: number): Ruleset {
-  return { ...defaultRuleset, hazards: { ...defaultRuleset.hazards, quake: { tiles } } };
+function withQuake(share: number): Ruleset {
+  return { ...defaultRuleset, hazards: { ...defaultRuleset.hazards, quake: { share } } };
 }
 
 /** Island 1's ring of wall round a castle beside island 2's, with a gun on island 1. */
@@ -48,20 +55,19 @@ function walls(state: MatchState, island: number): number[] {
 }
 
 describe('Earthquake', () => {
-  it('takes as many wall tiles from each island, wall alone, and says which', () => {
-    const state = stateFromAscii(BOARD, withQuake(3), ISLANDS);
+  it("takes its share of each island's wall, rounded, wall alone, and says which", () => {
+    const state = stateFromAscii(BOARD, withQuake(0.2), ISLANDS);
     const before = [walls(state, 1).length, walls(state, 2).length];
+    // Eighteen tiles of wall an island: a fifth is 3.6, so four go from each.
+    expect(before).toEqual([18, 18]);
     quake(state);
-    expect([walls(state, 1).length, walls(state, 2).length]).toEqual([
-      (before[0] as number) - 3,
-      (before[1] as number) - 3,
-    ]);
+    expect([walls(state, 1).length, walls(state, 2).length]).toEqual([14, 14]);
     // The castles stand.
     const castles = (m: MatchState): number =>
       [...m.structure].filter((k) => k === Structure.Castle).length;
-    expect(castles(state)).toBe(castles(stateFromAscii(BOARD, withQuake(3), ISLANDS)));
+    expect(castles(state)).toBe(castles(stateFromAscii(BOARD, withQuake(0.2), ISLANDS)));
     const event = state.events.find((e) => e.kind === 'walls_quaked');
-    expect(event?.kind === 'walls_quaked' ? event.tiles.length : 0).toBe(6);
+    expect(event?.kind === 'walls_quaked' ? event.tiles.length : 0).toBe(8);
     if (event?.kind === 'walls_quaked') {
       for (const tile of event.tiles) {
         expect(state.structure[tile]).toBe(Structure.Empty);
@@ -70,9 +76,16 @@ describe('Earthquake', () => {
     }
   });
 
+  it('takes at least one tile while any wall stands, and never more than stands', () => {
+    expect(quakeCount(0.2, 0)).toBe(0);
+    expect(quakeCount(0.2, 2)).toBe(1);
+    expect(quakeCount(0.2, 88)).toBe(18);
+    expect(quakeCount(1, 5)).toBe(5);
+  });
+
   it('draws the same tiles from the same seed and round, other tiles another round', () => {
     const tilesOf = (round: number): number[] => {
-      const state = stateFromAscii(BOARD, withQuake(3), ISLANDS);
+      const state = stateFromAscii(BOARD, withQuake(0.2), ISLANDS);
       state.round = round;
       quake(state);
       const event = state.events.find((e) => e.kind === 'walls_quaked');
@@ -83,7 +96,7 @@ describe('Earthquake', () => {
   });
 
   it('spares an eliminated player rubble, and does nothing when off', () => {
-    const state = stateFromAscii(BOARD, withQuake(3), ISLANDS);
+    const state = stateFromAscii(BOARD, withQuake(0.2), ISLANDS);
     (state.players[1] as { eliminated: boolean }).eliminated = true;
     const rubble = walls(state, 2).length;
     quake(state);
@@ -139,7 +152,7 @@ describe('Crazy tiles', () => {
     ...defaultRuleset,
     build: {
       ...defaultRuleset.build,
-      wildPiece: { slot: 3, pieces: WILD.map((name) => ({ name, weight: 1 })) },
+      wildPiece: { slots: [0, 9], pieces: WILD.map((name) => ({ name, weight: 1 })) },
     },
   };
 
@@ -150,18 +163,36 @@ describe('Crazy tiles', () => {
     expect(pieceByName('pyramid_8').rotations).toHaveLength(4);
   });
 
-  it('deals a wild piece at its slot of every round and the bag everywhere else', () => {
+  it('deals a wild piece at its place of every round and the bag everywhere else', () => {
     for (let round = 1; round <= 10; round++) {
-      expect(WILD).toContain(pieceById(pieceAt(crazy, 7, round, 3)).name);
-      for (const index of [0, 1, 2, 4, 5]) {
+      const slot = wildSlot(crazy, 7, round);
+      expect(WILD).toContain(pieceById(pieceAt(crazy, 7, round, slot)).name);
+      for (let index = 0; index < 14; index++) {
+        if (index === slot) continue;
         expect(pieceAt(crazy, 7, round, index)).toBe(pieceAt(defaultRuleset, 7, round, index));
       }
     }
     // Drawn, not fixed.
     const drawnNames = new Set(
-      Array.from({ length: 30 }, (_, r) => pieceById(pieceAt(crazy, 7, r + 1, 3)).name),
+      Array.from({ length: 30 }, (_, r) => {
+        return pieceById(pieceAt(crazy, 7, r + 1, wildSlot(crazy, 7, r + 1))).name;
+      }),
     );
     expect(drawnNames.size).toBeGreaterThan(3);
+  });
+
+  it('draws its place afresh each round, within its range, from seed and round alone', () => {
+    expect(wildSlot(defaultRuleset, 7, 1)).toBe(-1);
+    const places = Array.from({ length: 200 }, (_, i) => wildSlot(crazy, 1 + (i % 13), 1 + i));
+    expect(places.every((p) => p >= 0 && p <= 9)).toBe(true);
+    // Every place in the range is drawn, the first and the tenth too.
+    expect(new Set(places).size).toBe(10);
+    expect(wildSlot(crazy, 7, 4)).toBe(wildSlot(crazy, 7, 4));
+    const fixed: Ruleset = {
+      ...crazy,
+      build: { ...crazy.build, wildPiece: { ...crazy.build.wildPiece!, slots: [3, 3] } },
+    };
+    expect(wildSlot(fixed, 7, 4)).toBe(3);
   });
 
   it("passes over a wild piece with no room on its holder's island, and only then", () => {
@@ -195,17 +226,18 @@ describe('Crazy tiles', () => {
       );
       state.phase = 'build';
       state.seed = seed;
+      const slot = wildSlot(crazy, seed, 1);
       for (const player of state.players) {
         player.pieceRound = 1;
-        player.pieceIndex = 3;
+        player.pieceIndex = slot;
       }
       const name = pieceById(currentPieceId(state, 0)).name;
       const fits = name === 'ring_8' || name === 'corner_8';
       expect(fitsAnywhere(state, 0)).toBe(fits);
       expect(fitsAnywhere(state, 1)).toBe(true);
       passUnplaceable(state);
-      expect(state.players[0]!.pieceIndex).toBe(fits ? 3 : 4);
-      expect(state.players[1]!.pieceIndex).toBe(3);
+      expect(state.players[0]!.pieceIndex).toBe(fits ? slot : slot + 1);
+      expect(state.players[1]!.pieceIndex).toBe(slot);
       expect(state.events.filter((e) => e.kind === 'piece_skipped')).toHaveLength(fits ? 0 : 1);
       return fits;
     };
@@ -363,6 +395,66 @@ describe('Grunts', () => {
     if ('shot' in fired) state.tick = fired.shot.impactTick;
     resolveImpacts(state);
     expect(state.raid!.grunts.some((g) => g.id === grunt.id)).toBe(false);
+  });
+});
+
+describe("the hazards' moment", () => {
+  it('deals them once, in the pause before the build phase, after the last shot is down', () => {
+    const state = createMatch({
+      seed: 5,
+      ruleset: {
+        ...defaultRuleset,
+        hazards: {
+          quake: { share: 0.2 },
+          ice: { patches: 3, patchSize: 3, buildPhases: 2 },
+          grunts: {
+            everyRounds: 2,
+            first: 1,
+            growth: 1,
+            landingRadius: 2,
+            timing: { landMs: 1866, breedMs: 11733, stepMs: 1600, smashWindowMs: [500, 9500] },
+          },
+        },
+      },
+      terrainConfig: defaultTerrainConfig,
+      players: [
+        { name: 'a', isBot: true },
+        { name: 'b', isBot: true },
+      ],
+    });
+    // When each hazard's event came, and in what phase; and the transports as the phase opened.
+    const seen: { kind: string; round: number; phase: string; pending: string | null }[] = [];
+    let landingsAtBuild = -1;
+    while (!(state.round === 2 && state.phase === 'build')) {
+      const before = state.phase;
+      step(state);
+      for (const e of state.events) {
+        if (e.kind === 'walls_quaked' || e.kind === 'ice_formed') {
+          seen.push({
+            kind: e.kind,
+            round: state.round,
+            phase: state.phase,
+            pending: state.pendingPhase,
+          });
+        }
+      }
+      state.events = [];
+      if (before !== 'build' && state.phase === 'build') {
+        landingsAtBuild = state.raid!.landings.length;
+      }
+      if (state.phase === 'intermission' && state.pendingPhase === 'build') {
+        // Never while a shot is still in the air, and dealt before the phase opens.
+        if (hazardsPending(state)) expect(state.shots.length).toBe(0);
+      }
+    }
+    for (const round of [1, 2]) {
+      const mine = seen.filter((s) => s.round === round);
+      expect(mine.map((s) => s.kind)).toEqual(['walls_quaked', 'ice_formed']);
+      for (const s of mine) expect([s.phase, s.pending]).toEqual(['intermission', 'build']);
+    }
+    // Round 2 has a landing: its transports came in the pause, before the phase opened.
+    expect(landingsAtBuild).toBe(2);
+    expect(state.hazardsRound).toBe(2);
   });
 });
 

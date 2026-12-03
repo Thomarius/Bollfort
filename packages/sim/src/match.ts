@@ -185,6 +185,7 @@ export function createMatch(options: MatchOptions): MatchState {
     waves: [],
     campaign: null,
     raid: null,
+    hazardsRound: 0,
     nextCannonId: 0,
     nextShotId: 0,
     winners: [],
@@ -736,6 +737,43 @@ function scoreRound(state: MatchState, results: RoundResult[]): void {
   for (const player of state.players) player.wallsDestroyed = 0;
 }
 
+/** Whether the rules bring any hazard dealt before a build phase (`dealHazards`). */
+export function hasHazards(ruleset: Ruleset): boolean {
+  const { quake, ice, grunts } = ruleset.hazards;
+  return quake !== null || ice !== null || grunts !== null;
+}
+
+/**
+ * Whether the intermission before a build phase still owes its hazards: a bot waits for them
+ * before planning, as it waits for the last shot, so it plans on the board it will build on.
+ */
+export function hazardsPending(state: MatchState): boolean {
+  return (
+    state.phase === 'intermission' &&
+    state.pendingPhase === 'build' &&
+    hasHazards(state.ruleset) &&
+    state.hazardsRound !== state.round
+  );
+}
+
+/**
+ * The board's own hazards for the coming build phase (docs/MUTATORS.md §4.2, §5.1, §6.1): dealt
+ * once, in the intermission before it as soon as the barrage's last shot is down, so the players
+ * watch them happen through the pause and the banner rather than under their first piece (the
+ * testers', 2026-12-03). Each draws from the seed by round, so the draws are those they made as
+ * the phase opened; the enclosure is solved as the phase opens, so a quake's breaches count as
+ * the barrage's do.
+ */
+function dealHazards(state: MatchState): void {
+  if (!hazardsPending(state)) return;
+  state.hazardsRound = state.round;
+  quake(state);
+  // Ice age's ice, laid before the freezes are started with the rest as the phase opens.
+  formIce(state);
+  // The Grunts mutator's transports, in a round with a landing.
+  openRaid(state);
+}
+
 /** Begins the phase an intermission was holding. */
 function beginPendingPhase(state: MatchState): void {
   const next = state.pendingPhase ?? 'combat';
@@ -765,9 +803,6 @@ function beginPendingPhase(state: MatchState): void {
       player.pieceIndex = 0;
       player.overtimeSpent = false;
     }
-    // Earthquake (docs/MUTATORS.md §4.2) before the enclosure is solved: its breaches count
-    // as the barrage's do.
-    quake(state);
     // The barrage is over: the territory it breached is lost now, not at the first piece
     // anyone lays. Until then a player's board read as before the barrage or after it
     // depending on whether someone else had placed first that tick, and a bot playing its
@@ -780,10 +815,6 @@ function beginPendingPhase(state: MatchState): void {
     cannon_place: state.ruleset.phases.cannonPlaceMs,
   };
   enterPhase(state, next, durations[next] ?? 0);
-  // Ice age's ice (docs/MUTATORS.md §5.1), laid before the freezes are started with the rest.
-  if (next === 'build') formIce(state);
-  // The Grunts mutator's transports, in a round with a landing (§6.1).
-  if (next === 'build') openRaid(state);
   // The Frost Cannons' freezes run from the build phase's first tick.
   if (next === 'build') startFreezes(state);
   // Crazy tiles: a wild piece dealt first that fits nowhere is passed over at once.
@@ -913,6 +944,8 @@ function advancePhase(state: MatchState): void {
       // before the banner, so the player sees it and a bot plans its build phase on the
       // board it will build on (docs/SPECIAL_TOWERS.md §2.3).
       if (state.pendingPhase === 'build') repairWalls(state);
+      // Then the board's own hazards, after the repair so no Architect thaws the new ice.
+      if (state.pendingPhase === 'build') dealHazards(state);
       // A campaign's fleet beaten: won the moment the battle's last shot is down.
       const won = state.pendingPhase === 'game_over';
       if (!won && state.tick < state.phaseEndTick) return;
@@ -1282,5 +1315,7 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
   if (state.campaign !== null) hashCampaign(h, state.campaign);
   // The Grunts mutator's raid, only under it: every other match hashes as it always did.
   if (state.raid !== null) hashRaid(h, state.raid);
+  // Whether this round's hazards are dealt, only under one, likewise.
+  if (hasHazards(state.ruleset)) h.i32(state.hazardsRound);
   return h.hex;
 }

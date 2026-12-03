@@ -7,8 +7,9 @@ import type { Hasher } from './hash.js';
 import { Terrain, type MatchState } from './types.js';
 
 /**
- * The Grunts mutator (docs/MUTATORS.md §6): every few rounds, as the build phase opens, a transport
- * lands grunts on every live island at one spot drawn for all — the islands are copies of one, so
+ * The Grunts mutator (docs/MUTATORS.md §6): every few rounds, once the barrage before a build
+ * phase has its last shot down, a transport comes to every live island, landing grunts in the
+ * build phase at one spot drawn for all — the islands are copies of one, so
  * it is drawn on island 1 and carried through each island's frame — a new spot each time, so no
  * wall built beforehand keeps them off. The grunts then are the campaign's (`campaign/grunts.ts`),
  * kept to their island. The ship is no campaign ship: a landing point the client draws as one.
@@ -25,7 +26,7 @@ export interface Landing {
   /** Grunts still aboard. */
   left: number;
   nextLandTick: number;
-  /** The tick it arrived, as its build phase opened. */
+  /** The tick it arrived, in the pause before its build phase. */
   since: number;
 }
 
@@ -65,7 +66,11 @@ function seaBeside(state: MatchState, tile: number): number {
   return -1;
 }
 
-/** As a build phase opens: this round's transports, if it has a landing; none otherwise. */
+/**
+ * Once the barrage before a build phase is over: this round's transports, if it has a landing;
+ * none otherwise. They arrive in the pause before the phase, so the landing point is seen before
+ * the first piece, and land nothing until the phase opens (`landRaid` runs in it alone).
+ */
 export function openRaid(state: MatchState): void {
   const raid = state.raid;
   if (raid === null) return;

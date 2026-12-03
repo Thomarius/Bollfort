@@ -572,6 +572,12 @@ export interface MatchState {
   campaign: CampaignState | null;
   /** The Grunts mutator's landings and grunts (docs/MUTATORS.md §6); null without it. */
   raid: RaidState | null;
+  /**
+   * The round whose hazards — Earthquake, Ice age, the Grunts' transports (docs/MUTATORS.md §4.2,
+   * §5.1, §6.1) — have been dealt, in the intermission before its build phase once the last shot
+   * is down; 0 before any. Hashed only under a hazard, so every other match hashes as it did.
+   */
+  hazardsRound: number;
 
   nextCannonId: number;
   nextShotId: number;
