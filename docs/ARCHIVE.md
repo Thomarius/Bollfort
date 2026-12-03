@@ -13653,3 +13653,60 @@ reason }`, puts each in as an unsaved edit, shown with the text it replaces, its
   of room so the panel never changes height between pages: at 1280×800 and 1024×768, in English
   and German, the longest caption drafted (twenty words) took two lines and the panel 573 pixels.
   Most captions still want a dozen words; the extra is for what the picture cannot say.
+
+## 16zx. The second trailer, rendered frame by frame (2026-12-03, docs/TRAILER.md)
+
+The first trailer (15zn) was filmed live from a browser window: ffmpeg's `ddagrab` grabbing the
+screen at 60 frames a second, the heavy moments filmed on a slowed page clock. On the gaming PC it
+still showed small stutters, and slowing could not cure them: the browser drew to Sunshine's 60 Hz
+virtual display and ffmpeg grabbed at its own 60 Hz, two clocks never in step, so a frame was now
+and then grabbed twice or missed, and the cut's retiming by the grabs' wall-clock stamps added to it.
+
+**Rendered frame by frame now** (the user's, 2026-12-03). An init script (`CLOCK` in
+`tools/storeart/src/trailer.ts`, on `&trailerFrames=1`) makes the page's clock the recorder's:
+`performance.now`, `Date.now`, the animation frames and every timer with a delay stand still until
+`__trailer.step` moves them exactly a 60th of a second; the page's CSS animations and transitions
+are held and moved on with it (`document.getAnimations()`), the phase banners among them. Each frame
+is then taken by the DevTools protocol's screenshot and piped to ffmpeg. The bots think on the
+page's thread (`&bots=thread`): in their worker they answer between steps, in real time, and a tick
+waiting on them would hold the board a frame. The page's budgets (the bots' thinking, a look's
+warming) find no time passing within a frame and finish their work in it, which costs the render
+time and never a frame. Measured: every frame distinct in every clip, the eight-player pull-out
+and the changes of look included, and 3,299 of the cut's 3,300; some ten frames a second at
+2560 × 1440 on the RTX 3070, the whole set in about half an hour. Nothing is taken from the screen,
+so no calibration, scaling or uncovered window, and the clips' `slow` is for live filming only.
+
+**1440p**: the page laid out at 1920 × 1080 and drawn at a device pixel ratio of 4/3, the frames
+2560 × 1440 (`TRAILER_SCALE`); the screenshot needs its clip's `scale` for that, as without it the
+page's surface came at 1080p (a canvas of one-pixel stripes came out exact with it). `assemble`
+writes the 1440p file for YouTube and the 1080p one for Steam, brought down from it.
+
+**High graphics**: a fresh browser has no setting saved, and the game carries one over from the
+two settings it replaced — Medium, the bloom off. The first trailer was filmed so; every clip now
+sets High, and the browser asks for no reduced motion, which would drop the flourishes.
+
+**The second cut**, on the same 55 seconds of music (the user's: its full 1:51 too long): the styles
+in five shots rather than seven (Christmas and Mythology now in the campaign's), _Up to 8 players,
+online or with bots_ before the second lift, and the campaign on it — the fleet, a ship sunk, grunts
+put ashore, a frost ship's ice — under _Campaign: hold off the fleet_ and _Solo or co-op online_; no
+menus nor upgrade cards, too still (the user's), and co-op not shown, as it looks as solo but for
+the guest's cannons. _Special towers and 14 mutators_ together, both ways to spice up a match (the
+user's: not with tournaments, which mutators do not belong to); three towers, the Subwoofer
+dropped. The page counts each effect by kind (`data-effect-sunk`, `-landed`, `-smashed`, `-ice`
+for a frost ship's ice, `tile_frozen` of owner −1) beside the last said, as a step can bring two.
+Rendered deterministically, a clip whose moment never comes never will on the same seed: the laser
+tower's on seed 7 (the person's seat losing, no laser bought) went to seed 3.
+
+**The peak on the beat** (the user's, 2026-12-03). The music's beat measured by spectral flux (log
+magnitudes of 2048-sample windows every 10 ms, their rises summed), with no Python on the PC, in a
+throwaway Node script: 127.96 BPM by autocorrelation and a fitted grid, its first beat 0.032 s in,
+the flux on the beats 468 against 348 on the off-beats, and every section's own best phase within
+8 ms of the grid. The peak's half-second cuts had fallen 0.1–0.2 s before the beats and drifted
+(0.55 s shots against a beat of 0.469). Now nine cuts on beats 92 to 100: the level jumps on 92
+(43.17 s), eight shots of a beat each — the laser, past its earlier shot and still firing, added —
+and the title on 100 (46.92 s), the section's strongest onset, the music dropping away on 101.
+`BEAT` and `beats()` in the script time them; `assemble` trims in whole frames, so each cut lands on
+its beat's own frame. Measured in the cut (`scdet`), three shots had come out three frames short,
+running past the end of their clips (`after`), and every cut after them early, up to 0.15 s — so
+the earlier cuts' peak had drifted more than their timings showed; their starts moved back, and
+`assemble` now refuses a shot past its clip's end.

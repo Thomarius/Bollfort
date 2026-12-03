@@ -7,6 +7,19 @@ NVIDIA card (the user's, 2026-11-05). Everything about the cut — its clips, ti
 is in that script; nothing here changes it. The store page's loops are filmed by the same recorder
 (§6).
 
+**Rendered frame by frame since the second trailer** (2026-12-03, the user's): the first trailer,
+filmed live from the screen, kept small stutters even with its heavy moments slowed — the browser
+drawing to a 60 Hz display and ffmpeg grabbing at its own 60 Hz, two clocks never in step, besides
+the game's own hitches. Now the page's clock is the recorder's: it moves exactly a 60th of a
+second a frame — the game, its timers and its CSS animations alike — and each frame is taken from
+the page once drawn, however long that took. Nothing can stutter, nothing is taken from the
+screen (no calibration, no scaling, the window may be covered), and the frames are 2560 × 1440,
+the page laid out as at 1080p and drawn at 4/3 (`TRAILER_SCALE`). The clips go into
+`trailer-build\frames\…`, beside the first trailer's; `TRAILER_FILM=live` films the screen as
+before, and §2 and calibrate are for that alone. Every clip is filmed at **High graphics**, the
+bloom on, and without the system's reduced motion: a fresh browser had carried the game over to
+Medium, as the first trailer was filmed.
+
 **The version for Steam is the one at half the screen's shake** (`TRAILER_SHAKE=0.5`: half as far,
 over the same time), the user's choice of 2026-11-05 after both it and one without the shake were
 made in full: every command below is given with it, and its files go into `trailer-build\half\`.
@@ -44,7 +57,9 @@ A machine streamed to by Sunshine with no monitor of its own (the user's, 2026-1
 virtual display like any other: calibrate finds the page on it, and the stream may stay connected
 — it is not drawn on the host's screen — as long as the mouse is not touched.
 
-## 2. Before each session: the screen
+## 2. Before each session: the screen (filmed live only)
+
+Rendered frame by frame, none of this matters: the window may be anywhere, covered or not.
 
 - **Display scaling 100%** (Settings → System → Display → Scale) on the monitor used. The
   recorder finds the page by the screen's pixels, and any other scaling moves it.
@@ -70,29 +85,22 @@ npm run dev -w @bollfort/client
 
 ```powershell
 $env:TRAILER_SHAKE = "0.5"
-npm run trailer -w @bollfort/storeart -- calibrate
-```
-
-A browser window opens for a few seconds. Open `trailer-build\half\calibrate.png`: it must show
-the game's menu filling the picture edge to edge, with no window frame, browser bar or desktop.
-Then film every clip (about 15–20 minutes; the browser window must stay uncovered throughout):
-
-```powershell
 npm run trailer -w @bollfort/storeart -- record
 ```
 
-Each clip reports `repeated frames round its moment`. Near 0% for the busy moments is what this PC
-should give; a calm building scene may show more, which is not stutter (its frames hardly
-change). A clip can be filmed again alone: `npm run trailer -w @bollfort/storeart -- record
-eight-pullout`. Then:
+A browser window opens and renders every clip, each reporting its moment and its frames: some ten
+frames a second at 2560 × 1440 on this PC, so a clip waiting long for its moment takes minutes. A
+clip can be rendered again alone: `npm run trailer -w @bollfort/storeart -- record eight-pullout`.
+(Filmed live, `$env:TRAILER_FILM = "live"`: run `calibrate` first and open `calibrate.png` — the
+menu must fill it edge to edge — and each clip then reports its repeated frames.) Then:
 
 ```powershell
 npm run trailer -w @bollfort/storeart -- captions
 npm run trailer -w @bollfort/storeart -- assemble
 ```
 
-The trailer is `trailer-build\half\BollfortTrailer.mp4`: 55 seconds, 1920 × 1080 at 60 frames,
-H.264 and AAC — Valve's format, its music at the game's loudness (−14 LUFS). Watch it with sound
+The trailer is `trailer-build\frames\half\BollfortTrailer.mp4`, for Steam: 55 seconds, 1920 × 1080
+at 60 frames, brought down from the 2560 × 1440 frames, H.264 and AAC — Valve's format, its music at the game's loudness (−14 LUFS). Watch it with sound
 before anything else.
 
 Its last line is _Free on Steam_. The version for before the release ends on _Coming soon · Free on
@@ -106,8 +114,10 @@ npm run trailer -w @bollfort/storeart -- assemble
 
 — into `captions-soon\` and `BollfortTrailer-soon.mp4`, beside the other (`ENDINGS` in the script).
 
-**For YouTube**, upload a copy scaled to 1440p: YouTube streams uploads of 1440p and more at a
-higher bitrate and in VP9 or AV1, which shows at 1080p too. Steam takes the 1080p file as it is.
+**For YouTube**, upload `BollfortTrailer-1440p.mp4`, made beside it from the same frames at their
+own size: YouTube streams uploads of 1440p and more at a higher bitrate and in VP9 or AV1, which
+shows at 1080p too. Steam takes the 1080p file as it is. A trailer filmed live is 1080p only, and
+was scaled up for YouTube:
 
 ```powershell
 ffmpeg -i BollfortTrailer-soon.mp4 -vf scale=2560:1440:flags=lanczos -c:v libx264 -preset slow `
@@ -122,11 +132,15 @@ ffmpeg -i BollfortTrailer-soon.mp4 -vf scale=2560:1440:flags=lanczos -c:v libx26
 - **ddagrab fails** (an old ffmpeg, a remote desktop session): `$env:TRAILER_CAPTURE = "gdigrab"`,
   Windows' older capture, slower but everywhere.
 - **NVENC fails**: `$env:TRAILER_ENCODER = "cpu"` encodes with x264.
-- **A clip stutters still**: film it slower — its `slow` in the script's `CLIPS` (0.5 is half
+- **A clip filmed live stutters**: film it slower — its `slow` in the script's `CLIPS` (0.5 is half
   speed, 0.25 a quarter); the cut speeds it up again. The changes of look, the seal scenes, the
   eight-player pull-out, the tournament's end and the end card are slowed already.
 - **A moment never comes** (`never came`): the clip is kept as filmed; film it again — the bots
   play a little differently each time, as the person's moves land on slightly different ticks.
+  Rendered frame by frame, a clip waits at most 90 seconds of the game's time for it.
+- **A page error while rendering**: the recorder's clock stands in for the page's timers, frames
+  and animations (`CLOCK` in the script); something new in the client that waits for real time to
+  pass, a loop until the clock reaches a time, would never end there.
 
 ## 5. What the script does, for orientation
 
@@ -135,7 +149,10 @@ person's seat and the game shows it as a person plays it (the piece in hand), th
 the towers' emblems hidden (`&reticle=0`), the screen's shake at half (`&shake=0.5`), the corner's
 buttons gone (`&clean=1`), the camera held or moved by `&cameraZoom` and its kin. The recorder waits
 for each clip's moment — a change of look's banner crossing the middle, a tower's effect, a castle
-sealed — and notes when it came; the cut takes its shots relative to those moments. A slowed clip
+sealed, a ship sunk, grunts ashore, a frost ship's ice (`data-effect-…` on the page, counted by
+kind) — and notes when it came; the cut takes its shots relative to those moments. Rendered, the
+page's clock is the recorder's (`CLOCK`) and the bots think on the page's thread (`&bots=thread`):
+in their worker they would answer between frames, in real time. Filmed live, a slowed clip
 runs on a slowed page clock (an init script slowing `performance.now`, `Date.now` and the frame
 times together — never the DevTools protocol's animation rate as well, which froze the game).
 

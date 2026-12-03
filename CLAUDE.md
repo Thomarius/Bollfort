@@ -75,7 +75,7 @@ tools/screenshots.sh /tmp/shots [scene...]   # client in fixed states, against t
 tools/climax.sh /tmp/climax [style...]   # every style's climax held on a campaign map, and a sheet; SUPPORTER=1, MODE=versus
 npm start     -w @bollfort/storeart -- /tmp/art [asset...]   # Steam's store art candidates and a contact sheet; `final` the chosen set
 npm run shots -w @bollfort/storeart -- /tmp/shots [shot...]   # Steam's screenshot candidates, a player's view, and a contact sheet
-npm run trailer -w @bollfort/storeart -- calibrate|record [clip...]|captions|assemble   # the trailer, filmed live (docs/TRAILER.md); TRAILER_SHAKE=0.5 is Steam's
+npm run trailer -w @bollfort/storeart -- calibrate|record [clip...]|captions|assemble   # the trailer, rendered frame by frame at 1440p (docs/TRAILER.md; TRAILER_FILM=live films the screen); TRAILER_SHAKE=0.5 is Steam's
 TRAILER_SET=loops npm run trailer -w @bollfort/storeart -- record   # the store description's scenes (TRAILER_LANG=de for the banners')
 sh tools/storeart/loops.sh          # the store description's loops, cut from those scenes into assets/store/description/
 npm run wallpapers -w @bollfort/storeart -- /tmp/wp [design...] [--all-splits --supporter]   # desktop wallpapers, 2560x1440 (ARCHIVE 16zg)

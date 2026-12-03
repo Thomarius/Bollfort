@@ -1312,6 +1312,11 @@ export async function runSession(
         biggestShots.add(event.shot.id);
       else if (event.kind === 'shot_impact' && biggestShots.delete(event.shotId))
         effect = 'biggest';
+      // A campaign's moments, for the trailer's scenes of the fleet (2026-12-03).
+      else if (event.kind === 'ship_sunk') effect = 'sunk';
+      else if (event.kind === 'grunt_landed' && event.from !== null) effect = 'landed';
+      else if (event.kind === 'wall_smashed') effect = 'smashed';
+      else if (event.kind === 'tile_frozen' && event.owner === -1) effect = 'ice';
       if (effect === null) continue;
       markEffect(effect);
     }
@@ -1320,6 +1325,12 @@ export async function runSession(
   function markEffect(effect: string): void {
     document.documentElement.dataset['effect'] = effect;
     document.documentElement.dataset['effects'] = String(++effects);
+    // And by kind, `data-effect-sunk` and the like: the trailer's frames are stepped one by one,
+    // and two effects of one step would otherwise leave only the last said (2026-12-03).
+    const key = `effect${effect[0]?.toUpperCase() ?? ''}${effect.slice(1)}`;
+    document.documentElement.dataset[key] = String(
+      Number(document.documentElement.dataset[key] ?? 0) + 1,
+    );
   }
 
   /** A castle of the person's newly sealed: the ground filling, the castle coming alive. */
