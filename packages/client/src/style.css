@@ -3214,9 +3214,12 @@ body.reduced-motion .menu button.quiet.fresh::after {
   border-radius: var(--radius-s);
 }
 
+/* Room for three lines, twenty words of German (the test's limit), however many the page's
+   caption has: the panel never changes height from page to page. */
 .how-to-play .caption {
-  min-height: 1.6em;
+  min-height: calc(3 * 1.35em);
   margin: 0.3rem 0 0;
+  line-height: 1.35;
   color: var(--ink);
   font-size: 1.05rem;
   font-weight: 500;

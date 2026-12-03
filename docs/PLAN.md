@@ -623,7 +623,7 @@ table.
 
 **How to play** (`howToPlay.ts`), from a button under Play, marked until first opened,
 and from the pause menu: thirteen pages in four sections, a tab each (ARCHIVE 14zq), each
-page a looping picture and a caption of ten words or fewer. **Basics**: the round, the mouse,
+page a looping picture and a caption of twenty words or fewer (ten until 2026-12-03, ARCHIVE 16zw). **Basics**: the round, the mouse,
 scoring against losing a life; **Building**: choosing a castle, sealing it, turning corners;
 **Combat**: guns only on sealed ground, a gun for every sealed castle and the crown's two,
 firing; **Extras**: teams, special towers, the tower switch, tournaments. Drawn in Minimal's

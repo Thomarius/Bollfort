@@ -1,7 +1,6 @@
 import { Structure, type MatchState, type Phase } from '@bollfort/sim';
+import { LANGUAGES, locales } from '@bollfort/config';
 import { describe, expect, it } from 'vitest';
-
-import { t } from './i18n.js';
 
 import {
   CASTLES,
@@ -31,14 +30,26 @@ describe('how to play', () => {
     expect(loopTime(1000 + 27000 + 5, 1000, 27000)).toBe(5);
   });
 
-  it('is twenty-one pages of ten words or fewer, each standing still inside its own loop', () => {
+  it('is twenty-one pages, each standing still inside its own loop', () => {
     const pages = HOW_TO_PLAY.flatMap((chapter) => chapter.pages);
     expect(pages).toHaveLength(21);
     expect(new Set(pages.map((page) => page.caption)).size).toBe(pages.length);
     for (const page of pages) {
-      expect(t(page.caption).split(/\s+/).length).toBeLessThanOrEqual(10);
       expect(page.stillMs).toBeGreaterThanOrEqual(0);
       expect(page.stillMs).toBeLessThan(page.loopMs);
+    }
+  });
+
+  // Twenty words at most (the user's, 2026-12-03; ten before): a caption names the point the
+  // picture shows, and the panel keeps three lines for it. Every caption, the controller's and
+  // the wheel's too, in every language, since German runs longer than English.
+  it('captions every page in twenty words or fewer, in every language', () => {
+    const notCaptions = /^howTo\.(section\.|back$|next$|close$)/;
+    for (const language of LANGUAGES) {
+      for (const [key, text] of Object.entries(locales[language])) {
+        if (!key.startsWith('howTo.') || notCaptions.test(key)) continue;
+        expect(String(text).split(/\s+/).length, `${key} (${language})`).toBeLessThanOrEqual(20);
+      }
     }
   });
 

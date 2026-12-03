@@ -1544,7 +1544,7 @@ its 5 rounds). The levels lost most: 4 (45–64 %), 5 (49–57 %) and the final 
   sending the room on as before. `MatchLog` now counts the arrivals (a ship recycled once), the
   grunts landed and each player's points for ships and soldiers.
 - **How to play's Campaign tab** (CA13), the last of five: ships and leading them, which ship
-  first and ice, soldiers, the threat's line, each caption ten words at most as every page's; the
+  first and ice, soldiers, the threat's line, each caption ten words at most as every page's then (twenty since, ARCHIVE 16zw); the
   campaign screen's How to play button and a campaign level's pause open it.
 
 **A level by its own rounds** (2026-11-28, the user's, after a level 3 whose first battle brought 15

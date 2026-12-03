@@ -13645,3 +13645,11 @@ reason }`, puts each in as an unsaved edit, shown with the text it replaces, its
   ten-word rule cut one ("No building on ice."). Left for later: German "…" spacing, the German
   firewall texts' "Domänen- Netzwerken" (a code change), English contractions, and `menu.play`
   and `lobby.towerAria`, named only in tests.
+- **How to play's captions: twenty words, not ten** (the user's, 2026-12-03). Ten had been the
+  user's rule from the first pages (11zl, "nobody reads a manual"), with no technical reason;
+  it left out rules no picture shows, as flight time being the reload or an upgrade lasting the
+  campaign. The test now holds every caption, the controller's and the wheel's too, to twenty
+  words in every language (English alone was counted before), and the caption keeps three lines
+  of room so the panel never changes height between pages: at 1280×800 and 1024×768, in English
+  and German, the longest caption drafted (twenty words) took two lines and the panel 573 pixels.
+  Most captions still want a dozen words; the extra is for what the picture cannot say.
