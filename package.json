@@ -27,6 +27,7 @@
     "soak": "tsx tools/headless/src/soak.ts",
     "credits": "tsx packages/client/src/writeCredits.ts",
     "licences": "tsx tools/licences/src/write.ts",
+    "texts": "tsx tools/texts/src/serve.ts",
     "check": "tsx tools/check.ts",
     "supporter:check": "tsc -p supporter --noEmit && prettier --check --ignore-path .prettierignore supporter"
   },

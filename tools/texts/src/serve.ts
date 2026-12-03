@@ -1,0 +1,120 @@
+// `npm run texts [-- --port 8090]`: the game's texts, every language side by
+// side, edited in a page and saved back into their files. A tool for the repository only: no
+// build or release carries it. It listens on this machine alone and answers only requests
+// addressed to it by that name, so no web page elsewhere can write through it.
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { LANGUAGES, LANGUAGE_NAMES } from '@bollfort/config';
+
+import {
+  collectionVersion,
+  committedTexts,
+  findCollections,
+  save,
+  textsOf,
+  type Edit,
+} from './files.js';
+import { SECTION_TITLES } from './sections.js';
+import { findUsage } from './usage.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../../..');
+const portArg = process.argv.indexOf('--port');
+const port = portArg >= 0 ? Number(process.argv[portArg + 1]) : 8090;
+
+/** Everything the page shows, read afresh: the files may have changed since the last look. */
+function payload(): unknown {
+  const collections = findCollections(root);
+  const committedAll = committedTexts(collections, root);
+  const all = collections.map((collection) => ({
+    collection,
+    texts: textsOf(collection, root),
+    committed: committedAll.get(collection.id)!,
+    version: collectionVersion(collection, root),
+  }));
+  const keys = new Set(all.flatMap(({ texts }) => Object.keys(texts.en)));
+  const usage = findUsage(root, keys);
+  return {
+    // For the uses' links into the editor, `vscode://file/<root>/<file>:<line>`.
+    root: root.replace(/\\/g, '/'),
+    languages: LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] })),
+    sectionTitles: SECTION_TITLES,
+    collections: all.map(({ collection, texts, committed, version }) => ({
+      ...collection,
+      version,
+      keys: Object.keys(texts.en).map((key) => ({
+        key,
+        texts: Object.fromEntries(LANGUAGES.map((l) => [l, texts[l][key] ?? null])),
+        committed: Object.fromEntries(LANGUAGES.map((l) => [l, committed[l][key] ?? null])),
+        usage: usage.get(key),
+      })),
+    })),
+  };
+}
+
+function send(response: ServerResponse, status: number, type: string, body: string): void {
+  response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  response.end(body);
+}
+
+function json(response: ServerResponse, status: number, value: unknown): void {
+  send(response, status, 'application/json; charset=utf-8', JSON.stringify(value));
+}
+
+async function body(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+interface SaveRequest {
+  versions: Record<string, string>;
+  edits: Edit[];
+}
+
+const server = createServer((request, response) => {
+  void (async () => {
+    // Only this machine, by the name the page was opened at: a page elsewhere reaching
+    // localhost through a name of its own (DNS rebinding) is turned away.
+    const host = request.headers.host ?? '';
+    if (host !== `localhost:${port}` && host !== `127.0.0.1:${port}`) {
+      send(response, 403, 'text/plain', 'Forbidden');
+      return;
+    }
+    const url = new URL(request.url ?? '/', `http://${host}`);
+    if (request.method === 'GET' && url.pathname === '/') {
+      send(
+        response,
+        200,
+        'text/html; charset=utf-8',
+        readFileSync(join(here, 'page.html'), 'utf8'),
+      );
+    } else if (request.method === 'GET' && url.pathname === '/api/texts') {
+      json(response, 200, payload());
+    } else if (request.method === 'POST' && url.pathname === '/api/save') {
+      // A JSON body is what a cross-site form cannot send without the browser asking first,
+      // and this server never answers that asking.
+      if (!(request.headers['content-type'] ?? '').startsWith('application/json')) {
+        send(response, 415, 'text/plain', 'JSON only');
+        return;
+      }
+      const { versions, edits } = JSON.parse(await body(request)) as SaveRequest;
+      const result = save(root, findCollections(root), versions, edits);
+      for (const path of result.written) console.log(`wrote ${path}`);
+      const status = result.conflicts.length > 0 ? 409 : result.problems.length > 0 ? 422 : 200;
+      json(response, status, result);
+    } else {
+      send(response, 404, 'text/plain', 'Not found');
+    }
+  })().catch((error: unknown) => {
+    console.error(error);
+    send(response, 500, 'text/plain', String(error));
+  });
+});
+
+server.listen(port, '127.0.0.1', () => {
+  console.log(`The texts, at http://localhost:${port}/ (Ctrl+C to stop)`);
+});

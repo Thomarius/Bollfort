@@ -13602,3 +13602,31 @@ tournament is made and played in every match.
   no pills at all, now reads the match's rules from the table: rounds, lives, towers, mutators.
 - **Not** on the tournament's end screen (the user's), and a rolled match ignores them as it
   ignores the towers.
+
+## 16zw. The texts editor (2026-12-03, tools/texts)
+
+The user wanted to review every in-game text in all three languages at once, edit it, and have
+it saved back correctly, sorted by where it is used.
+
+- **A tool of the repository, never in a build**: `npm run texts` serves one page on
+  `localhost:8090` (`tools/texts`, plain Node, no new package). It answers only requests
+  addressed to `localhost` or `127.0.0.1` by name, and a save only as JSON, so a page elsewhere
+  cannot write through it.
+- **Every text there is**: the shared locale (`config/locale/`, grouped by key prefix, a readable
+  title each in `sections.ts`, a new prefix shown as itself), the styles' own `texts.json`, and the
+  supporter styles' in a group of their own where the package is checked out, saved back into
+  its files (the user's).
+- **Where each is used**: the code searched for each key named whole (`.ts`, `.js`, `.html`,
+  tests left out), and for keys put together at runtime by a template's shape
+  (`` `${style}.call.${phase}` ``) or a prefix joined with `+`. Ten keys are not found by name:
+  the eight settings values `storedChoice.ts` builds from a prefix passed in elsewhere, and
+  `menu.play` and `lobby.towerAria`, named only in tests as of this entry.
+- **One Save for every pending edit, all or nothing** (the user's): refused whole if any edit
+  breaks the locale test's rules (placeholders as English's, the disclaimer's two names) or
+  empties a text, or if a file changed on disk since the page read it; Reload keeps the edits.
+  Only values change: each file is written as `JSON.stringify(…, null, 2)` and a newline, which
+  a test checks gives every file back byte for byte, so a saved edit is a one-line diff.
+- **Filters** for the review: unsaved edits, changed since the last commit (one `git cat-file
+--batch` a repository; a `git show` a file took 1.4 s), much longer than English (over 1.3
+  times and 8 characters, where a screen may overflow; 103 rows at first), problems, and not
+  found by name. Keys are neither added nor renamed here: that stays with the code.

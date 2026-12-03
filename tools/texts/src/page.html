@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bollfort texts</title>
+    <style>
+      :root {
+        --line: #d6d3cc;
+        --muted: #6b675f;
+        --edited: #fff3c4;
+        --problem: #c62828;
+        --committed: #1e6fd9;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        color: #222;
+        background: #f6f5f2;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        grid-template-rows: auto 1fr;
+        height: 100vh;
+      }
+      header {
+        grid-column: 1 / 3;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 14px;
+        background: #2b2a27;
+        color: #fff;
+      }
+      header h1 {
+        font-size: 16px;
+        margin: 0 8px 0 0;
+      }
+      header input[type='search'] {
+        flex: 1;
+        max-width: 420px;
+        padding: 5px 8px;
+      }
+      header .spacer {
+        flex: 1;
+      }
+      header button,
+      header select {
+        padding: 5px 10px;
+      }
+      #save {
+        font-weight: 600;
+      }
+      #save:enabled {
+        background: #f2c94c;
+      }
+      #status {
+        font-size: 13px;
+        color: #ddd;
+      }
+      nav {
+        overflow: auto;
+        border-right: 1px solid var(--line);
+        padding: 8px 0;
+        background: #fff;
+      }
+      nav h2 {
+        font-size: 12px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 12px 12px 4px;
+      }
+      nav a {
+        display: flex;
+        justify-content: space-between;
+        padding: 2px 12px;
+        color: inherit;
+        text-decoration: none;
+      }
+      nav a:hover {
+        background: #eee;
+      }
+      nav a .count {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      nav a.hidden,
+      nav h2.hidden {
+        display: none;
+      }
+      main {
+        overflow: auto;
+        padding: 0 14px 40px;
+      }
+      #problems {
+        margin: 10px 0;
+        padding: 8px 12px;
+        border: 1px solid var(--problem);
+        background: #fdecea;
+        white-space: pre-wrap;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+      #problems:empty {
+        display: none;
+      }
+      section h3 {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0;
+        padding: 10px 0 6px;
+        background: #f6f5f2;
+        font-size: 15px;
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        border-bottom: 1px solid var(--line);
+      }
+      section h3 small {
+        font-weight: normal;
+        color: var(--muted);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 240px repeat(3, 1fr);
+        gap: 6px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .row.hidden,
+      section.hidden {
+        display: none;
+      }
+      .head {
+        top: 41px;
+        position: sticky;
+        z-index: 1;
+        background: #f6f5f2;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 4px 0;
+      }
+      .key {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        word-break: break-all;
+        border-left: 3px solid transparent;
+        padding-left: 6px;
+      }
+      .row.committed .key {
+        border-left-color: var(--committed);
+      }
+      .chips span {
+        display: inline-block;
+        background: #e6e1d6;
+        border-radius: 3px;
+        padding: 0 4px;
+        margin: 2px 2px 0 0;
+      }
+      .key details {
+        margin-top: 4px;
+        color: var(--muted);
+      }
+      .key details summary {
+        cursor: pointer;
+      }
+      .key details a {
+        display: block;
+        color: var(--committed);
+      }
+      .key .runtime {
+        font-style: italic;
+      }
+      .cell label {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      textarea {
+        width: 100%;
+        font: inherit;
+        padding: 4px 6px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        resize: vertical;
+        field-sizing: content;
+        min-height: 2.1em;
+        background: #fff;
+      }
+      textarea.edited {
+        background: var(--edited);
+      }
+      textarea.problem {
+        border-color: var(--problem);
+        outline: 1px solid var(--problem);
+      }
+      textarea.longer {
+        border-right: 4px solid #e08a00;
+      }
+      .note {
+        font-size: 11px;
+        color: var(--problem);
+      }
+      .legend {
+        font-size: 12px;
+        color: #ddd;
+      }
+      .legend b {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        vertical-align: middle;
+        margin: 0 3px 0 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Bollfort texts</h1>
+      <input id="search" type="search" placeholder="Search keys and texts in every language" />
+      <select id="filter">
+        <option value="all">All texts</option>
+        <option value="edited">Unsaved edits</option>
+        <option value="committed">Changed since the last commit</option>
+        <option value="longer">Much longer than English</option>
+        <option value="problem">Problems</option>
+        <option value="unused">Not found by name in the code</option>
+      </select>
+      <span class="legend"
+        ><b style="background: var(--edited)"></b>unsaved<b style="background: var(--committed)"></b
+        >since commit<b style="background: #e08a00"></b>longer</span
+      >
+      <span class="spacer"></span>
+      <span id="status"></span>
+      <button id="reload" title="Read the files again; unsaved edits are kept">Reload</button>
+      <button id="save" disabled>Save</button>
+    </header>
+    <nav id="nav"></nav>
+    <main id="main">
+      <div id="problems"></div>
+      <div id="sections"></div>
+    </main>
+    <script>
+      'use strict';
+
+      let data = null;
+      /** Unsaved edits: `collection|language|key|form` to the text as typed. */
+      const edits = new Map();
+      /** Every row drawn, for filtering: { element, collection, entry, section }. */
+      let rows = [];
+
+      const $ = (id) => document.getElementById(id);
+      const el = (tag, props = {}, ...children) => {
+        const node = document.createElement(tag);
+        Object.assign(node, props);
+        for (const child of children) node.append(child);
+        return node;
+      };
+      const editId = (collection, language, key, form) =>
+        `${collection}|${language}|${key}|${form ?? ''}`;
+
+      function placeholders(text) {
+        const found = new Set();
+        const forms = text === null ? [] : typeof text === 'string' ? [text] : Object.values(text);
+        for (const form of forms) for (const m of form.matchAll(/\{(\w+)\}/g)) found.add(m[1]);
+        return [...found].sort().join(',');
+      }
+
+      /** A text as it would be saved: the file's, with this page's unsaved edits over it. */
+      function current(collection, entry, language) {
+        const text = entry.texts[language];
+        if (text === null) return null;
+        if (typeof text === 'string') {
+          return edits.get(editId(collection.id, language, entry.key)) ?? text;
+        }
+        const forms = {};
+        for (const [form, value] of Object.entries(text)) {
+          forms[form] = edits.get(editId(collection.id, language, entry.key, form)) ?? value;
+        }
+        return forms;
+      }
+
+      const lengthOf = (text) =>
+        text === null ? 0 : typeof text === 'string' ? text.length : (text.other ?? '').length;
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+      /** What is wrong with a language's text: the locale test's rules, and emptiness. */
+      function problemOf(collection, entry, language) {
+        const text = current(collection, entry, language);
+        if (text === null) return 'missing';
+        const forms = typeof text === 'string' ? [text] : Object.values(text);
+        if (forms.some((form) => form.trim() === '')) return 'empty';
+        const want = placeholders(current(collection, entry, 'en'));
+        const have = placeholders(text);
+        if (want !== have) return `placeholders {${have}}, English has {${want}}`;
+        return null;
+      }
+
+      function longer(collection, entry, language) {
+        if (language === 'en') return false;
+        const en = lengthOf(current(collection, entry, 'en'));
+        const own = lengthOf(current(collection, entry, language));
+        return own > en * 1.3 && own - en > 8;
+      }
+
+      function changedSinceCommit(entry) {
+        return data.languages.some(({ code }) => !same(entry.texts[code], entry.committed[code]));
+      }
+
+      /** The sections a collection's keys fall into: the game's by prefix, a style's whole. */
+      function sectionsOf(collection) {
+        if (collection.group !== 'game') {
+          const name = collection.keys.find((e) => e.key === `style.${collection.style}`);
+          const title = name ? name.texts.en : collection.style;
+          return [
+            { id: collection.id, title, note: collection.files[0], entries: collection.keys },
+          ];
+        }
+        const byPrefix = new Map();
+        for (const entry of collection.keys) {
+          const prefix = entry.key.split('.')[0];
+          if (!byPrefix.has(prefix)) byPrefix.set(prefix, []);
+          byPrefix.get(prefix).push(entry);
+        }
+        return [...byPrefix].map(([prefix, entries]) => ({
+          id: `game:${prefix}`,
+          title: data.sectionTitles[prefix] ?? prefix,
+          note: `${prefix}.*`,
+          entries,
+        }));
+      }
+
+      function usageDetails(entry) {
+        const usage = entry.usage ?? { exact: [], built: [] };
+        const total = usage.exact.length + usage.built.length;
+        const details = el('details');
+        if (total === 0) {
+          // A key made of parts held apart (`${prefix}.${value}`) cannot be told by its shape.
+          const none = el('div', {
+            textContent: 'not found by name in the code',
+            title: 'Unused, or put together from parts the search cannot see',
+          });
+          return none;
+        }
+        const parts = [];
+        if (usage.exact.length) parts.push(`used ${usage.exact.length}×`);
+        if (usage.built.length) parts.push(`built at runtime ${usage.built.length}×`);
+        details.append(el('summary', { textContent: parts.join(', ') }));
+        const link = (use, runtime) =>
+          el('a', {
+            href: `vscode://file/${data.root}/${use.file}:${use.line}`,
+            textContent: `${use.file}:${use.line}`,
+            className: runtime ? 'runtime' : '',
+            title: runtime ? 'The key is put together here at runtime' : 'Open in VS Code',
+          });
+        for (const use of usage.exact) details.append(link(use, false));
+        for (const use of usage.built) details.append(link(use, true));
+        return details;
+      }
+
+      function textBox(collection, entry, language, form, original) {
+        const id = editId(collection.id, language, entry.key, form);
+        const box = el('textarea', { value: edits.get(id) ?? original, spellcheck: true });
+        box.lang = language === 'en' ? 'en-GB' : 'de';
+        box.rows = 1;
+        box.addEventListener('input', () => {
+          if (box.value === original) edits.delete(id);
+          else edits.set(id, box.value);
+          refreshRow(rows.find((r) => r.entry === entry && r.collection === collection));
+          refreshStatus();
+        });
+        return box;
+      }
+
+      function drawRow(collection, entry, section) {
+        const keyCell = el('div', { className: 'key' }, entry.key);
+        const enPlaceholders = placeholders(entry.texts.en);
+        if (enPlaceholders) {
+          const chips = el('div', { className: 'chips' });
+          for (const name of enPlaceholders.split(','))
+            chips.append(el('span', { textContent: `{${name}}` }));
+          keyCell.append(chips);
+        }
+        if (typeof entry.texts.en === 'object' && entry.texts.en !== null) {
+          keyCell.append(el('div', { className: 'chips' }, el('span', { textContent: 'plural' })));
+        }
+        keyCell.append(usageDetails(entry));
+        const element = el('div', { className: 'row' }, keyCell);
+        const cells = {};
+        for (const { code } of data.languages) {
+          const text = entry.texts[code];
+          const cell = el('div', { className: 'cell' });
+          const boxes = [];
+          if (text === null) {
+            cell.append(el('div', { className: 'note', textContent: 'missing in the file' }));
+          } else if (typeof text === 'string') {
+            const box = textBox(collection, entry, code, undefined, text);
+            boxes.push({ box, form: undefined, original: text });
+            cell.append(box);
+          } else {
+            for (const [form, value] of Object.entries(text)) {
+              const box = textBox(collection, entry, code, form, value);
+              boxes.push({ box, form, original: value });
+              cell.append(el('label', { textContent: form }), box);
+            }
+          }
+          const note = el('div', { className: 'note' });
+          cell.append(note);
+          cells[code] = { boxes, note };
+          element.append(cell);
+        }
+        const row = { element, collection, entry, section, cells };
+        refreshRow(row);
+        return row;
+      }
+
+      function refreshRow(row) {
+        const { collection, entry } = row;
+        row.problem = false;
+        row.longer = false;
+        row.edited = false;
+        for (const { code } of data.languages) {
+          const { boxes, note } = row.cells[code];
+          const problem = problemOf(collection, entry, code);
+          const long = longer(collection, entry, code);
+          row.problem ||= problem !== null;
+          row.longer ||= long;
+          note.textContent = problem ?? '';
+          for (const { box, form } of boxes) {
+            const edited = edits.has(editId(collection.id, code, entry.key, form));
+            row.edited ||= edited;
+            box.classList.toggle('edited', edited);
+            box.classList.toggle('problem', problem !== null);
+            box.classList.toggle('longer', long);
+          }
+        }
+        row.element.classList.toggle('committed', changedSinceCommit(entry));
+      }
+
+      function draw() {
+        const nav = $('nav');
+        const main = $('sections');
+        nav.replaceChildren();
+        main.replaceChildren();
+        rows = [];
+        const groups = [
+          ['game', 'Game'],
+          ['style', 'Styles'],
+          ['supporter', 'Supporter styles'],
+        ];
+        for (const [group, groupTitle] of groups) {
+          const collections = data.collections.filter((c) => c.group === group);
+          if (collections.length === 0) continue;
+          const heading = el('h2', { textContent: groupTitle });
+          nav.append(heading);
+          for (const collection of collections) {
+            for (const section of sectionsOf(collection)) {
+              const element = el('section', { id: section.id });
+              const head = el(
+                'div',
+                { className: 'row head' },
+                el('div', { textContent: 'Key' }),
+                ...data.languages.map(({ name }) => el('div', { textContent: name })),
+              );
+              element.append(
+                el('h3', {}, section.title, el('small', { textContent: section.note })),
+                head,
+              );
+              const count = el('span', { className: 'count' });
+              const link = el(
+                'a',
+                { href: `#${section.id}` },
+                el('span', { textContent: section.title }),
+                count,
+              );
+              section.element = element;
+              section.link = link;
+              section.count = count;
+              section.heading = heading;
+              for (const entry of section.entries) {
+                const row = drawRow(collection, entry, section);
+                rows.push(row);
+                element.append(row.element);
+              }
+              nav.append(link);
+              main.append(element);
+            }
+          }
+        }
+        applyFilter();
+        refreshStatus();
+      }
+
+      function matches(row, query, filter) {
+        if (filter === 'edited' && !row.edited) return false;
+        if (filter === 'committed' && !changedSinceCommit(row.entry)) return false;
+        if (filter === 'longer' && !row.longer) return false;
+        if (filter === 'problem' && !row.problem) return false;
+        if (filter === 'unused') {
+          const usage = row.entry.usage ?? { exact: [], built: [] };
+          if (usage.exact.length + usage.built.length > 0) return false;
+        }
+        if (query === '') return true;
+        if (row.entry.key.toLowerCase().includes(query)) return true;
+        return data.languages.some(({ code }) =>
+          JSON.stringify(current(row.collection, row.entry, code) ?? '')
+            .toLowerCase()
+            .includes(query),
+        );
+      }
+
+      function applyFilter() {
+        const query = $('search').value.trim().toLowerCase();
+        const filter = $('filter').value;
+        const shown = new Map();
+        for (const row of rows) {
+          const visible = matches(row, query, filter);
+          row.element.classList.toggle('hidden', !visible);
+          shown.set(row.section, (shown.get(row.section) ?? 0) + (visible ? 1 : 0));
+        }
+        const headings = new Map();
+        for (const [section, count] of shown) {
+          headings.set(section.heading, (headings.get(section.heading) ?? 0) + count);
+          section.element.classList.toggle('hidden', count === 0);
+          section.link.classList.toggle('hidden', count === 0);
+          section.count.textContent =
+            count === section.entries.length
+              ? String(count)
+              : `${count} / ${section.entries.length}`;
+        }
+        for (const [heading, count] of headings) heading.classList.toggle('hidden', count === 0);
+      }
+
+      function refreshStatus() {
+        const count = edits.size;
+        $('save').disabled = count === 0;
+        $('save').textContent =
+          count === 0 ? 'Save' : `Save ${count} edit${count === 1 ? '' : 's'}`;
+      }
+
+      /** Reads the files again, keeping unsaved edits, less any the files now already say. */
+      async function load() {
+        $('status').textContent = 'Reading…';
+        const response = await fetch('/api/texts');
+        data = await response.json();
+        const scroll = $('main').scrollTop;
+        for (const [id, value] of [...edits]) {
+          const [collectionId, language, key, form] = id.split('|');
+          const entry = data.collections
+            .find((c) => c.id === collectionId)
+            ?.keys.find((e) => e.key === key);
+          const text = entry?.texts[language];
+          const original = typeof text === 'string' ? text : text?.[form];
+          if (original === undefined || original === value) edits.delete(id);
+        }
+        draw();
+        $('main').scrollTop = scroll;
+        $('status').textContent = `${rows.length} texts`;
+      }
+
+      async function saveAll() {
+        const versions = Object.fromEntries(data.collections.map((c) => [c.id, c.version]));
+        const list = [...edits].map(([id, value]) => {
+          const [collection, language, key, form] = id.split('|');
+          return form === ''
+            ? { collection, language, key, value }
+            : { collection, language, key, form, value };
+        });
+        $('save').disabled = true;
+        $('status').textContent = 'Saving…';
+        const response = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ versions, edits: list }),
+        });
+        const result = await response.json();
+        if (response.ok) {
+          edits.clear();
+          $('problems').textContent = '';
+          await load();
+          $('status').textContent = `Saved: ${result.written.join(', ') || 'nothing changed'}`;
+          return;
+        }
+        refreshStatus();
+        $('status').textContent = 'Not saved';
+        $('problems').textContent =
+          result.conflicts.length > 0
+            ? `Not saved: these files changed on disk since they were read: ${result.conflicts.join(', ')}.\n` +
+              'Reload to read them again; your edits are kept.'
+            : `Not saved, nothing was written:\n${result.problems.join('\n')}`;
+        $('main').scrollTop = 0;
+      }
+
+      $('search').addEventListener('input', applyFilter);
+      $('filter').addEventListener('change', applyFilter);
+      $('reload').addEventListener('click', () => {
+        $('problems').textContent = '';
+        void load();
+      });
+      $('save').addEventListener('click', () => void saveAll());
+      window.addEventListener('beforeunload', (event) => {
+        if (edits.size > 0) event.preventDefault();
+      });
+      void load();
+    </script>
+  </body>
+</html>

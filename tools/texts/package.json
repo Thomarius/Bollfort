@@ -1,0 +1,13 @@
+{
+  "name": "@bollfort/texts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/serve.ts"
+  },
+  "dependencies": {
+    "@bollfort/config": "*"
+  }
+}
