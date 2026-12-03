@@ -109,7 +109,8 @@ export interface TeamState {
   id: number;
   /**
    * Lives left in the pool: the sum of every member's continues at the start. A member
-   * who fails to seal spends one; failing with none left puts the whole team out.
+   * who fails to seal spends one; failing with none left puts that member out, or the whole
+   * team under `elimination.teamOutTogether`.
    */
   continuesRemaining: number;
   /** The pool as it started, so a continue can count how many the team has spent. */

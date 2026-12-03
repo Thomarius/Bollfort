@@ -13,7 +13,10 @@ import { onLanguageChange, t } from './i18n.js';
 export function watchingText(state: MatchState, humanPlayer: number): string | null {
   const me = state.players[humanPlayer];
   if (me === undefined || !me.eliminated || state.phase === 'game_over') return null;
-  return isTeamMatch(state) ? t('watching.outTeam') : t('watching.out');
+  if (!isTeamMatch(state)) return t('watching.out');
+  // A member out alone while the rest of the team plays on (the user's, 2026-12-03).
+  const teamIn = state.players.some((p) => p.team === me.team && !p.eliminated);
+  return teamIn ? t('watching.outTeamPlays') : t('watching.outTeam');
 }
 
 export class WatchingStrip {

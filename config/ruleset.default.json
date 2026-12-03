@@ -237,6 +237,7 @@
     "onZeroEnclosedCastles": true,
     "simultaneousIsDraw": true,
     "allOutOnPoints": true,
+    "teamOutTogether": false,
     "continues": 2,
     "extraCannonsPerContinue": 1,
     "resetPieceScheduleOnContinue": true,

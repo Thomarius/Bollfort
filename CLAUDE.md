@@ -202,8 +202,8 @@ Full detail in PLAN.md §1. The parts that surprise people:
   the island, and nothing is saved towards one — so cost 3 needs a second castle held. A ready
   impact tower (Big Bertha) always fires first, whatever the click aims at. `docs/SPECIAL_TOWERS.md`.
 - **Every match is a team match**; free-for-all is teams of one. Teams share a score (the
-  sum of their members') and a pool of lives, and a member failing with the pool empty
-  takes the whole team out. Teammates may build on each other's islands — people only by
+  sum of their members') and a pool of lives; a member failing with the pool empty goes out
+  alone, and the rest play on and may still win (2026-12-03, PLAN §1.8). Teammates may build on each other's islands — people only by
   default. A placed block belongs to the island, not to whoever placed it.
 - **Seats are shuffled onto islands at the start**, server and local alike — except three
   and four teams of two, dealt onto one of the pattern's fair `teamLayouts`, drawn by
@@ -216,7 +216,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 48 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in

@@ -836,6 +836,15 @@ export const RulesetSchema = z
        */
       allOutOnPoints: z.boolean().default(false),
       /**
+       * Whether a member failing with the team's pool of lives empty puts the whole team out,
+       * sealed members too, and the pool's lives go to failing members in seat order. Off in
+       * the default ruleset (the user's, 2026-12-03): only that member goes out, the rest play
+       * on and may still win, and where fewer lives are left than members failing, who gets
+       * one is drawn from the seed. On by default so recordings made before replay as they
+       * ended.
+       */
+      teamOutTogether: z.boolean().default(true),
+      /**
        * Lives. Failing to seal a castle spends one instead of ending the match: the
        * island is wiped, a fresh castle is chosen, and a new ring is raised around it.
        * Zero means failing is final, which is how the game behaved before this existed.

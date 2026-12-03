@@ -137,8 +137,51 @@ describe('lives, together', () => {
     expect(state.teams[1]!.continuesRemaining).toBe(2);
   });
 
-  it('puts the whole team out when a member fails with the pool empty', () => {
+  it('puts only the failing member out when the pool is empty, the rest playing on', () => {
     const state = teamed(uncapped, 0);
+    breach(state, 1);
+    resolve(state);
+    expect(state.players[1]!.eliminated).toBe(true);
+    expect(state.players[0]!.eliminated).toBe(false);
+    expect(state.phase).not.toBe('game_over');
+    // Their island is rubble, as anyone's out: no gun of theirs is left.
+    expect(state.cannons.some((c) => c.owner === 1)).toBe(false);
+  });
+
+  it('draws who gets the last life when more members fail, the same from the same seed', () => {
+    const survivorOf = (seed: number): number => {
+      const state = teamed(uncapped, 1);
+      state.seed = seed;
+      breach(state, 0);
+      breach(state, 1);
+      resolve(state);
+      const left = [0, 1].filter((p) => !state.players[p]!.eliminated);
+      expect(left).toHaveLength(1);
+      expect(state.teams[0]!.continuesRemaining).toBe(0);
+      return left[0] as number;
+    };
+    const drawn = Array.from({ length: 16 }, (_, i) => survivorOf(i + 1));
+    // Drawn, not by seat: each member gets it for some seed.
+    expect(new Set(drawn)).toEqual(new Set([0, 1]));
+    expect(survivorOf(5)).toBe(survivorOf(5));
+  });
+
+  it('lets a team down to one member win, every member sharing it', () => {
+    const state = teamed(uncapped, 0);
+    breach(state, 1);
+    resolve(state, 1);
+    breach(state, 2);
+    resolve(state, 2);
+    expect(state.phase).toBe('game_over');
+    expect(state.endedBy).toBe('elimination');
+    expect(state.winners).toEqual([0, 1]);
+  });
+
+  it('puts the whole team out under teamOutTogether, as before', () => {
+    const state = teamed(
+      { ...uncapped, elimination: { ...uncapped.elimination, teamOutTogether: true } },
+      0,
+    );
     breach(state, 1);
     resolve(state);
     // Player 0 sealed perfectly, and is out with their teammate.

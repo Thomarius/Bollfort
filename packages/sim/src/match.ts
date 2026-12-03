@@ -559,19 +559,31 @@ function resolveRound(state: MatchState): void {
       : !p.eliminated && p.enclosedCastles === 0 && state.ruleset.elimination.onZeroEnclosedCastles,
   );
 
-  // Lives first, in seat order, from each team's pool. A member failing with the pool
-  // empty puts the whole team out — even members who sealed, which is intended: the rest
-  // of a team a life short would very likely lose on score anyway.
+  // Lives first, from each team's pool. A member failing with the pool empty goes out alone,
+  // and the rest of the team plays on and may still win (the user's, 2026-12-03); where fewer
+  // lives are left than members failing, who gets one is drawn, never the lower seat. Under
+  // `teamOutTogether`, as before: lives in seat order, and a member failing with the pool
+  // empty puts the whole team out, sealed members too. A campaign's team fails together by
+  // its own rule (`teamHoldsNone`), every member at once, so either reads alike there.
+  const together = state.ruleset.elimination.teamOutTogether;
+  const order = together
+    ? failing
+    : streamFor(state.seed, 'lives')
+        .fork(`round${state.round}`)
+        .shuffle([...failing]);
   const doomed = new Set<number>();
+  const outAlone = new Set<number>();
   const continuing = new Set<number>();
-  for (const player of failing) {
+  for (const player of order) {
     const team = state.teams[player.team] as TeamState;
     if (doomed.has(team.id)) continue;
     if (team.continuesRemaining > 0) {
       team.continuesRemaining--;
       continuing.add(player.id);
-    } else {
+    } else if (together) {
       doomed.add(team.id);
+    } else {
+      outAlone.add(player.id);
     }
   }
 
@@ -580,7 +592,7 @@ function resolveRound(state: MatchState): void {
     if (player.eliminated) continue;
     const team = state.teams[player.team] as TeamState;
 
-    if (doomed.has(team.id)) {
+    if (doomed.has(team.id) || outAlone.has(player.id)) {
       player.eliminated = true;
       player.eliminatedRound = state.round;
       player.cannonsToPlace = 0;

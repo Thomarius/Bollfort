@@ -235,8 +235,13 @@ forfeited. `maxRounds: null` lifts the cap for tests; no host can choose it.
   their damage).
 - **Pooled lives**: a team starts with the sum of its members' continues; a member who
   fails spends one, and their own island is wiped as in §1.5. **A member failing with the
-  pool empty puts the whole team out**, sealed members included. The continue bonus counts
-  the team's lives spent, capped by `elimination.maxExtraCannons` (3).
+  pool empty goes out alone** (the user's, 2026-12-03): their island stays rubble, their
+  banked points still count to the team's, and the rest play on and may still win, a win
+  every member shares. Where fewer lives are left than members failing in one round, who
+  gets one is drawn from the seed, never the lower seat. Until then the whole team went
+  out, sealed members included; `elimination.teamOutTogether` keeps that for older
+  recordings. The continue bonus counts the team's lives spent, capped by
+  `elimination.maxExtraCannons` (3).
 - **Helping build**: a player may place pieces on a teammate's island, from their own
   queue. `teams.crossIslandBuild` says who may — `humans` by default, since a bot laying
   wall against a person's plan would be infuriating. The wall belongs to the island's

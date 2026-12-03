@@ -32,6 +32,16 @@ describe('the strip for a player who is out', () => {
     expect(watchingText(s, 1)).toBe('Your team is out — watching');
   });
 
+  it('says the team plays on when only this member is out', () => {
+    const s = state([
+      { eliminated: true, team: 0 },
+      { eliminated: false, team: 0 },
+      { eliminated: false, team: 1 },
+      { eliminated: false, team: 1 },
+    ]);
+    expect(watchingText(s, 0)).toBe("You're out — your team plays on, watching");
+  });
+
   it('goes at the end, and never shows for a spectator', () => {
     const over = state(
       [

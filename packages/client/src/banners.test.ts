@@ -77,6 +77,33 @@ describe('island banners', () => {
     ]);
   });
 
+  it('names the member out while the team plays on, and the team once all are out', () => {
+    const member = (id: number, team: number, eliminated: boolean) => ({
+      id,
+      name: ['Ada', 'Bo', 'Cy', 'Di'][id],
+      team,
+      eliminated,
+      eliminatedRound: 4,
+    });
+    const playingOn = state(500, [
+      member(0, 0, true),
+      member(1, 0, false),
+      member(2, 1, false),
+      member(3, 1, false),
+    ]);
+    expect(bannersFor(playingOn, new Map()).map((b) => b.detail)).toEqual(['Ada, round 4']);
+    const allOut = state(500, [
+      member(0, 0, true),
+      member(1, 0, true),
+      member(2, 1, false),
+      member(3, 1, false),
+    ]);
+    expect(bannersFor(allOut, new Map()).map((b) => b.detail)).toEqual([
+      'Team A, round 4',
+      'Team A, round 4',
+    ]);
+  });
+
   it('clears the board once the match is over', () => {
     const over = state(500, [knockedOut(0, 'Ada'), alive(1, 'Bo')], 'game_over');
     expect(bannersFor(over, new Map())).toEqual([]);

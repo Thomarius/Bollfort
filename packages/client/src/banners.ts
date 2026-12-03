@@ -74,8 +74,11 @@ export function bannersFor(
   if (state.phase === 'game_over' && !atEnd) return [];
 
   const out: BannerText[] = [];
-  // In a team match the lives are the team's, and a knockout takes the whole team.
+  // In a team match the lives are the team's; a member out alone, the rest playing on, is named,
+  // and a team all out is named as the team (the user's, 2026-12-03).
   const teamed = isTeamMatch(state);
+  const teamOut = (team: number): boolean =>
+    state.players.every((p) => p.team !== team || p.eliminated);
   for (const player of state.players as readonly PlayerState[]) {
     // Out for good, and it stays up for the rest of the match so nobody has to
     // remember who is still in it.
@@ -85,7 +88,7 @@ export function bannersFor(
         kind: 'out',
         title: t('banner.out'),
         detail: t('banner.outDetail', {
-          who: teamed ? teamName(state, player.team) : player.name,
+          who: teamed && teamOut(player.team) ? teamName(state, player.team) : player.name,
           round: player.eliminatedRound ?? state.round,
         }),
         urgent: false,

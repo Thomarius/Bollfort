@@ -13554,3 +13554,27 @@ Five notes from the testers, triaged with the user before building.
 - **The lobby's title line**: one pill a mutator wrapped it onto more lines and grew the panel.
   Several mutators are one pill now, "3 mutators", their names on hover, as the HUD's flask shows
   them; one is still its own pill.
+
+## 16zu. A team member out alone (2026-12-03, PLAN §1.8)
+
+Testing Sudden death in versus, the user found a whole team put out the moment any member failed
+with the pool of lives empty — under Sudden death, a team's first failure. That was the rule since
+teams were built, on the reasoning that the rest of a team a life short would very likely lose on
+score anyway.
+
+- **The user's decision**: a member failing with the pool empty goes out alone; the rest play on
+  and may still win, a team win every member shares, the one out too. Everywhere, not only under
+  Sudden death. The out member's island stays rubble that no shot harms and no teammate builds on;
+  their banked points still count to the team's. A lopsided endgame is accepted: with lives it is
+  rare and short, and Sudden death is a mutator.
+- **Who gets the last lives**: where fewer are left than members failing in one round, the order
+  is drawn from `streamFor(seed, 'lives')` forked by round — in every case, since seat order had
+  quietly favoured the lower seat.
+- **Built** as `elimination.teamOutTogether` (off in the default ruleset, on in the schema's
+  default so older recordings replay as they ended; protocol 55). No new state and no hash
+  changed. Everything that asks whether a team is out — the win check, the HUD and scores, a
+  tournament's placing — already asked whether every member was. Two texts said otherwise: the
+  watching strip ("You're out — your team plays on, watching") and an island's out banner, which
+  names the member until the whole team is out.
+- **Measured**: twenty 2v2 Level 5 matches under Sudden death; 11 were won by a team that had lost
+  a member on the way, 7 of the 20 going to the round cap.
