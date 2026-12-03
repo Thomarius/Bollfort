@@ -29,7 +29,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | 1 | `FIRST_MATCH` | Breaking ground | Finish a match or a campaign level. | no |  |  |  | `FIRST_MATCH.png`, `FIRST_MATCH_locked.png` |
 | 2 | `FIRST_WIN` | King of the castle | Win a match. | no |  |  |  | `FIRST_WIN.png`, `FIRST_WIN_locked.png` |
 | 3 | `POCKET` | Pocket money | End a build phase holding a pocket: sealed ground with no castle in it. | no |  |  |  | `POCKET.png`, `POCKET_locked.png` |
-| 4 | `JUST_IN_TIME` | Just in time | With no castle sealed, seal one with your piece in the overtime. | no |  |  |  | `JUST_IN_TIME.png`, `JUST_IN_TIME_locked.png` |
+| 4 | `JUST_IN_TIME` | Just in time | With no castle sealed, seal one with your overtime piece. | no |  |  |  | `JUST_IN_TIME.png`, `JUST_IN_TIME_locked.png` |
 | 5 | `FIRST_BREACH` | Knock knock | Open a rival's sealed castle with one of your shots. | no |  |  |  | `FIRST_BREACH.png`, `FIRST_BREACH_locked.png` |
 | 6 | `READ_THE_MANUAL` | Read the manual | Open every page of How to play. | no |  |  |  | `READ_THE_MANUAL.png`, `READ_THE_MANUAL_locked.png` |
 | 7 | `FULL_ESTATE` | Four of a kind | End a build phase with all four castles of your island sealed. | no |  |  |  | `FULL_ESTATE.png`, `FULL_ESTATE_locked.png` |
@@ -94,7 +94,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `BIG_BARRAGE` | Kein Stein auf dem anderen | Zerstöre 40 Mauerblöcke in einer Kampfphase. |
 | `LIGHTS_OUT` | Licht aus | Ein Gegner verliert ein Leben nach einer Kampfphase, in der du mehr von seiner Mauer zerstört hast als alle anderen. |
 | `DEMOLITION_CREW` | Fachbetrieb für Rückbau | Zerstöre insgesamt 2.500 Mauerblöcke. |
-| `SEASONED` | Gut gewürzt | Gewinne ein Spiel, in dem jeder gegnerische Bot mindestens Stufe 5 hat. |
+| `SEASONED` | Abgebrüht | Gewinne ein Spiel, in dem jeder gegnerische Bot mindestens Stufe 5 hat. |
 | `WARLORD` | Feldherr | Gewinne ein Spiel, in dem jeder gegnerische Bot mindestens Stufe 8 hat. |
 | `UNTOUCHABLE` | Unantastbar | Spiele ein Spiel zu Ende, ohne ein Leben zu verlieren. |
 | `SOLE_SURVIVOR` | Allein auf weiter Flur | Gewinne vor der letzten Runde, weil alle anderen raus sind. |
@@ -105,7 +105,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `INVINCIBLE` | Ungeschlagen | Gewinne ein Turnier, ohne ein Spiel zu verlieren. |
 | `SPECIAL_DELIVERY` | Sonderlieferung | Kaufe einen Spezialturm. |
 | `ALL_TOWERS` | Turmbau zu Babel | Kaufe jeden der zehn Spezialtürme mindestens einmal. |
-| `BIG_BANG` | Urknall | Zerstöre mit einem Schuss der Dicken Berta 4 Mauerblöcke, oder lande in der Kampagne mit einem 4 Treffer auf Schiffen und Soldaten. |
+| `BIG_BANG` | Urknall | Zerstöre mit einem Schuss der Dicken Berta 4 Mauerblöcke, oder erziele damit in der Kampagne 4 Treffer auf Schiffe und Soldaten. |
 | `HEAVYWEIGHT` | Schwergewicht | Zerstöre mit der Granate der Allerdicksten Berta 10 Mauerblöcke, oder versenke mit ihr in der Kampagne 2 Schiffe. |
 | `ARCHITECT_ZONING` | Bebauungsplan | Besitze 3 Baumeister zugleich, kein Feld in Reichweite von zweien. |
 | `HANDS_FREE` | Freihändig | Öffne mit einer Rakete deines Drohnenturms die umschlossene Burg eines Gegners, oder versenke mit einer in der Kampagne ein Schiff. |

@@ -5,7 +5,7 @@
     "wildwest.call.combat": "Draw!",
     "wildwest.call.build": "Mend the fences!",
     "wildwest.call.cannonPlace": "Roll out the barrels!",
-    "wildwest.call.final": "The last showdown",
+    "wildwest.call.final": "High noon!",
     "wildwest.words": "KA-BLAM!|BOOM!|KA-POW!|BLAM!|KRAKOOM!"
   },
   "de": {
@@ -14,7 +14,7 @@
     "wildwest.call.combat": "Zieht!",
     "wildwest.call.build": "Flickt die Zäune!",
     "wildwest.call.cannonPlace": "Rollt die Fässer raus!",
-    "wildwest.call.final": "Der letzte Showdown",
+    "wildwest.call.final": "Zwölf Uhr mittags!",
     "wildwest.words": "KA-BUMM!|BUMM!|PENG!|KRACH!|WUMMS!"
   },
   "hes": {
@@ -23,7 +23,7 @@
     "wildwest.call.combat": "Zieht!",
     "wildwest.call.build": "Flickt die Zäun!",
     "wildwest.call.cannonPlace": "Rollt die Fässer enaus!",
-    "wildwest.call.final": "De letzte Showdown",
+    "wildwest.call.final": "Zwölf Uhr middaachs!",
     "wildwest.words": "KA-BUMM!|BUMM!|PENG!|KRACH!|WUMMS!"
   }
 }

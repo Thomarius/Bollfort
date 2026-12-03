@@ -30,15 +30,15 @@ describe('the connection badge', () => {
   it('says how far behind the page is, in seconds, which the hosts’ delay was', () => {
     expect(read(40, limits.slowBehindTicks)).toEqual({
       level: 'slow',
-      text: `Behind ${(limits.slowBehindTicks / 30).toFixed(1)} s`,
+      text: `${(limits.slowBehindTicks / 30).toFixed(1)} s behind`,
     });
-    expect(read(40, 25)).toEqual({ level: 'bad', text: 'Behind 0.8 s' });
+    expect(read(40, 25)).toEqual({ level: 'bad', text: '0.8 s behind' });
   });
 
   it('puts the worst first: out of sync over everything, a bad state over a slow one', () => {
     expect(read(500, 30, true)).toEqual({ level: 'bad', text: 'Out of sync' });
     expect(read(limits.badPingMs, limits.slowBehindTicks).text).toMatch(/^Slow link/);
-    expect(read(limits.slowPingMs, limits.badBehindTicks).text).toMatch(/^Behind/);
+    expect(read(limits.slowPingMs, limits.badBehindTicks).text).toMatch(/ s behind$/);
   });
 
   it('says a dropped connection is being got back, and when it is lost, over all else', () => {

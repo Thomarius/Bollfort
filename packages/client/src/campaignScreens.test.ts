@@ -152,9 +152,7 @@ describe('the campaign screens', () => {
     });
     expect(levelEndButton(lost)).toBe('campaign.continueLevel');
     const firstRound = recordLevel(config, start, outcome(false, 0, 1), NOW);
-    expect(levelEndText(config, start, firstRound, false).line).toContain(
-      'played again at no cost',
-    );
+    expect(levelEndText(config, start, firstRound, false).line).toContain('this retry is free');
     expect(levelEndButton(firstRound)).toBe('campaign.tryAgain');
     const legend = campaign('legend');
     const over = recordLevel(config, legend, outcome(false, 0), NOW);
@@ -163,7 +161,7 @@ describe('the campaign screens', () => {
 
     const veteran = recordLevel(config, campaign('veteran'), outcome(false, 0), NOW);
     expect(defeatMarkup(config, veteran)).toContain('Continues left: 1');
-    expect(defeatMarkup(config, veteran)).toContain('Continue: the level again');
+    expect(defeatMarkup(config, veteran)).toContain('Continue: play it again');
     expect(defeatMarkup(config, veteran)).toContain('id="retry-level"');
     const out = recordLevel(config, continueLevel(veteran, NOW), outcome(false, 0), NOW);
     expect(out.finished).toBe(true);
@@ -171,7 +169,7 @@ describe('the campaign screens', () => {
     expect(defeatMarkup(config, out)).not.toContain('retry-level');
     // Lost in its first round: played again for nothing.
     const early = recordLevel(config, campaign('legend'), outcome(false, 0, 1), NOW);
-    expect(defeatMarkup(config, early)).toContain('played again at no cost');
+    expect(defeatMarkup(config, early)).toContain('this retry is free');
     expect(defeatMarkup(config, early)).toContain('Play the level again');
   });
 
@@ -392,7 +390,7 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
       expect(towerShort(variant)).not.toBe('');
       expect(html).toContain(`data-info="${variant}"`);
     }
-    expect(html).toContain('1 cannon cheaper there');
+    expect(html).toContain('1 cannon cheaper then');
     const tower = card.towerOffers[0]?.[0] as TowerVariant;
     const taken = chooseTower(card, 0, tower, NOW);
     expect(introMarkup(config, taken, 'coast', [], null)).toContain(
@@ -403,8 +401,8 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     );
     // The campaign's own levers, not versus play's.
     expect(campaignTowerWhat('biggest2')).toContain('5 seconds');
-    expect(campaignTowerWhat('bertha3')).toContain('2 hits for each tile');
-    expect(campaignTowerWhat('bertha2')).toContain('a hit for each tile');
+    expect(campaignTowerWhat('bertha3')).toContain('each tile on a ship is 2 hits');
+    expect(campaignTowerWhat('bertha2')).toContain('each tile on a ship is a hit');
     expect(campaignTowerWhat('laser3')).toContain('first 2–3 ships');
   });
 

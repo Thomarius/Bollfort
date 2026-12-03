@@ -13636,3 +13636,12 @@ reason }`, puts each in as an unsaved edit, shown with the text it replaces, its
   button to undo it or use it again, and a filter for them; accepting is leaving it, and one Save
   writes the lot. A suggestion made against a text that has changed since is shown but not put
   in; one already saved is not shown; one undone stays undone through a Reload.
+- **The first review** (2026-12-03): every text read for clear, concise and informal arcade
+  wording, 256 changes over 140 keys, all accepted by the user. Rule texts rewritten as whole
+  sentences; texts that said something else fixed (How to play's "Sonst", German's "Du teilst dir
+  den Sieg", the Iron wall's detail, "led after", two upgrade cards where three are offered);
+  Hessian aligned on zerick, Schbiel, gesche, Ferdisch, Burch, iwwer, Feldzuch, and freed of a
+  Franconian and a Saxon word; Dicke Berta everywhere; the callouts' du made ihr. How to play's
+  ten-word rule cut one ("No building on ice."). Left for later: German "…" spacing, the German
+  firewall texts' "Domänen- Netzwerken" (a code change), English contractions, and `menu.play`
+  and `lobby.towerAria`, named only in tests.

@@ -138,7 +138,7 @@ describe('the end of a match', () => {
 
   it('says whether the win came on points', () => {
     const lastStanding = state({ players, winners: [2], endedBy: 'elimination' });
-    expect(endOfMatchText(lastStanding, 2)).toBe('You win');
+    expect(endOfMatchText(lastStanding, 2)).toBe('You win!');
     expect(endOfMatchText(lastStanding, 0)).toBe('Cy wins');
     const onPoints = state({ players, winners: [2], endedBy: 'round_cap' });
     expect(endOfMatchText(onPoints, 0)).toBe('Cy wins on points');
