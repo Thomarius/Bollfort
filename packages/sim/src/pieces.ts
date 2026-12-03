@@ -355,7 +355,7 @@ export function pieceAt(ruleset: Ruleset, seed: number, round: number, index: nu
 }
 
 /**
- * Stiff pieces (docs/MUTATORS.md §4.3): the rotation the piece at this place in the queue is
+ * Stubborn pieces (docs/MUTATORS.md §4.3): the rotation the piece at this place in the queue is
  * dealt in and must go down in, or null when the rules let pieces turn. A pure function of the
  * same coordinates as `pieceAt`, mixed apart from its draw, so every player is dealt the same
  * piece the same way round and nothing is kept in the match.

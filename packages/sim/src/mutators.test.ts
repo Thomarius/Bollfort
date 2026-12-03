@@ -109,7 +109,7 @@ describe('Earthquake', () => {
   });
 });
 
-describe('Stiff pieces', () => {
+describe('Stubborn pieces', () => {
   const stiff: Ruleset = {
     ...defaultRuleset,
     build: { ...defaultRuleset.build, fixedOrientation: true },

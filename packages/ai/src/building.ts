@@ -274,7 +274,7 @@ export class Builder {
   /** Stands down briefly after a fruitless look, rather than retrying every tick. */
   /** A piece laid: the next one's time runs from now. */
   /**
-   * The rotation the piece must go down in under Stiff pieces (docs/MUTATORS.md §4.3), or null:
+   * The rotation the piece must go down in under Stubborn pieces (docs/MUTATORS.md §4.3), or null:
    * only for the piece the bot holds now, whose place in the queue fixes it.
    */
   private dealtRotation(state: MatchState, pieceId: number): number | null {

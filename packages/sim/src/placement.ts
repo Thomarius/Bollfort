@@ -58,7 +58,7 @@ export type Rejection =
   | 'grunt'
   /** The rules have no skipping of cannons (`cannons.skipAfterMisses`). */
   | 'skip_off'
-  /** Stiff pieces: a piece only as it was dealt (docs/MUTATORS.md §4.3). */
+  /** Stubborn pieces: a piece only as it was dealt (docs/MUTATORS.md §4.3). */
   | 'wrong_orientation';
 
 export function playerOf(state: MatchState, id: number): PlayerState | null {
@@ -73,7 +73,7 @@ export function currentPieceId(state: MatchState, playerId: number): number {
 }
 
 /**
- * The one rotation this player's piece may go down in, under Stiff pieces (docs/MUTATORS.md
+ * The one rotation this player's piece may go down in, under Stubborn pieces (docs/MUTATORS.md
  * §4.3), or null when it may be turned at will.
  */
 export function currentRotation(state: MatchState, playerId: number): number | null {

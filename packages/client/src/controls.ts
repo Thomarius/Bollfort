@@ -456,7 +456,7 @@ export class Controls {
   }
 
   /**
-   * The rotation the held piece goes down in: the one it was dealt in under Stiff pieces
+   * The rotation the held piece goes down in: the one it was dealt in under Stubborn pieces
    * (docs/MUTATORS.md §4.3), the player's own turning otherwise.
    */
   private turned(state: MatchState): number {
@@ -464,8 +464,8 @@ export class Controls {
   }
 
   /**
-   * Rotation is only a verb during the build phase, so only there does it speak; and under Stiff
-   * pieces not at all, the piece held as it was dealt.
+   * Rotation is only a verb during the build phase, so only there does it speak; and under
+   * Stubborn pieces not at all, the piece held as it was dealt.
    */
   private rotate(by: number): void {
     if (this.state.phase === 'build' && currentRotation(this.state, this.humanPlayer) !== null) {

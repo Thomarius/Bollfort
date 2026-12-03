@@ -735,7 +735,7 @@ export const RulesetSchema = z
 
     build: z.strictObject({
       /**
-       * Stiff pieces (docs/MUTATORS.md §4.3): each piece is dealt in a rotation drawn from the
+       * Stubborn pieces (docs/MUTATORS.md §4.3): each piece is dealt in a rotation drawn from the
        * seed and goes down only in it. Off by default, so recordings made before it replay.
        */
       fixedOrientation: z.boolean().default(false),
