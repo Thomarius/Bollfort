@@ -615,7 +615,9 @@ player the one their upgrades name. How each works against the fleet (the user's
   by half a tile, as every hit) — at most three on one ship, and two ships at once — and every
   grunt under it. Not capped (the user's: a full hit is hard to time). The cost-3 Bertha's tiles
   count two hits each (`fleetHitsPerTile`, the user's, 2026-11-29: the first sweep had her below
-  the cost-2 one).
+  the cost-2 one). The cost-2 Bertha's middle tile counts two hits, the rest one
+  (`fleetCentreHits`), and she flies at 0.85 of a cannon's flight, as the cost-3 one does (the
+  user's, 2026-12-04: she stood below every stat upgrade, below).
 - **Biggest Bertha**: every ship any tile of her blast reaches sinks outright, its sink points
   to her owner, and every grunt in it dies. Her flight is 5 s in the campaign, versus play's 10 s
   (the user's, 2026-11-29): at 10 s she cost a level more often than she saved one in the first
@@ -710,6 +712,30 @@ took 21 at cost 2 and 46 at cost 3 (10 of them on a tile struck already that bat
 **+12.0 and +26.8** — the cost-3 one beside the Laser. With each tile aimed at once a battle
 (`stoneOncePerBattle`), it took 15 and 33 and gained **+11.7 and +17.2**, in the towers' band and
 the dearer above the cheaper: **switched on** (the user's, 2026-12-01).
+
+**Measured again** (2026-12-04, `soaks/rebalance-1`, the user's, after the campaign's changes):
+the same cells but level 6's Level 4 bot, which cleared it 1 % of the time with any upgrade or none,
+replaced by a Level 8 bot (30 % with none); every upgrade's gain over none, averaged over the six:
+
+| Upgrade                                | Gain               |
+| -------------------------------------- | ------------------ |
+| Lightning Tower 3, 2                   | +28.8, +21.2       |
+| Laser Tower 3, 2                       | +27.3, +24.8       |
+| Fortified Tower 3, 2                   | +20.7, +12.5       |
+| Drone Tower 3, 2                       | +19.5, +17.5       |
+| Subwoofer 3, 2                         | +18.3, +15.3       |
+| Big Bertha 3, 2                        | +14.5, +4.7        |
+| Biggest Bertha 3, 2                    | +13.8, +13.2       |
+| Architect 3, 2                         | +13.3, +13.3       |
+| Quick shells, Icebreaker, Heavy shells | +11.3, +10.8, +8.8 |
+| Ready guns, Sea mines                  | +7.3, +7.2         |
+
+The base and the stat upgrades came out as in `candidates-1`, cell for cell: the changes since moved
+nothing the bots play. The instant towers, the Lightning and the Laser, lead, needing no lead on a
+moving ship; the cost-2 Big Bertha, a slow shell needing one, stood below every stat upgrade. With
+her middle tile two hits and a flight of 0.85 (`soaks/rebalance-2`, the base again identical) she
+gained **+9.5** (20, 65, 15, 49, 22, 36 %), among the stat upgrades and below her cost-3 one:
+**kept** (the user's, 2026-12-04). The Lightning and the Laser are still being weighed.
 
 ### 10.1 CA18's upgrades: Sea mines and the Icebreaker
 

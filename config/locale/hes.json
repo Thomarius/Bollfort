@@ -1147,6 +1147,7 @@
     "one": "E Kreuz aus fünf Felder: aan Treffer fer jedes Feld uff em Schiff, unn jeder Soldat drunner werd getroffe. Feuert zuerst, sobald se parat is.",
     "other": "E Kreuz aus fünf Felder: {n} Treffer fer jedes Feld uff em Schiff, unn jeder Soldat drunner werd getroffe. Feuert zuerst, sobald se parat is."
   },
+  "campaign.towerWhat.berthaCentre": "E Kreuz aus fünf Felder: {c} Treffer fer die Mitt uff em Schiff, aaner fer jedes annere Feld druff, unn jeder Soldat drunner werd getroffe. Feuert zuerst, sobald se parat is.",
   "campaign.towerWhat.architect": "Nach jeder Schlacht baut er die Mauern widder uff, die Schiff unn Soldate im Umkreis vun {n} Felder kaputtgemacht hawwe, taut des Eis do uff unn haut die Soldate do.",
   "campaign.towerWhat.lightning": "Schläscht gleich ei unn springt dann {n} Mol zu Schiff unn Soldate im Umkreis vun {r} Felder, jedesmol aan Treffer, awwer {p} % vun de Sprüng gehe denebe. Feuert zuerst, sobald er parat is.",
   "campaign.towerWhat.biggest": "Aa riesisch Kuchel pro Schlacht, {s} Sekunde in de Luft: Die versenkt jedes Schiff unn haut jeden Soldat im Umkreis vun {n} Felder. Feuert zuerst, sobald se parat is.",

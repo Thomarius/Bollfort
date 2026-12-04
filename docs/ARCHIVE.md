@@ -13844,3 +13844,26 @@ is **remembered** for their next room (`pausePrefs.ts`).
 - Checked over the real server with two pages: switch off, Ada's Esc opened "Menu — the match goes
   on" on hers alone and Bo's tab never said Paused; switch on, both paused and a second Esc
   resumed both.
+
+## 17d. The upgrades measured again, and the cost-2 Big Bertha strengthened (2026-12-04, CAMPAIGN §10)
+
+The campaign's balance sweeps run again for every upgrade and tower variant (`soaks/rebalance-1`,
+132 cells, 13,200 level plays in 1 h 47 min on four workers): Normal's levels 4 and 5 with the
+Level 4 and Level 6 bots, level 6 with the Level 6 and Level 8 bots, 100 seeds a cell. Level 6 with
+the Level 4 bot, as before, cleared 1 % whatever it had, and measured nothing. The base and the stat
+upgrades matched `candidates-1` cell for cell, so the campaign's changes since moved nothing the
+bots play (an 8-seed trial first showed level 6 at 0 %: noise). The gains are in CAMPAIGN §10.
+
+The user named five to balance: Big Bertha 2 (+4.7), the Lightning Tower 3 and 2 (+28.8, +21.2)
+and the Laser Tower 3 and 2 (+27.3, +24.8). The last four strike on the instant and need no lead
+on a moving ship, which is what the bots' aim, fitted to people's misses, costs every other gun;
+Big Bertha 2 is a led shell with no more hits a tile than a cannon's. Proposed for the Laser,
+whose pierce is at its floor: a longer reload (`flightFactor` 1.4 to 1.8), or the reload to the
+farthest target hit, or a beam of limited length. For the Lightning, the user's: a miss chance of
+0.5. Both still being weighed.
+
+**Big Bertha 2** (the user's): her middle tile two hits, the rest one, by a new lever
+`fleetCentreHits` (absent, it is `fleetHitsPerTile`), and the cost-3 one's flight of 0.85. Gain
++4.7 → **+9.5** (`soaks/rebalance-2`, 12 cells, 9 minutes, the base identical): among the stat
+upgrades, still the weakest tower and below her cost-3 one. Kept; the card says so
+(`campaign.towerWhat.berthaCentre`).

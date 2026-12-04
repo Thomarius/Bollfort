@@ -1150,6 +1150,7 @@
     "one": "A cross of five tiles: each tile on a ship is a hit, and every soldier under it is hit. Fires first whenever it is ready.",
     "other": "A cross of five tiles: each tile on a ship is {n} hits, and every soldier under it is hit. Fires first whenever it is ready."
   },
+  "campaign.towerWhat.berthaCentre": "A cross of five tiles: its middle on a ship is {c} hits, each other tile on a ship a hit, and every soldier under it is hit. Fires first whenever it is ready.",
   "campaign.towerWhat.architect": "After each battle it rebuilds the walls ships and soldiers broke within {n} blocks of it, thaws the ice there and beats the soldiers there.",
   "campaign.towerWhat.lightning": "Strikes at once, then jumps {n} times to ships and soldiers within {r} blocks, a hit each, though {p}% of jumps go astray. Fires first whenever it is ready.",
   "campaign.towerWhat.biggest": "One enormous shell each battle, {s} seconds in the air: it sinks every ship and beats every soldier within {n} blocks of where it lands. Fires first whenever it is ready.",

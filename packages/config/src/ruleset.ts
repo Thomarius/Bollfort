@@ -141,6 +141,11 @@ const BerthaSchema = z.strictObject({
    * one. Versus play never reads it, and its rulesets never carry it.
    */
   fleetHitsPerTile: z.number().int().positive().optional(),
+  /**
+   * Hits a ship takes for the crater's middle tile on it, in a campaign, where it is to count for
+   * more than the rest (the cost-2 Bertha, the user's, 2026-12-04); absent for `fleetHitsPerTile`.
+   */
+  fleetCentreHits: z.number().int().positive().optional(),
 });
 const ArchitectSchema = z.strictObject({
   ...towerFields,

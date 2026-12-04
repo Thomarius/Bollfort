@@ -270,8 +270,14 @@ export function campaignTowerWhat(
       return t('campaign.towerWhat.architect', {
         n: Math.round(2 * (config['repairRadius'] ?? 0)),
       });
-    case 'bertha':
-      return t('campaign.towerWhat.bertha', { n: config['fleetHitsPerTile'] ?? 1 });
+    case 'bertha': {
+      const perTile = config['fleetHitsPerTile'] ?? 1;
+      const centre = config['fleetCentreHits'] ?? perTile;
+      // Her middle tile counting more (the cost-2 Bertha's, CAMPAIGN §10): every other tile one hit.
+      return centre !== perTile && perTile === 1
+        ? t('campaign.towerWhat.berthaCentre', { c: centre })
+        : t('campaign.towerWhat.bertha', { n: perTile });
+    }
     case 'fortified':
       return t('campaign.towerWhat.fortified');
     default:

@@ -1147,6 +1147,7 @@
     "one": "Ein Kreuz aus fünf Feldern: ein Treffer für jedes Feld auf einem Schiff, und jeder Soldat darunter wird getroffen. Feuert zuerst, sobald sie bereit ist.",
     "other": "Ein Kreuz aus fünf Feldern: {n} Treffer für jedes Feld auf einem Schiff, und jeder Soldat darunter wird getroffen. Feuert zuerst, sobald sie bereit ist."
   },
+  "campaign.towerWhat.berthaCentre": "Ein Kreuz aus fünf Feldern: {c} Treffer für seine Mitte auf einem Schiff, einer für jedes andere Feld darauf, und jeder Soldat darunter wird getroffen. Feuert zuerst, sobald sie bereit ist.",
   "campaign.towerWhat.architect": "Nach jeder Schlacht baut er die Mauern wieder auf, die Schiffe und Soldaten im Umkreis von {n} Feldern zerstört haben, taut das Eis dort auf und schlägt die Soldaten dort.",
   "campaign.towerWhat.lightning": "Schlägt sofort ein und springt dann {n}-mal zu Schiffen und Soldaten im Umkreis von {r} Feldern, je ein Treffer, doch {p} % der Sprünge gehen fehl. Feuert zuerst, sobald er bereit ist.",
   "campaign.towerWhat.biggest": "Eine riesige Kugel je Schlacht, {s} Sekunden in der Luft: Sie versenkt jedes Schiff und schlägt jeden Soldaten im Umkreis von {n} Feldern. Feuert zuerst, sobald sie bereit ist.",

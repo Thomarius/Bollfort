@@ -305,7 +305,7 @@ export function strikeShip(
 /**
  * A player's shot landing: the ships its crater's tiles reach take a hit for each tile on them —
  * one for an ordinary shot, as many as three for Big Bertha's cross over a ship (the user's,
- * 2026-11-28) — each tile hitting the lowest id of the ships in its reach. The Biggest Bertha
+ * 2026-11-28), her middle tile more where her variant says — each tile hitting the lowest id of the ships in its reach. The Biggest Bertha
  * Bertha's blast sinks every ship it reaches outright. A Drone Tower's missile follows its ship
  * and strikes it wherever it has sailed, if it is still afloat (the user's, 2026-11-29). Whether
  * it struck any ship, for Sea mines.
@@ -317,15 +317,16 @@ export function hitShips(state: MatchState, shot: Shot): boolean {
   }
   const counts = new Map<number, number>();
   // Big Bertha's tiles may each count for more than one hit in a campaign (CAMPAIGN §10).
-  const perTile =
+  // Her middle tile may count for more again (`fleetCentreHits`).
+  const bertha =
     shot.kind === 'bertha'
-      ? ((
-          variantConfig(
-            state.ruleset.specials,
-            variantOf('bertha', shot.cost as TowerCost),
-          ) as BerthaVariant
-        ).fleetHitsPerTile ?? 1)
-      : 1;
+      ? (variantConfig(
+          state.ruleset.specials,
+          variantOf('bertha', shot.cost as TowerCost),
+        ) as BerthaVariant)
+      : null;
+  const perTile = bertha?.fleetHitsPerTile ?? 1;
+  const centre = bertha?.fleetCentreHits ?? perTile;
   for (const [ox, oy] of craterTilesOf(state.ruleset, shot.kind, shot.cost)) {
     const x = shot.toX + ox;
     const y = shot.toY + oy;
@@ -334,7 +335,8 @@ export function hitShips(state: MatchState, shot: Shot): boolean {
       for (const ship of shipsAt(state, x, y)) counts.set(ship.id, 1);
     } else {
       const ship = shipStruck(state, x, y);
-      if (ship !== null) counts.set(ship.id, (counts.get(ship.id) ?? 0) + perTile);
+      const hits = ox === 0 && oy === 0 ? centre : perTile;
+      if (ship !== null) counts.set(ship.id, (counts.get(ship.id) ?? 0) + hits);
     }
   }
   for (const id of [...counts.keys()].sort((a, b) => a - b)) {

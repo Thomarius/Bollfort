@@ -247,6 +247,7 @@
       ],
       "discount": 1,
       "variants": {
+        "bertha2": { "flightFactor": 0.85, "fleetCentreHits": 2 },
         "bertha3": { "fleetHitsPerTile": 2 },
         "lightning2": { "missChance": 0.3 },
         "lightning3": { "missChance": 0.3 },

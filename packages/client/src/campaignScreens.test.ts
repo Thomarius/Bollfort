@@ -402,7 +402,9 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     // The campaign's own levers, not versus play's.
     expect(campaignTowerWhat('biggest2')).toContain('5 seconds');
     expect(campaignTowerWhat('bertha3')).toContain('each tile on a ship is 2 hits');
-    expect(campaignTowerWhat('bertha2')).toContain('each tile on a ship is a hit');
+    expect(campaignTowerWhat('bertha2')).toContain(
+      'its middle on a ship is 2 hits, each other tile on a ship a hit',
+    );
     expect(campaignTowerWhat('laser3')).toContain('first 2–3 ships');
   });
 

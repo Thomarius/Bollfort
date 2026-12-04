@@ -138,6 +138,15 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     expect(events(state, 'ship_hit')).toMatchObject([{ shipId: 1, hits: 6, sunk: true }]);
   });
 
+  it("Big Bertha's campaign lever: her middle tile counting as more hits than the rest", () => {
+    const state = withTower('bertha3', { bertha3: { fleetCentreHits: 2 } });
+    const shot = fire(state, 0, 2, 5);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    landAll(state);
+    // (2, 5) is the middle, two hits; (3, 5) and (2, 4) one each.
+    expect(events(state, 'ship_hit')).toMatchObject([{ shipId: 1, hits: 4, sunk: true }]);
+  });
+
   it('the Biggest Bertha: every ship and grunt in her blast gone at once', () => {
     const state = withTower('biggest3');
     fleet(state).grunts = [grunt(0, 4, 3)];
