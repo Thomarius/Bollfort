@@ -23,6 +23,7 @@ import {
   DEFAULT_BOT,
   localSession,
   settingsFromParams,
+  botTowerFromParams,
   towerFromParams,
 } from './session.js';
 import type { Common } from './menu.js';
@@ -197,6 +198,11 @@ function start(): void {
       specials: Array.from({ length: count }, (_, i) =>
         i === 0 && !watching ? towerFromParams() : null,
       ),
+      // &botTower=KIND, every bot's tower, as a host may set it in the lobby (the store's loop of
+      // Lightning against Frost, 2026-12-04); unknown or omitted, each its draw.
+      ...(botTowerFromParams() === null
+        ? {}
+        : { botTowers: Array.from({ length: count }, () => botTowerFromParams() ?? 'drawn') }),
       // &teams=N puts the seats in teams of N, in seat order, when N divides the table.
       ...(Number(params.get('teams') ?? 1) > 1 && count % Number(params.get('teams')) === 0
         ? { teams: defaultTeams(count, Number(params.get('teams'))) }

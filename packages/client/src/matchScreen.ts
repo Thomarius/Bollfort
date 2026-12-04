@@ -1349,7 +1349,9 @@ export async function runSession(
    * and `&cameraOn=you` on the person's island, or `duel` between it and the nearest rival's.
    * With `&cameraFrom=1&cameraMs=5000` it moves there from that zoom over the whole map, eased,
    * from the moment the page is told to go (`data-camera-go`, set by the trailer's recorder) —
-   * a push in, or with `cameraFrom` above `cameraZoom` a pull out.
+   * a push in, or with `cameraFrom` above `cameraZoom` a pull out. `&cameraAt=0.35,0.7` aims at
+   * a spot instead, as shares of the map's width and height: a campaign's coast where its ships
+   * sink, which no island's centre is (the store's loop, 2026-12-04).
    */
   function heldShot(now: number): CameraShot | null {
     const target = Number(params.get('cameraZoom'));
@@ -1358,7 +1360,13 @@ export async function runSession(
     const mine = islandCentre.get(session.humanPlayer);
     if (mine === undefined) return null;
     let focus = mine;
-    if (params.get('cameraOn') === 'duel') {
+    const at = (params.get('cameraAt') ?? '').split(',').map(Number);
+    if (at.length === 2 && at.every((share) => share >= 0 && share <= 1)) {
+      focus = {
+        x: (at[0] ?? 0.5) * session.state.width - 0.5,
+        y: (at[1] ?? 0.5) * session.state.height - 0.5,
+      };
+    } else if (params.get('cameraOn') === 'duel') {
       let nearest = Infinity;
       for (const [id, centre] of islandCentre) {
         const d = Math.hypot(centre.x - mine.x, centre.y - mine.y);

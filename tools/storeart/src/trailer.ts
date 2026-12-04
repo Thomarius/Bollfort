@@ -486,6 +486,17 @@ const LOOP_CLIPS: Clip[] = [
     before: 0,
     after: 7,
   },
+  // The description's first loop in the default look (2026-12-04, the user's: the falling
+  // cannons look better in other styles than Chocolate).
+  {
+    name: 'cannons-medieval',
+    params: { players: '2', snapshot: 'cannon_place', round: '2', style: 'pixel', ...CLOSE },
+    // Filmed at once: the bot places its guns in the phase's first seconds.
+    settleMs: 300,
+    moment: { kind: 'ready' },
+    before: 0,
+    after: 7,
+  },
   {
     name: 'cannons-chocolate',
     params: { players: '2', snapshot: 'cannon_place', round: '2', style: 'chocolate', ...CLOSE },
@@ -554,6 +565,17 @@ const LOOP_CLIPS: Clip[] = [
     before: 0.5,
     after: 14,
   },
+  // The towers' loop in Noir, the person's Lightning Tower against the bot's Frost Cannon
+  // (2026-12-04, the user's: Noir is very stylish; lightning and frost, the frost already lying
+  // as ice, so the loop is cut late in the combat, not at its start). Without `botTower` the bot
+  // drew the Drone Tower.
+  {
+    name: 'tower-lightning-frost-noir',
+    params: { ...TOWERS, style: 'noir', tower: 'lightning2', botTower: 'frost3', ...DUEL },
+    moment: { kind: 'effect', effect: 'lightning' },
+    before: 3,
+    after: 12,
+  },
   {
     name: 'tower-lullaby',
     params: { ...TOWERS, style: 'pixel', tower: 'lullaby3', ...DUEL },
@@ -596,6 +618,16 @@ const LOOP_CLIPS: Clip[] = [
     moment: { kind: 'ready' },
     before: 0,
     after: 7,
+  },
+  // The campaign (2026-12-04, the user's: a ship sinking, the troops not spectacular enough): the
+  // trailer's level and round, in Pirates, which fits ships and is in no other loop. Close on the
+  // coast where they sink (`cameraAt`): over the whole map the ships were specks.
+  {
+    name: 'campaign-sunk-pirates',
+    params: { ...campaign(3, 3), style: 'pirates', cameraZoom: '1.8', cameraAt: '0.33,0.7' },
+    moment: { kind: 'effect', effect: 'sunk' },
+    before: 4,
+    after: 4,
   },
   // Cartoon's combat close on the person's castle, its guns firing throughout and the castle
   // dancing, for a loop that runs almost seamlessly (the user's, 2026-11-06): four takes.

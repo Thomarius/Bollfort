@@ -53,8 +53,14 @@ capsule sizes; ours are those.
 - **Short description**: "a few hundred characters" (no number given; commonly 300, to check in
   the form), **plain text only**, nothing time-related ("coming soon", "out now").
 - **About This Game**: text with headings and bold, and embedded images or looping GIFs; each
-  image under **5 MB**, all together under **15 MB**. The description column is commonly said to
-  be 616 px wide, the loops' width — to check on the live page.
+  image under **5 MB**, all together under **15 MB**. Read again on 2026-12-04
+  (<https://partner.steamgames.com/doc/store/page/assets>, `.../page/description`): uploads may be
+  **PNG, JPG, GIF, WEBP, MP4 or WEBM**, animations showing only in About This Game and special
+  announcements; **an animation at most 12 seconds**; the column is **780 logical pixels**, and
+  Valve recommends **1170 px wide** for high-density screens (up to 4096 px opens full screen);
+  videos exported with their colour space, BT.709 if possible. Not stated: whether a video
+  autoplays, loops and plays muted as a GIF does, nor its own size limit — to see on the page.
+  The loops of 2026-11-06 are 616 px wide, the width once commonly said.
 - **Text in images must be translated too**: the loops carry no words but the change of look's
   banner, which has a German version.
 - **No links**, no QR codes, no implied URLs; **no imitation of Steam's interface**; no
@@ -94,6 +100,16 @@ Checked against the code and the locales on 2026-11-06. German names are the gam
   | Subwoofer       | Subwoofer           |
   | Fortified Tower | Wehrturm            |
 
+- **The campaign** (Kampagne; added 2026-12-04, `docs/CAMPAIGN.md`): one to three people, co-op
+  online, against an enemy fleet — Raiders / Kaperschiffe that bombard the walls, Transports /
+  Truppentransporter that land soldiers who smash them, Frost ships / Frostschiffe whose shots
+  leave ice nothing is built on. Six levels; a level is won by pushing the threat gauge down or
+  by holding out to its last round. Four difficulties: Easy / Leicht, Normal, Veteran, Legend /
+  Legende. After some levels each player picks one of three upgrades, kept for the campaign (six
+  in all). Saved between levels; a training level offered on the first New campaign. No bots in
+  its seats.
+- **Mutators** (Mutatoren; 2026-12-04, `docs/MUTATORS.md`): fourteen twists on the versus rules,
+  chosen at the table, combined (all but Easy patching with Purist).
 - **Tournaments** (Turniere): the player's team of people and bots against a field of named bot
   teams, a league and then a single- or double-elimination knockout, saved between matches;
   friends can join the player's team.
@@ -116,26 +132,34 @@ The user edits the texts before they go in (2026-11-06: the German still to be r
 
 ### 4.1 Short description
 
-**English** (235 characters, plain text):
+**English** (263 characters, plain text; the campaign added 2026-12-04, the music left out for room):
 
 > Shoot down your opponents’ castle walls, then race to rebuild your own before the next
-> barrage. A castle siege for 2 to 8 players, online or against bots, in 24 visual styles, each
-> with its own animations and most with their own music.
+> barrage. A castle siege for 2 to 8 players, online or against bots, a campaign against an
+> enemy fleet alone or with friends, and 24 visual styles, each with its own animations.
 
-**German** (255 characters):
+**German** (292 characters):
 
 > Schieß die Burgmauern deiner Gegner in Trümmer und bau deine eigenen wieder auf, bevor die
-> nächste Salve kommt. Eine Burgbelagerung für 2 bis 8 Spieler, online oder gegen Bots, in 24
-> Optiken, jede mit eigenen Animationen und die meisten mit eigener Musik.
+> nächste Salve kommt. Eine Burgbelagerung für 2 bis 8 Spieler, online oder gegen Bots, eine
+> Kampagne gegen eine feindliche Flotte, allein oder mit Freunden, und 24 Optiken, jede mit
+> eigenen Animationen.
 
 No "free": Steam shows the price.
 
 ### 4.2 About This Game
 
 Headings as the form's own text; the loops from `assets/store/description/` where marked — the
-three stages of a round under the first section, the change of look under the looks (each
-language its own), the Frost Cannon under the towers: 9.8 MB a page. Remade from the filmed clips
-by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
+three stages of a round under the first section (the cannons in Medieval, the default look), a
+ship sinking under the campaign (Pirates, close on the coast), the change of look under the looks
+(each language its own), the Lightning Tower against the Frost Cannon in Noir under the towers,
+cut late in the combat so the ice already lies (the user's, 2026-12-04). Each loop comes twice
+(2026-12-04, the user's): an **MP4**, H.264 at 1170 × 658 and 60 frames a second, BT.709, 2.6 to
+4.5 seconds, **9.4 MB the six**, to try first once the page is open; and a **GIF** at 616 px as
+the fallback should Steam not autoplay and loop a video muted, **12.2 MB the six**, the largest
+4.48 MB. Rendered frame by frame at High graphics by
+`TRAILER_SET=loops [TRAILER_LANG=de] npm run trailer -w @bollfort/storeart -- record`, cut by
+`sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 
 **English**
 
@@ -151,11 +175,21 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 > sealed ground fall silent. Fail to seal a castle and you lose a life, and get a fresh castle
 > to start again. After ten rounds, the best score among those still standing wins.
 >
-> _[1-place-cannons.gif]_
+> _[1-place-cannons]_
 >
-> _[2-combat.gif]_
+> _[2-combat]_
 >
-> _[3-rebuild.gif]_
+> _[3-rebuild]_
+>
+> **Campaign**
+>
+> Hold your coast against an enemy fleet, alone or with up to two friends online. Raiders
+> bombard your walls, transports put troops ashore to smash them, and frost ships leave ice where
+> nothing can be built. Sink enough ships to break the attack, or hold out to the last round. Six levels on four difficulties,
+> from Easy to Legend; after some levels each player picks an upgrade to keep for the whole
+> campaign, and your progress is saved between levels.
+>
+> _[4-campaign]_
 >
 > **Play together**
 >
@@ -170,7 +204,7 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 > its own way, with its own animations, and most bring their own music. When the look changes
 > mid-match, it sweeps across the board.
 >
-> _[4-change-of-look-en.gif]_
+> _[5-change-of-look-en]_
 >
 > **Special towers**
 >
@@ -178,7 +212,13 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 > lightning and a lullaby that sends enemy cannons to sleep. They are off by default, so the
 > classic game stays classic.
 >
-> _[5-special-towers.gif]_
+> _[6-special-towers]_
+>
+> **Mutators**
+>
+> Fourteen twists on the rules, chosen at the table and combined: Sudden death, Rush hour, an
+> Earthquake that crumbles walls, an Ice age, Crazy tiles of eight cells, Grunts landing on every
+> island, and more.
 >
 > **Tournaments**
 >
@@ -205,11 +245,22 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 > und bekommst eine neue Burg für den Neuanfang. Nach zehn Runden gewinnt die beste Punktzahl
 > unter denen, die noch im Spiel sind.
 >
-> _[1-place-cannons.gif]_
+> _[1-place-cannons]_
 >
-> _[2-combat.gif]_
+> _[2-combat]_
 >
-> _[3-rebuild.gif]_
+> _[3-rebuild]_
+>
+> **Kampagne**
+>
+> Verteidige deine Küste gegen eine feindliche Flotte, allein oder online mit bis zu zwei
+> Freunden. Kaperschiffe beschießen deine Mauern, Truppentransporter setzen Soldaten ab, die sie
+> zertrümmern, und Frostschiffe hinterlassen Eis, auf dem sich nichts bauen lässt. Versenk genug
+> Schiffe, um den Angriff zu brechen, oder halte bis zur letzten Runde durch. Sechs Level in vier Schwierigkeitsgraden, von Leicht bis
+> Legende; nach manchen Leveln wählt jeder Spieler ein Upgrade, das ihm die ganze Kampagne über
+> bleibt, und dein Fortschritt wird zwischen den Leveln gespeichert.
+>
+> _[4-campaign]_
 >
 > **Gemeinsam spielen**
 >
@@ -224,7 +275,7 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 > ganze Spielfeld auf ihre Art, mit eigenen Animationen, und die meisten bringen eigene Musik
 > mit. Wechselt die Optik mitten im Spiel, fegt sie über das Spielfeld.
 >
-> _[4-change-of-look-de.gif]_
+> _[5-change-of-look-de]_
 >
 > **Spezialtürme**
 >
@@ -232,7 +283,13 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 > Kette aus Blitzen und einem Schlaflied, das gegnerische Kanonen einschlafen lässt.
 > Anfangs sind sie aus, damit das klassische Spiel klassisch bleibt.
 >
-> _[5-special-towers.gif]_
+> _[6-special-towers]_
+>
+> **Mutatoren**
+>
+> Vierzehn Abwandlungen der Regeln, am Tisch gewählt und kombiniert: Sudden Death, Rushhour, ein
+> Erdbeben, das Mauern einstürzen lässt, eine Eiszeit, Verrückte Teile aus acht Feldern,
+> Landtruppen auf jeder Insel und mehr.
 >
 > **Turniere**
 >
@@ -252,9 +309,12 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
   Castles in place of Medieval if the Wizard has it. Left out on purpose: Local Multiplayer (no
   couch play), Tower Defense (it is not one), Pixel Graphics (only some styles).
 - **Genre**: Strategy, Action, Casual. **Price**: Free.
-- **Features**: Single-player (a whole match or tournament against bots), Online PvP, Online
-  Co-op (friends in one team against bot teams); Full controller support once checked on the
-  Steam build; Steam Deck later, by review. No achievements, no cloud at launch (STEAM.md §10).
+- **Features**: Single-player (a whole match, tournament or campaign against bots or the
+  fleet), Online PvP, Online Co-op (the campaign with up to two friends; friends in one team
+  against bot teams); Full controller support once checked on the
+  Steam build; Steam Deck later, by review. **Steam Achievements at launch** (the user's,
+  2026-12-04: built, AC1–AC4 and AC6, `docs/STEAM_ACHIEVEMENTS.md`; their entry in Steamworks is
+  AC5, waiting on the App ID). No cloud at launch (STEAM.md §10).
 - **Languages**: English and German — interface, subtitles (the texts); no audio.
 - **System requirements** (measured 2026-11-07 on Windows and Linux, ARCHIVE 15zp):
 

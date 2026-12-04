@@ -356,6 +356,14 @@ export function settingsFromParams(): MatchSettings {
   );
 }
 
+/** `&botTower=frost3` and the like: every bot's tower in a match started from the address. */
+export function botTowerFromParams(): TowerVariant | null {
+  const asked = params.get('botTower');
+  return (TOWER_VARIANTS as readonly string[]).includes(asked ?? '')
+    ? (asked as TowerVariant)
+    : null;
+}
+
 /**
  * `&tower=bertha3` and the like, a tower at its cost: the person's tower in a match started
  * from the address.
