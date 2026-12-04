@@ -392,7 +392,9 @@ body.reduced-motion .embers {
   transform: scale(1.6);
 }
 
-.loading-screen .bar {
+/* Not `.bar` and `.fill`: the HUD's `.bar`, unscoped, gave this one its padding and rule, which
+   pushed the fill out under its `overflow: hidden`, so it never showed (2026-12-04). */
+.loading-screen .load-bar {
   width: min(16rem, 60vw);
   height: 3px;
   border-radius: 999px;
@@ -400,7 +402,7 @@ body.reduced-motion .embers {
   overflow: hidden;
 }
 
-.loading-screen .fill {
+.loading-screen .load-fill {
   width: 0;
   height: 100%;
   background: var(--accent);
@@ -416,7 +418,7 @@ body.reduced-motion .embers {
 }
 
 /* Once loaded and waiting for the click, the bar and its words give way to the call. */
-.loading-screen.ready .bar,
+.loading-screen.ready .load-bar,
 .loading-screen.ready .words {
   display: none;
 }

@@ -78,6 +78,37 @@ export function holdPreviews(): () => void {
   };
 }
 
+/**
+ * The steps a picture's making yields between, so the page is drawn while it goes on: its look
+ * made, its look put up, its twelve frames. Medieval's and Night's pictures each held the page
+ * 400 to 700 ms in one piece — the look put up, then the frames, thousands of tiles — and the
+ * loading screen's bar, moving only as a picture was done, stood still through two seconds of
+ * them (2026-12-04). Each step is told to `stepped`, the loading screen's bar while it is up.
+ */
+const PICTURE_STEPS = 14;
+let stepped: (() => void) | null = null;
+
+/**
+ * A moment for the page to draw itself, as a task of its own: by a message, never a timer,
+ * which a page out of sight would hold a second at a time.
+ */
+function yieldToPage(): Promise<void> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
+/** One step of a picture done: told, then the page let draw. */
+function step(): Promise<void> {
+  stepped?.();
+  return yieldToPage();
+}
+
 /** Pictures queued and not yet taken; the shared renderer goes when none are left. */
 let waiting = 0;
 
@@ -161,10 +192,25 @@ export async function preparePictures(progress: (done: number) => void): Promise
     (style) => !SUPPORTER_STYLES.some((s) => s.id === style),
   );
   const pictures = styles.flatMap((style) => [stylePreview(style), cornerPicture(style)]);
+  // Whole pictures and the steps of the one being made, one at a time (`enqueue`).
   let done = 0;
-  const counted = (): void => progress(++done / pictures.length);
-  // A picture that fails is missing in the menu too, as it was before; the rest still come.
-  await Promise.all(pictures.map((picture) => picture.then(counted, counted)));
+  let partial = 0;
+  const report = (): void => progress((done + partial / PICTURE_STEPS) / pictures.length);
+  stepped = () => {
+    partial = Math.min(partial + 1, PICTURE_STEPS - 1);
+    report();
+  };
+  const counted = (): void => {
+    done++;
+    partial = 0;
+    report();
+  };
+  try {
+    // A picture that fails is missing in the menu too, as it was before; the rest still come.
+    await Promise.all(pictures.map((picture) => picture.then(counted, counted)));
+  } finally {
+    stepped = null;
+  }
 }
 
 function render(style: ArtStyle): Promise<string> {
@@ -204,6 +250,7 @@ async function draw(
   const art = styleArt(defaultArtConfig, style);
   const look = { theme: await createTheme(style, PREVIEW_SEED), art };
   const looks = { build: look, combat: look };
+  await step();
   try {
     let scene = shared;
     if (scene === null) {
@@ -214,6 +261,7 @@ async function draw(
     } else {
       await scene.replaceLooks(looks);
     }
+    await step();
     const enclosure = computeEnclosure(state);
     scene.resize(state, width, height);
     scene.showLooks({ from: 'build', to: 'build', lineY: null });
@@ -226,6 +274,7 @@ async function draw(
         build: enclosure.castleEnclosed,
         combat: enclosure.castleEnclosed,
       });
+      await step();
     }
     scene.render();
     return take(scene.app.canvas);

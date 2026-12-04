@@ -54,7 +54,7 @@ export async function showLoading(options: LoadingOptions): Promise<void> {
   root.className = 'loading-screen';
   root.innerHTML =
     `<span class="title-split"></span>` +
-    `<div class="bar" role="progressbar" aria-label="${escape(t('loading.audio'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill"></div></div>` +
+    `<div class="load-bar" role="progressbar" aria-label="${escape(t('loading.audio'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="load-fill"></div></div>` +
     `<p class="words">${escape(t('loading.audio'))}</p>` +
     `<button class="start-click" data-main hidden>${escape(t('loading.clickToStart'))}</button>`;
   const title = root.querySelector<HTMLElement>('.title-split')!;
@@ -63,8 +63,8 @@ export async function showLoading(options: LoadingOptions): Promise<void> {
     build: opening.build,
     combat: opening.build,
   });
-  const bar = root.querySelector<HTMLElement>('.bar')!;
-  const fill = root.querySelector<HTMLElement>('.fill')!;
+  const bar = root.querySelector<HTMLElement>('.load-bar')!;
+  const fill = root.querySelector<HTMLElement>('.load-fill')!;
   const words = root.querySelector<HTMLElement>('.words')!;
   document.body.append(root);
   let shown = -1;
