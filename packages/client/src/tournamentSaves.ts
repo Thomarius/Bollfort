@@ -1,5 +1,7 @@
 import { parseSave, type Save } from '@bollfort/tournament';
 
+import { mirrorRemove, mirrorSave } from './cloudSaves.js';
+
 /**
  * Tournaments saved on this computer (TOURNAMENT §1.1), in the browser's local storage —
  * the desktop app's window included: one key a tournament, found by its prefix, so there is
@@ -79,7 +81,9 @@ export function loadTournament(id: string, area: Storage | null = storage()): Sa
 export function writeTournament(save: Save, area: Storage | null = storage()): boolean {
   if (area === null) return false;
   try {
-    area.setItem(PREFIX + save.id, JSON.stringify(save));
+    const text = JSON.stringify(save);
+    area.setItem(PREFIX + save.id, text);
+    mirrorSave(PREFIX + save.id, text, area);
     return true;
   } catch {
     return false;
@@ -89,6 +93,7 @@ export function writeTournament(save: Save, area: Storage | null = storage()): b
 export function deleteTournament(id: string, area: Storage | null = storage()): void {
   try {
     area?.removeItem(PREFIX + id);
+    mirrorRemove(PREFIX + id, area ?? null);
   } catch {
     // Refused: nothing was deleted, and the list shows it still there.
   }

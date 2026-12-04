@@ -120,3 +120,18 @@ Every build after:
 - [ ] A stat's achievement shows its **progress** at a quarter (Steam's toast), and unlocks at its
       count.
 - [ ] **Steam not running**: nothing breaks, nothing unlocks.
+
+## 8. Steam Cloud (STEAM.md §9.4)
+
+Once, as it is entered: the quota, and the Auto-Cloud root and its Linux override, as §9.4 says.
+
+Every build after, with one account on both machines:
+
+- [ ] A **campaign** begun on the first machine, a level cleared, the game quit: on the second
+      it is under Resume campaign at the same level.
+- [ ] A **tournament** begun on the second, a match played, quit: on the first it is resumed.
+- [ ] A save **deleted** on one machine is gone on the other after its next start.
+- [ ] Saves made **before** Steam Cloud (an old build first) are still there after the update,
+      and reach the other machine.
+- [ ] `%APPDATA%\Bollfort\cloud` (Windows), `~/.config/Bollfort/cloud` (Linux) holds one
+      `.json` a save and nothing else.

@@ -1,7 +1,7 @@
 {
   "styles": {
-    "build": "flat",
-    "combat": "pixel"
+    "build": "pixel",
+    "combat": "night"
   },
   "cannonIcons": "style",
   "bannerFlavour": false,

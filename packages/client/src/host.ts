@@ -70,6 +70,10 @@ export interface GameHost {
     upgrades_taken_count: number;
   }): Promise<boolean>;
   achievementProgress(id: string, current: number, max: number): void;
+  /** The saves Steam Cloud carries (STEAM.md §9.4); see `cloudSaves.ts`. */
+  cloudRead(): Record<string, string>;
+  cloudWrite(key: string, text: string): boolean;
+  cloudRemove(key: string): boolean;
   onJoinAsked(listener: () => void): void;
 }
 

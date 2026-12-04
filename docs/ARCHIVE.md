@@ -13757,3 +13757,25 @@ Bertha", a German word in the English game.
   comments name it so; this archive's older entries keep the name of their day. The tower menu
   sorts its cards by name, so in English it now follows Big Bertha rather than leading the list;
   the cards stay wide enough for German's "Allerdickste" on one line.
+
+## 17a. Ready for Steam: the cloud, the version, the default looks (2026-12-04)
+
+From a review of what still separates the game from a professional Steam release (2026-12-04),
+triaged with the user the same day. Agreed and built:
+
+- **Steam Cloud** for the campaigns and tournaments (STEAM.md §9.4): each save mirrored as a file
+  in `userData/cloud/` for Auto-Cloud, written with every save, read as the page starts — the
+  folder followed, but merged on a machine's first start or after a failed write, so no save is
+  lost to it. Settings stay per machine. Steamworks' Auto-Cloud entries wait for S4; the checklist
+  gained its §8. Tested by unit tests only: the folder's sync by Steam needs the App ID.
+- **1.0 on Steam with v1.0.0 on GitHub** (the user's): nothing to build, the tag stamps the
+  footer's version (STEAM.md §9.3).
+- **The default looks** are Medieval for building and Night for combat (the user's), from
+  Minimal and Medieval: a new player's first match looks like the store's pictures. Players with
+  a look chosen keep it. Night is among the dearest styles to draw (PLAN §11 item 9: 4.9–5.1 ms a
+  frame at eight players against Minimal's 0.8), and the system requirements were measured on the
+  old defaults (STORE_PAGE.md §5).
+- **Dropped** (the user's): CA13's new sound cues for the campaign. Declined for now: joining a
+  running match and a quick play, more languages, the main menu's scene, Steam Deck defaults, a
+  feedback link. Bots' names are still being discussed: whatever they are called, it must be
+  plain that they are bots.

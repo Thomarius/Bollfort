@@ -1643,7 +1643,7 @@ is not carried into the next battle. Protocol 42.
 **Open campaign work** (2026-11-27; PLAN §11 item 14 keeps the same list): the users' online
 co-op session; CA12's tuning — the bots' misses at ships fitted to the session's recordings, a new
 sweep, the difficulties' levers against the targets above, level 2's round limit looked at; the
-grunts' strength judged again in play; CA13's rest — achievements proposed, new sound cues; co-op's
+grunts' strength judged again in play; CA13's rest — achievements proposed (new sound cues dropped, the user's, 2026-12-04); co-op's
 colours (a design question first); the questions of §17. **Upgrades in place of firepower**
 (2026-11-28, §9–§10): CA16 the stat upgrades, then CA17 the special towers, one by one; CA14's
 fronts dropped.
@@ -1692,7 +1692,7 @@ fronts dropped.
 | CA10 | **Co-op**: castle holders, shared rewards, continues on a shared map, team scores                                                                                                                                                           | co-op tested locally with two pages                                    |
 | CA11 | **Online rooms**: `mode: 'campaign'`, next level and retry in the room, protocol 39, recordings                                                                                                                                             | **an online co-op session with the users**                             |
 | CA12 | **Balance**: statistics, headless runs (both built 2026-11-27), the four difficulties' levers tuned                                                                                                                                         | numbers set by measurement and play                                    |
-| CA13 | **Polish**: sounds, How to play's campaign section (done 2026-11-27), achievements proposed                                                                                                                                                 | —                                                                      |
+| CA13 | **Polish**: sounds (dropped 2026-12-04), How to play's campaign section (done 2026-11-27), achievements proposed                                                                                                                            | —                                                                      |
 | CA14 | ~~**Informed choice between fronts**~~ — **dropped** 2026-11-28 for upgrades (§10)                                                                                                                                                          | —                                                                      |
 | CA15 | **Other styles' ships and grunts** — **done** 2026-11-27, the supporter styles' too, the fleet firing each style's own cannonballs                                                                                                          | per style, as time allows                                              |
 | CA16 | **Stat upgrades** in place of firepower (§9–§10): per-player upgrades, offers, the upgrade screen solo and in rooms, the sweep by upgrade                                                                                                   | every upgrade lifts a hard level by about as much as the others        |

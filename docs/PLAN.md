@@ -555,8 +555,8 @@ ends for Parchment, a long yellow brick with a row of studs for Toy bricks, and 
 band with gold for Medieval and Night.
 
 **Two looks, swapped by the banners, as in the original** (`transition.ts`). Each player
-chooses a style for building and one for combat (`art.styles`: flat and pixel by
-default). Combat is drawn in the combat look, everything else in the build look, and the
+chooses a style for building and one for combat (`art.styles`: Medieval, `pixel`, for
+building and Night for combat by default since 2026-12-04, the user's; Minimal and Medieval before). Combat is drawn in the combat look, everything else in the build look, and the
 banners either side of combat change one for the other as they cross the board — above
 the banner's middle already the new look, below it still the old. The banner after the
 build phase carries the sweep instead: the sim sweeps at the resolution, and the client
@@ -2045,8 +2045,8 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     3. **The grunts' strength** (the user's, 2026-11-25), judged again in play after the second
        playtest's changes: `grunts.allowance`, the difficulties' `gruntFactor`, `grunts.timing`,
        `threat.perGrunt`, the transports in the pools.
-    4. **CA13's rest**: new sound cues (a ship's bell, grunts landing, freezing), each credited.
-       The campaign's achievements are built (2026-12-02, STEAM_ACHIEVEMENTS.md AC6, ARCHIVE
+    4. **CA13's rest**: no new sound cues (dropped, the user's, 2026-12-04). The campaign's
+       achievements are built (2026-12-02, STEAM_ACHIEVEMENTS.md AC6, ARCHIVE
        16zr); their thresholds to be checked against the users' first recorded campaign levels
        (`--replay recordings/ --achievements`).
     5. **Co-op's colours** (CA10–CA11): walls, ground and castles drawn in the first player's

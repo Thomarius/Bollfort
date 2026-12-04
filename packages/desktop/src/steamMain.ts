@@ -18,6 +18,7 @@ import {
   startPlan,
   type SteamInfo,
 } from './steam.js';
+import { readCloud, removeCloud, writeCloud } from './cloudSaves.js';
 import { PageLinks, type PageLinkEvent } from './pageLinks.js';
 import { placeOn, readBounds, showWhenPainted } from './windowPlace.js';
 import { AvatarWatch, steamAvatarSource } from './steamAvatars.js';
@@ -230,6 +231,20 @@ async function run(): Promise<void> {
     return full;
   });
   ipcMain.handle('host-quit', () => quit());
+
+  // The saves Steam Cloud carries (STEAM.md §9.4), as files in a folder of their own that
+  // Auto-Cloud syncs. Read at once as the page starts, before it shows any save; each write
+  // answered, so the page knows whether the file holds what its storage does.
+  const cloudDir = join(app.getPath('userData'), 'cloud');
+  ipcMain.on('host-cloud-read', (event) => {
+    event.returnValue = readCloud(cloudDir);
+  });
+  ipcMain.on('host-cloud-write', (event, key: unknown, text: unknown) => {
+    event.returnValue = writeCloud(cloudDir, key, text);
+  });
+  ipcMain.on('host-cloud-remove', (event, key: unknown) => {
+    event.returnValue = removeCloud(cloudDir, key);
+  });
 
   // The page's links to other hosts over Steam (S3.1): opened, sent on and closed by the page's
   // own numbers, what they say sent back to it. Without Steam every link fails at once.

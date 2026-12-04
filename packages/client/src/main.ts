@@ -49,6 +49,7 @@ import { openKeyboard } from './padKeyboard.js';
 import { startPadLoop } from './padLoop.js';
 import { installStoreArt, storeArtMode } from './storeArt.js';
 import { gameHost, steamMissing } from './host.js';
+import { syncCloudSaves } from './cloudSaves.js';
 import { startSteamPlay } from './steam/steamPlay.js';
 import { supporterAdmin } from './styles/admin.js';
 
@@ -151,6 +152,8 @@ if (params.get('icons') === 'sheet') {
 
 /** The page the query asks for: a match, a lobby, a tournament's screen, or the menu. */
 function start(): void {
+  // The saves Steam Cloud brought, before any screen lists them (STEAM.md §9.4).
+  syncCloudSaves();
   // Steam's store art (`storeArt.ts`): the logo alone, or a watched match as a picture.
   installStoreArt(params);
   if (storeArtMode(params) === 'logo') return;

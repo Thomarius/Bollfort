@@ -80,6 +80,16 @@ const host = {
   /** Steam's rich presence: each key set, or cleared with null. */
   presence: (values: Record<string, string | null>): void =>
     ipcRenderer.send('host-presence', values),
+  // Steam Cloud's saves (STEAM.md §9.4, `cloudSaves.ts`): synchronous, so the page has them
+  // before it shows a save, and knows at once whether one reached its file.
+  /** Every save in the cloud's folder, by its storage key. */
+  cloudRead: (): Record<string, string> =>
+    ipcRenderer.sendSync('host-cloud-read') as Record<string, string>,
+  /** Writes a save's file whole; false if it could not. */
+  cloudWrite: (key: string, text: string): boolean =>
+    ipcRenderer.sendSync('host-cloud-write', key, text) === true,
+  /** Deletes a save's file; false if it could not. */
+  cloudRemove: (key: string): boolean => ipcRenderer.sendSync('host-cloud-remove', key) === true,
   /** A lobby to join has been asked for, by an invite or Steam's friends list: see `lobbies`. */
   onJoinAsked: (listener: () => void): void => {
     ipcRenderer.on('steam-join-asked', () => listener());

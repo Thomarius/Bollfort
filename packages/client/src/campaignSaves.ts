@@ -3,6 +3,7 @@ import { parseCampaignSave, type CampaignSave } from '@bollfort/campaign';
 
 import { placeOf, prunedIds } from './campaignBoard.js';
 import type { EndingBoard } from './campaignScreens.js';
+import { mirrorRemove, mirrorSave } from './cloudSaves.js';
 
 /**
  * Campaigns saved on this computer (docs/CAMPAIGN.md §12), in the browser's local storage as the
@@ -65,7 +66,9 @@ export function loadCampaign(id: string, area: Storage | null = storage()): Camp
 export function writeCampaign(save: CampaignSave, area: Storage | null = storage()): boolean {
   if (area === null) return false;
   try {
-    area.setItem(PREFIX + save.id, JSON.stringify(save));
+    const text = JSON.stringify(save);
+    area.setItem(PREFIX + save.id, text);
+    mirrorSave(PREFIX + save.id, text, area);
   } catch {
     return false;
   }
@@ -87,6 +90,7 @@ export function tidyBoards(
 export function deleteCampaign(id: string, area: Storage | null = storage()): void {
   try {
     area?.removeItem(PREFIX + id);
+    mirrorRemove(PREFIX + id, area ?? null);
   } catch {
     // Refused: nothing was deleted, and the list shows it still there.
   }

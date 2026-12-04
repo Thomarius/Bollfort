@@ -59,7 +59,8 @@ anything is built on them. Our own reasoning or memory is marked _(unchecked)_.
 - **No quick match**, for now.
 - **Steam extras at launch**: Steam names and avatars on the seat cards, rich presence with Join
   from the friends list, and the game's language from Steam's. English and German are the listed
-  languages; Hessian stays an in-game joke. Achievements and Steam Cloud come later, perhaps.
+  languages; Hessian stays an in-game joke. Achievements came later (STEAM_ACHIEVEMENTS.md), and Steam Cloud for the
+  saves (§9.4, 2026-12-04).
 
 **The store**
 
@@ -1205,6 +1206,40 @@ in progress are lost once, and the desktop app's old data folder stays behind.
   - the Deck: a Deck owner the user knows tests it, the build and its steps prepared so that
     he can (2026-11-09).
 - **Deck review** requested, then Coming Soon, then release.
+- **The version** (the user's, 2026-12-04): the official Steam release is **1.0**, released as
+  v1.0.0 on GitHub at the same time. Nothing to build: a tag `v1.0.0` stamps `v1.0.0` into both
+  builds (`BOLLFORT_VERSION`, `client/src/version.ts`), and the menu's footer shows that alone;
+  `+N · commit` only on builds between releases, which testers see on the beta branch.
+
+### 9.4 Steam Cloud (SC, built 2026-12-04)
+
+The user's (2026-12-04): the campaigns and tournaments carried between machines — a PC and a
+Deck, or a reinstall — by Steam's **Auto-Cloud**, which needs no Steam API in the game. The page
+keeps its saves in local storage as before (`campaignSaves.ts`, `tournamentSaves.ts`), a LevelDB
+folder in Electron that Auto-Cloud cannot sync safely; so the Steam build mirrors each save as a
+file of its own in `userData/cloud/`, named by its storage key (`bollfort.campaign.c-….json`,
+`bollfort.tournament.t-….json`; `desktop/src/cloudSaves.ts`). Settings stay on each machine: a
+Deck wants other graphics than a PC.
+
+- **Writes**: each save written or deleted goes to its file at once, by a synchronous message
+  (`host-cloud-write`, `host-cloud-remove`), written through a `.tmp` renamed over it so Steam
+  never uploads half of one. Only the two kinds of key ever name a file, so the page cannot write
+  outside the folder.
+- **The start** (`client/src/cloudSaves.ts`, `syncCloudSaves`, before any screen lists saves):
+  Steam has synced the folder before the game starts, so the folder is the truth — a save there
+  replaces this machine's, and a save missing from it was deleted on another machine and is
+  deleted here. Except on a machine's **first** start with the cloud, or the first after a file
+  failed to be written (the marker `bollfort.cloudSynced` cleared): then it merges — a save only
+  here is sent up, and of two copies the later `playedAt` is kept — so saves made before Steam
+  Cloud, or a file that failed, are never lost to it.
+- **Elsewhere** (a browser, the GitHub build, the dev server) there is no bridge and nothing
+  changes. A side effect: saves no longer depend on the local server's port, which sets the
+  page's origin and with it its storage.
+- **To enter in Steamworks** with S4 (Application → Steam Cloud): a byte quota (1 MB is ample: a
+  save is a few KB, finished campaigns pruned to the leaderboards) and a file count (200); one
+  Auto-Cloud root, **WinAppDataRoaming**, subdirectory `Bollfort/cloud`, pattern `*.json`, OS
+  Windows, not recursive; and a root override for Linux, root **LinuxXdgConfigHome**,
+  subdirectory `Bollfort/cloud`. Then the checklist's §8.
 
 ## 10. Later, perhaps
 
@@ -1213,7 +1248,7 @@ designed (§6.1), not planned. Achievements: 50, both modes', designed with pack
 but AC5 built before the App ID, and AC5's files ready (`assets/steam/achievements.md`)
 ([`STEAM_ACHIEVEMENTS.md`](./STEAM_ACHIEVEMENTS.md), 2026-11-12 and 2026-12-02, ARCHIVE 15zz,
 16zr).
-Steam Cloud for tournament saves. Quick match (still PLAN §12). The host handed to a guest when
+Quick match (still PLAN §12). The host handed to a guest when
 the host leaves (weighed 2026-11-11, ARCHIVE 15zw: feasible, every page replaying the match, some
 two to three sessions; decided after the first test rounds, by how often hosts leave). Joining a running match by taking over a bot's seat, so the browser could list
 games already under way (§4).
