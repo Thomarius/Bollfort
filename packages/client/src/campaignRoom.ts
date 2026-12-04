@@ -10,6 +10,7 @@ import {
   chooseUpgrade,
   continueLevel,
   levelOutcome,
+  levelUnderway,
   levelSetup,
   parseCampaignSave,
   recordLevel,
@@ -220,9 +221,19 @@ export class CampaignRoom {
    * on a teammate's, the wait for the host.
    */
   exits(host: boolean, link: CampaignRoomLink): MatchExits {
+    // The host's save marked as the level starts and each round, so the host leaving it — or the
+    // room failing under it — counts it as lost when the campaign is next opened (CAMPAIGN §9).
+    const mark = (round: number): void => {
+      if (!host || this.save === null) return;
+      const reached = levelUnderway(this.save, round, new Date().toISOString());
+      if (reached !== this.save) writeCampaign(reached);
+      this.save = reached;
+    };
+    mark(0);
     const before = this.save;
     let after: CampaignSave | null = null;
     return {
+      round: mark,
       finished: (state) => {
         if (host && before !== null) {
           after = {

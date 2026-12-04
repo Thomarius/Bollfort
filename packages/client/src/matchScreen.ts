@@ -116,6 +116,11 @@ export interface MatchExits {
    * campaign level names its own headline too.
    */
   finished?(state: MatchState): string | { headline: string; line: string } | void;
+  /**
+   * The match's round as it is first seen and each time it changes, until the match is over: a
+   * campaign level's save keeps how far it got, so leaving it costs what losing there would.
+   */
+  round?(round: number): void;
   /** Leaving before the end — paused, or watching after being knocked out. */
   leave?(): void;
   /** What Leave match asks before it goes. */
@@ -565,6 +570,8 @@ export async function runSession(
     });
   }
   let finishedSeen = false;
+  // None yet, so the first frame reports the round the match opens on.
+  let roundSeen = -1;
 
   // Esc, or the button beside the Sound switch, opens the match's menu: the settings, and a way
   // out (PLAN 11.18 Y2). Where the match may be paused — here, or a room's switch on, or one
@@ -1633,6 +1640,10 @@ export async function runSession(
     autopilot?.update(now);
     perf.begin('sim');
     const events = session.advance(delta);
+    if (!session.finished && session.state.round !== roundSeen) {
+      roundSeen = session.state.round;
+      exits.round?.(roundSeen);
+    }
     if (session.finished && !finishedSeen) {
       finishedSeen = true;
       const line = exits.finished?.(session.state);

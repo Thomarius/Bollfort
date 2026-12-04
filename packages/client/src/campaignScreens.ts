@@ -748,6 +748,8 @@ export function defeatMarkup(
   board: EndingBoard = {},
 ): string {
   const free = freeRetry(save);
+  // Lost by being left rather than to the fleet (CAMPAIGN §9), which the lead says.
+  const left = save.history.at(-1)?.left === true;
   const label = free ? t('campaign.tryAgain') : t('campaign.continueLevel');
   const back = (primary: boolean): string =>
     `<button id="back" class="${primary ? 'primary' : 'quiet'}" data-back>${withIcon('back', t('campaign.menu'))}</button>`;
@@ -773,7 +775,13 @@ export function defeatMarkup(
     `campaign-defeat${save.finished ? ' over' : ''}`,
     MARKS.broken,
     t('campaign.lost', { n: save.stage + 1 }),
-    save.finished ? t('campaign.over') : free ? t('campaign.freeRetry') : t('campaign.lostLead'),
+    save.finished
+      ? t('campaign.over')
+      : left
+        ? t(free ? 'campaign.leftFree' : 'campaign.leftLead')
+        : free
+          ? t('campaign.freeRetry')
+          : t('campaign.lostLead'),
     chips,
     campaignGraphMarkup(config, save),
     '',

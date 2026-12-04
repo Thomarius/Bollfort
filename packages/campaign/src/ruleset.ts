@@ -6,6 +6,7 @@ import {
   type CampaignConfig,
   type CampaignDifficulty,
   type CampaignDifficultyConfig,
+  type MapShape,
   type Ruleset,
   type ShipPool,
   type TowerVariant,
@@ -92,6 +93,18 @@ export function newCarry(
 }
 
 /**
+ * A level's map shape, drawn from its seed. Drawn as the level is set up, so the shape is in the
+ * ruleset and the terrain needs no draw.
+ */
+export function levelShape(config: CampaignConfig, level: number, seed: number): MapShape {
+  const entry = config.levels[level];
+  if (entry === undefined) throw new RangeError(`no campaign level ${level}`);
+  const shape = entry.shapes[streamFor(seed, 'campaign-shape').nextInt(entry.shapes.length)];
+  if (shape === undefined) throw new RangeError(`campaign level ${level} has no shape`);
+  return shape;
+}
+
+/**
  * The ruleset one campaign level is played on: versus play's, with the level's section
  * (`ruleset.campaign`) and the few of versus play's rules a campaign sets aside — one to three
  * players, no round cap of its own (the level has its limit), special towers only for those who
@@ -118,9 +131,7 @@ export function campaignRuleset(
       `the carry has ${carry.upgrades.length} upgrade lists for ${players} players`,
     );
   }
-  // Drawn as the level is set up, so the shape is in the ruleset and the terrain needs no draw.
-  const shape = entry.shapes[streamFor(seed, 'campaign-shape').nextInt(entry.shapes.length)];
-  if (shape === undefined) throw new RangeError(`campaign level ${level} has no shape`);
+  const shape = levelShape(config, level, seed);
   const size = config.map.sizes.find((s) => s.players === players);
   if (size === undefined) throw new RangeError(`no campaign map size for ${players} players`);
 

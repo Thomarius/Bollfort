@@ -9,8 +9,9 @@ import { z } from 'zod';
 /**
  * A campaign as it is saved (docs/CAMPAIGN.md §12): its difficulty and seed, the people in it,
  * the next level to play and what is carried into it, and every level played. Saved after every
- * level and as a campaign starts, never mid-level: a level left is played again from its start,
- * which is what `carry` is.
+ * level and as a campaign starts; a level is never saved partway, only marked `underway` with the
+ * rounds it has reached, so a level left before its end counts as lost (§9) — the next level is
+ * still played from its start, which is what `carry` is.
  */
 
 /**
@@ -34,6 +35,8 @@ export const LevelRecordSchema = z.strictObject({
   /** Ships sunk by kind, raider / transport / frost ship, and grunts killed. */
   sunk: z.tuple([int, int, int]),
   grunts: int.min(0),
+  /** Lost by being left before its end, not by the fleet (CAMPAIGN §9): its points not known. */
+  left: z.literal(true).optional(),
 });
 export type LevelRecord = z.infer<typeof LevelRecordSchema>;
 
@@ -72,6 +75,16 @@ export const CampaignSaveSchema = z.strictObject({
   defeated: z.boolean(),
   /** Won, or lost with no continue left: kept as its record, its end shown when opened. */
   finished: z.boolean(),
+  /**
+   * The next level begun and not yet ended, with the rounds it has reached; null between levels.
+   * Still set when the save is next opened, the level was left — by Leave, a closed window or a
+   * lost power — and counts as lost (`abandonLevel`), so leaving is no free retry (the user's,
+   * 2026-12-04). Defaulted, so saves from before it read as between levels.
+   */
+  underway: z
+    .strictObject({ rounds: int.min(0) })
+    .nullable()
+    .default(null),
 });
 export type CampaignSave = z.infer<typeof CampaignSaveSchema>;
 

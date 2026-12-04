@@ -1,7 +1,7 @@
 import type { CampaignConfig, CampaignDifficulty } from '@bollfort/config';
 import { streamFor, type MatchState } from '@bollfort/sim';
 
-import { newCarry, startingContinues, type CampaignLevelSetup } from './ruleset.js';
+import { levelShape, newCarry, startingContinues, type CampaignLevelSetup } from './ruleset.js';
 import { CAMPAIGN_SAVE_VERSION, type CampaignSave, type LevelRecord } from './save.js';
 import { offersAfter } from './upgrades.js';
 
@@ -37,6 +37,7 @@ export function newCampaign(config: CampaignConfig, options: NewCampaign): Campa
     history: [],
     defeated: false,
     finished: false,
+    underway: null,
   };
 }
 
@@ -148,7 +149,7 @@ export function recordLevel(
   };
   const history = [...save.history, record];
   if (!outcome.cleared) {
-    const lost = { ...save, playedAt: now, history, defeated: true };
+    const lost = { ...save, playedAt: now, history, defeated: true, underway: null };
     return { ...lost, finished: !freeRetry(lost) && continuesLeft(config, save) === 0 };
   }
   const stage = save.stage + 1;
@@ -167,6 +168,50 @@ export function recordLevel(
     history,
     defeated: false,
     finished,
+    underway: null,
+  };
+}
+
+/**
+ * The next level marked as begun, or as having reached `rounds` (CAMPAIGN §9): saved as it starts
+ * and as each round does, so a level left before its end is known for one when the save is next
+ * opened. Never lowers the rounds, so a page coming back into a level already begun keeps them.
+ */
+export function levelUnderway(save: CampaignSave, rounds: number, now: string): CampaignSave {
+  const reached = Math.max(rounds, save.underway?.rounds ?? 0);
+  if (save.underway?.rounds === reached) return save;
+  return { ...save, playedAt: now, underway: { rounds: reached } };
+}
+
+/**
+ * A level left before its end, recorded as lost (the user's, 2026-12-04): free where it was left in
+ * its first round, as a level lost there is, a continue otherwise — and with none left, the
+ * campaign's end. Its points are not known, and none are counted. The save as it was where no
+ * level is underway.
+ */
+export function abandonLevel(
+  config: CampaignConfig,
+  save: CampaignSave,
+  now: string,
+): CampaignSave {
+  if (save.underway === null) return save;
+  const lost = recordLevel(
+    config,
+    save,
+    {
+      cleared: false,
+      scores: save.carry.scores,
+      rounds: save.underway.rounds,
+      shape: levelShape(config, nextLevel(config, save), levelSeed(save)),
+      sunk: [0, 0, 0],
+      grunts: 0,
+    },
+    now,
+  );
+  const history = lost.history.slice(0, -1);
+  return {
+    ...lost,
+    history: [...history, { ...(lost.history.at(-1) as LevelRecord), left: true }],
   };
 }
 
@@ -197,7 +242,7 @@ export function teamTotal(save: CampaignSave): number {
 /**
  * What a recording of the next level says of its campaign (CA12): the save, the level's stage and
  * which try at it this is — 1, and one more for every loss of it since, each recorded as it
- * happened (`recordLevel`); a level left before its end is no try.
+ * happened (`recordLevel`), a level left before its end among them (`abandonLevel`).
  */
 export function recordingTag(save: CampaignSave): { id: string; stage: number; attempt: number } {
   let lost = 0;

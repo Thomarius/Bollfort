@@ -9,12 +9,14 @@ import {
 } from '@bollfort/config';
 
 import {
+  abandonLevel,
   continueLevel,
   continuesLeft,
   finalStage,
   freeRetry,
   levelSeed,
   levelSetup,
+  levelUnderway,
   newCampaign,
   nextLevel,
   recordLevel,
@@ -31,7 +33,7 @@ import {
   drawOffer,
   drawTowerOffer,
 } from './upgrades.js';
-import { campaignRuleset } from './ruleset.js';
+import { campaignRuleset, levelShape } from './ruleset.js';
 import type { CampaignSave } from './save.js';
 
 /** The upgrades the offers draw from: CA18's candidates are not among them yet (§10.1). */
@@ -141,6 +143,57 @@ describe('a campaign run', () => {
     expect(recordingTag(continueLevel(lostAgain, NOW)).attempt).toBe(3);
     const cleared = recordLevel(config, continueLevel(lostAgain, NOW), outcome(true, [500]), NOW);
     expect(recordingTag(cleared)).toEqual({ id: 'c-1', stage: 1, attempt: 1 });
+  });
+
+  it('counts a level left before its end as lost, free only in its first round', () => {
+    const save = recordLevel(config, campaign(), outcome(true, [900]), NOW);
+    expect(save.underway).toBeNull();
+    // Nothing underway: nothing to lose.
+    expect(abandonLevel(config, save, NOW)).toBe(save);
+    const begun = levelUnderway(save, 0, NOW);
+    expect(begun.underway).toEqual({ rounds: 0 });
+    // Saved as the schema has it, and a save from before the marker reads as between levels.
+    expect(parseCampaignSave(JSON.parse(JSON.stringify(begun)))).toEqual({ ok: true, save: begun });
+    const { underway: _, ...older } = save;
+    expect(parseCampaignSave(older)).toEqual({ ok: true, save });
+    // Left in its first round: lost, its retry free.
+    const early = abandonLevel(config, levelUnderway(begun, 1, NOW), NOW);
+    expect(early.defeated).toBe(true);
+    expect(early.underway).toBeNull();
+    expect(freeRetry(early)).toBe(true);
+    expect(early.history.at(-1)).toEqual({
+      level: nextLevel(config, save),
+      shape: levelShape(config, nextLevel(config, save), levelSeed(save)),
+      rounds: 1,
+      points: [0],
+      result: 'lost',
+      sunk: [0, 0, 0],
+      grunts: 0,
+      left: true,
+    });
+    expect(continuesLeft(config, continueLevel(early, NOW))).toBe(2);
+    // Left later: a continue, the score back to the level's start.
+    const late = abandonLevel(config, levelUnderway(begun, 4, NOW), NOW);
+    expect(freeRetry(late)).toBe(false);
+    expect(late.carry).toEqual(save.carry);
+    expect(continuesLeft(config, continueLevel(late, NOW))).toBe(1);
+    expect(recordingTag(continueLevel(late, NOW)).attempt).toBe(2);
+    // The rounds never go back, for a page coming back into the level.
+    expect(levelUnderway(levelUnderway(begun, 4, NOW), 0, NOW).underway).toEqual({ rounds: 4 });
+    // A level ended in the match clears the mark.
+    expect(
+      recordLevel(config, levelUnderway(begun, 4, NOW), outcome(false, [900]), NOW).underway,
+    ).toBeNull();
+  });
+
+  it('ends the campaign for a level left with no continue left', () => {
+    const save = levelUnderway(campaign('legend'), 2, NOW);
+    const left = abandonLevel(config, save, NOW);
+    expect(left.finished).toBe(true);
+    // In its first round, even Legend plays it again.
+    expect(abandonLevel(config, levelUnderway(campaign('legend'), 1, NOW), NOW).finished).toBe(
+      false,
+    );
   });
 
   it('forgives a level lost in its first round: no continue spent', () => {

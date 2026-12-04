@@ -13867,3 +13867,25 @@ farthest target hit, or a beam of limited length. For the Lightning, the user's:
 +4.7 → **+9.5** (`soaks/rebalance-2`, 12 cells, 9 minutes, the base identical): among the stat
 upgrades, still the weakest tower and below her cost-3 one. Kept; the card says so
 (`campaign.towerWhat.berthaCentre`).
+
+## 17e. A campaign level left counts as lost (2026-12-04, CAMPAIGN §9)
+
+The user asked whether leaving a campaign level cost anything: it did not. The save was written
+only between levels, so a player could leave any level going badly and play it again on the same
+map, as often as they liked, which made Normal's two continues, Veteran's one and Legend's none
+mean nothing to anyone willing to quit. Three ways were weighed: a continue charged for leaving,
+saving inside the level (resumed where it was left, much more work and a different rule), or
+leaving it be. The user chose the first.
+
+- **The mark**: the save's `underway` (the rounds the level has reached) is written as the level
+  starts and as each round does (`levelUnderway`, the match screen's new `round` exit), and
+  cleared when the match ends the level (`recordLevel`). A save opened still marked is recorded as
+  lost (`abandonLevel`, in `showCampaign`), however it was left — Leave, a closed window, a lost
+  power. Left in the first round it is free, as a level lost there is; after, a continue, or the
+  campaign's end with none left. Its points are not known and none are counted; its record is
+  marked `left`, which the defeat screen's lead says.
+- **Co-op**: the host's save is the only one, so it is the host's leaving that loses the level. A
+  host's page whose link drops while the team plays on and clears the level still finds the level
+  lost on reopening; rare enough to leave.
+- **No new save version**: `underway` defaults to null, so the saves from before read as between
+  levels.

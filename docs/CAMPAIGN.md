@@ -71,8 +71,9 @@ untouched.
 Between levels a **campaign run** (client side, like `tournamentFlow`) shows the level's result,
 saves, and builds the next level's ruleset from the campaign config, the difficulty and the
 **carry-over**: score per player, rounds played in the campaign (a record only: no level's play
-reads it), levels cleared, each player's upgrades and the continues used. A level left midway is replayed from its start, as a tournament
-match is.
+reads it), levels cleared, each player's upgrades and the continues used. A level left midway **counts as lost** (§9): the save
+is marked as the level starts and as each round does, so a level left by any means — Leave, a
+closed window, a lost power — is found lost when the campaign is next opened.
 
 ```
 CAMPAIGN MENU -> new (difficulty, solo or co-op room) | resume (a save)
@@ -501,6 +502,12 @@ level over.)
   the level's start. **It does nothing else** (the user's, 2026-11-28): no firepower, no cannons.
 - **A free first round**: a level lost in its first round is played again at no cost — no continue
   spent (an unlucky opening).
+- **Leaving a level counts as losing it** (the user's, 2026-12-04): left in its first round, free;
+  after, a continue — or the campaign's end with none left. Before, a level left was simply played
+  again, so a player could quit any level going badly and retry it without limit. The save carries
+  `underway` (the rounds reached) from the level's start to its end; a save opened still carrying
+  it is recorded as lost (`abandonLevel`), its points unknown and none counted, its record marked
+  `left`. In a co-op room the host's save is the one marked: the host leaving loses the level.
 - **Continues** per campaign (`continues`): **Easy without limit, Normal 2, Veteran 1, Legend
   none** (the user's, 2026-11-28; 4, 4 and none before). None are given back for a level cleared.
 - **Campaign over**: a level lost after its first round with no continue left ends the campaign. Its

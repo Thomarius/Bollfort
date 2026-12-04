@@ -7,12 +7,14 @@ import {
   type UpgradeKind,
 } from '@bollfort/config';
 import {
+  abandonLevel,
   awaitingUpgrades,
   campaignRuleset,
   chooseTower,
   chooseUpgrade,
   continueLevel,
   levelSetup,
+  levelUnderway,
   newCampaign,
   levelOutcome,
   recordLevel,
@@ -63,8 +65,9 @@ import { trainingDone } from './training/offer.js';
  * Playing a campaign (docs/CAMPAIGN.md §2, §14.1, CA8): the campaign menu, a level's intro, the
  * level as a match, and what comes after it — the summary of a level cleared, a defeat with its
  * continue, the campaign's end. The save is written the moment a level is over, before its summary shows,
- * so nothing after it can lose the result; a level left before its end is played again from its
- * start, the save as it was.
+ * so nothing after it can lose the result; a level left before its end counts as lost, its save
+ * marked as the level starts and each round (`levelUnderway`) and read as lost wherever it is
+ * opened still marked (`abandonLevel`, CAMPAIGN §9).
  */
 
 /** Where the campaign's screens lead out to. */
@@ -253,6 +256,13 @@ function showCampaign(
   fromBoard = false,
 ): void {
   audio.music('music_menu');
+  // A level begun and never ended — left, the window closed, the power lost — is lost (§9). The
+  // host's save for a co-op campaign too, before its room opens.
+  if (save.underway !== null) {
+    const lost = abandonLevel(config, save, new Date().toISOString());
+    if (!writeCampaign(lost)) notice = t('campaign.couldNotSave');
+    save = lost;
+  }
   // A co-op campaign is played in a room, opened by its host, where it is shown (CAMPAIGN §13).
   if (save.players.length > 1 && !save.finished) {
     void openCampaignRoom(readCommon(), save, () =>
@@ -356,7 +366,10 @@ function rulesetFor(save: CampaignSave): Ruleset {
 }
 
 /** The next level as a match on this computer, and what its end does to the campaign. */
-function playLevel(save: CampaignSave, ruleset: Ruleset, exits: CampaignExits): void {
+function playLevel(begun: CampaignSave, ruleset: Ruleset, exits: CampaignExits): void {
+  // Marked as begun before anything else, so a window closed from here on counts it as lost.
+  let save = levelUnderway(begun, 0, new Date().toISOString());
+  let saved = writeCampaign(save);
   const setup: Setup = {
     seats: [null],
     seed: levelSetup(config, save).seed,
@@ -369,16 +382,21 @@ function playLevel(save: CampaignSave, ruleset: Ruleset, exits: CampaignExits): 
     colours: [storedColour()],
   };
   let after = save;
-  let saved = true;
   const matchExits: MatchExits = {
+    // How far the level got, saved as each round starts: left past its first, a continue is spent.
+    round: (round) => {
+      const reached = levelUnderway(save, round, new Date().toISOString());
+      if (reached !== save && !writeCampaign(reached)) saved = false;
+      save = reached;
+    },
     // Recorded and saved the moment the level is over, before its end screen shows.
     finished: (state) => {
       after = recordLevel(config, save, levelOutcome(state), new Date().toISOString());
       saved = writeCampaign(after);
       return levelEndText(config, save, after, state.endedBy === 'level_cleared');
     },
-    // Left before the end: nothing recorded, the level played again from its start.
-    leave: () => showCampaign(save, exits, t('campaign.replayNote')),
+    // Left before the end: lost, as `showCampaign` finds it still underway.
+    leave: () => showCampaign(save, exits, saved ? null : t('campaign.couldNotSave')),
     leaveConfirm: 'campaign.leaveConfirm',
     // The end screen leads straight on (CA12): the next level's intro, the level again — a
     // continue spent on it unless it is free — or the campaign's end.
