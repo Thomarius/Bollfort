@@ -249,7 +249,7 @@ export function hitsToSink(state: MatchState, playerId: number, shipId: number):
 /**
  * A ship struck by a player: `count` hits — the first hit on a ship counting more with the
  * shooter's upgrade (CAMPAIGN §10) — and the hit's points; at its kind's count of hits, or at once
- * where `sink` says so (the Allerdickste Bertha's blast), it sinks, its run's water freed and its
+ * where `sink` says so (the Biggest Bertha's blast), it sinks, its run's water freed and its
  * shot in the air still landing, and its sinker the kind's points too (CAMPAIGN §5.6, §11). A ship
  * gone already is left be.
  */
@@ -305,7 +305,7 @@ export function strikeShip(
 /**
  * A player's shot landing: the ships its crater's tiles reach take a hit for each tile on them —
  * one for an ordinary shot, as many as three for Big Bertha's cross over a ship (the user's,
- * 2026-11-28) — each tile hitting the lowest id of the ships in its reach. The Allerdickste
+ * 2026-11-28) — each tile hitting the lowest id of the ships in its reach. The Biggest Bertha
  * Bertha's blast sinks every ship it reaches outright. A Drone Tower's missile follows its ship
  * and strikes it wherever it has sailed, if it is still afloat (the user's, 2026-11-29). Whether
  * it struck any ship, for Sea mines.

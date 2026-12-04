@@ -29,7 +29,7 @@ function rules(sleepRadius: number | null = null, sleepMs = 3000): Ruleset {
 /**
  * Player 0's Lullaby Tower (cost 3) and a cannon; player 1's ring across the channel: cannon A at
  * (11, 3) by the west wall, cannon B at (13, 5), a Laser Tower (cost 3) at (15, 3), and the immune
- * — an Allerdickste Bertha at (19, 3) and an Architect at (19, 5).
+ * — a Biggest Bertha at (19, 3) and an Architect at (19, 5).
  */
 const ART = `
   ........................
@@ -118,7 +118,7 @@ describe('the Lullaby Tower', () => {
     expect(LASER(state).lulled).toBeUndefined();
   });
 
-  it('never lulls the Allerdickste Bertha, nor a gun asleep; the Architect as a cannon', () => {
+  it('never lulls the Biggest Bertha, nor a gun asleep; the Architect as a cannon', () => {
     const state = battery(rules());
     land(state, 0, 10, 4);
     const architect = gun(state, 19, 5);

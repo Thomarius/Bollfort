@@ -1363,7 +1363,7 @@ export class OfficeTheme extends ShapeTheme implements Theme {
       g.fill({ color: 0x000000, alpha: 0.25 - 0.1 * high });
       const size = t * (0.85 + 0.25 * high) * shotScale(shot, this.art);
       if (shot.kind === 'bertha' || shot.kind === 'biggest') {
-        // Both Berthas throw a stapler, the Allerdickste's only bigger (the user's, 2026-11-19:
+        // Both Berthas throw a stapler, the Biggest Bertha's only bigger (the user's, 2026-11-19:
         // a Bertha projectile in every style but Minimal, Medieval and Night). It flies as
         // nothing aerodynamic does, tumbling end over end, upright at the top of its arc.
         const stapler = this.book.get(`stapler|${shot.owner}`, t, (k) =>

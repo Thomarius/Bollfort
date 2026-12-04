@@ -1028,7 +1028,7 @@ export async function runSession(
           scene.noteGruntKilled(event.x, event.y);
           break;
         case 'castle_taken': {
-          // A castle falling to the grunts goes up as the Allerdickste Bertha's blast, over the
+          // A castle falling to the grunts goes up as the Biggest Bertha's blast, over the
           // castle's middle, in every look (CAMPAIGN §6.5).
           const { castle } = event;
           const radius = session.state.ruleset.specials.biggest?.[3]?.craterRadius ?? 2.5;

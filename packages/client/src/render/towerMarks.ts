@@ -942,7 +942,7 @@ export class TowerMarks {
 
   /**
    * A ready Bertha's crater under the cursor, the tiles her shot would clear, and flames — the
-   * Allerdickste's ring of them as wide as her crater, so the size of what is coming shows.
+   * Biggest Bertha's ring of them as wide as her crater, so the size of what is coming shows.
    */
   private drawBertha(state: MatchState, view: ViewTransform, ghost: Ghost): void {
     const next = ghost.nextTower;

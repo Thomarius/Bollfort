@@ -2324,7 +2324,7 @@ export function shotLift(shot: Pick<Shot, 'fromX' | 'fromY' | 'toX' | 'toY'>, t:
 }
 
 /**
- * How much bigger this shot is drawn than a cannon's: Big Bertha's and the Allerdickste
+ * How much bigger this shot is drawn than a cannon's: Big Bertha's and the Biggest Bertha
  * Bertha's (`effects.towerShotScale`), 1 for every other gun — or the scale a shot drawn for
  * something else carries, a Sea mine's (`minesAsShots`). Each style multiplies its shot's size by
  * it where it draws the shot, so the heavy guns' shells read as heavy in every look.

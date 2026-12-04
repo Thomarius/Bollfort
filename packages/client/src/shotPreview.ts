@@ -13,7 +13,7 @@ import { STYLE_IDS, isStyle, styleArt } from './styles/registry.js';
 
 /**
  * Every style's shots side by side (`?shots=preview`, a developer's page, 2026-11-19): an
- * ordinary cannon's, Big Bertha's and the Allerdickste Bertha's, each fired from its own gun
+ * ordinary cannon's, Big Bertha's and the Biggest Bertha's, each fired from its own gun
  * across a channel at a rival's wall. Above, one style live, chosen by its button, the shots
  * looping; below, every style, a still frame each with the shots halfway. Through a real
  * `Scene`, as the menu's pictures are, so what is shown is the style's own drawing.
@@ -206,7 +206,7 @@ export async function showShotPreview(): Promise<void> {
 
   const heading = document.createElement('div');
   heading.innerHTML =
-    "<b>Shots</b> — from the top: an ordinary cannon's, Big Bertha's, the Allerdickste " +
+    "<b>Shots</b> — from the top: an ordinary cannon's, Big Bertha's, the Biggest Bertha " +
     "Bertha's.";
   page.append(heading);
 

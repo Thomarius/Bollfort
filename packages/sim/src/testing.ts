@@ -24,7 +24,7 @@ import {
  * picture states the case far more clearly than a typed array literal.
  *
  * `.` water   `,` empty land   `#` wall   `@` castle   `*` cannon
- * `B` Big Bertha   `A` Architect   `R` Rapid Cannon   `L` Lightning Tower, `G` Allerdickste
+ * `B` Big Bertha   `A` Architect   `R` Rapid Cannon   `L` Lightning Tower, `G` Biggest Bertha
  *   Bertha, `X` Laser Tower, `F` Frost Cannon, `Z` Lullaby Tower, `W` Subwoofer, `D` Drone Tower, `K` Fortified Tower — special
  *   towers at cost 3; `b` `a` `r` `l` `g` `x` `f` `z` `w` `d` `k` the same at cost 2
  * `1`-`4` empty land belonging to that island (default is island 1)

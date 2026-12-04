@@ -240,7 +240,7 @@ const SHOTS: Shot[] = [
   },
   {
     name: 'tower-bertha',
-    note: "The Allerdickste Bertha's explosion, Halloween",
+    note: "The Biggest Bertha's explosion, Halloween",
     params: { ...DUEL_TOWERS, style: 'halloween', tower: 'biggest2' },
     waitMs: 0,
     when: effect('biggest', 120),

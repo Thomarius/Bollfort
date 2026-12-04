@@ -1173,7 +1173,7 @@ export class CartoonTheme extends ShapeTheme implements Theme {
       this.underGfx.fill({ color: INK, alpha: 0.3 - 0.1 * high });
       const scale = (1 + 0.25 * high) * shotScale(shot, this.art);
       if (shot.kind === 'bertha' || shot.kind === 'biggest') {
-        // Both Berthas drop a sixteen-ton weight, the old gag, the Allerdickste's only bigger
+        // Both Berthas drop a sixteen-ton weight, the old gag, the Biggest Bertha's only bigger
         // (the user's, 2026-11-19: a Bertha projectile in every style but Minimal, Medieval and
         // Night). A weight falls flat, so it only rocks a little on the film's steps.
         const tilt = still ? 0 : (this.step % 4 < 2 ? 1 : -1) * 0.06;

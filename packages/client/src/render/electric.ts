@@ -1345,7 +1345,7 @@ export class ElectricTheme extends ShapeTheme implements Theme {
       // Where the tendrils leap from: the ball's middle, or a battery's two terminals.
       let ends: readonly { x: number; y: number }[] = [{ x, y }];
       if (heavy) {
-        // Both Berthas hurl a battery, the Allerdickste's only bigger (the user's, 2026-11-19:
+        // Both Berthas hurl a battery, the Biggest Bertha's only bigger (the user's, 2026-11-19:
         // a Bertha projectile in every style but Minimal, Medieval and Night), tumbling end
         // over end and crackling from its terminals.
         const battery = this.book.get(`battery|${shot.owner}`, t, (k) =>

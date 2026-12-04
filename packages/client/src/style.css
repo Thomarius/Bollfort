@@ -8116,8 +8116,8 @@ body.reduced-motion .tournament-ending .podium .block {
   flex-direction: column;
   gap: 0.9rem;
   /* Five cards to a row, two rows for the ten towers (none in the strip above them since the
-     Fortified Tower made eleven choices, 2026-11-22), and wide enough for "Allerdickste" on a
-     card's first line. */
+     Fortified Tower made eleven choices, 2026-11-22), and wide enough for German's
+     "Allerdickste" on a card's first line. */
   width: min(52rem, 94vw);
   max-height: 92vh;
   overflow-y: auto;
@@ -8152,8 +8152,8 @@ body.reduced-motion .tower-menu .panel {
 
 .tower-menu .cards {
   display: grid;
-  /* Two rows of five, the widest name ("Allerdickste") on one line; two to a row where the
-     panel is too narrow for five, so the ten still fill their rows. */
+  /* Two rows of five, the widest word (German's "Allerdickste") on one line; two to a row
+     where the panel is too narrow for five, so the ten still fill their rows. */
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.6rem;
 }

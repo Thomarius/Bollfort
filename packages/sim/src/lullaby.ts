@@ -11,7 +11,7 @@ import type { Cannon, MatchState, Shot } from './types.js';
  * once each. A gun lulled as often as its threshold — 1 for a cannon and the Architect, which
  * fires as one (`asCannons`), a tower's `towerLulls` (2) — falls asleep for `sleepMs`: it fires nothing, its reload paused, so it may fire
  * again `sleepMs` after the moment it would have. Not viable: a gun asleep, and the kinds the
- * variant names immune (the Allerdickste Bertha). Only in combat; every gun wakes,
+ * variant names immune (the Biggest Bertha). Only in combat; every gun wakes,
  * its lullabies forgotten, as the combat phase ends.
  */
 

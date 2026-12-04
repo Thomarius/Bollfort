@@ -398,7 +398,7 @@ A grunt's blow on a castle that was **not held at the resolution before the batt
 - A **main castle** taken stays lost: its player chooses no new one, their crown is gone, and they
   earn only what the other castles dealt to them bring (§6.1).
 - The grunts make for the next castle still standing.
-- It goes up as the Allerdickste Bertha's blast over the castle's middle, with its sound, and the
+- It goes up as the Biggest Bertha's blast over the castle's middle, with its sound, and the
   callout "A castle has fallen!" (`castle_taken`).
 
 A castle held at the resolution cannot be reached anyway: grunts never stand on sealed ground, and a
@@ -616,7 +616,7 @@ player the one their upgrades name. How each works against the fleet (the user's
   grunt under it. Not capped (the user's: a full hit is hard to time). The cost-3 Bertha's tiles
   count two hits each (`fleetHitsPerTile`, the user's, 2026-11-29: the first sweep had her below
   the cost-2 one).
-- **Allerdickste Bertha**: every ship any tile of her blast reaches sinks outright, its sink points
+- **Biggest Bertha**: every ship any tile of her blast reaches sinks outright, its sink points
   to her owner, and every grunt in it dies. Her flight is 5 s in the campaign, versus play's 10 s
   (the user's, 2026-11-29): at 10 s she cost a level more often than she saved one in the first
   sweep, the ships long gone from where she was aimed.
@@ -661,7 +661,7 @@ every 0.73 s, so a lullaby costs it a few shots of some eighty a level, and stop
 
 **The bots** buy their tower whenever the rules sell it so long as two guns stay (three in versus
 play: in the campaign guns count for less than the walls, §10's sweeps), and aim an impact tower
-where it does most (`FleetAim.towerTarget`): Big Bertha's tiles on ships, the Allerdickste Bertha's
+where it does most (`FleetAim.towerTarget`): Big Bertha's tiles on ships, the Biggest Bertha's
 ships and grunts as they will stand when she lands, a bolt's targets in reach of its jumps, a beam's
 or a wave's targets on its line; a bolt and a beam need no lead, a wave a little. The Drone Tower, the Architect and the Fortified Tower fire as any gun.
 
@@ -669,16 +669,16 @@ or a wave's targets on its line; a bolt and a beam need no lead, a wave a little
 upgrades were, Normal's levels 4–6, the Level 4 and Level 6 bots, 100 seeds a cell, each tower's
 gain over no upgrade in points of levels cleared (about ±3), at a discount of one cannon:
 
-| Tower               | Cost 2 | Cost 3 | Measured with                                                 |
-| ------------------- | ------ | ------ | ------------------------------------------------------------- |
-| Lightning Tower     | +18.2  | +19.2  | a miss chance of 0.3 (none: +22.3, +25.2; 0.4: +15.2, +17.5)  |
-| Laser Tower         | +19.3  | +18.3  | versus play's levers                                          |
-| Architect           | +17.3  | +18.8  | versus play's levers                                          |
-| Big Bertha          | +10.3  | +16.7  | two hits a tile at cost 3 (one: +6.5)                         |
-| Allerdickste Bertha | +14.3  | +12.0  | a 5 s flight (10 s: −2.5, −3.8)                               |
-| Drone Tower         | +12.7  | +13.5  | missiles at a shot's speed, doubling up (neither: +3.0, +1.2) |
-| Fortified Tower     | +13.2  | +12.8  | versus play's levers                                          |
-| Subwoofer           | +8.2   | +13.7  | versus play's levers                                          |
+| Tower           | Cost 2 | Cost 3 | Measured with                                                 |
+| --------------- | ------ | ------ | ------------------------------------------------------------- |
+| Lightning Tower | +18.2  | +19.2  | a miss chance of 0.3 (none: +22.3, +25.2; 0.4: +15.2, +17.5)  |
+| Laser Tower     | +19.3  | +18.3  | versus play's levers                                          |
+| Architect       | +17.3  | +18.8  | versus play's levers                                          |
+| Big Bertha      | +10.3  | +16.7  | two hits a tile at cost 3 (one: +6.5)                         |
+| Biggest Bertha  | +14.3  | +12.0  | a 5 s flight (10 s: −2.5, −3.8)                               |
+| Drone Tower     | +12.7  | +13.5  | missiles at a shot's speed, doubling up (neither: +3.0, +1.2) |
+| Fortified Tower | +13.2  | +12.8  | versus play's levers                                          |
+| Subwoofer       | +8.2   | +13.7  | versus play's levers                                          |
 
 Against the stat upgrades' +14.0 to +17.2 they stood close, the Lightning and the Laser a little
 above, the cost-2 Subwoofer and Big Bertha below; the cheap one of a pair is the weaker. A discount
@@ -690,16 +690,16 @@ CA18's upgrades, §10.1): the same cells, on the bots' aim as fitted to people (
 beside the base and every other upgrade on the same seeds. The towers now stand **above** the stat
 upgrades (+6.3 to +9.8 there), +15.2 on average:
 
-| Tower               | Cost 2 | Cost 3 |
-| ------------------- | ------ | ------ |
-| Laser Tower         | +23.5  | +26.5  |
-| Lightning Tower     | +20.3  | +25.7  |
-| Drone Tower         | +16.7  | +18.2  |
-| Subwoofer           | +15.0  | +17.2  |
-| Architect           | +13.2  | +13.0  |
-| Allerdickste Bertha | +11.5  | +13.5  |
-| Big Bertha          | +4.5   | +13.6  |
-| Fortified Tower     | +7.2   | +4.2   |
+| Tower           | Cost 2 | Cost 3 |
+| --------------- | ------ | ------ |
+| Laser Tower     | +23.5  | +26.5  |
+| Lightning Tower | +20.3  | +25.7  |
+| Drone Tower     | +16.7  | +18.2  |
+| Subwoofer       | +15.0  | +17.2  |
+| Architect       | +13.2  | +13.0  |
+| Biggest Bertha  | +11.5  | +13.5  |
+| Big Bertha      | +4.5   | +13.6  |
+| Fortified Tower | +7.2   | +4.2   |
 
 The card is worth more than its average, since its taker picks the best of three. Accepted for
 now (the user's, 2026-12-01).
@@ -1412,7 +1412,7 @@ level all but lost it). Every change in the campaign only, on protocol 40 and sa
 - **Taken castles** (§6.5): a grunt's blow on a castle not sealed at the resolution before removes
   it from `state.castles` and leaves its tiles plain land, so every rule that reads the castles
   skips it without a check of its own; the grunts make for the next. `castle_taken` carries the
-  castle; the client plays the Allerdickste Bertha's blast, its sound and a callout, and the summary
+  castle; the client plays the Biggest Bertha's blast, its sound and a callout, and the summary
   state counts `castlesTaken` (hashed).
 - **Continues for lives** (§9): a level has no lives (its team's pool is 0), so a failure ends it
   as lost, the first round's too; the campaign (`run.ts`) decides what that costs: `freeRetry` when
@@ -1665,7 +1665,7 @@ fronts dropped.
 - **CA17, the special towers** — the Special tower card and its inner choice of three, buying from
   the first round 1 cheaper, then each tower made to work against ships and grunts as §10 lists,
   its bots' aim at the fleet, How to play and texts; cheapest first (Subwoofer, Fortified Tower,
-  Drone Tower; then Big Bertha, Laser, Lightning; then Architect, Lullaby, Allerdickste Bertha),
+  Drone Tower; then Big Bertha, Laser, Lightning; then Architect, Lullaby, Biggest Bertha),
   each measured against the stat upgrades as it joins the offer.
   **Built and measured** (2026-11-29): all nine built together, then tuned by three sweeps against
   the stat upgrades (§10's table), with campaign-only levers where needed; the Lullaby dropped, the

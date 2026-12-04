@@ -164,7 +164,7 @@ const LightningSchema = z.strictObject({
 });
 
 /**
- * The Allerdickste Bertha (2026-10-17, the user's): one enormous shell a combat phase, its
+ * The Biggest Bertha (2026-10-17, the user's): one enormous shell a combat phase, its
  * crater a circle. Its flight is fixed, whatever the distance — and the flight is the reload,
  * so a flight as long as the combat phase fires it once in each.
  */
@@ -231,7 +231,7 @@ const LullabySchema = z.strictObject({
   sleepRadius: z.number().positive().nullable(),
   /** How many guns a shot lulls at most, the nearest first; a lever. */
   targets: z.number().int().positive(),
-  /** Kinds of tower never lulled (the user's: the Allerdickste Bertha). */
+  /** Kinds of tower never lulled (the user's: the Biggest Bertha). */
   immune: z.array(SpecialKindSchema),
   /**
    * Kinds of tower lulled as a cannon is, asleep after one lullaby (the user's: the Architect,

@@ -1375,7 +1375,7 @@ export class UnderseaTheme extends ShapeTheme implements Theme {
         this.bubble(view, back.x, back.y, t * (0.1 - k * 0.015), 0.8 - k * 0.15);
       }
       if (shot.kind === 'bertha' || shot.kind === 'biggest') {
-        // Both Berthas hurl a ship's wheel off a wreck, the Allerdickste's only bigger (the
+        // Both Berthas hurl a ship's wheel off a wreck, the Biggest Bertha's only bigger (the
         // user's, 2026-11-19: a Bertha projectile in every style but Minimal, Medieval and
         // Night). A puffed-up pufferfish was tried first and looked too like the guns, which
         // are pufferfish too; the wheel turns as it flies, its hub in the owner's colour.

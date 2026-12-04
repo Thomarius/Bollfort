@@ -372,7 +372,7 @@ describe('special towers in the sound', () => {
     ]);
   });
 
-  it('fires the Allerdickste Bertha as a cannon, her landing the biggest of all', () => {
+  it('fires the Biggest Bertha as a cannon, her landing the biggest of all', () => {
     const { audio, match } = setup();
     match.handle([shot(5, 'biggest'), shot(6, 'bertha')]);
     match.handle([landed(6), landed(5)]);

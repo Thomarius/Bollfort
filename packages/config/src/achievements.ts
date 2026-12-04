@@ -52,7 +52,7 @@ export const AchievementsConfigSchema = z.strictObject({
    * kills. Each tower's achievement counts in either mode (§4.2, the user's, 2026-12-02).
    */
   BIG_BANG: z.strictObject({ walls: Count, hits: Count }),
-  /** Walls the Allerdickste Bertha's one shell destroys; in a campaign, the ships it sinks. */
+  /** Walls the Biggest Bertha's one shell destroys; in a campaign, the ships it sinks. */
   HEAVYWEIGHT: z.strictObject({ walls: Count, ships: Count }),
   /** Architects owned at once, no tile within the reach of two of them. */
   ARCHITECT_ZONING: z.strictObject({ towers: Count }),

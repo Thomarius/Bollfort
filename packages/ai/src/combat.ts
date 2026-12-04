@@ -191,7 +191,7 @@ export class Gunner {
     for (const shot of state.shots) {
       if (shot.owner !== this.playerId) continue;
       taken.add(shot.toY * state.width + shot.toX);
-      // The Allerdickste Bertha's shell takes all its crater as it lands, ten seconds on: the
+      // The Biggest Bertha's shell takes all its crater as it lands, ten seconds on: the
       // guns shooting into it meanwhile took what it would have, and it cleared 42% of the wall
       // it was aimed at, where a tester's cleared 73% (2026-10-19).
       if (shot.kind !== 'biggest') continue;
@@ -313,7 +313,7 @@ export class Gunner {
       const owner = state.owner[i] as number;
       return owner !== 0 && !sameTeam(state, this.playerId, owner - 1);
     };
-    // The Allerdickste Bertha's crater is wider than a castle's ring: aimed as people aim it,
+    // The Biggest Bertha's crater is wider than a castle's ring: aimed as people aim it,
     // at whatever takes the most wall — every block it clears counting, the weakest wall's
     // double, which opens a castle — from anywhere in reach of the rival's wall. Hugging the
     // weakest wall as Bertha does left half its circle on open ground: 9.0 blocks a shot

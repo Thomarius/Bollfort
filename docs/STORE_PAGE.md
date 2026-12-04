@@ -81,18 +81,18 @@ Checked against the code and the locales on 2026-11-06. German names are the gam
 - **Special towers** (Spezialtürme), a table's switch, off by default — the classic game
   without: bought in the cannon phase for 2 or 3 cannons. Ten:
 
-  | English             | German             |
-  | ------------------- | ------------------ |
-  | Big Bertha          | Dicke Berta        |
-  | Architect           | Baumeister         |
-  | Drone Tower         | Drohnenturm        |
-  | Lightning Tower     | Blitzturm          |
-  | Allerdickste Bertha | Allerdickste Berta |
-  | Laser Tower         | Laserturm          |
-  | Frost Cannon        | Frostkanone        |
-  | Lullaby Tower       | Schlafturm         |
-  | Subwoofer           | Subwoofer          |
-  | Fortified Tower     | Wehrturm           |
+  | English         | German              |
+  | --------------- | ------------------- |
+  | Big Bertha      | Dicke Bertha        |
+  | Architect       | Baumeister          |
+  | Drone Tower     | Drohnenturm         |
+  | Lightning Tower | Blitzturm           |
+  | Biggest Bertha  | Allerdickste Bertha |
+  | Laser Tower     | Laserturm           |
+  | Frost Cannon    | Frostkanone         |
+  | Lullaby Tower   | Schlafturm          |
+  | Subwoofer       | Subwoofer           |
+  | Fortified Tower | Wehrturm            |
 
 - **Tournaments** (Turniere): the player's team of people and bots against a field of named bot
   teams, a league and then a single- or double-elimination knockout, saved between matches;
@@ -228,7 +228,7 @@ by `sh tools/storeart/loops.sh` (ARCHIVE 15zo).
 >
 > **Spezialtürme**
 >
-> Schalte sie für ein wilderes Spiel ein: zehn Türme, vom Krater der Dicken Berta bis zu einer
+> Schalte sie für ein wilderes Spiel ein: zehn Türme, vom Krater der Dicken Bertha bis zu einer
 > Kette aus Blitzen und einem Schlaflied, das gegnerische Kanonen einschlafen lässt.
 > Anfangs sind sie aus, damit das klassische Spiel klassisch bleibt.
 >

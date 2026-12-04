@@ -996,7 +996,7 @@ export class ChristmasTheme extends ShapeTheme implements Theme {
       const [x, y] = at(p);
       const scale = (1 + 0.25 * high) * shotScale(shot, this.art);
       if (shot.kind === 'bertha' || shot.kind === 'biggest') {
-        // Both Berthas lob a wrapped present, the Allerdickste's only bigger (the user's,
+        // Both Berthas lob a wrapped present, the Biggest Bertha's only bigger (the user's,
         // 2026-11-19: a Bertha projectile in every style but Minimal, Medieval and Night),
         // in the owner's paper, turning over as it flies.
         const present = this.book.get(`present|${shot.owner}`, t, (k) =>

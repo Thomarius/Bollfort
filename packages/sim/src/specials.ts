@@ -93,7 +93,7 @@ export function footprintOf(
 
 /**
  * The factor on a shot's flight — its reload — for a gun of this kind and cost. The
- * Allerdickste Bertha's flight is fixed instead (`fixedFlightMsOf`), so hers is 1.
+ * Biggest Bertha's flight is fixed instead (`fixedFlightMsOf`), so hers is 1.
  */
 export function flightFactorOf(ruleset: Ruleset, kind: CannonKind, cost: number): number {
   const variant = variantFor(kind, cost);
@@ -102,7 +102,7 @@ export function flightFactorOf(ruleset: Ruleset, kind: CannonKind, cost: number)
   return 'flightFactor' in config ? config.flightFactor : 1;
 }
 
-/** The Allerdickste Bertha's flight in ms, the same near or far; null for every other gun. */
+/** The Biggest Bertha's flight in ms, the same near or far; null for every other gun. */
 export function fixedFlightMsOf(ruleset: Ruleset, kind: CannonKind, cost: number): number | null {
   if (kind !== 'biggest') return null;
   const biggest = ruleset.specials.biggest?.[cost as TowerCost];
@@ -141,7 +141,7 @@ export function circleOffsets(radius: number): readonly (readonly [number, numbe
 
 /**
  * The tiles a shot from a gun of this kind and cost clears, relative to the tile aimed at:
- * its pattern's (`craterOffsets`), or the Allerdickste Bertha's circle.
+ * its pattern's (`craterOffsets`), or the Biggest Bertha's circle.
  */
 export function craterTilesOf(
   ruleset: Ruleset,

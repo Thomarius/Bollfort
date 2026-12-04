@@ -1235,7 +1235,7 @@ export const ArtConfigSchema = z
       finalEmberCount: z.number().int().nonnegative(),
       /**
        * How much bigger a tower's shot is drawn than a cannon's, in every style: Big Bertha's
-       * and the Allerdickste Bertha's, whose craters are wide. The rest fly as cannons.
+       * and the Biggest Bertha's, whose craters are wide. The rest fly as cannons.
        */
       /**
        * The last seconds of every build phase in which each style plays its climax — Chocolate's

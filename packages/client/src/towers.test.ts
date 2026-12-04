@@ -156,7 +156,7 @@ describe('the cursor and the impact towers', () => {
     expect(badges[2]!.fill).toBe(0.25);
   });
 
-  it('leaves out a tower that will not be ready before the barrage ends: the Allerdickste fired', () => {
+  it('leaves out a tower that will not be ready before the barrage ends: the Biggest Bertha fired', () => {
     const state = stateFromAscii(`
       ..........
       .GG....**.
@@ -286,7 +286,7 @@ describe('the lobby with special towers', () => {
     expect(towerWhat('bertha2')).not.toBe(towerWhat('bertha3'));
     // A Bertha whose shell flies slower than a gun's says so.
     expect(towerWhat('bertha2', ruleset)).not.toBe(towerWhat('bertha3', ruleset));
-    // The Allerdickste's crater and her flight, as the rules have them.
+    // The Biggest Bertha's crater and her flight, as the rules have them.
     // Told by its tiles: radius 2 and 2.5 are both 5 across, 13 and 21 tiles.
     expect(towerWhat('biggest2')).toContain('13 tiles');
     expect(towerWhat('biggest3')).toContain('21 tiles');
@@ -375,9 +375,9 @@ describe('the tower menu', () => {
       setLanguage('en');
       expect(order()).toEqual([
         'none',
-        'biggest',
         'architect',
         'bertha',
+        'biggest',
         'drone',
         'fortified',
         'frost',

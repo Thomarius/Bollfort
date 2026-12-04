@@ -215,7 +215,7 @@ export class FleetAim {
   /**
    * Where its impact tower does most now (CAMPAIGN §10): each ship where the tower's work would
    * meet it and each grunt, scored by what the tower would do there — Big Bertha's tiles on ships
-   * and grunts in her cross, the Allerdickste Bertha's ships and grunts in her blast as they will
+   * and grunts in her cross, the Biggest Bertha's ships and grunts in her blast as they will
    * stand, a bolt's targets in reach of its jumps, a beam's or a wave's targets on their lines.
    * Null where it would do nothing.
    */
@@ -268,7 +268,7 @@ export class FleetAim {
           if (gruntAt(ty * state.width + tx)) score++;
           for (const ship of fleet.ships) {
             if (!this.strikes(ship, tx, ty, state.tick + delay)) continue;
-            // The Allerdickste Bertha sinks a ship however much of it she reaches.
+            // The Biggest Bertha sinks a ship however much of it she reaches.
             if (tower.kind === 'biggest') {
               if (!reached.has(ship.id)) score += this.hitsToSink(state, ship);
               reached.add(ship.id);

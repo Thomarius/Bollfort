@@ -8,7 +8,7 @@ import { stateFromAscii, withSpecials } from './testing.js';
 import { Structure, type MatchState, type Shot } from './types.js';
 
 /**
- * Player 0's Allerdickste Bertha (`G` cost 3, `g` cost 2) and a cannon, its own wall along
+ * Player 0's Biggest Bertha (`G` cost 3, `g` cost 2) and a cannon, its own wall along
  * the channel; player 1's island across it, an 11 by 11 block of wall, so a crater clears
  * whole circles of it.
  */
@@ -52,7 +52,7 @@ function shotAt(state: MatchState, x: number, y: number): Shot {
 const at = (state: MatchState, x: number, y: number): number =>
   state.structure[y * state.width + x] as number;
 
-describe('the Allerdickste Bertha', () => {
+describe('the Biggest Bertha', () => {
   it('clears circles: 13 tiles at radius 2, 21 at 2.5, 29 at 3, 49 at 4, 69 at 4.5, 97 at 5.5', () => {
     expect(circleOffsets(2)).toHaveLength(13);
     expect(circleOffsets(2.5)).toHaveLength(21);

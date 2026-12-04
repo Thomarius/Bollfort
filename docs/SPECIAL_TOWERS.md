@@ -123,7 +123,7 @@ keeps only what is open.
   it rewards the big, safe enclosure people build), it is never destroyed, it scores as **the cannons
   it cost** at each resolution, and a continue wipes it with everything else.
 - **Towers of two sorts.** A tower whose shot does something on impact — Big Bertha, the Lightning
-  Tower, the Allerdickste Bertha, the Laser Tower — is an **impact tower**. A tower that fires ordinary shots — the
+  Tower, the Biggest Bertha, the Laser Tower — is an **impact tower**. A tower that fires ordinary shots — the
   Architect, the Rapid Cannon, however quick its reload — is not: it changes nothing about where
   to aim, and fires as any gun.
 - **Every shot is a left click**, and the sim chooses the gun (`findReadyCannon`): the nearest
@@ -133,7 +133,7 @@ keeps only what is open.
   reticle, each impact tower's emblem on a dark disc filling from the bottom in amber as it
   reloads, lit amber whole while it is ready, greyed asleep — the one ready soonest, or all of
   them, as the player sets **Tower emblems** in Options and the pause menu (Next by default). A
-  tower that will not be ready before the barrage ends, the Allerdickste Bertha once fired, shows
+  tower that will not be ready before the barrage ends, the Biggest Bertha once fired, shows
   none. They replaced a second reload ring inside the guns' one, which every test mixed up with
   it. While an impact tower is ready **the aiming cursor glows** too — one glow for every kind at
   first, each kind's own animation later (the Lightning Tower's crackle, the Berthas' flames, the
@@ -241,7 +241,7 @@ whenever it is ready it fires first, as Big Bertha does.
 - **Bots** aim it at the block of an opponent's weakest wall with the most of their wall within
   its reach, by the misses of their level, and buy and site it as an ordinary gun goes.
 
-### 2.5 The Allerdickste Bertha
+### 2.5 The Biggest Bertha
 
 The user's design (2026-10-17): an absolutely massive cannon, one enormous shell a combat phase,
 so the one shot has to count. Big Bertha made bigger and slower, an impact tower that fires first
@@ -358,7 +358,7 @@ whenever it is ready it fires first (the user's).
   scoring as one — and sings besides (the user's): **the `targets` viable enemy guns nearest the
   tile hit**, within `sleepRadius` of it (to the nearest tile of a gun's footprint), are **lulled
   once each** — 2 guns at cost 2, 3 at cost 3 (`lullTargets`). Viable: active, awake, and of a kind
-  not `immune` — the Allerdickste Bertha never sleeps (the user's); the Architect, which fires as a
+  not `immune` — the Biggest Bertha never sleeps (the user's); the Architect, which fires as a
   cannon in combat, is lulled as one (`asCannons`, the user's, 2026-10-23), its repair after combat
   untouched.
 - **A gun lulled as often as its threshold falls asleep**: a cannon at once, a special tower after
@@ -585,7 +585,7 @@ no tower in a strip above them beside a bot's Random.
 The campaign offers the towers as an upgrade, the Special tower card (`docs/CAMPAIGN.md` §10, CA17,
 2026-11-29): every tower but the Frost Cannon and the Lullaby Tower, at its versus variants, bought from a level's first
 round at a discount, each made to work against ships and grunts — Big Bertha's tiles as hits, the
-Allerdickste Bertha sinking outright, bolts that jump between ships, beams and waves through ships,
+Biggest Bertha sinking outright, bolts that jump between ships, beams and waves through ships,
 homing drones, an Architect that mends what ships broke and clears grunts.
 Where a lever needs another value against ships, the campaign sets its own (`upgrades.tower.variants`
 in `config/campaign.default.json`); the rules and levers of this document stay versus play's.
@@ -834,7 +834,7 @@ Kept: the jumps as designed and a miss chance of **0.6** at both costs (the user
 inside the goal, and the dearer variant the stronger again, which 0.7 had turned round. Level 5
 sits near the goal's upper edge; 0.7 is the cautious fallback should play find it too strong.
 
-### BB — The Allerdickste Bertha's balance
+### BB — The Biggest Bertha's balance
 
 Built 2026-10-17 (§2.5). Measured at Level 5 only (§1): each variant against no tower and the two
 head to head, 96 matches a pairing (±5), the crater's radius the lever (ARCHIVE 13zz). Cost 2 /
@@ -935,7 +935,7 @@ Against no tower the radius alone decides — no change touches a match without 
 8, towers asleep after 2 lullabies (the user's). Towers first was mixed and lulls kept no gain
 anywhere; both dropped. Then against the impact towers: Lullaby 2 against Bertha 2, Laser 2 and
 Lightning 2 48 / 52 / 52 — on par, as meant; Lullaby 3 against Bertha 3, Laser 3 and Lightning 3
-43 / 51 / 43, and the Allerdickste Bertha, immune, 48 — on par or a little behind, short of the
+43 / 51 / 43, and the Biggest Bertha, immune, 48 — on par or a little behind, short of the
 lead meant against cost 3.
 
 ### SW — The Subwoofer's balance
@@ -992,17 +992,17 @@ never run, and dropped (the user's, 2026-10-30, ARCHIVE 15u): the soak tool has 
 
 **Each variant against no tower** (cost 2 / cost 3; the goal 50–70):
 
-| tower        | cost 2 | cost 3 |
-| ------------ | ------ | ------ |
-| Big Bertha   | 71     | 58     |
-| Architect    | 69     | 69     |
-| Rapid Cannon | 54     | 67     |
-| Lightning    | 67     | 69     |
-| Allerdickste | 63     | 64     |
-| Laser        | 66     | 67     |
-| Frost        | 59     | 70     |
-| Lullaby      | 57     | 71     |
-| Subwoofer    | 49     | 55     |
+| tower          | cost 2 | cost 3 |
+| -------------- | ------ | ------ |
+| Big Bertha     | 71     | 58     |
+| Architect      | 69     | 69     |
+| Rapid Cannon   | 54     | 67     |
+| Lightning      | 67     | 69     |
+| Biggest Bertha | 63     | 64     |
+| Laser          | 66     | 67     |
+| Frost          | 59     | 70     |
+| Lullaby        | 57     | 71     |
+| Subwoofer      | 49     | 55     |
 
 All inside the goal or at its edge (Bertha 2 at 71, the Subwoofer 2 at 49), as their own soaks
 left them: nothing has drifted.
@@ -1010,17 +1010,17 @@ left them: nothing has drifted.
 **Each variant against every other at its cost**, its mean share of the eight pairings (fewest –
 most):
 
-| cost 2       | mean | range | cost 3       | mean | range |
-| ------------ | ---- | ----- | ------------ | ---- | ----- |
-| Architect    | 61   | 47–67 | Lightning    | 64   | 57–76 |
-| Lullaby      | 54   | 48–65 | Big Bertha   | 55   | 39–65 |
-| Lightning    | 54   | 42–61 | Rapid Cannon | 51   | 42–58 |
-| Big Bertha   | 53   | 39–64 | Lullaby      | 51   | 43–58 |
-| Laser        | 51   | 38–61 | Allerdickste | 51   | 37–61 |
-| Allerdickste | 47   | 34–63 | Laser        | 50   | 34–60 |
-| Rapid Cannon | 45   | 33–53 | Architect    | 47   | 34–53 |
-| Frost        | 44   | 35–58 | Subwoofer    | 42   | 24–64 |
-| Subwoofer    | 41   | 35–47 | Frost        | 41   | 33–48 |
+| cost 2         | mean | range | cost 3         | mean | range |
+| -------------- | ---- | ----- | -------------- | ---- | ----- |
+| Architect      | 61   | 47–67 | Lightning      | 64   | 57–76 |
+| Lullaby        | 54   | 48–65 | Big Bertha     | 55   | 39–65 |
+| Lightning      | 54   | 42–61 | Rapid Cannon   | 51   | 42–58 |
+| Big Bertha     | 53   | 39–64 | Lullaby        | 51   | 43–58 |
+| Laser          | 51   | 38–61 | Biggest Bertha | 51   | 37–61 |
+| Biggest Bertha | 47   | 34–63 | Laser          | 50   | 34–60 |
+| Rapid Cannon   | 45   | 33–53 | Architect      | 47   | 34–53 |
+| Frost          | 44   | 35–58 | Subwoofer      | 42   | 24–64 |
+| Subwoofer      | 41   | 35–47 | Frost          | 41   | 33–48 |
 
 Against no tower every variant is fine; against each other the spread is wider than the goal's
 40–60 at both ends: the **Architect at cost 2** (61, and 69 against none at either cost — its
@@ -1035,17 +1035,17 @@ aimed as the Laser is, a wave 2 or 3 lanes wide (§2.9), cost 3's flight factor 
 soak at 1 put it on top (60). Each changed variant measured again, against no tower and against
 every other at its cost, on the same seeds, the pairings neither side of which changed kept:
 
-| cost 2       | mean | was | cost 3       | mean | was |
-| ------------ | ---- | --- | ------------ | ---- | --- |
-| Lightning    | 56   | 54  | Lightning    | 55   | 64  |
-| Laser        | 53   | 51  | Big Bertha   | 53   | 55  |
-| Architect    | 52   | 61  | Laser        | 51   | 50  |
-| Big Bertha   | 51   | 53  | Rapid Cannon | 50   | 51  |
-| Lullaby      | 51   | 54  | Allerdickste | 50   | 51  |
-| Subwoofer    | 49   | 41  | Lullaby      | 49   | 51  |
-| Frost        | 48   | 44  | Frost        | 49   | 41  |
-| Rapid Cannon | 46   | 45  | Subwoofer    | 48   | 42  |
-| Allerdickste | 44   | 47  | Architect    | 46   | 47  |
+| cost 2         | mean | was | cost 3         | mean | was |
+| -------------- | ---- | --- | -------------- | ---- | --- |
+| Lightning      | 56   | 54  | Lightning      | 55   | 64  |
+| Laser          | 53   | 51  | Big Bertha     | 53   | 55  |
+| Architect      | 52   | 61  | Laser          | 51   | 50  |
+| Big Bertha     | 51   | 53  | Rapid Cannon   | 50   | 51  |
+| Lullaby        | 51   | 54  | Biggest Bertha | 50   | 51  |
+| Subwoofer      | 49   | 41  | Lullaby        | 49   | 51  |
+| Frost          | 48   | 44  | Frost          | 49   | 41  |
+| Rapid Cannon   | 46   | 45  | Subwoofer      | 48   | 42  |
+| Biggest Bertha | 44   | 47  | Architect      | 46   | 47  |
 
 Every tower now averages 44–56 against the others at its cost. Against no tower the changed ones:
 Architect 2 64 (69 before), Lightning 3 74 (69), Frost 2 58 (59), Frost 3 74 (70), the Subwoofer
@@ -1086,18 +1086,18 @@ how. Each step's work is ended by the user's go-ahead.
    the reload, is the lever; the radius stays the user's 4. Head to head at 1.6, cost 3 won 55
    (58 at flight 1). Against every other tower at its cost (fewest–most):
 
-   | rival        | drone 2 | drone 3 |
-   | ------------ | ------- | ------- |
-   | Architect    | 50      | 61      |
-   | Big Bertha   | 43      | 61      |
-   | Allerdickste | 48      | 51      |
-   | Frost        | 50      | 52      |
-   | Laser        | 49      | 61      |
-   | Lightning    | 41      | 40      |
-   | Lullaby      | 47      | 56      |
-   | Rapid Cannon | 51      | 51      |
-   | Subwoofer    | 55      | 61      |
-   | **mean**     | **48**  | **55**  |
+   | rival          | drone 2 | drone 3 |
+   | -------------- | ------- | ------- |
+   | Architect      | 50      | 61      |
+   | Big Bertha     | 43      | 61      |
+   | Biggest Bertha | 48      | 51      |
+   | Frost          | 50      | 52      |
+   | Laser          | 49      | 61      |
+   | Lightning      | 41      | 40      |
+   | Lullaby        | 47      | 56      |
+   | Rapid Cannon   | 51      | 51      |
+   | Subwoofer      | 55      | 61      |
+   | **mean**       | **48**  | **55**  |
 
    Inside the evened-out towers' 44–56 at both costs (§5 BS), and level with the Rapid Cannon,
    which it would replace. At Level 3 it gains more, as its worth predicts: 68 / 74 against no
@@ -1162,17 +1162,17 @@ The 3×3 is what cost 3 is worth: at the same reload a 2×2 at cost 3 did worse 
 The reload moved it slowly, two to four points a step. At 0.5 cost 3 fires twice as often as a
 gun and sits at the band's lower edge. Against each tower at the kept levers:
 
-| rival        | cost 2 | cost 3 |
-| ------------ | ------ | ------ |
-| Architect    | 46     | 61     |
-| Big Bertha   | 50     | 46     |
-| Allerdickste | 54     | 40     |
-| Drone        | 39     | 35     |
-| Frost        | 59     | 40     |
-| Laser        | 46     | 53     |
-| Lightning    | 39     | 48     |
-| Lullaby      | 45     | 50     |
-| Subwoofer    | 50     | 36     |
+| rival          | cost 2 | cost 3 |
+| -------------- | ------ | ------ |
+| Architect      | 46     | 61     |
+| Big Bertha     | 50     | 46     |
+| Biggest Bertha | 54     | 40     |
+| Drone          | 39     | 35     |
+| Frost          | 59     | 40     |
+| Laser          | 46     | 53     |
+| Lightning      | 39     | 48     |
+| Lullaby        | 45     | 50     |
+| Subwoofer      | 50     | 36     |
 
 **Two barrels rather than a fast reload** (the user's, 2026-11-21: reloads as quick as 0.5 are
 not liked; cost 3 as a Rapid Cannon 2, two guns on the tower). A lever `barrels`, each barrel

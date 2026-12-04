@@ -163,7 +163,7 @@ export function impactReadiness(
  * of a second reload ring): each one's kind and cost, whether it is ready, how far its reload has
  * come, 0 to 1, and whether it sleeps — ready ones first, then the one ready soonest. Left out:
  * one inert, and one whose reload ends only after the barrage, which will not be ready in it —
- * the Allerdickste Bertha once fired.
+ * the Biggest Bertha once fired.
  */
 export function towerBadges(state: MatchState, playerId: number, tickFraction = 0): TowerBadge[] {
   const now = state.tick + tickFraction;

@@ -13740,3 +13740,20 @@ Electron use on Windows).
 - **Not kept**: on the dev server, whose stamp stays as the code under it changes (nor made at
   start there, which would add 3 s to every reload), and never a supporter style's, whose package
   changes without the stamp.
+
+## 16zz. Bertha in every language, the Biggest Bertha in English (2026-12-04)
+
+The texts had both "Berta" and "Bertha" for the impact towers: English "Big Bertha", German and
+Hessian "Dicke Berta" since the first review of the texts (16zw), and English "Allerdickste
+Bertha", a German word in the English game.
+
+- **Bertha everywhere** (the user's): the historical gun was named after Bertha Krupp, and "Dicke
+  Bertha" is the German spelling of it as much as "Berta" is the name's modern one. German and
+  Hessian now say Dicke Bertha and Allerdickste Bertha, the achievements' sheet and the store page
+  with them.
+- **The Biggest Bertha** (the user's): the English name drops the German word, the plain step up
+  from Big Bertha and the code's own `tower.biggest`. German keeps Allerdickste Bertha. Every
+  English text, the Heavyweight achievement's description among them, the docs and the code's
+  comments name it so; this archive's older entries keep the name of their day. The tower menu
+  sorts its cards by name, so in English it now follows Big Bertha rather than leading the list;
+  the cards stay wide enough for German's "Allerdickste" on one line.

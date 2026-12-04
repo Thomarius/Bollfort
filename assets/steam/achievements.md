@@ -51,7 +51,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | 23 | `SPECIAL_DELIVERY` | Special delivery | Buy a special tower. | no |  |  |  | `SPECIAL_DELIVERY.png`, `SPECIAL_DELIVERY_locked.png` |
 | 24 | `ALL_TOWERS` | Tower of Babel | Buy each of the ten special towers at least once. | no | `towers_bought_count` | 0 | 10 | `ALL_TOWERS.png`, `ALL_TOWERS_locked.png` |
 | 25 | `BIG_BANG` | Big bang | Destroy 4 walls with one Big Bertha shot, or in the campaign deal 4 hits to ships and soldiers with one. | no |  |  |  | `BIG_BANG.png`, `BIG_BANG_locked.png` |
-| 26 | `HEAVYWEIGHT` | Heavyweight | Destroy 10 walls with the Allerdickste Bertha's shell, or in the campaign sink 2 ships with it. | no |  |  |  | `HEAVYWEIGHT.png`, `HEAVYWEIGHT_locked.png` |
+| 26 | `HEAVYWEIGHT` | Heavyweight | Destroy 10 walls with the Biggest Bertha's shell, or in the campaign sink 2 ships with it. | no |  |  |  | `HEAVYWEIGHT.png`, `HEAVYWEIGHT_locked.png` |
 | 27 | `ARCHITECT_ZONING` | Zoning laws | Own 3 Architects at once, no tile within reach of two of them. | no |  |  |  | `ARCHITECT_ZONING.png`, `ARCHITECT_ZONING_locked.png` |
 | 28 | `HANDS_FREE` | Look, no hands! | Open a rival's sealed castle with a missile from your Drone Tower, or in the campaign sink a ship with one. | no |  |  |  | `HANDS_FREE.png`, `HANDS_FREE_locked.png` |
 | 29 | `CHAIN_REACTION` | Chain reaction | Destroy 3 walls with one Lightning Tower strike, or in the campaign strike 3 ships and soldiers. | no |  |  |  | `CHAIN_REACTION.png`, `CHAIN_REACTION_locked.png` |
@@ -105,8 +105,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `INVINCIBLE` | Ungeschlagen | Gewinne ein Turnier, ohne ein Spiel zu verlieren. |
 | `SPECIAL_DELIVERY` | Sonderlieferung | Kaufe einen Spezialturm. |
 | `ALL_TOWERS` | Turmbau zu Babel | Kaufe jeden der zehn Spezialtürme mindestens einmal. |
-| `BIG_BANG` | Urknall | Zerstöre mit einem Schuss der Dicken Berta 4 Mauerblöcke, oder erziele damit in der Kampagne 4 Treffer auf Schiffe und Soldaten. |
-| `HEAVYWEIGHT` | Schwergewicht | Zerstöre mit der Granate der Allerdicksten Berta 10 Mauerblöcke, oder versenke mit ihr in der Kampagne 2 Schiffe. |
+| `BIG_BANG` | Urknall | Zerstöre mit einem Schuss der Dicken Bertha 4 Mauerblöcke, oder erziele damit in der Kampagne 4 Treffer auf Schiffe und Soldaten. |
+| `HEAVYWEIGHT` | Schwergewicht | Zerstöre mit der Granate der Allerdicksten Bertha 10 Mauerblöcke, oder versenke mit ihr in der Kampagne 2 Schiffe. |
 | `ARCHITECT_ZONING` | Bebauungsplan | Besitze 3 Baumeister zugleich, kein Feld in Reichweite von zweien. |
 | `HANDS_FREE` | Freihändig | Öffne mit einer Rakete deines Drohnenturms die umschlossene Burg eines Gegners, oder versenke mit einer in der Kampagne ein Schiff. |
 | `CHAIN_REACTION` | Kettenreaktion | Zerstöre mit einem Schlag des Blitzturms 3 Mauerblöcke, oder triff in der Kampagne 3 Schiffe und Soldaten. |

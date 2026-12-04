@@ -122,7 +122,7 @@ export function flightTicks(
 
 /**
  * A shot's flight from this gun, in ticks: by distance, times the gun's factor — or the
- * Allerdickste Bertha's, fixed whatever the distance.
+ * Biggest Bertha's, fixed whatever the distance.
  */
 export function shotFlightTicks(
   state: MatchState,

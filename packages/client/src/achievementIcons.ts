@@ -489,7 +489,7 @@ const PICTURES: Record<AchievementId, Picture> = {
       return emblem(kind, x, 1.4 + row * 7.6, 5.6);
     }).join(''),
 
-  // Heavyweight: the Allerdickste Bertha's bomb, and the shockwave round it.
+  // Heavyweight: the Biggest Bertha's bomb, and the shockwave round it.
   HEAVYWEIGHT: () =>
     `<circle cx="12" cy="12.6" r="11" fill="none" stroke="${FIRE}" stroke-width="1" opacity="0.8"/>` +
     burst(12, 12.6, 6.6, 10.6, 16, FIRE) +

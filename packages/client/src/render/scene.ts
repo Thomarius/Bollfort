@@ -1073,7 +1073,7 @@ export class Scene {
   }
 
   /**
-   * A Big Bertha's shot — or the Allerdickste's — has landed here, clearing these tiles round
+   * A Big Bertha's shot — or the Biggest Bertha's — has landed here, clearing these tiles round
    * it: its blast, over whichever look is in front.
    */
   noteBlast(x: number, y: number, crater: readonly (readonly [number, number])[]): void {

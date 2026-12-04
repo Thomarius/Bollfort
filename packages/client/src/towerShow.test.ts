@@ -160,7 +160,7 @@ describe('the tower menu’s preview, played by the rules', () => {
     }
   });
 
-  it('lands the Allerdickste Bertha’s shell after ten seconds, cost 3’s clearing more', () => {
+  it('lands the Biggest Bertha’s shell after ten seconds, cost 3’s clearing more', () => {
     const cleared = (variant: TowerVariant): number => {
       const { events } = play(variant, 12_000);
       const shot = fired(events)[0];
@@ -195,7 +195,7 @@ describe('the tower menu’s preview, played by the rules', () => {
       const walls = show.state.structure.filter((s) => s === Structure.Wall).length;
       let resets = 0;
       let shots = 0;
-      // The Allerdickste Bertha's shell is ten seconds in the air, so hers is the longest loop.
+      // The Biggest Bertha's shell is ten seconds in the air, so hers is the longest loop.
       for (let t = 0; t < 30_000; t += 50) {
         const frame = show.advance(50);
         if (frame.reset) {

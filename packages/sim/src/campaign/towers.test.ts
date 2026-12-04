@@ -138,7 +138,7 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
     expect(events(state, 'ship_hit')).toMatchObject([{ shipId: 1, hits: 6, sunk: true }]);
   });
 
-  it('the Allerdickste Bertha: every ship and grunt in her blast gone at once', () => {
+  it('the Biggest Bertha: every ship and grunt in her blast gone at once', () => {
     const state = withTower('biggest3');
     fleet(state).grunts = [grunt(0, 4, 3)];
     const shot = fire(state, 0, 2, 3);

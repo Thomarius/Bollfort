@@ -1718,7 +1718,7 @@ ground and guns (13zd, 13ze), bots valuing castles for their guns. **v0.9.7** (1
 preview, a first balance and the users' first feedback (13zk–13zo), play-tested with no issues
 found (13zp). **v0.9.8** (13zu): the Lightning Tower (13zs). **v0.9.9** (13zy): each style's own
 cannon as the placement icon (13zv), the towers' own sounds (13zx), the tower menu's cost kept
-across towers, and the towers' balance closed, off by default for good (13zw). **v0.9.10** (14a): the Allerdickste
+across towers, and the towers' balance closed, off by default for good (13zw). **v0.9.10** (14a): the Biggest Bertha
 Bertha (13zz). **v0.9.11** (14c): audio loaded once behind a loading screen, cached by the browser
 and played compressed (14b). **v0.9.12** (14u): Stadium and Pirates (14d, 14q), a climax for every
 style but Minimal (14g, 14i), the Laser Tower, the Frost Cannon and the Lullaby Tower (14k–14o),
@@ -1760,7 +1760,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
 2. **Special towers — done** (the user's idea, 2026-10-11): each player may bring one special tower,
    bought in the cannon phase for two or three cannons — Big Bertha, Architect, the Drone Tower
    (in the Rapid Cannon's place since 2026-11-20, ARCHIVE 16r),
-   the Lightning Tower (ARCHIVE 13zs), the Allerdickste Bertha (13zz), the Laser Tower (14k), the Frost Cannon (14l) and the Lullaby Tower (14m),
+   the Lightning Tower (ARCHIVE 13zs), the Biggest Bertha (13zz), the Laser Tower (14k), the Frost Cannon (14l) and the Lullaby Tower (14m),
    each at both costs — chosen in the tower menu, with an on/off switch among the match settings
    (off by default, for good: a wacky addition, not the base game — the user's, ARCHIVE 13zw).
    Built, in How to play (ARCHIVE 13zr), and play-tested by the users with no issues found (13zp);
