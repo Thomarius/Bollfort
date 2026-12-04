@@ -69,6 +69,7 @@ import { openMutatorMenu } from './mutators.js';
 import { openTowerMenu } from './towerMenu.js';
 import { preferredSpecials, preferredTower, saveSpecials, saveTower } from './towers.js';
 import { saveTable, storedTable, type RememberedTable } from './tableMemory.js';
+import { preferredPauses, savePauses } from './pausePrefs.js';
 import { tournamentEnded } from './steam/achievements.js';
 import { showTitle } from './pageTitle.js';
 import { CampaignRoom, openCampaignConnection, type CampaignRoomLink } from './campaignRoom.js';
@@ -104,6 +105,8 @@ export interface LobbyHandlers {
   remove?(seat: number): void;
   /** Steam's friend picker, under Steam, for the host (STEAM.md §7.3). */
   invite?(): void;
+  /** The host's pause switch, a room's alone; remembered for their next room. */
+  pauses?(on: boolean): void;
 }
 
 /** The table as last drawn, to see what a drawing changes; and the setting the host last changed. */
@@ -216,6 +219,12 @@ export function drawLobby(view: LobbyView, on: LobbyHandlers): void {
     audio.play('select');
     saveSpecials(specials.value === 'on');
     on.table({ settings: { ...view.settings, specials: specials.value === 'on' } });
+  });
+  const pauses = document.querySelector<HTMLSelectElement>('#pauses');
+  pauses?.addEventListener('change', () => {
+    audio.play('select');
+    savePauses(pauses.value === 'on');
+    on.pauses?.(pauses.value === 'on');
   });
   document.querySelector('#mutators')?.addEventListener('click', () => {
     audio.play('select');
@@ -519,6 +528,8 @@ export async function openLobby(
     // Special towers as this host last set them; the room opens on the rules' default, off.
     if (code === null && preferredSpecials())
       connection.send({ type: 'configure', settings: { specials: preferredSpecials() } });
+    // The pause switch as this host last set it; the room opens with it off.
+    if (code === null && preferredPauses()) connection.send({ type: 'configure', pauses: true });
     // The remembered table, in the room's order: its shape, then the host to their seat
     // (which swaps the bots), then each seat's bot.
     if (remembered !== null) {
@@ -865,6 +876,7 @@ function roomLobby(
         view.code ?? roomCode,
         view.invite ?? null,
         campaignLink,
+        view.pauses ?? false,
       );
       return;
     }
@@ -909,6 +921,7 @@ function roomLobby(
       ...(steam?.invite === undefined ? {} : { invite: steam.invite }),
       tab: (chosen) => (tab = chosen),
       special: (special) => connection.send({ type: 'special', special }),
+      pauses: (on) => connection.send({ type: 'configure', pauses: on }),
     });
     if (same) wireBracket(tournament!.save, tournament!.progress);
     document.querySelector('#leave')?.addEventListener('click', () => {
@@ -956,6 +969,7 @@ function roomLobby(
           arrived,
           invite: message.internet === null ? null : `${message.internet}/?join=${roomCode}`,
           tournament: message.tournament,
+          pauses: message.pauses,
         };
         // The host's own table kept for the next one, as the room reports it — not a
         // tournament's, which is the tournament's.

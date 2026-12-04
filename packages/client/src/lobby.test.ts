@@ -380,3 +380,62 @@ describe('the host removing a guest', () => {
     expect(removes(lobbyMarkup(table({ removing: 2 })))).toEqual(['', 'Remove', 'Remove Cy?', '']);
   });
 });
+
+describe('the pause switch', () => {
+  const switchOf = (html: string): string | null =>
+    /<select id="pauses"[^>]*>[\s\S]*?<\/select>/.exec(html)?.[0] ?? null;
+  const on = (html: string): boolean | null => {
+    const control = switchOf(html);
+    return control === null ? null : control.includes('value="on" selected');
+  };
+
+  it('is the host’s in a room, beside the towers’ switch in one row', () => {
+    const html = lobbyMarkup(view({ pauses: false }));
+    expect(on(html)).toBe(false);
+    expect(on(lobbyMarkup(view({ pauses: true })))).toBe(true);
+    // One row for both, so the lobby keeps its measured height (a Steam Deck's).
+    const pair = /<div class="switch-pair">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
+    expect(pair).toContain('id="specials"');
+    expect(pair).toContain('id="pauses"');
+  });
+
+  it('is not offered at a table on this computer, which seats one person', () => {
+    const html = lobbyMarkup(view({ code: null }));
+    expect(switchOf(html)).toBeNull();
+    expect(html).not.toContain('switch-pair');
+    expect(html).toContain('id="specials"');
+  });
+
+  it('is a pill for a guest, who cannot set it', () => {
+    const guest = (pauses: boolean): string =>
+      lobbyMarkup(view({ humanPlayer: 1, seats: [seat(0, 'Ada'), seat(1, 'Bo')], pauses }));
+    expect(switchOf(guest(true))).toBeNull();
+    expect(guest(true)).toContain('Pausing on');
+    expect(guest(false)).toContain('No pausing');
+    // The host has the switch, and no pill.
+    expect(lobbyMarkup(view({ pauses: false }))).not.toContain('No pausing');
+  });
+
+  it('is the one thing a tournament’s host sets in its room', () => {
+    const tournament = {
+      seats: [
+        { name: 'Ada', level: null, personality: null, team: 0, open: false },
+        { name: 'Rex', level: 3, personality: null, team: 1, open: false },
+      ],
+      teamNames: ['Red', 'Blue'],
+      settings: view().settings,
+      seed: 42,
+      tournament: { id: 't', step: 0 },
+      stage: 'Round one',
+    };
+    const at = (over: Partial<LobbyView>): string =>
+      lobbyMarkup(view({ playerCount: 2, teams: [0, 1], tournament, ...over }));
+    expect(on(at({ pauses: true }))).toBe(true);
+    // No room for teammates, no switch.
+    expect(switchOf(at({ code: null }))).toBeNull();
+    // A teammate does not set it.
+    expect(
+      switchOf(at({ humanPlayer: 1, seats: [seat(0, 'Ada'), seat(1, 'Bo')], pauses: true })),
+    ).toBeNull();
+  });
+});

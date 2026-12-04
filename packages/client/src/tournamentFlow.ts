@@ -142,6 +142,8 @@ function showTournament(open: Open, notice: string | null): void {
       tournament: table,
       tournamentTab: tournamentTab(save, progress, tab),
       notice,
+      // The room's pause switch, where the tournament has a room for teammates.
+      ...(room === null ? {} : { pauses: room.pauses }),
     };
     const none = (): void => undefined;
     drawLobby(view, {
@@ -167,6 +169,7 @@ function showTournament(open: Open, notice: string | null): void {
         room?.special(special);
         draw();
       },
+      pauses: (on) => room?.setPauses(on),
     });
     wireBracket(save, progress);
     app!.querySelector('#leave')?.addEventListener('click', () => {

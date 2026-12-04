@@ -9,16 +9,28 @@ const LEAVE_PAD: Partial<Record<TextKey, TextKey>> = {
   'pause.leaveConfirm': 'pause.leaveConfirmPad',
   'tournament.leaveConfirm': 'tournament.leaveConfirmPad',
 };
-import { withIcon } from './icons.js';
+import { withIcon, type IconName } from './icons.js';
+import {
+  MENU_CLOSED,
+  menuClosed,
+  menuPressed,
+  menuSeen,
+  menuShown,
+  type MenuState,
+  type MenuStep,
+} from './menuState.js';
 import { openOptions } from './options.js';
 import type { VolumeTarget } from './volume.js';
 
 /**
- * Pausing a match: a button beside the Sound switch, Esc, and an overlay saying who
- * paused. For the test sessions anyone at the table may pause and anyone resume, with no
- * limit (PLAN 11.12 F2). Esc is the one keyboard shortcut the game keeps beyond the listed
- * controls, being what games use for this; everything it does also has something on
- * screen to click.
+ * The match's menu, and pausing: a button beside the Sound switch, Esc, and an overlay saying who
+ * paused. Where the match may be paused — on this computer, alone with bots online, or in a room
+ * whose host switched pauses on — opening the menu pauses it for everyone, anyone may resume,
+ * and there is no limit (PLAN 11.12 F2). Anywhere else, the room's switch off, the menu opens
+ * for its player alone and the match goes on behind it, the overlay saying so and the board
+ * showing through (the user's, 2026-12-04). Esc is the one keyboard shortcut the game keeps
+ * beyond the listed controls, being what games use for this; everything it does also has
+ * something on screen to click.
  *
  * The overlay is the match's menu (PLAN 11.18 Y2): Resume, the Options — the menu's own window
  * with its tabs, opened over this one (`options.ts`, 2026-11-16: the settings in one column had
@@ -55,6 +67,11 @@ export function pausesOnBlur(match: {
 export interface PauseActions {
   /** Pauses or resumes, for everyone once a server agrees. */
   toggle(paused: boolean): void;
+  /**
+   * Whether opening the menu pauses the match, asked as it opens and each frame for the button's
+   * face; absent, always.
+   */
+  canPause?(): boolean;
   /** Leaves the match for the main menu. */
   leave(): void;
   /** What Leave match asks before it goes, where leaving means more than leaving. */
@@ -89,6 +106,8 @@ export class PauseControls {
   private readonly button: HTMLButtonElement;
   private readonly overlay: HTMLDivElement;
   private line!: HTMLParagraphElement;
+  private title!: HTMLElement;
+  private resume!: HTMLButtonElement;
   private leaving!: HTMLButtonElement;
   /** How to play or the Options, while open over this menu: it goes as the match resumes. */
   private closeHowTo: (() => void) | null = null;
@@ -99,13 +118,19 @@ export class PauseControls {
   private invitesShown = '';
   /** When each player was last invited back, by ID. */
   private readonly invitedAt = new Map<string, number>();
-  private paused = false;
+  /** Opened here or not, paused or not (`menuState.ts`). */
+  private menu: MenuState = MENU_CLOSED;
+  private get paused(): boolean {
+    return this.menu.paused;
+  }
   private over = false;
+  /** What the overlay shows, paused or not, so the DOM is touched only on a change. */
+  private shownKey: string | null = null;
   private readonly stopListening: () => void;
   private readonly key = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || this.over) return;
     event.preventDefault();
-    this.actions.toggle(!this.paused);
+    this.press();
   };
 
   constructor(private readonly actions: PauseActions) {
@@ -113,7 +138,7 @@ export class PauseControls {
     this.button.id = 'pause';
     this.button.addEventListener('click', () => {
       actions.click();
-      actions.toggle(!this.paused);
+      this.press();
       // Off the button, so Space or Enter later cannot press it again unseen.
       this.button.blur();
     });
@@ -128,6 +153,7 @@ export class PauseControls {
       this.fill();
       // The line and the settings are written again at the next frame, as on opening.
       this.shown = null;
+      this.shownKey = null;
     });
 
     // In the corner's row beside Sound and Full screen (`app.ts`), where there is one.
@@ -143,7 +169,7 @@ export class PauseControls {
     this.button.dataset.tip = t('pause.buttonTitle');
     this.button.dataset.tipSide = 'right';
     this.overlay.innerHTML =
-      `<div class="panel"><strong>${t('pause.title')}</strong><p class="who"></p>` +
+      `<div class="panel"><strong class="title">${t('pause.title')}</strong><p class="who"></p>` +
       // Resume across the panel, the windows under it in equal columns, each with its icon, and
       // Leave below a rule (the menus' polish, 2026-11-30): every button one size whatever it
       // says, Leave too when it asks to be sure — its growing had been the campaign's complaint.
@@ -162,6 +188,8 @@ export class PauseControls {
       `<button class="leave-match quiet">${withIcon('power', t('pause.leave'))}</button>` +
       `<small class="esc-hint"></small></div>`;
     this.line = this.overlay.querySelector<HTMLParagraphElement>('.who')!;
+    this.title = this.overlay.querySelector<HTMLElement>('.title')!;
+    this.resume = this.overlay.querySelector<HTMLButtonElement>('.resume')!;
     this.leaving = this.overlay.querySelector<HTMLButtonElement>('.leave-match')!;
     this.invites = this.overlay.querySelector<HTMLDivElement>('.invites')!;
     this.invitesShown = '';
@@ -178,7 +206,7 @@ export class PauseControls {
 
     this.overlay.querySelector('.resume')?.addEventListener('click', () => {
       actions.click();
-      actions.toggle(false);
+      this.close();
     });
     this.overlay.querySelector('.looks')?.addEventListener('click', () => {
       actions.click();
@@ -216,9 +244,11 @@ export class PauseControls {
    */
   private writeHints(): void {
     const hint = this.overlay.querySelector('.esc-hint');
+    const paused = this.paused;
     if (hint !== null)
       hint.innerHTML =
-        padText((marks) => t('pause.escHintPad', marks)) ?? escape(t('pause.escHint'));
+        padText((marks) => t(paused ? 'pause.escHintPad' : 'pause.escHintMenuPad', marks)) ??
+        escape(t(paused ? 'pause.escHint' : 'pause.escHintMenu'));
     if (this.leaving.classList.contains('confirm')) {
       const key = this.actions.leaveConfirm ?? 'pause.leaveConfirm';
       this.leaving.innerHTML = withIcon('power', t(pads.active ? (LEAVE_PAD[key] ?? key) : key));
@@ -227,13 +257,47 @@ export class PauseControls {
 
   private readonly stopPad = pads.onChange(() => this.writeHints());
 
-  /** The corner's button, its icon and words for the state: written only on a change, every frame. */
+  /** Whether the menu is on screen, paused or not: the board's controls and the pad wait meanwhile. */
+  get open(): boolean {
+    return this.shown !== null;
+  }
+
+  /** Esc, the pad's Menu or the corner's button: the menu opened, or closed if open. */
+  private press(): void {
+    this.apply(menuPressed(this.menu, this.actions.canPause?.() ?? true, this.over));
+  }
+
+  /** Resume: the menu closed, and the match resumed for everyone if it is paused. */
+  private close(): void {
+    this.apply(menuClosed(this.menu));
+  }
+
+  private apply(step: MenuStep): void {
+    this.menu = step.state;
+    if (step.ask !== null) this.actions.toggle(step.ask);
+  }
+
+  /**
+   * The corner's button, its icon and words for the state — Pause where opening the menu pauses,
+   * Menu where it does not, the way back while the menu is open — written only on a change, every
+   * frame.
+   */
   private buttonLabel = '';
   private showButton(force = false): void {
-    const label = this.paused ? t('pause.resume') : t('pause.button');
-    if (!force && label === this.buttonLabel) return;
-    this.buttonLabel = label;
-    this.button.innerHTML = withIcon(this.paused ? 'play' : 'pause', label);
+    const pauses = this.actions.canPause?.() ?? true;
+    const [icon, key, tip]: [IconName, TextKey, TextKey] = this.paused
+      ? ['play', 'pause.resume', 'pause.buttonTitle']
+      : this.menu.open
+        ? ['play', 'pause.back', 'pause.menuButtonTitle']
+        : pauses
+          ? ['pause', 'pause.button', 'pause.buttonTitle']
+          : ['menu', 'pause.menuButton', 'pause.menuButtonTitle'];
+    const label = t(key);
+    const shown = `${icon}|${label}`;
+    if (!force && shown === this.buttonLabel) return;
+    this.buttonLabel = shown;
+    this.button.innerHTML = withIcon(icon, label);
+    this.button.dataset.tip = t(tip);
     // Only its icon shows in a match (GL1), so its name for a screen reader.
     this.button.setAttribute('aria-label', label);
   }
@@ -241,19 +305,36 @@ export class PauseControls {
   /** Called every frame with the match as it stands. */
   update(pausedBy: number | null, humanPlayer: number, names: readonly string[], over: boolean) {
     this.over = over;
-    this.paused = pausedBy !== null;
+    // Anyone's resume closes the menu, as it always did; the match over, the end screen has it.
+    this.menu = menuSeen(this.menu, pausedBy !== null, over);
     // Written only on a change: this runs every frame.
     if (this.button.hidden !== over) this.button.hidden = over;
     this.showButton();
-    const text = pausedBy === null || over ? null : pauseText(pausedBy, humanPlayer, names);
+    const shown = menuShown(this.menu, over);
+    const text =
+      shown === 'closed'
+        ? null
+        : pausedBy === null
+          ? t('pause.goesOn')
+          : pauseText(pausedBy, humanPlayer, names);
     // Players come and go while the menu is open: asked each frame, written on a change.
     if (text !== null) this.writeInvites();
-    if (text === this.shown) return;
-    const opening = this.shown === null && text !== null;
+    const key = text === null ? null : `${this.paused}|${text}`;
+    if (key === this.shownKey) return;
+    const opening = this.shownKey === null && key !== null;
+    this.shownKey = key;
     this.shown = text;
     this.overlay.hidden = text === null;
-    if (text === null) this.hideHowTo();
-    this.line.textContent = text ?? '';
+    if (text === null) {
+      this.hideHowTo();
+      return;
+    }
+    this.line.textContent = text;
+    // Paused, the board waits behind the veil; going on, it shows through, to be watched.
+    this.overlay.classList.toggle('running', !this.paused);
+    this.title.textContent = t(this.paused ? 'pause.title' : 'pause.menuTitle');
+    this.resume.innerHTML = withIcon('play', t(this.paused ? 'pause.resume' : 'pause.back'));
+    this.writeHints();
     if (opening) {
       // As the menu opens: the leave asked for afresh.
       this.leaving.classList.remove('confirm');

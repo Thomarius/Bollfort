@@ -568,18 +568,109 @@ describe('the host leaving a room on their own app (the Steam build)', () => {
 });
 
 describe('pause', () => {
-  /** Two people in a running match, a few ticks in. */
-  function running(): { r: Room; a: TestClient; b: TestClient } {
+  /** Two people in a running match, a few ticks in; the host's pause switch on unless asked. */
+  function running(switchedOn = true): { r: Room; a: TestClient; b: TestClient } {
     const r = room(2, 7);
     const a = new TestClient('a');
     const b = new TestClient('b');
     r.join(a, 'Ada');
     r.join(b, 'Bo');
+    if (switchedOn) r.handle(a, { type: 'configure', pauses: true });
     r.start();
     run(r, 60);
     return { r, a, b };
   }
   const pauses = (c: TestClient) => c.received.filter((m) => m.type === 'paused');
+  const lastRoom = (c: TestClient) => c.received.filter((m) => m.type === 'room').at(-1);
+  /** The ticks before a dropped person's bot takes their seat, and a few more. */
+  const graceTicks =
+    Math.ceil(
+      (defaultConfigBundle.server.reconnect.botTakeoverDelayMs *
+        defaultConfigBundle.ruleset.tickRateHz) /
+        1000,
+    ) + 5;
+
+  it('is off at a new table, the host alone may switch it, and the room says so', () => {
+    // A seat free, so the games browser lists it.
+    const r = room(3, 7);
+    const a = new TestClient('a');
+    const b = new TestClient('b');
+    r.join(a, 'Ada');
+    r.join(b, 'Bo');
+    expect(lastRoom(b)).toMatchObject({ pauses: false });
+    r.handle(b, { type: 'configure', pauses: true });
+    expect(lastRoom(b)).toMatchObject({ pauses: false });
+    r.handle(a, { type: 'configure', pauses: true });
+    expect(lastRoom(b)).toMatchObject({ pauses: true });
+    expect(r.listing()).toMatchObject({ pauses: true });
+  });
+
+  it('switched off, refuses a pause from two people, and the match goes on', () => {
+    const { r, a, b } = running(false);
+    const tick = a.state!.tick;
+    r.handle(a, { type: 'pause', paused: true });
+    r.handle(b, { type: 'pause', paused: true });
+    expect(r.paused).toBe(false);
+    expect(pauses(a)).toEqual([]);
+    run(r, 30);
+    expect(a.state!.tick).toBe(tick + 30);
+  });
+
+  it('switched off, pauses for one person — counted as the pause is asked for', () => {
+    const { r, a, b } = running(false);
+    // Bo drops: within the grace he still counts, so leaving makes no pause possible at once.
+    r.leave(b);
+    r.handle(a, { type: 'pause', paused: true });
+    expect(r.paused).toBe(false);
+    // His bot has his seat now: Ada is alone, and may pause.
+    run(r, graceTicks);
+    r.handle(a, { type: 'pause', paused: true });
+    expect(r.paused).toBe(true);
+    // Bo back mid-pause may resume it, as anyone may.
+    const back = new TestClient('b2');
+    r.join(back, 'Bo', b.token);
+    r.handle(back, { type: 'pause', paused: false });
+    expect(r.paused).toBe(false);
+    // Two again: no new pause.
+    r.handle(a, { type: 'pause', paused: true });
+    expect(r.paused).toBe(false);
+  });
+
+  it('switched off, still pauses a match of one person and bots', () => {
+    const r = room(3, 7);
+    const a = new TestClient('a');
+    r.join(a, 'Ada');
+    r.start();
+    run(r, 30);
+    r.handle(a, { type: 'pause', paused: true });
+    expect(r.paused).toBe(true);
+  });
+
+  it('takes the switch at a tournament’s table, whose table is otherwise fixed', () => {
+    const r = room(2, 7);
+    const a = new TestClient('a');
+    r.join(a, 'Ada');
+    const lobby = lastRoom(a);
+    if (lobby?.type !== 'room') throw new Error('no room');
+    r.handle(a, {
+      type: 'tournament',
+      table: {
+        seats: [
+          { name: 'Ada', level: null, personality: null, team: 0, open: false },
+          { name: 'Rex', level: 3, personality: null, team: 1, open: false },
+        ],
+        teamNames: ['Ada', 'Rex'],
+        settings: lobby.settings,
+        seed: 3,
+        tournament: { id: 't', step: 0 },
+        stage: '',
+      },
+      save: '{}',
+    });
+    expect(lastRoom(a)).toMatchObject({ tournament: { seed: 3 } });
+    r.handle(a, { type: 'configure', pauses: true });
+    expect(lastRoom(a)).toMatchObject({ pauses: true });
+  });
 
   it('stops the match for everyone, and lets anyone resume it', () => {
     const { r, a, b } = running();
@@ -886,6 +977,8 @@ describe('the open games browser', () => {
         teamSize: 1,
         towers: false,
         mutators: [],
+        // The pause switch, off until the host turns it on (protocol 56).
+        pauses: false,
         tournament: null,
       },
     ]);
@@ -1221,6 +1314,7 @@ describe('a rematch', () => {
       hostBot: 5,
       bots: [5, 5, 3],
       botTowers: ['drawn', 'drawn', 'laser3'],
+      pauses: true,
     });
     const seedBefore = host.received.filter((m) => m.type === 'room').at(-1);
     r.start();
@@ -1248,6 +1342,8 @@ describe('a rematch', () => {
     expect(lobby.bots).toEqual([5, 5, 3]);
     expect(lobby.botTowers).toEqual(['drawn', 'drawn', 'laser3']);
     expect(lobby.hostBot).toBe(5);
+    // The pause switch is the room's, and outlasts its matches.
+    expect(lobby.pauses).toBe(true);
     expect(lobby.seed).not.toBe(seedBefore.seed);
 
     // And a new match starts from it, as the first did, once the guest is ready again.

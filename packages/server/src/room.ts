@@ -175,6 +175,14 @@ export class Room {
   private seed: number;
   /** A bot the host has put in their own seat, to watch rather than play. */
   private hostBot: number | null = null;
+  /**
+   * The host's pause switch (the user's, 2026-12-04): on, anyone may pause and anyone resume, as
+   * the test sessions had it; off, the default, a match of two people or more is never paused —
+   * a menu opened there is that person's alone, and the match goes on. One person at the table
+   * may always pause (`pausable`). The room's, not the rules': it is kept through rematches and
+   * a tournament's or a campaign's every match, and touches no ruleset or hash.
+   */
+  private pauses = false;
   private idle = 0;
   /**
    * Where each person sat in the lobby, by token, as the match started: the start deals
@@ -259,6 +267,22 @@ export class Room {
   }
 
   /**
+   * Whether a pause asked for now is taken: always with the switch on, and otherwise while one
+   * person is at the table — counted as the pause is asked for, so a match whose others have
+   * left for good, their seats their bots', may be paused again (the user's, 2026-12-04). A
+   * person counts while connected — the host watching their bot among them — or dropped and
+   * still within the grace before their bot takes over: leaving cannot make a pause possible
+   * a moment later.
+   */
+  get pausable(): boolean {
+    if (this.pauses) return true;
+    const people = this.seats.filter(
+      (seat) => seat.connection !== null || (!seat.bot && seat.graceTicks > 0),
+    );
+    return people.length <= 1;
+  }
+
+  /**
    * How the games browser lists this room, or null when it should not: private, under
    * way, or with no seat left. Whoever has the lowest seat among the people is named as
    * the host, as the lobby does.
@@ -279,6 +303,7 @@ export class Room {
       teamSize: this.settings.teamSize,
       towers: this.settings.specials,
       mutators: this.settings.mutators ?? [],
+      pauses: this.pauses,
       tournament: this.tournament?.teamNames[this.tournament.seats[this.hostId]?.team ?? 0] ?? null,
       ...(this.isCampaign ? { campaign: this.campaignListing() } : {}),
     };
@@ -546,6 +571,8 @@ export class Room {
       case 'configure': {
         // Only the host, and only while the table is still being set.
         if (seat.playerId !== this.hostId || this.match !== null) return;
+        // The room's switch, at every kind of table: a tournament's and a campaign's too.
+        if (message.pauses !== undefined) this.pauses = message.pauses;
         if (this.tournament !== null || this.isCampaign) {
           // The tournament's table is fixed: only who sits in which open seat may change.
           if (message.move !== undefined) this.moveSeat(message.move.from, message.move.to);
@@ -580,9 +607,11 @@ export class Room {
         return;
       }
       case 'pause': {
-        // Anyone at the table, watching or playing, and without limit: for the test
-        // sessions, trust the table. Only a match under way can be paused.
+        // Anyone at the table, watching or playing, and without limit, where the host switched
+        // pauses on or one person plays (`pausable`); a resume from anyone, always. Only a
+        // match under way can be paused.
         if (this.match === null || this.match.finished) return;
+        if (message.paused && !this.pausable) return;
         if (!this.match.setPaused(message.paused ? seat.playerId : null)) return; // already so
         this.broadcast({ type: 'paused', paused: message.paused, by: seat.playerId });
         return;
@@ -1117,6 +1146,7 @@ export class Room {
       teams: [...this.teams],
       seed: this.seed,
       hostBot: this.hostBot,
+      pauses: this.pauses,
       playerLimits: { ...this.options.ruleset.players },
       hostId: this.hostId,
       started: this.started,

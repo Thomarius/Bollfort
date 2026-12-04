@@ -30,6 +30,7 @@ import { campaignGraphMarkup } from './campaignGraph.js';
 import { CHECK, FACT_ICONS, MARKS, playersIcon, shipIcon, UPGRADE_ICONS } from './campaignIcons.js';
 import { colourPickerMarkup, storedColour } from './colourChoice.js';
 import { escape } from './html.js';
+import { pausesChip, pausesSwitch } from './lobby.js';
 import { chip, rankPips, tile } from './menuParts.js';
 import { ICONS, withIcon } from './icons.js';
 import { formatNumber, t } from './i18n.js';
@@ -829,6 +830,16 @@ export interface CampaignRoomView {
   justCleared: boolean;
   /** A finished campaign's place on its board, as this page has it saved. */
   board?: EndingBoard;
+  /** The room's pause switch (protocol 56): the host's to set, a pill for the others. */
+  pauses?: boolean;
+}
+
+/** The room's pause switch, as the lobby has it: the host's switch, or a pill for the others. */
+function roomPauses(view: CampaignRoomView, host: boolean): string {
+  if (view.pauses === undefined) return '';
+  return host
+    ? `<div class="settings campaign-pauses">${pausesSwitch(view.pauses)}</div>`
+    : `<div class="chips campaign-pauses">${pausesChip(view.pauses)}</div>`;
 }
 
 /** The seats of a co-op room: who sits where, who is ready, and the seats still free. */
@@ -946,9 +957,12 @@ export function campaignRoomMarkup(
         <div class="campaign-side">
           <h2>${t('campaign.team')}</h2>
           ${seatsMarkup(view)}
-          <div class="code-chip">
-            <code id="room-code" class="room-code">${escape(view.code)}</code>
-            <button id="copy-code" class="quiet">${t('lobby.copy')}</button>
+          <div class="campaign-code-row">
+            <div class="code-chip">
+              <code id="room-code" class="room-code">${escape(view.code)}</code>
+              <button id="copy-code" class="quiet">${t('lobby.copy')}</button>
+            </div>
+            ${roomPauses(view, host)}
           </div>
           ${invite}
           <div class="campaign-room-go">${go}

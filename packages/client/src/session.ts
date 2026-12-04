@@ -45,6 +45,12 @@ export interface Session {
   readonly pausedBy: number | null;
   /** Pauses or resumes: at once locally, and for everyone once a server agrees. */
   setPaused(paused: boolean): void;
+  /**
+   * Whether opening the menu pauses the match (the user's, 2026-12-04): online, while the room's
+   * pause switch is on or one person is at the table; absent, always — a match on this
+   * computer has one person. Otherwise the menu is the opener's alone, and the match goes on.
+   */
+  canPause?(): boolean;
   /** Extra line for the HUD: watching a match on this computer. */
   status(): string;
   /** The connection, for the badge beside Pause; null for a match on this computer. */
@@ -267,6 +273,7 @@ export function networkSession(
       return match.pausedBy;
     },
     setPaused: (paused) => match.requestPause(paused),
+    canPause: () => match.pausable,
     status: () => '',
     network: () => ({
       latencyMs: connection.latencyMs,

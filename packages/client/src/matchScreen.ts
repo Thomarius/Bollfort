@@ -566,12 +566,15 @@ export async function runSession(
   }
   let finishedSeen = false;
 
-  // Anyone may pause, and anyone resume: Esc, or the button beside the Sound switch.
-  // Paused, the overlay is the match's menu: the settings, and a way out (PLAN 11.18 Y2).
+  // Esc, or the button beside the Sound switch, opens the match's menu: the settings, and a way
+  // out (PLAN 11.18 Y2). Where the match may be paused — here, or a room's switch on, or one
+  // person at its table — it pauses for everyone and anyone resumes; elsewhere the match goes on
+  // behind it (the user's, 2026-12-04).
   const pause = demo
     ? null
     : new PauseControls({
         toggle: (paused) => session.setPaused(paused),
+        canPause: () => session.canPause?.() ?? true,
         leave: leaveMatch,
         ...(exits.leaveConfirm === undefined ? {} : { leaveConfirm: exits.leaveConfirm }),
         volumes: audio,
@@ -1527,7 +1530,7 @@ export async function runSession(
     if (after.zoom !== was.zoom || after.x !== was.x || after.y !== was.y) controls.followCamera();
     ownRect = ownBox === null ? null : screenRect(view, after, ownBox);
     zoomButton.update(
-      islandZoom.available && ownRect !== null && session.pausedBy === null
+      islandZoom.available && ownRect !== null && session.pausedBy === null && pause?.open !== true
         ? buttonSpot(ownRect, zoomFrame, ZOOM_BUTTON_PX)
         : null,
       islandZoom.zoomedIn,
@@ -1614,10 +1617,12 @@ export async function runSession(
 
     if (padMatch !== null) {
       const reading = pads.read(now);
-      // Paused, or the match over, the pad is the menus' (`padLoop.ts`), not the board's.
-      // Knocked out and watching, the pad is the menus' too: the strip's way back is a button.
+      // Paused, the menu open, or the match over, the pad is the menus' (`padLoop.ts`), not the
+      // board's — the match going on behind an open menu too. Knocked out and watching, the pad
+      // is the menus' too: the strip's way back is a button.
       const free =
         session.pausedBy === null &&
+        pause?.open !== true &&
         !session.finished &&
         session.state.players[session.humanPlayer]?.eliminated !== true;
       if (free) pads.claim(now);

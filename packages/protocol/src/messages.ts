@@ -51,9 +51,11 @@ import { SnapshotSchema } from './snapshot.js';
  * is down, `hazardsRound` in the snapshot; Earthquake's `hazards.quake.share` and Crazy tiles'
  * `build.wildPiece.slots`, a place drawn each round (the testers', 2026-12-03). 55: a member
  * failing with the team's pool empty goes out alone, `elimination.teamOutTogether` in the
- * ruleset (the user's, 2026-12-03).
+ * ruleset (the user's, 2026-12-03). 56: the table's pause switch — `pauses` in a host's
+ * `configure`, the room and its listing; with it off, a match of two people or more is not
+ * paused (the user's, 2026-12-04).
  */
-export const PROTOCOL_VERSION = 55;
+export const PROTOCOL_VERSION = 56;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -260,6 +262,11 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     /** A bot to play the host's own seat, or null for the host to play it. */
     hostBot: LevelSchema.nullable().optional(),
     /**
+     * Whether a match of two people or more may be paused (the user's, 2026-12-04). Taken at
+     * any table, a tournament's and a campaign's too, since it is the room's and not the rules'.
+     */
+    pauses: z.boolean().optional(),
+    /**
      * Moves the person in seat `from` to seat `to`, swapping places with whoever is
      * there — another person, or a bot, which keeps its skill. Teams belong to seats, so
      * this is how the host puts people on the same team or on opposing ones.
@@ -323,7 +330,10 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   /** The same for the tower a person chooses after the Special tower card (protocol 44). */
   z.strictObject({ type: z.literal('towerChoice'), tower: TowerVariantSchema }),
   z.strictObject({ type: z.literal('action'), action: ActionSchema }),
-  /** Anyone at the table may pause a running match, and anyone may resume it. */
+  /**
+   * A pause or a resume. Anyone may resume; a pause is taken from anyone while the room's
+   * `pauses` is on, or while one person is at the table, and refused otherwise.
+   */
   z.strictObject({ type: z.literal('pause'), paused: z.boolean() }),
   z.strictObject({ type: z.literal('ping'), t: z.number() }),
 ]);
@@ -364,6 +374,11 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     seed: z.number().int().nonnegative(),
     /** The bot playing the host's seat while the host watches, or null. */
     hostBot: LevelSchema.nullable(),
+    /**
+     * The host's pause switch: on, anyone may pause, as before; off, a match of two people or
+     * more goes on while somebody has its menu open (protocol 56).
+     */
+    pauses: z.boolean(),
     /** The player counts the rules allow at all, before the team size narrows them. */
     playerLimits: z.strictObject({ min: z.number().int(), max: z.number().int() }),
     hostId: z.number().int().nonnegative(),
@@ -453,6 +468,8 @@ export const RoomListingSchema = z.strictObject({
   towers: z.boolean(),
   /** The mutators chosen at this table (docs/MUTATORS.md, protocol 49). */
   mutators: z.array(MutatorIdSchema).optional(),
+  /** The table's pause switch (protocol 56). */
+  pauses: z.boolean().optional(),
   /** The tournament team whose room it is, or null for a match of its own. */
   tournament: z.string().nullable(),
   /** A campaign's room: its difficulty and the level it is set for (protocol 39). */

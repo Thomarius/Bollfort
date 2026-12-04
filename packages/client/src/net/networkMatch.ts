@@ -11,6 +11,8 @@ import {
   type MatchState,
 } from '@bollfort/sim';
 
+import { pausableOnline } from '../pausePrefs.js';
+
 import type { ServerConnection } from './connection.js';
 
 /**
@@ -56,6 +58,11 @@ export class NetworkMatch {
   private replaced = false;
   /** Who paused the match, as the server last said; null while it runs. */
   pausedBy: number | null = null;
+  /**
+   * Whether this page may ask for a pause, from the room's last word: its switch on, or one
+   * person at the table (`pausableOnline`, protocol 56).
+   */
+  pausable = true;
   /** Told after every step with that step's events: the achievements' detector (AC3). */
   onStep: ((state: MatchState, events: readonly MatchEvent[]) => void) | null = null;
   /** Told as a snapshot replaces a board already being played: steps were missed. */
@@ -143,6 +150,10 @@ export class NetworkMatch {
 
       case 'paused':
         this.pausedBy = message.paused ? message.by : null;
+        return;
+
+      case 'room':
+        this.pausable = pausableOnline(message.pauses, message.seats);
         return;
 
       default:

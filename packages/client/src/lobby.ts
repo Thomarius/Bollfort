@@ -95,6 +95,12 @@ export interface LobbyView {
   notice?: string | null;
   /** The seat whose Remove the host has clicked once, asking to be sure (STEAM.md §5). */
   removing?: number | null;
+  /**
+   * The room's pause switch (protocol 56): on, anyone may pause a match of two people or more;
+   * off, its menu is the opener's alone. Absent at a table on this computer, which seats one
+   * person, who may always pause.
+   */
+  pauses?: boolean;
 }
 
 /** The lobby's tabs: the match to be played, and the tournament it belongs to. */
@@ -200,7 +206,8 @@ function tableControls(view: LobbyView, isHost: boolean): string {
       n: maxRounds,
     });
     // The rounds are a pill under the title and the stage lit on the road above (the menus'
-    // polish, 2026-11-30); only the last match says so here, framed in gold.
+    // polish, 2026-11-30); only the last match says so here, framed in gold. The host's pause
+    // switch is on the map's corner (`mapControls`).
     if (view.tournamentTab?.lastMatch !== true) return '';
     return `<div class="settings last-match"><p class="note">${escape(statement)}</p><p class="last-line">${escape(t('tournament.lastMatch'))}</p></div>`;
   }
@@ -217,7 +224,13 @@ function tableControls(view: LobbyView, isHost: boolean): string {
       <label>${t('lobby.players')}
         <select id="player-count" data-ui="seg" aria-label="${t('lobby.players')}">${options(counts, view.playerCount)}</select>
       </label>
-      ${specialsSwitch(view.settings.specials)}
+      ${
+        // A room's pause switch beside the towers', in one row: the lobby is measured to a Steam
+        // Deck's height, and a row more would make it scroll there (the user's, 2026-12-04).
+        view.pauses === undefined
+          ? specialsSwitch(view.settings.specials)
+          : `<div class="switch-pair">${specialsSwitch(view.settings.specials)}${pausesSwitch(view.pauses)}</div>`
+      }
       ${mutatorsButton(view.settings.mutators ?? [])}
     </div>`;
 }
@@ -232,6 +245,8 @@ function tableControls(view: LobbyView, isHost: boolean): string {
  * the towers and every mutator played (the user's, 2026-12-03).
  */
 export function tableChips(view: LobbyView): string {
+  // A tournament's teammate reads the pause from the match's menu itself, which says whether
+  // the match goes on: its row of pills is full already, and a pill more could take a line.
   if (view.tournament && view.tournamentTab) return view.tournamentTab.chips;
   const { teamSize, specials } = view.settings;
   // As the match will play them: Sprint and Sudden death have the rounds and lives over the
@@ -256,6 +271,8 @@ export function tableChips(view: LobbyView): string {
     chip(LIFE, t('lobby.livesChip', { n: continues + 1 })),
     ...(guest && specials ? [chip(UPGRADE_ICONS.tower, t('lobby.specials'))] : []),
     ...mutatorSummaryChip(rules.mutators),
+    // The host's pause switch, to a guest who cannot set it; the host has the switch itself.
+    ...(guest && view.pauses !== undefined ? [pausesChip(view.pauses)] : []),
   ];
   return `<div class="chips table-chips">${chips.join('')}</div>`;
 }
@@ -264,14 +281,38 @@ export function tableChips(view: LobbyView): string {
 const LIFE =
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
 
-/** The host's switch for special towers, under the table's other settings. */
-export function specialsSwitch(on: boolean): string {
-  const option = (value: boolean, label: string): string =>
-    `<option value="${value ? 'on' : 'off'}"${value === on ? ' selected' : ''}>${label}</option>`;
-  return `<label data-tip="${escape(t('lobby.specialsTitle'))}">${t('lobby.specials')}
-        <select id="specials" data-ui="switch" aria-label="${t('lobby.specials')}">${option(false, t('lobby.specialsOff'))}${option(true, t('lobby.specialsOn'))}</select>
+/** An on-or-off setting of the host's, its meaning on hover. */
+function switchControl(id: string, label: string, tip: string, on: boolean): string {
+  const option = (value: boolean, text: string): string =>
+    `<option value="${value ? 'on' : 'off'}"${value === on ? ' selected' : ''}>${text}</option>`;
+  return `<label data-tip="${escape(tip)}">${label}
+        <select id="${id}" data-ui="switch" aria-label="${label}">${option(false, t('lobby.specialsOff'))}${option(true, t('lobby.specialsOn'))}</select>
       </label>`;
 }
+
+/** The host's switch for special towers, under the table's other settings. */
+export function specialsSwitch(on: boolean): string {
+  return switchControl('specials', t('lobby.specials'), t('lobby.specialsTitle'), on);
+}
+
+/**
+ * The host's pause switch (the user's, 2026-12-04), in every room — a single match's, a
+ * tournament's, a campaign's: on, anyone may pause the match for everyone; off, the default, the
+ * menu opens for its player alone and the match goes on. One person alone with bots may always
+ * pause. Remembered for the host's next room (`pausePrefs.ts`).
+ */
+export function pausesSwitch(on: boolean): string {
+  return switchControl('pauses', t('lobby.pauses'), t('lobby.pausesTitle'), on);
+}
+
+/** The pause switch to a guest, as a pill. */
+export function pausesChip(on: boolean): string {
+  return chip(PAUSE_ICON, t(on ? 'lobby.pausesOnChip' : 'lobby.pausesOffChip'));
+}
+
+/** Two bars, as the pause button has them. */
+const PAUSE_ICON =
+  '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg>';
 
 /**
  * The host's button for the mutators (docs/MUTATORS.md), opening their window: the flask and
@@ -534,13 +575,20 @@ function seatRow(
  * The map, and for the host a die to draw another. Its seed is never shown: a number nobody
  * reads (the user's, 2026-10-28); `&seed=` still sets one.
  */
-function mapControls(isHost: boolean): string {
+function mapControls(view: LobbyView, isHost: boolean): string {
   // Shaped by `PREVIEW_ASPECT`, never by the map, so the lobby keeps its size.
   const canvas = `<canvas id="map-preview" class="map-preview" style="aspect-ratio:1/${PREVIEW_ASPECT}" aria-label="${t('lobby.mapAria')}"></canvas>`;
   const reroll = isHost
     ? `<button id="reroll" class="map-reroll" data-tip="${escape(t('lobby.newMapTitle'))}" data-tip-side="right">${withIcon('dice', t('lobby.newMap'))}</button>`
     : '';
-  return `<div class="map-box">${canvas}${reroll}</div>`;
+  // A tournament's host, its map not theirs to draw, has the pause switch in the die's corner: under
+  // the map it made a lobby that already scrolled on a Steam Deck scroll further (766 → 796 px of
+  // 750, the user's rule, 2026-12-04).
+  const pauses =
+    view.tournament && view.humanPlayer === view.hostId && view.pauses !== undefined
+      ? `<div class="map-switch">${pausesSwitch(view.pauses)}</div>`
+      : '';
+  return `<div class="map-box">${canvas}${reroll}${pauses}</div>`;
 }
 
 /** Seats in a list, or in one column per team when there are teams. */
@@ -643,7 +691,7 @@ export function lobbyMarkup(view: LobbyView): string {
   const body = `
       <div class="lobby-body">
         <div class="lobby-side">
-          ${mapControls(isHost)}
+          ${mapControls(view, isHost)}
           ${tableControls(view, isHost)}
         </div>
         <div class="lobby-seats">${seatLists(view, rows)}</div>

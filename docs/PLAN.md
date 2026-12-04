@@ -381,11 +381,16 @@ sender's seat**, so a client cannot act for someone else.
   the match does not stall; the player gets their seat back whenever they reconnect, for the
   rest of the match. A two-minute limit on that was configured and never applied, and was
   removed rather than enforced (2026-10-07).
-- **Anyone at the table may pause a running match, and anyone resume it** — Esc, or the
-  button beside the Sound switch; an overlay names who paused. Every timer is in ticks, so
-  a paused room simply steps none: bots, phase clocks and a bot's takeover of a dropped seat all wait, and a
-  recording gains nothing. Moves sent while paused are dropped, not queued. A pause made
-  by somebody who then drops holds until anyone resumes. Offline, the local match is not
+- **The pause switch** (the user's, 2026-12-04, ARCHIVE 17c): every room's host — a single
+  match's, a tournament's, a campaign's — has a switch, off by default and remembered for their
+  next room. **On**, anyone at the table may pause a running match and anyone resume it — Esc, or
+  the button beside the Sound switch; an overlay names who paused. **Off**, a match of two
+  people or more is never paused: Esc opens the menu for its player alone, the match going on
+  behind a lighter veil. One person at the table — on this computer, or alone with bots in a
+  room, counted as the pause is asked for — may always pause. Every timer is in ticks, so a
+  paused room simply steps none: bots, phase clocks and a bot's takeover of a dropped seat all
+  wait, and a recording gains nothing. Moves sent while paused are dropped, not queued. A pause
+  made by somebody who then drops holds until anyone resumes. Offline, the local match is not
   advanced.
 - Rooms are found by a short code from an alphabet chosen to avoid ambiguous characters,
   or from **the open games browser** in the menu: every room is **public**, listed while

@@ -2732,6 +2732,41 @@ body.hud-bricks #hud .roster .line .shape path {
   }
 }
 
+/* A room's two switches in one row, the towers' and the pause's (lobby.ts): a row more made the
+   lobby taller than a Steam Deck's screen (the user's, 2026-12-04). Each column as wide as its
+   words, on one line: in halves, "Special towers" wrapped and the lobby scrolled on the Deck
+   (758 px of 750), where German and Hessian fitted. */
+.menu .settings .switch-pair {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.menu .settings .switch-pair label {
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+/* A tournament host's pause switch, in the map's corner where a single match's New map is: a row
+   under the map made a lobby that scrolled on a Steam Deck already scroll further (lobby.ts). */
+.menu .map-box .map-switch {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: rgb(14 17 26 / 85%);
+  font-size: 13px;
+}
+
+.menu .map-box .map-switch label {
+  gap: 0.6rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
 /* The map everyone will play, each island numbered for its seat (preview.ts). */
 .map-preview {
   display: block;
@@ -3006,6 +3041,12 @@ body.hud-bricks #hud .roster .line .shape path {
 
 .pause-overlay[hidden] {
   display: none;
+}
+
+/* The menu open while the match goes on (pause.ts, the user's 2026-12-04): still over the whole
+   board, so no click reaches it, but a lighter veil, for the board to be watched behind it. */
+.pause-overlay.running {
+  background: rgb(5 5 10 / 22%);
 }
 
 .pause-overlay .panel {
@@ -12236,6 +12277,21 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+/* The room's pause switch beside its code, or the pill a teammate reads it by (the user's,
+   2026-12-04): in the code's row, where under it the room grew 39 px on a Steam Deck. */
+.campaign-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.menu .campaign-pauses label {
+  gap: 0.6rem;
+  margin-bottom: 0;
+  white-space: nowrap;
 }
 
 .campaign-room-go .note {

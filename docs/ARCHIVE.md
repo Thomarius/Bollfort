@@ -13804,3 +13804,43 @@ declined: most tables have every bot at one level, so the ranks would say nothin
   BOTUCCINI; a name in a title is marked to keep its letters (`titleMarkup`, `Award.named`).
 - Checked in screenshots: the lobby at eight seats, the HUD at eight players at 1280 × 800 in
   German (BOTrinity whole), and the end screen.
+
+## 17c. The pause switch (2026-12-04, protocol 56)
+
+Since F2 (11p) anyone at a table could pause, without limit, which suited the test sessions and
+not a public room, where one person could hold the others for good. The user's design: a match
+of one person pauses as ever; every room's host has a switch, **Pausing**, off by default; on, a
+pause is what it always was; off, Esc opens the menu for its player alone and the match goes on.
+Decided with it: one person is counted **as the pause is asked for**, and the host's last setting
+is **remembered** for their next room (`pausePrefs.ts`).
+
+- **The server decides** (`Room.pausable`): a pause is taken with the switch on, or while one
+  person is at the table — anyone connected, the host watching their bot among them, or dropped
+  and still within the grace before their bot takes over, so leaving cannot make a pause possible
+  a moment later. A resume is taken from anyone, always. The switch is the room's, not the rules':
+  `pauses` in a host's `configure`, the room message and the games browser's listing; kept
+  through rematches and every match of a tournament or a campaign; no ruleset or hash touched.
+- **The menu** (`menuState.ts`, pure and tested; `pause.ts`): opening it asks for a pause where the
+  page thinks it may (`pausableOnline` over the seats it sees); the server's word decides, and a
+  refused pause leaves the menu open saying "The match goes on" — a guess wrong that way costs
+  nothing. Closing it withdraws a pause asked for and not yet seen. Going on, the overlay's veil
+  is lighter (22% against 55%) and still covers the board, which listens on the canvas alone, so
+  no click or wheel reaches it; the pad and the island zoom wait while it is open. The corner's
+  button reads Pause where opening pauses and Menu where it does not.
+- **Tournaments have people too** (the user's correction): teammates join the host's tournament
+  room, so its lobby has the switch, for the host only.
+- **The Steam Deck** (the user's condition: no panel taller there): measured at 1280 × 800 in
+  English, German and Hessian, each lobby with the pause's part and with it taken out in the
+  same page. A row of its own was out — the single match's lobby is pinned at 743 of 750 px.
+  Beside Special towers in one row, in halves, "Special towers" wrapped in English and the lobby
+  scrolled (758 px); columns as wide as their words, on one line, left all five tables tried —
+  two to eight players, teams of two and four, towers, the host's seat a bot — at 743 in all
+  three languages. A tournament host's lobby already scrolled (766 of 750, before this); under its
+  map the switch made it 796, so it sits in the map's corner where a single match's New map is,
+  and the lobby stays 766. The co-op campaign room grew 39 px with the switch under its code, and
+  none beside it. A guest's pill takes the single match's title row to two lines, within the
+  lobby's fixed height (734 before and after); a tournament's teammate gets no pill, their row
+  full already, and reads the pause from the menu itself.
+- Checked over the real server with two pages: switch off, Ada's Esc opened "Menu — the match goes
+  on" on hers alone and Bo's tab never said Paused; switch on, both paused and a second Esc
+  resumed both.

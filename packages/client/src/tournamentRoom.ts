@@ -15,6 +15,7 @@ import { NetworkMatch } from './net/networkMatch.js';
 import { stageLabel } from './tournamentText.js';
 import { preferredTower } from './towers.js';
 import { browserId } from './browserId.js';
+import { preferredPauses } from './pausePrefs.js';
 import { hostSteamRoom, lobbyKind, roundOf, steamPlay, type SteamRoom } from './steam/steamPlay.js';
 
 /**
@@ -67,6 +68,8 @@ export class TournamentRoom {
   invite: string | null = null;
   /** The people at the table, the host among them, as the room last said. */
   people: readonly Seat[] = [];
+  /** The room's pause switch, as it last said (protocol 56). */
+  pauses = false;
   hostId = 0;
   /** Called as the room changes: somebody arrived, left or moved. */
   onChange: (() => void) | null = null;
@@ -120,6 +123,8 @@ export class TournamentRoom {
     room.receive(first);
     // The host's own tower, as they chose it last, for matches that play towers.
     room.special(preferredTower());
+    // The pause switch as this host last set it; the room opens with it off.
+    if (preferredPauses()) room.setPauses(true);
     return room;
   }
 
@@ -151,6 +156,11 @@ export class TournamentRoom {
     this.connection.send({ type: 'special', special });
   }
 
+  /** The host's pause switch, for every match of the tournament the room plays. */
+  setPauses(on: boolean): void {
+    this.connection.send({ type: 'configure', pauses: on });
+  }
+
   /** A person to another open seat: the bot whose seat they take sits the match out. */
   move(from: number, to: number): void {
     this.connection.send({ type: 'configure', move: { from, to } });
@@ -179,6 +189,7 @@ export class TournamentRoom {
         this.code = message.code;
         this.hostId = message.hostId;
         this.people = message.seats;
+        this.pauses = message.pauses;
         this.playing = message.started;
         this.invite =
           message.internet === null ? null : `${message.internet}/?join=${message.code}`;

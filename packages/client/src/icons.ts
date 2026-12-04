@@ -16,6 +16,8 @@ export const ICONS = {
     '<path d="M12 3v12M12 4.5c3.2 2.2 5.2 5 6 8.5h-6M10.5 6.5 6 13h4.5M3 16h18l-2.5 4.5h-13z"/>',
   ),
   pause: stroke('<path d="M8 5v14M16 5v14"/>'),
+  /** The match's menu where opening it does not pause the match (the user's, 2026-12-04). */
+  menu: stroke('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   trophy: stroke(
     '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
   ),

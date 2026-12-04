@@ -19,6 +19,8 @@ import type { CampaignSetup, Seat, ServerMessage } from '@bollfort/protocol';
 
 import { app, audio } from './app.js';
 import { browserId } from './browserId.js';
+import { enhanceChoices } from './choices.js';
+import { preferredPauses, savePauses } from './pausePrefs.js';
 import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
 import { saveColour, storedColour } from './colourChoice.js';
 import { wireTowerInfo } from './towerInfo.js';
@@ -106,6 +108,7 @@ export class CampaignRoom {
     code: string,
     invite: string | null,
     link: CampaignRoomLink,
+    pauses: boolean,
   ): void {
     this.link = link;
     this.host = humanPlayer === hostId;
@@ -126,12 +129,21 @@ export class CampaignRoom {
       invite,
       justCleared: this.justCleared,
       ...(this.save?.finished === true ? { board: endingBoard(this.save) } : {}),
+      pauses,
     };
     const sails = Object.values(defaultConfigBundle.art.campaign.sails);
     app!.innerHTML = campaignRoomMarkup(config, view, sails);
     if (rules !== null && this.level !== null) drawMapPreview(rules, this.level.seed);
     if (this.save !== null) drawCampaignGraph(app!, config, this.save);
     link.wireCopies(code, invite);
+    // The host's pause switch, as a single match's lobby has it, remembered for their next room.
+    enhanceChoices(app!);
+    const switched = app!.querySelector<HTMLSelectElement>('#pauses');
+    switched?.addEventListener('change', () => {
+      audio.play('select');
+      savePauses(switched.value === 'on');
+      link.send({ type: 'configure', pauses: switched.value === 'on' });
+    });
     const on = (id: string, go: () => void): void =>
       app!.querySelector(`#${id}`)?.addEventListener('click', () => {
         audio.play('select');
@@ -289,5 +301,7 @@ export async function openCampaignConnection(
     { send: (m) => connection.send(m), leave: () => undefined, wireCopies: () => undefined },
     save,
   );
+  // The pause switch as this host last set it; the room opens with it off.
+  if (preferredPauses()) connection.send({ type: 'configure', pauses: true });
   return { connection, welcome: first };
 }
