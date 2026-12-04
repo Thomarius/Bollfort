@@ -1,21 +1,57 @@
 /**
  * Steam's screenshots (STEAM.md §9.2): play as a player sees it — the piece in hand, the cannon's
- * ghost, the reticle, "You" in the bar — at 1920 × 1080, Valve's size, across the game's kinds of
- * match, looks, phases, changes of look and special towers. The person's seat is played by a bot
+ * ghost, the reticle, "You" in the bar — laid out at 1920 × 1080, Valve's least, and drawn at
+ * twice the density, 3840 × 2160 (2026-12-04, the user's: the largest), at High graphics, across
+ * the game's kinds of match, looks, phases, changes of look, special towers and the campaign. The person's seat is played by a bot
  * and shown as a person plays it (`&autopilot=1`, `client/src/autopilot.ts`); the corner's buttons
  * are left out (`&clean=1`). A contact sheet to choose from.
  *
  *   npm run dev -w @bollfort/client                         # in another terminal
  *   npm run shots -w @bollfort/storeart -- [outdir] [shot…]
+ *   npm run shots -w @bollfort/storeart -- [outdir] final   # the chosen ten, numbered in
+ *                                                           # Steam's order into assets/store/screenshots
+ *
+ * SHOT_SCALE sets the density: 2 unless said, 1 for a quick look at 1920 × 1080.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { chromium, type Page } from 'playwright';
 
 const BASE = process.env['BASE'] ?? 'http://localhost:5173';
 const OUT = resolve(process.argv[2] ?? '/tmp/screenshots');
-const ONLY = process.argv.slice(3);
+const SCALE = Number(process.env['SHOT_SCALE'] ?? 2);
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+/**
+ * The screenshots on the store, in Steam's order (2026-12-04, the user's): the eight of
+ * 2026-11-04 again, now at High and 3840 × 2160, and the campaign's two added, its fleet third
+ * so it is in the store's first row, its grunts later. `final` makes these and numbers them.
+ */
+const FINAL = [
+  'wipe-cyberpunk',
+  'combat-noir',
+  'campaign-fleet',
+  'zoom-sakura-build',
+  'tower-lightning',
+  'late-eight-oktoberfest',
+  'campaign-grunts',
+  'tower-bertha',
+  'tower-laser',
+  'zoom-christmas-cannons',
+];
+const FINAL_RUN = process.argv[3] === 'final';
+const ONLY = FINAL_RUN ? FINAL : process.argv.slice(3);
+
+/**
+ * High graphics, the bloom on: a fresh browser has no setting saved, and the game carries one
+ * over from the two it replaced — Medium, with none of them there. The first screenshots were
+ * taken so, Cyberpunk's change of look without its glow, as the first trailer was (2026-12-04).
+ */
+const HIGH_GRAPHICS = `(() => {
+  try { localStorage.setItem('bollfort.graphics', 'high'); } catch {}
+})();`;
 
 interface Shot {
   name: string;
@@ -82,6 +118,20 @@ async function midWipe(page: Page): Promise<void> {
  * none fired (2026-11-04).
  */
 const DUEL_TOWERS = { players: '2', snapshot: 'cannon_place', round: '4', specials: '1' };
+
+/**
+ * A campaign level alone (`?campaign=1`, docs/CAMPAIGN.md), on Normal, fast-forwarded into the
+ * combat of a round, as the trailer films it: `level` here is the campaign's level, not the bots'.
+ */
+function campaign(level: number, round: number): Record<string, string> {
+  return {
+    campaign: '1',
+    level: String(level),
+    difficulty: 'normal',
+    snapshot: 'combat',
+    round: String(round),
+  };
+}
 
 const SHOTS: Shot[] = [
   // The user's favourites of the first round, kept (2026-11-04).
@@ -198,7 +248,8 @@ const SHOTS: Shot[] = [
   {
     name: 'tower-laser',
     note: "The Laser Tower's beam, Electric",
-    params: { ...DUEL_TOWERS, style: 'electric', tower: 'laser2' },
+    // Seed 3, as the trailer's: on seed 7 the person's seat never buys its laser (2026-12-04).
+    params: { ...DUEL_TOWERS, style: 'electric', tower: 'laser2', seed: '3' },
     waitMs: 0,
     when: effect('laser', 40),
   },
@@ -208,6 +259,25 @@ const SHOTS: Shot[] = [
     note: 'Eight players, round 7, Oktoberfest',
     params: { players: '8', snapshot: 'combat', round: '7', style: 'oktoberfest' },
     waitMs: 7000,
+  },
+  // The campaign (2026-12-04): one person against the fleet, on the level's own coast, in the
+  // trailer's levels and styles.
+  {
+    name: 'campaign-fleet',
+    note: 'Campaign, level 4, Mythos: the fleet sailing in and firing on the coast',
+    params: { ...campaign(4, 3), style: 'mythology' },
+    waitMs: 4000,
+  },
+  {
+    name: 'campaign-grunts',
+    note: 'Campaign, level 5, Cartoon: grunts ashore, smashing a wall',
+    // Cartoon, at a wall smashed (2026-12-04): in the trailer's Night, caught as they landed, they
+    // were a few dark red dots on dark grass under "Rebuild your walls"; close up, the camera,
+    // which follows the castle and not them, showed an empty field. Cartoon's are outlined on
+    // pale ground, and no other screenshot is in it.
+    params: { ...campaign(5, 2), style: 'cartoon' },
+    waitMs: 0,
+    when: effect('smashed', 200),
   },
   {
     name: 'teams-pirates',
@@ -234,7 +304,11 @@ for (const shot of SHOTS) {
     lang: 'en',
     ...shot.params,
   });
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const page = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: SCALE,
+  });
+  await page.addInitScript(HIGH_GRAPHICS);
   page.on('pageerror', (e) => console.error(`  page error: ${e.message}`));
   await page.goto(`${BASE}/?${q}`);
   await page.waitForSelector('#stage', { timeout: 60_000 });
@@ -258,7 +332,7 @@ writeFileSync(
 body{font:14px system-ui,sans-serif;background:#1b1e25;color:#e8e8ea;margin:24px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:20px}
 figure{margin:0}img{width:100%;display:block}figcaption{color:#9aa0ab;margin-top:6px}</style>
-<h1>Bollfort — screenshot candidates (1920 × 1080)</h1><div class="grid">${shown
+<h1>Bollfort — screenshot candidates (${1920 * SCALE} × ${1080 * SCALE})</h1><div class="grid">${shown
     .map(
       (s) =>
         `<figure><a href="${s.name}.png"><img src="${s.name}.png"></a><figcaption><b>${s.name}</b> — ${s.note}</figcaption></figure>`,
@@ -266,3 +340,18 @@ figure{margin:0}img{width:100%;display:block}figcaption{color:#9aa0ab;margin-top
     .join('')}</div>`,
 );
 console.log(`\n${made.length} screenshots and index.html in ${OUT}`);
+
+// The chosen ten, numbered, in place of what the store's folder held: only once all ten are made.
+if (FINAL_RUN) {
+  const missing = FINAL.filter((name) => !existsSync(join(OUT, `${name}.png`)));
+  if (missing.length > 0) {
+    throw new Error(`not made, so the store's folder is left as it was: ${missing.join(', ')}`);
+  }
+  const store = join(ROOT, 'assets', 'store', 'screenshots');
+  for (const old of readdirSync(store)) if (old.endsWith('.png')) rmSync(join(store, old));
+  FINAL.forEach((name, i) => {
+    const numbered = `${String(i + 1).padStart(2, '0')}-${name}.png`;
+    copyFileSync(join(OUT, `${name}.png`), join(store, numbered));
+  });
+  console.log(`the ${FINAL.length} numbered into ${store}`);
+}

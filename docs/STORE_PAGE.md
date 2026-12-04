@@ -34,7 +34,7 @@ summary, so the marked points are to be checked on the live page.
 | Library capsule                               | 600 × 900                  |                              | `library_capsule.png`                                 |
 | Library hero (no text, 860 × 380 safe middle) | 3840 × 1240                | PNG                          | `library_hero.png`                                    |
 | Library logo (title alone, transparent)       | 1280 wide and/or 720 tall  | PNG                          | `library_logo.png`                                    |
-| Screenshots (at least 5, only gameplay)       | at least 1920 × 1080, 16:9 |                              | `screenshots/`, eight, in Steam's order               |
+| Screenshots (at least 5, only gameplay)       | at least 1920 × 1080, 16:9 |                              | `screenshots/`, ten at 3840 × 2160, in Steam's order  |
 | Trailer                                       | 1080p                      | H.264, AAC                   | `trailer-build/half/BollfortTrailer.mp4` (not in git) |
 | Shortcut icon                                 | 256 × 256 or 512 × 512     | PNG or ICO                   | `shortcut_icon.png` (or `.ico`), Minimal's B          |
 | App icon (generated from the shortcut icon)   | 184 × 184                  | JPG                          | made by Steam                                         |

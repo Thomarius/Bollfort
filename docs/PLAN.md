@@ -2119,6 +2119,15 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     cannons, Sloppy masonry, Arsenal, Easy patching, Purist, Sprint) with the frame, then Golden
     round, Earthquake and Stiff pieces, then Ice age (the campaign's ice) and Crazy tiles; Grunts
     after, with a design pass of its own. Special towers keep their own switch.
+18. **A light line in Cartoon's sea at density 2 — open** (found 2026-12-04, taking the store's
+    screenshots; to be tracked in a session of its own, the user's): a campaign level in Cartoon
+    (`?campaign=1&level=5&difficulty=normal&snapshot=combat&round=2&style=cartoon`, 1920 × 1080
+    at a device pixel ratio of 2) shows a 1-pixel light vertical line through the sea, top to
+    bottom, near the right edge (about x = 3396 of 3840), roughly where the campaign's map ends.
+    At a ratio of 1 it is not there, so players on 4K, Retina or 200% screens see it. Suspected:
+    the seam between the sea Cartoon draws (`planTerrain`, out to a margin from `view.originX`)
+    and what lies beyond it. Whether other styles or versus maps show it is unmeasured. Once
+    fixed, retake the store's 07 (`npm run shots -w @bollfort/storeart -- OUT campaign-grunts`).
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the
