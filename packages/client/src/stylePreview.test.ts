@@ -51,4 +51,12 @@ describe('the key the looks’ pictures are kept under between visits', () => {
     expect(pictureKeyPrefix('v0.11.3', false)).not.toBe(low);
     saveGraphics('medium');
   });
+
+  it('changes with the supporter package a build carries, which the build’s stamp does not', () => {
+    const plain = pictureKeyPrefix('v0.11.2', false, null);
+    const carried = pictureKeyPrefix('v0.11.2', false, 'abc123');
+    expect(carried).toMatch(/^v0\.11\.2\+abc123\|/);
+    expect(carried).not.toBe(plain);
+    expect(pictureKeyPrefix('v0.11.2', false, 'def456')).not.toBe(carried);
+  });
 });

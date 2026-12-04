@@ -25,3 +25,15 @@ export function versionLabel(raw: string | null): string {
   if (since === undefined) return dirty === undefined ? base : `${base}${dirty}`;
   return `${base}+${since} · ${commit}${dirty ?? ''}`;
 }
+
+/**
+ * A stamp of the supporter package this build carries (`supporterStamp` in
+ * `supporterPlugin.ts`), which changes with the package as the build's own stamp does not;
+ * absent in a build without one, and in tests.
+ */
+declare const __BOLLFORT_SUPPORTER_STAMP__: string | null | undefined;
+
+/** The supporter package's stamp, or null. */
+export function builtSupporterStamp(): string | null {
+  return typeof __BOLLFORT_SUPPORTER_STAMP__ === 'string' ? __BOLLFORT_SUPPORTER_STAMP__ : null;
+}

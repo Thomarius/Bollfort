@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
 
@@ -78,6 +79,39 @@ export function supporterWanted(command: 'serve' | 'build' | 'test'): boolean {
     throw new Error(`BOLLFORT_SUPPORTER=1, but there is no supporter package at ${SUPPORTER_DIR}`);
   }
   return true;
+}
+
+/**
+ * A stamp of the package's code and pictures, for the styles' pictures kept between starts
+ * (`supporterKey` in `stylePreview.ts`): the package changes with no change to the build's own
+ * stamp, the public repository's commit, so the pictures are kept under this as well, and a
+ * changed style is drawn afresh. Its music is left out, which no picture is drawn by and which
+ * is most of its bytes. Null where the build carries no package.
+ */
+export function supporterStamp(wanted: boolean): string | null {
+  if (!wanted) return null;
+  const hash = createHash('sha256');
+  const walk = (dir: string): string[] =>
+    existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true })
+          .flatMap((entry) =>
+            entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
+          )
+          .sort()
+      : [];
+  const files = [
+    ...walk(resolve(SUPPORTER_DIR, 'src')),
+    ...walk(SUPPORTER_ASSETS).filter(
+      (path) => !relative(SUPPORTER_ASSETS, path).split(sep).includes('audio'),
+    ),
+  ];
+  for (const file of files) {
+    hash.update(relative(SUPPORTER_DIR, file).split(sep).join('/'));
+    hash.update('\0');
+    hash.update(readFileSync(file));
+    hash.update('\0');
+  }
+  return hash.digest('hex').slice(0, 16);
 }
 
 export function supporterPlugin(wanted: boolean): Plugin {

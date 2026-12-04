@@ -9,7 +9,7 @@ import { loadPictures, savePicture } from './pictureStore.js';
 import { roseSpot } from './render/corner.js';
 import { createTheme, Scene } from './render/scene.js';
 import { timerSpot } from './timerSpot.js';
-import { builtVersion } from './version.js';
+import { builtSupporterStamp, builtVersion } from './version.js';
 
 /**
  * A small picture of each style beside the menu's look choices (PLAN 11.16 S1), drawn by
@@ -136,33 +136,41 @@ export function stylePreview(style: ArtStyle): Promise<string> {
 /**
  * The beginning of the key every picture is kept under between visits (`pictureStore.ts`):
  * everything a picture is drawn by but its style — the build, the graphics' level (the glow's
- * bloom), the renderer's density, reduced motion — so a picture is only ever shown where it
- * would be drawn the same. Null where none are kept: the dev server, whose build's stamp
+ * bloom), the renderer's density, reduced motion, and the supporter package's stamp where the
+ * build carries one — so a picture is only ever shown where it would be drawn the same. Null where none are kept: the dev server, whose build's stamp
  * stays as the code under it changes, and a build with no stamp.
  */
 export function pictureKeyPrefix(
   version: string | null = builtVersion(),
   dev: boolean = import.meta.env.DEV,
+  supporter: string | null = builtSupporterStamp(),
 ): string | null {
   if (dev || version === null) return null;
   const motion = motionReduced() ? 'still' : 'moving';
-  return `${version}|${storedGraphics()}|${renderResolution()}|${motion}|`;
+  const stamp = supporter === null ? '' : `+${supporter}`;
+  return `${version}${stamp}|${storedGraphics()}|${renderResolution()}|${motion}|`;
+}
+
+/**
+ * Whether a style's pictures are kept between starts, where any are: a supporter style's only in
+ * a build stamped with its package (`pictureKeyPrefix`), since the package changes with no change
+ * to the build's own stamp, and an old picture would stay.
+ */
+function keptStyle(style: ArtStyle): boolean {
+  return builtSupporterStamp() !== null || !SUPPORTER_STYLES.some((s) => s.id === style);
 }
 
 /** The pictures kept, read once for the session. */
 let kept: Promise<Map<string, string>> | null = null;
 
-/**
- * A picture kept from an earlier visit, or else made and kept. Never a supporter style's:
- * their package changes with no change to the build's stamp, and an old picture would stay.
- */
+/** A picture kept from an earlier visit, or else made and kept (`keptStyle`). */
 function remembered<T extends string | null>(
   style: ArtStyle,
   kind: 'look' | 'corner',
   make: () => Promise<T>,
 ): Promise<T | string> {
   const prefix = pictureKeyPrefix();
-  if (prefix === null || SUPPORTER_STYLES.some((s) => s.id === style)) return make();
+  if (prefix === null || !keptStyle(style)) return make();
   const key = `${prefix}${kind}|${style}`;
   kept ??= loadPictures(prefix);
   return kept.then((pictures) => {
@@ -186,11 +194,10 @@ export async function preparePictures(progress: (done: number) => void): Promise
     progress(1);
     return;
   }
-  // Not the supporter styles, which are never kept: made at every start, they are left to the
-  // menu to ask for, as they were.
-  const styles = [...new Set([...stylesFor('build'), ...stylesFor('combat')])].filter(
-    (style) => !SUPPORTER_STYLES.some((s) => s.id === style),
-  );
+  // The supporter styles shown too (`?supporter=1`, the desktop app's `--supporter`), kept under
+  // their package's stamp; a build without one would make theirs at every start for nothing,
+  // and leaves them to the menu to ask for.
+  const styles = [...new Set([...stylesFor('build'), ...stylesFor('combat')])].filter(keptStyle);
   const pictures = styles.flatMap((style) => [stylePreview(style), cornerPicture(style)]);
   // Whole pictures and the steps of the one being made, one at a time (`enqueue`).
   let done = 0;
