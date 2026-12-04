@@ -62,6 +62,58 @@ interface Shot {
   waitMs: number;
   /** Or a moment to wait for, then take it. */
   when?: (page: Page) => Promise<void>;
+  /**
+   * Taken again, a moment later, while its picture shows Cartoon's film scratch (`drawFilm` in
+   * `cartoon.ts`): part of the reel in motion, in a still it reads as a flaw (2026-12-04).
+   */
+  noScratch?: boolean;
+}
+
+/**
+ * Whether a picture shows a film scratch: paper at 45% drawn top to bottom over everything, so a
+ * column lighter than the columns a few pixels to either side in nearly every row where the
+ * ground is not paper already. Read in the page, which decodes the PNG. Measured on the ten
+ * store screenshots (2026-12-04): the scratched one 0.94 of such rows, the most of any other
+ * 0.62 (Mythos's board frame); the line drawn at 0.8.
+ */
+async function scratched(page: Page, png: Buffer): Promise<boolean> {
+  return page.evaluate(
+    async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const { width, height } = image;
+      const canvas = new OffscreenCanvas(width, height);
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const data = context.getImageData(0, 0, width, height).data;
+      // Each pixel's lightness, its three channels summed. Not a helper function: tsx names
+      // functions with an `__name` of its own, which the page has not got.
+      const lightness = new Uint16Array(width * height);
+      for (let i = 0; i < lightness.length; i++) {
+        lightness[i] = (data[i * 4] ?? 0) + (data[i * 4 + 1] ?? 0) + (data[i * 4 + 2] ?? 0);
+      }
+      const side = 6;
+      // Paper, where a scratch does not show: all three channels near white.
+      const paper = 690;
+      for (let x = side; x < width - side; x++) {
+        let seen = 0;
+        let lighter = 0;
+        for (let y = 0; y < height; y += 2) {
+          const at = y * width + x;
+          const left = lightness[at - side] ?? 0;
+          const right = lightness[at + side] ?? 0;
+          if (left > paper || right > paper) continue;
+          seen++;
+          if ((lightness[at] ?? 0) > Math.max(left, right) + 30) lighter++;
+        }
+        // At least a quarter of the height where it could show, so a sliver of sea decides nothing.
+        if (seen > height / 2 / 4 && lighter / seen >= 0.8) return true;
+      }
+      return false;
+    },
+    `data:image/png;base64,${png.toString('base64')}`,
+  );
 }
 
 /** The person's seat resting on a move: a piece in hand on its spot, a castle about to be chosen. */
@@ -278,6 +330,7 @@ const SHOTS: Shot[] = [
     params: { ...campaign(5, 2), style: 'cartoon' },
     waitMs: 0,
     when: effect('smashed', 200),
+    noScratch: true,
   },
   {
     name: 'teams-pirates',
@@ -318,7 +371,15 @@ for (const shot of SHOTS) {
       .when(page)
       .catch((e: Error) => console.error(`  not caught: ${e.message.split('\n')[0]}`));
   else await page.waitForTimeout(shot.waitMs);
-  await page.screenshot({ path: join(OUT, `${shot.name}.png`) });
+  let picture = await page.screenshot();
+  // A scratch lasts under a second and comes every few: a few tries, a quarter second apart.
+  for (let tries = 0; shot.noScratch === true && tries < 12; tries++) {
+    if (!(await scratched(page, picture))) break;
+    console.log('  a film scratch: taken again');
+    await page.waitForTimeout(250);
+    picture = await page.screenshot();
+  }
+  writeFileSync(join(OUT, `${shot.name}.png`), picture);
   await page.close();
   made.push(shot);
 }
