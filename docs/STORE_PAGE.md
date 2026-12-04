@@ -346,11 +346,29 @@ the fallback should Steam not autoplay and loop a video muted, **12.2 MB the six
   only, no people hurt (Anime's heroes and Stadium's sportsmen are guns of their style — note
   them), no blood, no language, no gambling, no purchases, online interaction without chat (there
   is none).
-- **The AI disclosure**: to be answered from the form as it stands. Two answers the user obtained
-  said no disclosure is needed: the graphics are procedural code, not a generative model's, and
-  Claude Code, with which the code was written, is a development tool, not AI content in the game
-  or its marketing. Valve's 2024 wording named code among "pre-generated" content; the form's
-  present wording decides.
+- **The AI disclosure** (the user's, 2026-12-04): a short one, given though perhaps not needed.
+  Valve's rewrite of 16 January 2026 asks only for AI content players meet, in the game or on the
+  store (art, sound, narrative, localisation, marketing), not for development tools such as a code
+  assistant; two answers the user obtained earlier said no disclosure was needed, judging the
+  graphics (procedural code, not a generative model's) and Claude Code. The texts and translations
+  are the grey area, and the README already says the game was made with AI coding tools, so the page
+  says it too rather than leave a reader to find it there. The pre-generated box is ticked with:
+
+  > Bollfort was programmed with the help of AI coding tools (Claude Code). The game contains no
+  > AI-generated art, music or sound: its graphics are drawn by the game's own code, and its music
+  > and sound effects are by human composers and sound designers, credited in the game. Some of the
+  > game's texts and translations were drafted with AI assistance and reviewed by the developer.
+  > The game generates no content with AI while you play, and connects to no AI service.
+
+  Its German: _Bollfort wurde mit Hilfe von KI-Programmierwerkzeugen (Claude Code) entwickelt. Das
+  Spiel enthält keine KI-generierten Grafiken, Musik oder Geräusche: Die Grafik zeichnet der Code
+  des Spiels selbst, Musik und Soundeffekte stammen von menschlichen Komponisten und
+  Sounddesignern, die im Spiel genannt werden. Einige Texte und Übersetzungen des Spiels wurden mit
+  KI-Unterstützung entworfen und vom Entwickler überarbeitet. Während des Spiels wird nichts per KI
+  erzeugt, und das Spiel verbindet sich mit keinem KI-Dienst._ Before submitting: check that no
+  credited Pixabay track carries Pixabay's AI-generated label, which would make "no AI-generated
+  music" untrue, and fit the text to the form's wording as it then stands.
+
 - **The legal notice**, if the form has one (2026-11-09; no Rampart, §1):
 
   > © 2026 Thomas Arnold. Uses open-source software under its own licences, listed in
@@ -405,6 +423,6 @@ the fallback should Steam not autoplay and loop a video muted, **12.2 MB the six
   `npm start -w @bollfort/storeart -- <dir> event-cover event-header` (the capsules' board, plain
   or with a look above the line; ARCHIVE 15zo); Valve's template for the header to read first.
 - In the Steamworks forms: the short description's limit, the Tag Wizard's list, the legal
-  notice's field, the AI disclosure's wording; on the live page, the description column's width.
+  notice's field, the AI disclosure's fit to the form (§4); on the live page, the description column's width.
 - Not read yet: the graphical asset rules (`/doc/store/assets/rules`), the trailer page, the
   localisation page, the community icons' page.
