@@ -2655,6 +2655,19 @@ body.hud-bricks #hud .roster .line .shape path {
   min-width: 6ch;
 }
 
+/* A bot's mark before its name (`botBadge.ts`, ARCHIVE 17b): the robot's head in the text's
+   colour, a little fainter, at the text's size wherever it stands — the lobby's seats, the HUD's
+   scores, the end screen's table. */
+.bot-badge {
+  display: inline-block;
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.3em;
+  vertical-align: -0.17em;
+  opacity: 0.8;
+}
+
 .seats .tag {
   font-size: 0.78rem;
   opacity: 0.7;
@@ -3995,6 +4008,11 @@ body.demo #hud .hud-rest {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-wrap: balance;
+}
+
+/* A name in a title keeps its letters: BOTuccini, not BOTUCCINI (`titleMarkup`). */
+.summary .award strong .named {
+  text-transform: none;
 }
 
 .summary .award .who {

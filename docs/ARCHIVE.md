@@ -13777,5 +13777,30 @@ triaged with the user the same day. Agreed and built:
   old defaults (STORE_PAGE.md §5).
 - **Dropped** (the user's): CA13's new sound cues for the campaign. Declined for now: joining a
   running match and a quick play, more languages, the main menu's scene, Steam Deck defaults, a
-  feedback link. Bots' names are still being discussed: whatever they are called, it must be
-  plain that they are bots.
+  feedback link. The bots' names followed (17b).
+
+## 17b. The bots named BOT-something, and marked as bots (2026-12-04)
+
+From the same review (17a): "Bot 2" to "Bot 8" read as a developer's placeholder, worst in the end
+screen's headline, "Bot 3 wins on points". The user's condition: it must stay plain that a bot is
+a bot, never a person of that name. Ranks by level (Recruit Bot, Gunner Bot) were weighed and
+declined: most tables have every bot at one level, so the ranks would say nothing.
+
+- **Names** (the user's, puns all beginning BOT): BOTram, BOTinsky, BOTolomew, BOTimmy, BOTrinity,
+  BOTanya, BOTilda, BOTista, BOTwulf, BOThello, BOTicelli, BOTzmann, BOTuccini, BOTswain, BOTimus,
+  BOTsy, BOTalie, BOTjangles, BOTrizia, BOTzilla, BOTelli, BOTollollo, BOTarzan, BOTamara,
+  BOThomas (after the user), BOTasha, BOTavius, BOTricia, BOTina and BOTiffany, 30 in all. One list for every language, in `config/ai.default.json` (`names`).
+  `botName` (`ai/src/names.ts`) deals them by the table's seed and the seat on a stream of its
+  own, so the lobby shows the names the match will use, as it shows the map, a new map new names;
+  the server's rooms and the page's local tables call the same function. A name a person at the
+  table goes by is passed over for the seat's spare, eight further on in the shuffled pool, every
+  other seat keeping its own. The tutorial's rival is BOTutorial. **Tournaments keep their own**
+  pool of given names (the user's): every opponent there is a bot by design.
+- **The badge**: a robot's head before a bot's name in the lobby's seat cards, the HUD's scores
+  and the end screen's table (`botBadge.ts`), from the seat's `isBot`, never the name, so a
+  person who calls themselves BOTram online carries none; not in the headline, whose name says it.
+  A person dropped online and covered by a bot keeps no badge but the Away tag.
+- **Capitals**: the award titles are set in capitals, which made "Erzfeind von BOTuccini"
+  BOTUCCINI; a name in a title is marked to keep its letters (`titleMarkup`, `Award.named`).
+- Checked in screenshots: the lobby at eight seats, the HUD at eight players at 1280 × 800 in
+  German (BOTrinity whole), and the end screen.

@@ -1,5 +1,6 @@
 import { streamFor, type MatchState } from '@bollfort/sim';
 
+import { escape } from './html.js';
 import { ordinal, t } from './i18n.js';
 import { standings } from './scores.js';
 import type { MatchLog } from './summary.js';
@@ -19,6 +20,11 @@ export interface Award {
   player: number;
   /** What earned it, in a few words: "312 wall blocks shot down". */
   detail: string;
+  /**
+   * A player's name the title holds, kept as it is written where the title is set in capitals:
+   * BOTuccini, not BOTUCCINI (ARCHIVE 17b).
+   */
+  named?: string;
 }
 
 /** The match as the awards read it. */
@@ -54,8 +60,14 @@ export function awardCandidates(log: MatchLog, state: Judged, humanPlayer = -1):
   const rounds = log.scores;
   const seen = rounds.length;
   if (seen === 0) return out;
-  const give = (id: string, title: string, player: number, detail: string): void => {
-    out.push({ id, title, player, detail });
+  const give = (
+    id: string,
+    title: string,
+    player: number,
+    detail: string,
+    named?: string,
+  ): void => {
+    out.push({ id, title, player, detail, ...(named === undefined ? {} : { named }) });
   };
   const byPlayer = (f: (p: number) => number): Map<number, number> =>
     new Map(players.map((p) => [p.id, f(p.id)]));
@@ -266,6 +278,7 @@ export function awardCandidates(log: MatchLog, state: Judged, humanPlayer = -1):
       t('award.nemesis', { name }),
       foe.shooter,
       t('award.nemesis.detail', { n: foe.blocks, name }),
+      name,
     );
   }
 
@@ -294,4 +307,17 @@ export function drawAwards(candidates: readonly Award[], seed: number, count = 3
   take(true);
   take(false);
   return chosen;
+}
+
+/**
+ * An award's title, a name it holds marked to keep its own letters where the title is set in
+ * capitals (`.named`): the last time the name appears, since a title begins with its own words.
+ */
+export function titleMarkup(award: { title: string; named?: string }): string {
+  const title = escape(award.title);
+  if (award.named === undefined || award.named === '') return title;
+  const name = escape(award.named);
+  const at = title.lastIndexOf(name);
+  if (at < 0) return title;
+  return `${title.slice(0, at)}<bdi class="named">${name}</bdi>${title.slice(at + name.length)}`;
 }

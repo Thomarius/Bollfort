@@ -2,7 +2,7 @@ import { defaultRuleset } from '@bollfort/config';
 import type { MatchState } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
-import { awardCandidates, drawAwards, type Award } from './awards.js';
+import { awardCandidates, drawAwards, titleMarkup, type Award } from './awards.js';
 import { LocalMatch } from './localMatch.js';
 import { MatchLog } from './summary.js';
 
@@ -152,4 +152,17 @@ describe('the awards of a match played out', () => {
     expect([...log.brokeOf.values()].some((v) => v.size > 0)).toBe(true);
     expect(drawAwards(found, match.state.seed)).toHaveLength(3);
   }, 120_000);
+});
+
+describe("an award's title", () => {
+  it('keeps a name it holds as written, where the title is set in capitals', () => {
+    expect(titleMarkup({ title: 'Archenemy of BOTuccini', named: 'BOTuccini' })).toBe(
+      'Archenemy of <bdi class="named">BOTuccini</bdi>',
+    );
+    // Escaped, and the last time the name appears, after the title's own words.
+    expect(titleMarkup({ title: 'Of <Of>', named: '<Of>' })).toBe(
+      'Of <bdi class="named">&lt;Of&gt;</bdi>',
+    );
+    expect(titleMarkup({ title: 'Mason' })).toBe('Mason');
+  });
 });

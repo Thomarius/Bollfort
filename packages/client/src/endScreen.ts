@@ -1,6 +1,7 @@
 import { playerCssColour } from './colours.js';
 import { SHAPE_PATHS, playerShape, shapeSvg } from './shapes.js';
-import { awardCandidates, drawAwards, type Award } from './awards.js';
+import { awardCandidates, drawAwards, titleMarkup, type Award } from './awards.js';
+import { botBadge } from './botBadge.js';
 import { t } from './i18n.js';
 import type { TextKey } from '@bollfort/config';
 import { escape } from './html.js';
@@ -249,7 +250,7 @@ export class EndScreen {
           award.player === humanPlayer ? t('hud.you') : (state.players[award.player]?.name ?? '');
         const icon = AWARD_ICONS[award.id] ?? '';
         return (
-          `<li class="award" style="--who:${colour};--i:${i}"><strong>${icon}<span>${escape(award.title)}</span></strong>` +
+          `<li class="award" style="--who:${colour};--i:${i}"><strong>${icon}<span>${titleMarkup(award)}</span></strong>` +
           `<span class="who">${shapeSvg(playerShape(award.player), colour)}${escape(name)}</span>` +
           `<small>${escape(award.detail)}</small></li>`
         );
@@ -497,7 +498,7 @@ export class EndScreen {
             const members = s.members
               .map(
                 (id) =>
-                  `<span class="member"><b style="background:${playerCssColour(id)}"></b>${avatarImg(avatars.get(id))}${escape(id === humanPlayer ? t('hud.you') : (state.players[id]?.name ?? ''))}</span>`,
+                  `<span class="member"><b style="background:${playerCssColour(id)}"></b>${avatarImg(avatars.get(id))}${state.players[id]?.isBot === true ? botBadge() : ''}${escape(id === humanPlayer ? t('hud.you') : (state.players[id]?.name ?? ''))}</span>`,
               )
               .join('');
             return (
@@ -514,7 +515,7 @@ export class EndScreen {
             const name = s.player === humanPlayer ? t('hud.you') : s.name;
             return (
               `<tr class="${classes(won, s.eliminated, s.player === humanPlayer)}">${rank(i + 1, won)}` +
-              `<td class="who">${shapeSvg(playerShape(s.player), playerCssColour(s.player))}${avatarImg(avatars.get(s.player))}<span class="name">${escape(name)}</span></td>` +
+              `<td class="who">${shapeSvg(playerShape(s.player), playerCssColour(s.player))}${avatarImg(avatars.get(s.player))}<span class="name">${state.players[s.player]?.isBot === true ? botBadge() : ''}${escape(name)}</span></td>` +
               `${points([s.player], s.score)}${stats([s.player])}` +
               `${lives(state.players[s.player]?.team ?? s.player, s.eliminated)}</tr>`
             );

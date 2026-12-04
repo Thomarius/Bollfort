@@ -158,6 +158,38 @@
     }
   },
   "plansPerTick": 2,
+  "names": [
+    "BOTram",
+    "BOTinsky",
+    "BOTolomew",
+    "BOTimmy",
+    "BOTrinity",
+    "BOTanya",
+    "BOTilda",
+    "BOTista",
+    "BOTwulf",
+    "BOThello",
+    "BOTicelli",
+    "BOTzmann",
+    "BOTuccini",
+    "BOTswain",
+    "BOTimus",
+    "BOTsy",
+    "BOTalie",
+    "BOTjangles",
+    "BOTrizia",
+    "BOTzilla",
+    "BOTelli",
+    "BOTollollo",
+    "BOTarzan",
+    "BOTamara",
+    "BOThomas",
+    "BOTasha",
+    "BOTavius",
+    "BOTricia",
+    "BOTina",
+    "BOTiffany"
+  ],
   "planning": {
     "enabled": true,
     "stepsPerTick": 8,
@@ -177,7 +209,11 @@
       "alone3/reachAll",
       "guns/reach2#1"
     ],
-    "weights": { "gun": 20, "prospect": 0.5, "failure": 100000 }
+    "weights": {
+      "gun": 20,
+      "prospect": 0.5,
+      "failure": 100000
+    }
   },
   "rivalDistanceExponent": 2,
   "aim": {

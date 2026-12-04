@@ -272,6 +272,18 @@ export const AiConfigSchema = z
      */
     plansPerTick: z.number().int().positive(),
     /**
+     * The bots' names at a table (ARCHIVE 17b, the user's): puns all beginning BOT, so nobody
+     * takes a bot for a person, the same in every language. Dealt by the table's seed
+     * (`botName`), two seats' worth at least so a person's own name can be passed over.
+     * Tournaments name theirs from their own pool.
+     */
+    names: z
+      .array(z.string().trim().min(1).max(12))
+      .min(16)
+      .refine((names) => new Set(names.map((n) => n.toLowerCase())).size === names.length, {
+        message: 'names must be unique',
+      }),
+    /**
      * Each build phase played out in advance for several strategies, the best kept
      * (ARCHIVE 13zf): searched in the intermission, a simulated piece at a time
      * within the table's budget, and ended at the bot's first piece, so the game never waits.

@@ -1,6 +1,7 @@
 import { playerCssColour } from './colours.js';
 import { playerShape, shapeSvg } from './shapes.js';
 import { styleDefinition } from './styles/registry.js';
+import { botBadge } from './botBadge.js';
 import { formatNumber, t } from './i18n.js';
 import { mutatorMark } from './mutators.js';
 import { escape } from './html.js';
@@ -611,7 +612,8 @@ export class Hud {
       // hover texts (PG1): the HUD takes no pointer (`#hud`), so the browser's own `title`s these
       // had never showed; the lives and arrows name themselves to a screen reader instead.
       const tag = gone ? `<i class="away-tag">${t('hud.away')}</i>` : '';
-      const name = `${avatarImg(avatars.get(p.id))}<bdi>${escape(p.name)}</bdi>${tag}`;
+      const bot = p.isBot ? botBadge() : '';
+      const name = `${avatarImg(avatars.get(p.id))}<bdi>${bot}${escape(p.name)}</bdi>${tag}`;
       // A team's members carry only their names: the score and lives are the team's.
       return teamed
         ? `<li class="${classes}" style="--who:${colour}"><b></b>${name}</li>`

@@ -1,4 +1,5 @@
 import {
+  defaultConfigBundle,
   defaultRuleset,
   defaultTerrainConfig,
   type BotSetup,
@@ -7,7 +8,7 @@ import {
   type BotTower,
   type TowerVariant,
 } from '@bollfort/config';
-import { botTowerOf, dealSeats } from '@bollfort/ai';
+import { botName, botTowerOf, dealSeats } from '@bollfort/ai';
 import { MatchRecorder, recordingId, type RecordingLine } from '@bollfort/protocol';
 
 import {
@@ -161,12 +162,18 @@ export class LocalMatch {
       team: number;
       special: TowerVariant | null;
     }>(seats.length);
+    // The people's names, which no bot's may be.
+    const people = seats.flatMap((seat, index) =>
+      seat === null ? [options.names?.[index] ?? t('local.you')] : [],
+    );
     seats.forEach((seat, index) => {
       players[order[index] as number] = {
-        // Numbered by seat, as the lobby and a room number them.
+        // A bot by the seed and its seat (`botName`), as the lobby and a room name them.
         name:
           options.names?.[index] ??
-          (seat === null ? t('local.you') : t('lobby.bot', { n: index + 1 })),
+          (seat === null
+            ? t('local.you')
+            : botName(options.seed, index, defaultConfigBundle.ai.names, people)),
         isBot: seat !== null,
         team: options.teams?.[index] ?? index,
         special: specials[order[index] as number] ?? null,

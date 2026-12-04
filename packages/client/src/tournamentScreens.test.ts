@@ -384,7 +384,8 @@ describe('the tournament between matches', () => {
     const host = lobbyOf(three, new Progress(three), false, null, true);
     expect(host.match(/class="sit"/g)).toHaveLength(1);
     expect(host).toMatch(
-      /<span class="who">Di<\/span><button type="button" class="sit"[^>]*>Seat Bo here</,
+      // A tournament's bot keeps its given name, with the mark of a bot before it.
+      /<span class="who"><svg class="bot-badge"[^]*?<\/svg>Di<\/span><button type="button" class="sit"[^>]*>Seat Bo here</,
     );
     expect(host).not.toContain('id="seed"');
     expect(host).not.toContain('class="bot-select"');

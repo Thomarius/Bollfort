@@ -1,6 +1,9 @@
+import { botName } from '@bollfort/ai';
+import { defaultConfigBundle } from '@bollfort/config';
 import type { Seat } from '@bollfort/protocol';
 import { describe, expect, it } from 'vitest';
 
+import { botBadge } from './botBadge.js';
 import { addedSeats, lobbyMarkup, nudgedSettings, type LobbyView } from './lobby.js';
 import { SHAPE_PATHS } from './shapes.js';
 
@@ -30,6 +33,11 @@ function view(over: Partial<LobbyView> = {}): LobbyView {
   };
 }
 
+/** The name a bot's seat is dealt at the table of `view`, beside these people. */
+function dealt(seatIndex: number, people: string[]): string {
+  return botName(42, seatIndex, defaultConfigBundle.ai.names, people);
+}
+
 /** Seat rows, in table order. */
 function rows(html: string): string[] {
   return [...html.matchAll(/<li class="seat[^"]*"[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? '');
@@ -53,7 +61,8 @@ describe('lobby', () => {
     // And the two people are in their own seats, not shuffled to the front.
     expect(rows(html)[0]).toContain('Ada');
     expect(rows(html)[3]).toContain('Bo');
-    expect(rows(html)[1]).toContain('Bot 2');
+    // A bot's seat: its name as the match will deal it, after the mark of a bot.
+    expect(rows(html)[1]).toContain(botBadge() + dealt(1, ['Ada', 'Bo']));
   });
 
   it('numbers every seat in the colour it will play in, as its island is labelled', () => {
@@ -122,8 +131,8 @@ describe('lobby', () => {
     expect(columns).toHaveLength(2);
     expect(columns[0]?.[1]).toContain('Team A');
     expect(columns[0]?.[1]).toContain('Ada');
-    expect(columns[0]?.[1]).toContain('Bot 4');
-    expect(columns[1]?.[1]).toContain('Bot 2');
+    expect(columns[0]?.[1]).toContain(dealt(3, ['Ada', 'Bo']));
+    expect(columns[1]?.[1]).toContain(dealt(1, ['Ada', 'Bo']));
   });
 
   it('marks a seat somebody has just taken', () => {
@@ -256,7 +265,7 @@ describe('lobby', () => {
     );
     expect(rows(host)[1]).toContain('>Swap with Ada</button>');
     const list = rows(host)[2] ?? '';
-    expect(list).toContain('<span class="who">Bot 3</span>');
+    expect(list).toContain(`<span class="who">${botBadge()}${dealt(2, ['Ada', 'Bo'])}</span>`);
     expect(list).toContain('<summary>Seat…</summary>');
     expect(list).toContain('data-seat="2" data-player="0">Ada</button>');
     expect(list).toContain('data-seat="2" data-player="1">Bo</button>');

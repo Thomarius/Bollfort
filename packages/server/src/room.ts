@@ -19,7 +19,7 @@ import {
   type TowerVariant,
   type TerrainConfig,
 } from '@bollfort/config';
-import { Bot, botTowerOf, dealSeats, tableSlots } from '@bollfort/ai';
+import { Bot, botName, botTowerOf, dealSeats, tableSlots } from '@bollfort/ai';
 import { campaignRuleset, parseCampaignSave, recordingTag } from '@bollfort/campaign';
 import {
   ActionSchema,
@@ -824,12 +824,15 @@ export class Room {
     for (const seat of this.seats.filter((s) => s.connection === null && !s.bot)) this.free(seat);
     // Fill the rest of the table with bots so a match can start under-subscribed — in the
     // seats nobody holds, which after the host's moves need not be the last ones.
+    const people = this.seats.map((s) => s.name);
     for (let i = 0; i < this.playerCount; i++) {
       if (this.seats.some((s) => s.playerId === i)) continue;
       this.seats.push({
         playerId: i,
-        // Numbered from one, as the lobby numbers its seats; a tournament's have names.
-        name: this.tournament?.seats[i]?.name ?? `Bot ${i + 1}`,
+        // Named by the seed and the seat, as the lobby shows them (`botName`); a tournament's
+        // from its own pool.
+        name:
+          this.tournament?.seats[i]?.name ?? botName(this.seed, i, this.options.ai.names, people),
         connection: null,
         token: this.newToken(),
         ready: true,

@@ -14,9 +14,10 @@ import {
   variantCost,
   variantKind,
 } from '@bollfort/config';
-import { botTowerOf, drawnSpecial } from '@bollfort/ai';
+import { botName, botTowerOf, drawnSpecial } from '@bollfort/ai';
 import type { Seat, TournamentTable } from '@bollfort/protocol';
 
+import { botBadge } from './botBadge.js';
 import { t } from './i18n.js';
 import { withIcon } from './icons.js';
 import { PREVIEW_ASPECT } from './preview.js';
@@ -353,8 +354,14 @@ export function towerFace(special: TowerVariant | null): string {
  * A list of names had looked like a choice of bot, and offered at a local table only the
  * host's own move (2026-10-28).
  */
-function occupant(view: LobbyView, index: number, isHost: boolean, name: string): string {
-  const plain = `<span class="who">${escape(name)}</span>`;
+function occupant(
+  view: LobbyView,
+  index: number,
+  isHost: boolean,
+  name: string,
+  bot = false,
+): string {
+  const plain = `<span class="who">${bot ? botBadge() : ''}${escape(name)}</span>`;
   // At a tournament's table the host seats their teammates, in their team's open seats only.
   const table = view.tournament;
   if (!isHost || (table && table.seats[index]?.open !== true)) return plain;
@@ -511,8 +518,16 @@ function seatRow(
     `class="bot-select" data-seat="${index}"`,
     t('lobby.botLevelAria', { n: index + 1 }),
   );
-  const bot = view.tournament?.seats[index]?.name ?? t('lobby.bot', { n: index + 1 });
-  return `<li class="seat bot${arrived}"${who}>${seatBadge(view, index)}${towerControl(view, index, 'bot', isHost)}${occupant(view, index, seats, bot)}${control}</li>`;
+  // The name the match will give it (`botName`), as the room does.
+  const bot =
+    view.tournament?.seats[index]?.name ??
+    botName(
+      view.seed,
+      index,
+      defaultConfigBundle.ai.names,
+      view.seats.map((s) => s.name),
+    );
+  return `<li class="seat bot${arrived}"${who}>${seatBadge(view, index)}${towerControl(view, index, 'bot', isHost)}${occupant(view, index, seats, bot, true)}${control}</li>`;
 }
 
 /**
