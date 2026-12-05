@@ -20,6 +20,15 @@ export interface OuterOcean {
 
 export const NO_OCEAN: OuterOcean = { rows: [], x0: 0, x1: -1, y0: 0, cells: [] };
 
+/**
+ * The ocean a style's boats may cross: none in a campaign, whose enemy fleet sails the sea and
+ * the testers took a passing sailboat for one of its ships (co-op session, 2026-12-05); the rest
+ * of the sea life stays.
+ */
+export function vesselOcean(state: MatchState, ocean: OuterOcean): OuterOcean {
+  return state.campaign === null ? ocean : NO_OCEAN;
+}
+
 export function outerOcean(state: MatchState, view: ViewTransform): OuterOcean {
   let bx0 = state.width;
   let by0 = state.height;

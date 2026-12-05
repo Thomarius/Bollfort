@@ -211,27 +211,6 @@ function towerCards(offer: readonly TowerVariant[]): string {
   );
 }
 
-/**
- * A player's choice in the room or on its own screen: their offer of cards, or of towers once they
- * took the Special tower card (CAMPAIGN §10); with neither, nothing.
- */
-export function choiceMarkup(config: CampaignConfig, save: CampaignSave, player: number): string {
-  const towers = save.towerOffers[player] ?? null;
-  if (towers !== null) {
-    return (
-      `<h2>${t('campaign.towerTitle')}</h2>` +
-      `<p class="note">${escape(t('campaign.towerNote', { n: config.upgrades.tower.discount }))}</p>` +
-      towerCards(towers)
-    );
-  }
-  const offer = save.offers[player] ?? null;
-  if (offer === null) return '';
-  return (
-    `<h2>${t(offer.length === 1 ? 'campaign.upgradeOne' : 'campaign.upgradeTitle')}</h2>` +
-    offerCards(config, offer)
-  );
-}
-
 /** A player's offer as cards, each its icon, the upgrade's name and a line on what it does. */
 function offerCards(config: CampaignConfig, offer: readonly UpgradeKind[]): string {
   return cardRow(
@@ -246,9 +225,16 @@ function offerCards(config: CampaignConfig, offer: readonly UpgradeKind[]): stri
 
 /**
  * A player's choice of upgrade after a level cleared (CAMPAIGN §10): two cards, or the one left;
- * the upgrades they already have under it.
+ * the upgrades they already have under it. A co-op room shows it alike, centred over its screen
+ * (the user's, 2026-12-05: it had taken the map's place in the room), its way out the room's
+ * Leave rather than the campaign's menu.
  */
-export function upgradeMarkup(config: CampaignConfig, save: CampaignSave, player: number): string {
+export function upgradeMarkup(
+  config: CampaignConfig,
+  save: CampaignSave,
+  player: number,
+  inRoom = false,
+): string {
   const offer = save.offers[player] ?? null;
   const towers = save.towerOffers[player] ?? null;
   const title =
@@ -269,7 +255,11 @@ export function upgradeMarkup(config: CampaignConfig, save: CampaignSave, player
       <p class="note">${escape(note)}</p>
       ${cards}
       ${upgradesLine(save, player)}
-      <button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>
+      ${
+        inRoom
+          ? `<button id="leave" class="quiet" data-back>${withIcon('back', t('lobby.leave'))}</button>`
+          : `<button id="back" class="quiet" data-back>${withIcon('back', t('campaign.menu'))}</button>`
+      }
     </div>`;
 }
 
@@ -857,9 +847,11 @@ function seatsMarkup(view: CampaignRoomView): string {
     if (person === undefined) {
       return `<li class="seat empty"><b>${escape(t('campaign.seatFree'))}</b></li>`;
     }
+    const place = roomPlayer({ seats: view.seats, humanPlayer: person.playerId });
     const tags = [
       ...(person.playerId === view.humanPlayer ? [t('lobby.tagYou')] : []),
       ...(person.playerId === view.hostId ? [t('lobby.tagHost')] : []),
+      ...(view.save !== null && choosingNow(view.save, place) ? [t('campaign.tagChoosing')] : []),
       ...(!person.connected
         ? [t('lobby.tagAway')]
         : person.playerId === view.hostId
@@ -867,7 +859,13 @@ function seatsMarkup(view: CampaignRoomView): string {
           : [t(person.ready ? 'lobby.tagReady' : 'lobby.tagNotReady')]),
     ];
     const swatch = seatSwatch(person.colour ?? seat);
-    return `<li class="seat${person.ready || person.playerId === view.hostId ? ' ready' : ''}"><b>${swatch}${escape(person.name)}</b><small>${escape(tags.join(' · '))}</small></li>`;
+    // A teammate away keeps their seat to come back to (co-op session, 2026-12-05); the host may
+    // free it, for someone else to take.
+    const free =
+      view.humanPlayer === view.hostId && !person.connected && person.playerId !== view.hostId
+        ? `<button class="free-seat quiet" data-seat="${seat}">${t('campaign.freeSeat')}</button>`
+        : '';
+    return `<li class="seat${person.ready || person.playerId === view.hostId ? ' ready' : ''}"><b>${swatch}${escape(person.name)}</b><small>${escape(tags.join(' · '))}</small>${free}</li>`;
   });
   const me = view.seats.find((s) => s.playerId === view.humanPlayer);
   // This page's colour to choose, those the others hold greyed (protocol 45).
@@ -933,18 +931,16 @@ export function campaignRoomMarkup(
     if (save.finished || save.defeated) return defeatMarkup(config, save, host, view.board);
     return waitingRoom();
   }
+  const player = roomPlayer(view);
+  // This page's offer, while it has one: chosen first, on the solo's own screen, the host's page
+  // saving it (CAMPAIGN §10); the room after, its seats saying who is still choosing.
+  if (choosingNow(save, player)) return upgradeMarkup(config, save, player, true);
   const record = save.history.at(-1);
   const cleared =
     view.justCleared && record?.result === 'cleared' ? clearedBanner(record, save.stage) : '';
   const me = view.seats.find((s) => s.playerId === view.humanPlayer);
-  const player = roomPlayer(view);
   const blocked = campaignStartBlocked(view);
-  // This page's offer, while it has one: chosen here, the host's page saving it (CAMPAIGN §10).
-  const choice = choiceMarkup(config, save, player);
-  const main =
-    choice === ''
-      ? `${MAP_STAGE}<h2>${t('campaign.fleet')}</h2>${fleetLine(config, save, sails)}`
-      : `<div class="campaign-choice">${choice}</div>`;
+  const main = `${MAP_STAGE}<h2>${t('campaign.fleet')}</h2>${fleetLine(config, save, sails)}`;
   const go = host
     ? `<button id="start-level" class="primary"${blocked === null ? '' : ' disabled'}>${withIcon('play', t('campaign.play'))}</button>` +
       (blocked === null ? '' : `<p class="note">${escape(blocked)}</p>`)

@@ -150,12 +150,26 @@ export type FleetTiming = z.infer<typeof FleetTimingSchema>;
 /**
  * How the fleet chooses its targets (CAMPAIGN §5.5): each team wall tile scores `base` by its
  * count of wall neighbours, plus `perGuarded` for each castle or gun beside it, less `perStruck`
- * for each neighbour struck this battle; the tiles aimed at last are skipped.
+ * for each neighbour struck this battle, `perTile` for each tile from the ship firing and
+ * `perCastleHit` for each hit this battle on its castle; the tiles aimed at last are skipped.
  */
 export const FleetAimSchema = z.strictObject({
   base: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number()]),
   perGuarded: z.number(),
   perStruck: z.number(),
+  /**
+   * Off a tile's score for each tile between it and the ship firing (co-op session, 2026-12-05,
+   * the user's: distance to play a role), so a ship fires at the wall near it. Absent from a
+   * level recorded before: 0, the whole fleet's one best tile, ties to scan order — the castle
+   * furthest left took most of the hits (72 % of a battle's with two or more sealed, solo).
+   */
+  perTile: z.number().nonnegative().default(0),
+  /**
+   * Off a tile's score for each hit this battle on the castle it is nearest (the user's,
+   * 2026-12-05): distance alone left 70 %, since the ships sail to the castle nearest them; with
+   * 2 a hit, 51 % solo and 39 % for a pair, near the even 45 % and 37 %. Absent before: 0.
+   */
+  perCastleHit: z.number().nonnegative().default(0),
   skipRecent: z.number().int().nonnegative(),
   /**
    * A Fortified Tower's stone aimed at once a battle a tile (the user's, 2026-12-01, a lever to

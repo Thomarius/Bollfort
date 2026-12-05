@@ -2,9 +2,7 @@ import { computeEnclosure } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
 import { saveGraphics } from './graphics.js';
-import { roseSpot } from './render/corner.js';
-import { cornerState, pictureKeyPrefix, previewState } from './stylePreview.js';
-import { timerSpot } from './timerSpot.js';
+import { pictureKeyPrefix, previewState } from './stylePreview.js';
 
 describe('the island each style is previewed on', () => {
   const state = previewState();
@@ -20,18 +18,6 @@ describe('the island each style is previewed on', () => {
   it('is clear weather at noon, so every style shows plainly', () => {
     expect(state.seed).toBe(5);
     expect(state.round).toBe(5);
-  });
-});
-
-describe('the open sea each style’s corner piece is pictured on', () => {
-  it('has room for the largest piece in its bottom-right corner, clear of the timer', () => {
-    const state = cornerState();
-    const timer = timerSpot(state);
-    const spot = roseSpot(state, 0, 0, timer);
-    expect(spot?.size).toBe(4);
-    // In the corner the island is not in.
-    expect(spot!.x).toBeGreaterThan(state.width / 2);
-    expect(spot!.y).toBeGreaterThan(state.height / 2);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   Surfacings,
   behindCorner,
   outerOcean,
+  vesselOcean,
   type CornerPiece,
   type OuterOcean,
 } from '../ocean.js';
@@ -23,6 +24,8 @@ const FISH_MS = 650;
  */
 export class OceanLife {
   private ocean: OuterOcean = NO_OCEAN;
+  /** The ocean the boats keep to: none in a campaign (`vesselOcean`). */
+  private vessels: OuterOcean = NO_OCEAN;
   private readonly boats = new Crossings();
   private readonly gulls = new Circling();
   private readonly fish = new Surfacings();
@@ -37,7 +40,8 @@ export class OceanLife {
   /** The ocean to keep to, measured again whenever the board is laid out. */
   layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     this.ocean = outerOcean(state, view);
-    this.boats.layout(this.ocean, art.pixel.boatEveryMs);
+    this.vessels = vesselOcean(state, this.ocean);
+    this.boats.layout(this.vessels, art.pixel.boatEveryMs);
     this.gulls.layout(this.ocean, art.pixel.gulls);
   }
 
@@ -46,7 +50,7 @@ export class OceanLife {
     const px = Math.max(1, Math.round(view.tile / art.tileSizePx));
 
     // A boat now and then, crossing a row of open water from one side to the other.
-    this.boats.step(this.ocean, deltaMs, art.pixel.boatEveryMs, art.pixel.boatTilesPerSecond, 1);
+    this.boats.step(this.vessels, deltaMs, art.pixel.boatEveryMs, art.pixel.boatTilesPerSecond, 1);
     for (const boat of this.boats.items) {
       if (behindCorner(this.corner, boat.x, boat.y)) continue;
       const bx = Math.round(tileX(view, boat.x));

@@ -25,6 +25,24 @@ describe('a Steam lobby’s data', () => {
     );
   });
 
+  it('carries a campaign’s room, its difficulty and level, for Find a game to mark', () => {
+    const listing = {
+      host: 'Arnoldex',
+      people: 1,
+      playerCount: 2,
+      teamSize: 2,
+      towers: false,
+      tournament: null,
+    };
+    const campaign = { difficulty: 'veteran' as const, level: 3 };
+    expect(listingOfLobby(HOST, lobbyDataOf({ ...listing, campaign }))?.campaign).toEqual(campaign);
+    const unset = { ...campaign, level: null };
+    expect(listingOfLobby(HOST, lobbyDataOf({ ...listing, campaign: unset }))?.campaign).toEqual(
+      unset,
+    );
+    expect(listingOfLobby(HOST, lobbyDataOf(listing))?.campaign).toBeUndefined();
+  });
+
   it('is no row of ours on another protocol, untagged, or garbled', () => {
     const good = lobbyDataOf({
       host: 'Bo',

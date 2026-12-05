@@ -37,6 +37,7 @@
   "connection.hostLeftTitle": "De Host is fott",
   "connection.hostLeft": "Des Schbiel is beim Host gelaafe, also is es aus.",
   "connection.hostLeftLobby": "De Host is fott: Des Schbiel is zu.",
+  "connection.hostLeftCampaign": "De Host is fott: De Feldzuch is uff seim Kombjuder gespeichert, der kann weidermache.",
   "connection.serverClosedTitle": "De Server is aus",
   "connection.serverClosed": "Des Schbiel is uff dem Server gelaafe, also is es aus.",
   "connection.serverClosedLobby": "De Server is aus: Des Schbiel is mit fott.",
@@ -821,6 +822,7 @@
   "settings.window.windowed": "Fenster",
   "browser.title": "Schbiel finne",
   "browser.refreshTip": "Glei uffrische — die Lisd mächt des alle paar Sekunde selwer",
+  "browser.filterGame": "Schbiel",
   "browser.filterMode": "Modus",
   "browser.filterTowers": "Spezialtürm",
   "browser.either": "Egal",
@@ -849,6 +851,9 @@
   "steam.invite": "Freunde eilade",
   "steam.inviteTip": "Mächt Steams Freundesliste uff, fer aan in des Schbiel eizulade.",
   "steam.backToMatch": "Zerick ins Schbiel",
+  "menu.backToRoomTip": "Du bist aus em Raum vunnem Koop-Feldzuch raus: Dei Platz bleibt fer disch, bis de Host en freimacht.",
+  "menu.backToCampaignRoom": "Zerick in de Feldzuchraum",
+  "menu.backToRoom": "Zerick in de Raum {code}",
   "steam.backToMatchTip": "Du bist aus em Schbiel raus, bevor’s aus war: Hock disch widder hie.",
   "steam.matchOver": "Des Schbiel is aus.",
   "steam.noGame": "Unner dem Code gibt’s kaa Schbiel: Vielleicht is de Host fott, odder Steam kimmt net zu ihm dorsch.",
@@ -1091,6 +1096,8 @@
   "campaign.coop": "Zesamme",
   "campaign.waitHost": "Mer waade uff de Host.",
   "campaign.seatFree": "En Platz frei",
+  "campaign.freeSeat": "Platz freimache",
+  "campaign.tagChoosing": "sucht sisch e Verbesserung aus",
   "campaign.waitingFor": {
     "one": "Es fehlt noch {n} Mitschbieler: Gebb'em de Raumcode.",
     "other": "Es fehle noch {n} Mitschbieler: Gebb'ene de Raumcode."
@@ -1137,7 +1144,7 @@
   "campaign.upgradeSeaMines": "Seemine",
   "campaign.upgradeSeaMinesHint": "E Fehlschuss bleibt als Mine im Wasser. Schieß vor e Schiff, unn es fährt druff.",
   "campaign.upgradeIcebreaker": "Eisbrecher",
-  "campaign.upgradeIcebreakerHint": "Dei Teile kannste uff Eis setze, unn des taut dann drunner.",
+  "campaign.upgradeIcebreakerHint": "Dei Mauern kannste uff Eis setze.",
   "campaign.towerTitle": "Such der dein Spezialturm aus",
   "campaign.towerNote": {
     "one": "Mit Kanone bezahlt, aamol pro Rund, höchstens drei. Gibt's schon in de erste Rund vun jedem Level, dann {n} Kanon billischer.",

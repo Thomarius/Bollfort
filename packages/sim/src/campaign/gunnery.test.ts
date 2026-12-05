@@ -126,6 +126,54 @@ describe("the fleet's guns", () => {
     expect(xy(state, fleetTarget(state))).toEqual([11, 5]);
   });
 
+  it('lets the distance from the ship firing play a role, so each fires at the wall near it', () => {
+    // Two rings alike, a ship off each: by score alone the tie goes to the left one, by scan order.
+    const board = `
+      SS..........................SS
+      SS..........................SS
+      ..,######,,,,,,,,,,,,,######,..
+      ..,#,,,,#,,,,,,,,,,,,,#,,,,#,..
+      ..,#,@@,#,,,,,,,,,,,,,#,@@,#,..
+      ..,#,@@,#,,,,,,,,,,,,,#,@@,#,..
+      ..,#,,,,#,,,,,,,,,,,,,#,,,,#,..
+      ..,######,,,,,,,,,,,,,######,..
+      ..............................
+    `;
+    const withTile = (perTile: number): Ruleset =>
+      rules((c) => ({ ...c, fleet: { ...c.fleet, aim: { ...c.fleet.aim, perTile } } }));
+    const left = stateFromAscii(board, withTile(0));
+    const east = { x: 29 * 256, y: 1 * 256 };
+    // Without it, the left ring whichever ship fires.
+    expect(xy(left, fleetTarget(left, east))![0]).toBeLessThan(10);
+    const near = stateFromAscii(board, withTile(0.5));
+    expect(xy(near, fleetTarget(near, east))![0]).toBeGreaterThan(20);
+    expect(xy(near, fleetTarget(near, { x: 1 * 256, y: 1 * 256 }))![0]).toBeLessThan(10);
+  });
+
+  it('moves on to a castle hit less this battle, not round one castle’s ring', () => {
+    const board = `
+      ..............................
+      ..,######,,,,,,,,,,,,,######,..
+      ..,#,,,,#,,,,,,,,,,,,,#,,,,#,..
+      ..,#,@@,#,,,,,,,,,,,,,#,@@,#,..
+      ..,#,@@,#,,,,,,,,,,,,,#,@@,#,..
+      ..,#,,,,#,,,,,,,,,,,,,#,,,,#,..
+      ..,######,,,,,,,,,,,,,######,..
+      ..............................
+    `;
+    const state = stateFromAscii(
+      board,
+      rules((c) => ({
+        ...c,
+        fleet: { ...c.fleet, aim: { ...c.fleet.aim, perTile: 0, perCastleHit: 2 } },
+      })),
+    );
+    expect(xy(state, fleetTarget(state))![0]).toBeLessThan(10);
+    // One hit on the left ring's far corner, its neighbours untouched: the right ring's turn.
+    fleet(state).struck = [6 * state.width + 8];
+    expect(xy(state, fleetTarget(state))![0]).toBeGreaterThan(20);
+  });
+
   it('holds its fire outside a battle', () => {
     const state = stateFromAscii(BOARD, rules());
     state.phase = 'build';

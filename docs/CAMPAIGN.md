@@ -287,7 +287,15 @@ with `n` the tile's orthogonal wall neighbours and `base = [−10, 0, 10, 15, 0]
 ships go for **wall in the middle of a run** (two or three wall neighbours), where one hit opens a
 breach, not stubs or the thick inside of a double wall, and **spread their damage** instead of
 widening one hole. The **last 8 tiles aimed at are skipped**. Ties go to scan order (columns left to
-right, rows top to bottom). With no wall left, ships hold fire.
+right, rows top to bottom).
+
+**Distance and the castles hit** (the co-op session, 2026-12-05, the user's): the score also loses
+**0.5 a tile** between the tile and the ship firing (`perTile`, the ship chosen first, its target
+after) and **2 for each hit this battle on the castle the tile is nearest** (`perCastleHit`). Ties
+to scan order had sent most of the fire to the castle furthest left — 72 % of a battle's hits solo
+where two or more castles were sealed, 62 % for a pair, against an even 44 % and 36 %; distance
+alone left 70 % and 58 %, the ships sailing to the castle nearest them; both together 51 % and
+39 % (bots at Level 6, Normal, every level, four seeds each). With no wall left, ships hold fire.
 
 ### 5.6 Hitting ships
 
@@ -920,6 +928,16 @@ const CampaignSaveSchema = z.strictObject({
 - **A dropped player**: their seat stays theirs; while away their cannon phase is auto-finished
   (`autoFinishCannonPhase`), their guns stand silent, teammates may build for them. They may
   rejoin; a campaign never gives the seat to a bot.
+- **A seat left between levels** (the co-op session, 2026-12-05, the user's): a teammate's seat is
+  held for them until the host frees it (**Free the seat** on its card, which turns nobody away),
+  in the room's lobby, on a level's summary and into the next level's lobby alike — no longer the
+  versus lobby's ten seconds, after which the room, its seats all taken, had not been in Find a
+  game and the menu had had no way back. The menu offers **Back to the room** while a teammate
+  holds a seat (`campaignSeat.ts`; under Steam the kept match's button, `steam/backToMatch.ts`,
+  without the prompt for a running match). **The host leaving ends the room** for everyone, after
+  the versus lobby's hold for a blip: the campaign is the host's save, and a teammate made host
+  had gone on writing it into their own saves. Mid-level the host's seat is held as anyone's, and
+  the room ends as the level does if they are still away.
 - **Colours** (the user's, 2026-11-29; protocol 45): each person chooses their colour, a slot of
   the players' palette with its shape (`art.players`, `art.playerShapes`), **where a level is set,
   solo or co-op alike** (the user's, 2026-11-30: it had been in the campaign menu for a solo run
@@ -955,8 +973,9 @@ const CampaignSaveSchema = z.strictObject({
   room as a title over pills (the map's shape, the difficulty, continues, score), the path, the
   upgrades as pills, then the map beside the fleet (each kind on a ship under its sail) and the
   seats, the way on at the foot — every state fitting a Steam Deck's 1280 × 800 without scrolling,
-  the room's three seats and its "cleared" banner the tallest (742 px of 750); in a room an upgrade
-  to choose takes the map's place. A level lost, the campaign over and the campaign won share one
+  the room's three seats and its "cleared" banner the tallest (742 px of 750). In a room an upgrade
+  to choose is shown first on the solo's own screen, centred (the user's, 2026-12-05: it had taken
+  the map's place), the room after it, its seats saying who is still choosing. A level lost, the campaign over and the campaign won share one
   layout: an emblem (a broken shield, a trophy), the title, a line, pills of what the run came to —
   won, the total large — and the campaign's path with each level's points.
 - **The campaign's graph** (the user's, 2026-11-29; `client/campaignGraph.ts`, `campaignPath` in

@@ -331,6 +331,10 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     const [ada, bo] = cleared.offers;
     const host = campaignRoomMarkup(config, at({}), []);
     for (const kind of ada ?? []) expect(host).toContain(`data-upgrade="${kind}"`);
+    // On the solo's own screen, centred, the room's Leave its way out (the user's, 2026-12-05).
+    expect(host).toContain('class="menu campaign-upgrade"');
+    expect(host).toContain('id="leave"');
+    expect(host).not.toContain('campaign-seats');
     const guest = campaignRoomMarkup(config, at({ humanPlayer: 1 }), []);
     for (const kind of bo ?? []) expect(guest).toContain(`data-upgrade="${kind}"`);
     // Ada chose; Bo still to. A card other than the Special tower's, which opens a choice of its own.
@@ -342,6 +346,9 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
     expect(hers).not.toContain('data-upgrade=');
     expect(hers).toContain('Your upgrades');
     expect(hers).toContain(`<span>${upgradeName(plain(ada))}</span>`);
+    // The room again for Ada, Bo's seat saying he is still choosing.
+    expect(hers).toContain('campaign-seats');
+    expect(hers).toMatch(/Bo<\/b><small>[^<]*choosing an upgrade/);
     const both = chooseUpgrade(config, half, 1, plain(bo), NOW);
     expect(campaignStartBlocked(at({ save: both }))).toBeNull();
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { joinRoute, readHostAnswer, stillPlaying } from './rejoin.js';
+import { joinRoute, readHostAnswer, seatHeld, stillPlaying } from './rejoin.js';
 
 const HOST = '76561198000000001';
 const OTHER = '76561198000000009';
@@ -46,6 +46,15 @@ describe('the host’s answer', () => {
     expect(read(you, null)).toBe(false);
     expect(read(null)).toBe(false);
     expect(stillPlaying(readHostAnswer(null))).toBe(false);
+  });
+
+  it('holds the seat at a table not yet started, as a campaign’s between levels', () => {
+    const read = (y: object) =>
+      seatHeld(readHostAnswer({ room: 'ABCDEF', lobby: null, host: 'Bo', you: y }));
+    expect(read(you)).toBe(true);
+    expect(read({ ...you, started: false })).toBe(true);
+    expect(read({ ...you, finished: true })).toBe(false);
+    expect(read({ ...you, started: false, seated: false })).toBe(false);
   });
 
   it('is read defensively, as it comes over the network', () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ViewTransform } from './theme.js';
 
-import { Circling, Crossings, NO_OCEAN, Surfacings, outerOcean } from './ocean.js';
+import { Circling, Crossings, NO_OCEAN, Surfacings, outerOcean, vesselOcean } from './ocean.js';
 
 describe('the outer ocean, where sea life is kept', () => {
   // Two islands with a channel between them, in a map drawn at 10 pixels a tile with
@@ -31,6 +31,12 @@ describe('the outer ocean, where sea life is kept', () => {
       expect(inBox).toBe(false);
     }
     expect(ocean.cells).not.toContainEqual({ x: 4, y: 1 });
+  });
+
+  it('has no room for boats in a campaign, whose fleet they were taken for (2026-12-05)', () => {
+    expect(vesselOcean(state, ocean)).toBe(ocean);
+    const campaign = { ...state, campaign: {} as NonNullable<typeof state.campaign> };
+    expect(vesselOcean(campaign, ocean)).toBe(NO_OCEAN);
   });
 
   it('stays on screen and out from under the HUD', () => {

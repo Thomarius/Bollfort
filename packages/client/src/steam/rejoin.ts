@@ -72,6 +72,24 @@ export function stillPlaying(answer: HostAnswer | null): answer is HostAnswer & 
   );
 }
 
+/**
+ * Whether the answer holds the asker's seat to go back to: a match of theirs still being played,
+ * or a table not yet started — a co-op campaign's between levels, which holds a teammate's seat
+ * until the host frees it (co-op session, 2026-12-05).
+ */
+export function seatHeld(answer: HostAnswer | null): answer is HostAnswer & {
+  room: string;
+  you: Standing;
+} {
+  return (
+    answer !== null &&
+    answer.room !== null &&
+    answer.you !== null &&
+    answer.you.seated &&
+    (!answer.you.started || !answer.you.finished)
+  );
+}
+
 /** How an invite or Join from Steam is taken. */
 export type JoinRoute =
   /** Already at that host's table: the page's own rejoin is at work, nothing to do. */

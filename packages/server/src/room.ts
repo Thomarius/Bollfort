@@ -441,7 +441,13 @@ export class Room {
       this.end();
       return;
     }
-    if (this.match === null) {
+    if (this.isCampaign && (this.match === null || this.match.finished)) {
+      // A campaign's table between levels (co-op session, 2026-12-05): a teammate's seat is
+      // theirs until the host frees it (CAMPAIGN §13), for them to come back to from the menu;
+      // the host's is held for a blip, and then the room ends (`releaseHeld`), since the
+      // campaign is the host's save and theirs alone to go on with.
+      seat.heldMs = this.heldFor(seat);
+    } else if (this.match === null) {
       // Nothing has started: the seat held a while for a blip to come back to (S3.6), then
       // free for anyone.
       seat.heldMs = this.options.server.reconnect.lobbyHoldMs;
@@ -468,13 +474,31 @@ export class Room {
     }
   }
 
-  /** Lobby seats whose hold ran out freed; whether any was. */
+  /**
+   * How long a campaign's seat is held between levels for whoever left it: a teammate's for good,
+   * until the host removes them; the host's for a blip.
+   */
+  private heldFor(seat: Seat): number {
+    return seat.playerId === this.hostId
+      ? Math.max(1, this.options.server.reconnect.lobbyHoldMs)
+      : Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * Lobby seats whose hold ran out freed; whether any was. A campaign's host gone for good ends
+   * the room instead, everyone told: the host's page keeps the only save (CAMPAIGN §13), and a
+   * teammate made host had gone on writing it into their own (co-op session, 2026-12-05).
+   */
   private releaseHeld(elapsedMs: number): boolean {
     let freed = false;
     for (const seat of [...this.seats]) {
       if (seat.connection !== null || seat.heldMs <= 0) continue;
       seat.heldMs -= elapsedMs;
       if (seat.heldMs <= 0) {
+        if (this.isCampaign && seat.playerId === this.hostId) {
+          this.end('host_left');
+          return false;
+        }
         this.free(seat);
         freed = true;
       }
@@ -523,6 +547,13 @@ export class Room {
         if (seat.playerId !== this.hostId || this.match !== null) return;
         const guest = this.seats.find((s) => s.playerId === message.seat);
         if (guest === undefined || guest === seat) return;
+        // A campaign's teammate away, their seat held for them (CAMPAIGN §13): freed for someone
+        // else, and they not turned away — the host's Free the seat, not a removal.
+        if (this.isCampaign && guest.connection === null) {
+          this.seats.splice(this.seats.indexOf(guest), 1);
+          this.broadcastRoom();
+          return;
+        }
         this.removed.add(`token:${guest.token}`);
         if (guest.browserId !== null) this.removed.add(`id:${guest.browserId}`);
         if (guest.steamId !== null) this.removed.add(`steam:${guest.steamId}`);
@@ -730,11 +761,20 @@ export class Room {
       }
     }
     if (this.match !== null) this.backToLobby();
+    // Everyone says again that they are ready only for another level. The host's page sends the
+    // campaign again after every upgrade or tower chosen, to keep its save here, and clearing the
+    // flags then had every guest un-ready at the host's choice (co-op session, 2026-12-05).
+    // The setup carries the upgrades and towers, so the level is named by the rest.
+    const named = (setup: CampaignSetup | undefined): string | null =>
+      setup === undefined
+        ? null
+        : `${setup.difficulty}:${setup.level}:${setup.players}:${setup.seed}`;
+    const another = named(this.campaignLevel?.setup) !== named(level?.setup);
     this.campaignLevel = level;
     this.campaignSave = save;
     if (level !== null) this.seed = level.setup.seed;
     for (const seat of this.seats) {
-      seat.ready = false;
+      if (another) seat.ready = false;
       this.sendWelcome(seat);
     }
     this.broadcastRoom();
@@ -1057,17 +1097,21 @@ export class Room {
   /** The finished match gone, and everyone still here back in their lobby seats. */
   private backToLobby(): void {
     this.match = null;
+    // A campaign's teammate away keeps their seat, as between levels (CAMPAIGN §13); a single
+    // match's is given up with the match.
     this.seats.splice(
       0,
       this.seats.length,
-      ...this.seats.filter((s) => s.connection !== null && this.lobbySeats.has(s.token)),
+      ...this.seats.filter(
+        (s) => (s.connection !== null || this.isCampaign) && this.lobbySeats.has(s.token),
+      ),
     );
     for (const seat of this.seats) {
       seat.playerId = this.lobbySeats.get(seat.token) as number;
       seat.bot = false;
       seat.ready = false;
       seat.graceTicks = 0;
-      seat.heldMs = 0;
+      seat.heldMs = seat.connection === null ? Number.POSITIVE_INFINITY : 0;
     }
     // The host came back in their own seat, or — had they left — whoever sits lowest.
     this.hostId = this.seats.some((s) => s.playerId === this.lobbyHost)
@@ -1079,7 +1123,16 @@ export class Room {
   update(elapsedMs: number): void {
     if (this.empty) this.idle += elapsedMs;
     else this.idle = 0;
-    if (this.match === null && this.releaseHeld(elapsedMs)) this.broadcastRoom();
+    // A campaign's host still away as its level ends is held from then, as between levels.
+    const between = this.match === null || (this.isCampaign && this.match.finished);
+    if (between && this.isCampaign) {
+      const host = this.seats.find((s) => s.playerId === this.hostId);
+      if (host !== undefined && host.connection === null && host.heldMs <= 0) {
+        host.heldMs = this.heldFor(host);
+      }
+    }
+    if (between && this.releaseHeld(elapsedMs)) this.broadcastRoom();
+    if (this.over) return;
     this.match?.update(elapsedMs);
   }
 

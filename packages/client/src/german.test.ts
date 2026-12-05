@@ -90,7 +90,7 @@ describe.each(LANGUAGES)('in $name', ({ language, start, medieval }) => {
       ]),
     );
     clean(gamesMarkup([]));
-    clean(filtersMarkup({ mode: 'teams', towers: 'on' }));
+    clean(filtersMarkup({ game: 'campaign', mode: 'teams', towers: 'on' }));
     const gallery = galleryMarkup({ build: 'pixel', combat: 'random' }, 'build');
     clean(gallery);
     expect(gallery).toContain(medieval);

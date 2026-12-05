@@ -13889,3 +13889,58 @@ leaving it be. The user chose the first.
   lost on reopening; rare enough to leave.
 - **No new save version**: `underway` defaults to null, so the saves from before read as between
   levels.
+
+## 17f. The co-op session's feedback (2026-12-05, CAMPAIGN §5.5, §13)
+
+The users played five co-op levels in one room (2BRN8W) on the desktop app from the repository
+(`npm run desktop:supporter`), which records into `~/.config/Bollfort/recordings`, not
+`recordings/`. Ten points came back, triaged with the user; every proposal agreed, the ships' aim
+after a measurement.
+
+- **The victory or defeat music played on in the room's lobby**: the room's screen is drawn by
+  `CampaignRoom.draw`, never by `drawLobby`, whose call for the menu's music fixed the same for
+  versus rooms on 2026-10-12. It asks too now.
+- **Guests un-readied by the host's upgrade**: the host's page sends the campaign again after
+  every choice to keep its save in the room, and `setCampaign` cleared every ready flag. Only
+  another level does now (difficulty, level, players, seed; the setup's carry holds the upgrades).
+- **Find a game**: a campaign's room had read as a free-for-all, though its listing carried the
+  difficulty and level since protocol 39. It is marked (a ship and "Campaign" in a chip, the
+  difficulty, "Level n of m", the free seats), and a third filter chooses single matches or
+  campaigns; mode and towers tell only single matches apart. Steam's lobby data carries the
+  campaign too (`campaign`, `level`; a campaign's room may seat one).
+- **The menu's corner piece** was clicked by several players, though it was only a decoration:
+  gone, with its picture behind the loading screen, which halves the pictures made there.
+- **The Icebreaker's hint**: "walls" for "pieces", and the half about the ice thawing dropped, in
+  every language (the user's).
+- **The upgrade choice in a room** is the solo's own screen, centred, with the room's Leave; the
+  room after it, a seat's card saying "choosing an upgrade". It had taken the map's place.
+- **The host leaving** had handed the room to the lowest seat by the versus rule, written for no
+  campaign, and the new host's page went on writing the host's campaign into its own saves. A
+  campaign's room now ends for everyone once the host has been away the versus lobby's hold (10 s),
+  between levels or as a level ends with them still away, each page told the campaign is the
+  host's to go on with.
+- **A guest who left could not get back in**: the lobby held a seat 10 s, a held seat counted as
+  taken so the room left Find a game, and the menu had no way back; a guest away when the host sent
+  the next level lost the seat outright. A teammate's seat is now held until the host frees it
+  (**Free the seat** on its card, which turns nobody away), on a summary and into the next level
+  too, and the menu offers **Back to the room CODE** while one is held (`campaignSeat.ts`, the
+  tab's session as the seat's token is). Under Steam the kept match covers a campaign's room
+  between levels (`campaign` in `KeptMatch`, `seatHeld`), its button "Back to the campaign's
+  room", without the restart's prompt, which speaks of a running match. Not yet tried on the Steam
+  bench.
+- **Boats on the open sea taken for the fleet**: in a campaign the styles' passing boats keep to
+  no ocean (`vesselOcean`): Minimal's, Parchment's, Blueprint's, Cyberpunk's, Bricks', Glass's,
+  Chocolate's, Halloween's, Sakura's, Opera's two, Electric's, Cartoon's, Noir's, the Pirates' two,
+  Anime's, Mythology's, Medieval's and Night's, and in the supporter package Egypt's two,
+  Manuscript's, Steampunk's two, Deep space's, Carnivora's and Subway's. Fish, birds, ducks, the
+  blimp and the rest stay. The corner pieces were already hidden in a campaign.
+- **The ships hit one castle**: the fleet's one best tile, its ties to scan order, sent most of
+  the fire to the castle furthest left. Measured with bots at Level 6 on Normal, every level, four
+  seeds, battles with two or more sealed castles: the most-hit castle took 72 % of the hits solo
+  and 62 % for a pair, against an even 44 % and 36 %. The user chose distance from the firing ship
+  (`fleet.aim.perTile`): at 0.5, 1 and 2 a tile it left 67–71 % and 58–62 %, the ships sailing to
+  the castle nearest them. A cost for each hit this battle on the tile's nearest castle
+  (`perCastleHit`) spread it: at 2, with 0.5 a tile, 51 % and 39 %; at 4, 50 % and 38 %; at 4
+  alone, 48 % and 40 %. The user chose 0.5 and 2. Levels cleared in those runs, 24 each: 14 solo
+  and 17 for a pair before, 16 and 18 after — within the noise, but the campaign sweep is to be run
+  again with the next tuning. Both levers default to 0, so recorded levels replay.

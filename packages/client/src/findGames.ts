@@ -86,6 +86,7 @@ export function openFindGames(actions: FindGamesActions): void {
     if (html !== shown) list.innerHTML = shown = html;
   };
   for (const [id, key] of [
+    ['#filter-game', 'game'],
     ['#filter-mode', 'mode'],
     ['#filter-towers', 'towers'],
   ] as const) {

@@ -199,6 +199,8 @@
       "base": [-10, 0, 10, 15, 0],
       "perGuarded": 5,
       "perStruck": 12,
+      "perTile": 0.5,
+      "perCastleHit": 2,
       "skipRecent": 8,
       "stoneOncePerBattle": true
     },

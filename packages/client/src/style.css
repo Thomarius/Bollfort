@@ -1061,6 +1061,26 @@ body.reduced-motion .find-games .refresh-games .fill {
   color: var(--accent);
 }
 
+/* A campaign's room marked as one, a small chip in the accent before its details (co-op session,
+   2026-12-05: it had read as a free-for-all). */
+.find-games .open-games .room-kind {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  margin-right: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.find-games .open-games .room-kind svg.icon {
+  width: 13px;
+  height: 13px;
+}
+
 .find-games .open-games button {
   min-height: 2rem;
   padding: 0.2rem 0.9rem;
@@ -9902,39 +9922,6 @@ body.reduced-motion .look-gallery .panel {
   }
 }
 
-/* The look's corner piece in the screen's corner (menuLook.ts, PLAN §11 item 4, MS4): a small
-   window onto the look's sea, framed in its edge, faded in once drawn; never in the way. */
-#menu-corner {
-  position: fixed;
-  right: 1rem;
-  bottom: 0.9rem;
-  /* Over the sea behind the menus, under their panels where a narrow window brings them close. */
-  z-index: 0;
-  height: 8rem;
-  border: var(--look-edge, 1px solid var(--line));
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 400ms ease;
-}
-
-#menu-corner.ready {
-  opacity: 1;
-}
-
-body.reduced-motion #menu-corner {
-  transition: none;
-}
-
-/* Only where there is room beside the widest window, the lobby's 58rem: below that it lay over
-   the looks' panel at 1024×640 (2026-10-28). */
-@media (max-width: 1240px) {
-  #menu-corner {
-    display: none;
-  }
-}
-
 /* The lobby's heading with the room's code beside it on the right (the user's, 2026-10-28):
    the code and its copy button one small chip, not a line of their own. */
 .lobby-head {
@@ -12334,6 +12321,13 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   border-color: rgb(120 200 120 / 60%);
 }
 
+.campaign-seats .seat .free-seat {
+  min-height: 1.6rem;
+  margin-left: auto;
+  padding: 0.1rem 0.6rem;
+  font-size: 12px;
+}
+
 .campaign-seats .seat.empty {
   border-style: dashed;
   opacity: 0.65;
@@ -12569,21 +12563,6 @@ body.reduced-motion .colour-picker .colour-choice .shape {
 .campaign-cleared > b {
   color: #9be39a;
   font-family: var(--heading-font);
-}
-
-/* While this page has an upgrade to choose in a co-op room, its cards take the map's place. */
-.campaign-choice h2 {
-  margin-top: 0;
-}
-
-.campaign-choice .choice-cards {
-  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
-  margin-top: 0.6rem;
-}
-
-.menu .campaign-choice button.choice-card {
-  min-height: 11rem;
-  padding: 1rem 0.6rem 0.8rem;
 }
 
 /* The ends: an emblem in a disc over the title, a line, the pills and the path, centred. */

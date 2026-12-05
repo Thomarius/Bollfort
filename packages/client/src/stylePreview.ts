@@ -6,9 +6,7 @@ import { applyEnclosure, computeEnclosure, stateFromAscii, type MatchState } fro
 import { renderResolution, storedGraphics } from './graphics.js';
 import { motionReduced } from './motion.js';
 import { loadPictures, savePicture } from './pictureStore.js';
-import { roseSpot } from './render/corner.js';
 import { createTheme, Scene } from './render/scene.js';
-import { timerSpot } from './timerSpot.js';
 import { builtSupporterStamp, builtVersion } from './version.js';
 
 /**
@@ -166,7 +164,7 @@ let kept: Promise<Map<string, string>> | null = null;
 /** A picture kept from an earlier visit, or else made and kept (`keptStyle`). */
 function remembered<T extends string | null>(
   style: ArtStyle,
-  kind: 'look' | 'corner',
+  kind: 'look',
   make: () => Promise<T>,
 ): Promise<T | string> {
   const prefix = pictureKeyPrefix();
@@ -184,7 +182,7 @@ function remembered<T extends string | null>(
 }
 
 /**
- * Every style's pictures, its look's and its corner's, behind the loading screen: kept ones
+ * Every style's look's picture behind the loading screen: kept ones
  * read, the rest made and kept, so the menu never makes one while it is to move smoothly.
  * Only the first start of a build has any to make. `progress` hears the share done.
  */
@@ -198,7 +196,7 @@ export async function preparePictures(progress: (done: number) => void): Promise
   // their package's stamp; a build without one would make theirs at every start for nothing,
   // and leaves them to the menu to ask for.
   const styles = [...new Set([...stylesFor('build'), ...stylesFor('combat')])].filter(keptStyle);
-  const pictures = styles.flatMap((style) => [stylePreview(style), cornerPicture(style)]);
+  const pictures = styles.map((style) => stylePreview(style));
   // Whole pictures and the steps of the one being made, one at a time (`enqueue`).
   let done = 0;
   let partial = 0;
@@ -290,87 +288,4 @@ async function draw(
     release();
     throw error;
   }
-}
-
-/**
- * The open sea a style's corner piece stands in (PLAN §11 item 4, MS4): a small island in the
- * far corner, for the themes to have one, and water everywhere else, wide enough for the
- * largest piece in the bottom-right corner clear of the big timer's place.
- */
-export const CORNER_BOARD = `
-  ..................
-  .,,,,.............
-  .,@@,.............
-  .,@@,.............
-  .,,,,.............
-  ..................
-  ..................
-  ..................
-  ..................
-  ..................
-  ..................
-  ..................
-`;
-
-export function cornerState(): MatchState {
-  const state = stateFromAscii(CORNER_BOARD);
-  state.seed = PREVIEW_SEED;
-  state.round = PREVIEW_ROUND;
-  state.phase = 'build';
-  const player = state.players[0];
-  if (player !== undefined) player.startingCastleId = 0;
-  applyEnclosure(state);
-  return state;
-}
-
-/** Pixels a tile for the corner's picture: larger than the looks', as it is shown larger. */
-const CORNER_TILE = 24;
-
-const corners = new Map<ArtStyle, Promise<string | null>>();
-
-/**
- * A style's corner piece as a data URL — the buoy, the compass rose, the Ferris wheel… —
- * rendered once by the style's own theme on open sea and cut out at the place the theme
- * puts it (`roseSpot`, clear of the timer, as in a match), in the queue the looks' pictures
- * share. Null where there is no room for one.
- */
-export function cornerPicture(style: ArtStyle): Promise<string | null> {
-  let image = corners.get(style);
-  if (image === undefined) {
-    image = remembered(style, 'corner', () => enqueue(() => renderCorner(style)));
-    corners.set(style, image);
-  }
-  return image;
-}
-
-async function renderCorner(style: ArtStyle): Promise<string | null> {
-  const state = cornerState();
-  // The whole board fills the canvas, so there is no sea beyond it: none to the right or below.
-  const spot = roseSpot(state, 0, 0, timerSpot(state));
-  if (spot === null) return null;
-  const width = state.width * CORNER_TILE;
-  const height = state.height * CORNER_TILE;
-  return draw(style, state, width, height, (canvas) => {
-    // The piece's square and three quarters of a tile round it, for what reaches past it.
-    const ratio = canvas.width / width;
-    const half = (spot.size / 2 + 0.75) * CORNER_TILE * ratio;
-    const side = Math.round(half * 2);
-    const out = document.createElement('canvas');
-    out.width = side;
-    out.height = side;
-    out
-      .getContext('2d')
-      ?.drawImage(
-        canvas,
-        Math.round(spot.x * CORNER_TILE * ratio - half),
-        Math.round(spot.y * CORNER_TILE * ratio - half),
-        side,
-        side,
-        0,
-        0,
-        side,
-        side,
-      );
-    return out.toDataURL('image/png');
-  });
 }

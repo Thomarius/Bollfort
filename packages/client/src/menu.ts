@@ -13,6 +13,7 @@ import { openFindGames } from './findGames.js';
 import { t } from './i18n.js';
 import { SplitTitle } from './decor.js';
 import { app, showError, audio } from './app.js';
+import { keptCampaignRoom } from './campaignSeat.js';
 import { preferredStyles, saveStyles, storedName } from './prefs.js';
 import { askName, nameAskFacts, shouldAskName } from './namePrompt.js';
 import {
@@ -27,7 +28,7 @@ import { startTraining } from './training/start.js';
 import { builtVersion, versionLabel } from './version.js';
 import { joinSteam, openLobby } from './lobbyFlow.js';
 import { forgetMatch, keptMatch } from './steam/backToMatch.js';
-import { joinRoute, readHostAnswer, stillPlaying } from './steam/rejoin.js';
+import { joinRoute, readHostAnswer, seatHeld, stillPlaying } from './steam/rejoin.js';
 import { listingOfLobby, lobbyFilter } from './steam/lobbyData.js';
 import { LOBBY_KINDS, guestAt, lobbyKind, setLobbyKind, steamPlay } from './steam/steamPlay.js';
 import { enhanceChoices } from './choices.js';
@@ -167,10 +168,22 @@ function steamRows(): string {
   return (
     (kept === null
       ? ''
-      : `<div class="split back-row"><button id="back-to-match" class="primary" data-tip="${escape(t('steam.backToMatchTip'))}">${withIcon('resume', t('steam.backToMatch'))}</button></div>`) +
+      : kept.campaign === true
+        ? `<div class="split back-row"><button id="back-to-match" class="primary" data-tip="${escape(t('menu.backToRoomTip'))}">${withIcon('resume', t('menu.backToCampaignRoom'))}</button></div>`
+        : `<div class="split back-row"><button id="back-to-match" class="primary" data-tip="${escape(t('steam.backToMatchTip'))}">${withIcon('resume', t('steam.backToMatch'))}</button></div>`) +
     `<div class="split lobby-kind-row" data-tip="${escape(t(`steam.kind.${kind}Tip`))}">` +
     `<select id="lobby-kind" data-ui="seg" aria-label="${escape(t('steam.lobbyKind'))}">${options}</select></div>`
   );
+}
+
+/**
+ * Back to the room: a co-op campaign's room this page left, its seat held for it until the host
+ * frees it (co-op session, 2026-12-05). Under Steam, Back to the match covers it.
+ */
+function campaignRoomRow(): string {
+  const code = steamPlay() === null ? keptCampaignRoom() : null;
+  if (code === null) return '';
+  return `<div class="split back-row"><button id="back-to-room" class="primary" data-tip="${escape(t('menu.backToRoomTip'))}">${withIcon('resume', t('menu.backToRoom', { code }))}</button></div>`;
 }
 
 /** The Steam rows' controls, once the menu is drawn. */
@@ -257,6 +270,7 @@ export function showMenu(notice: string | null = null, findGame = false): void {
         <button id="play" class="primary">${withIcon('play', t('menu.singleMatch'))}</button>
       </div>
       ${steamRows()}
+      ${campaignRoomRow()}
       <div class="split find-row">
         <button id="find-game">${withIcon('search', t('menu.findGame'))}</button>
       </div>
@@ -283,6 +297,12 @@ export function showMenu(notice: string | null = null, findGame = false): void {
     </div>
   `;
   wireSteamRows();
+  document.querySelector('#back-to-room')?.addEventListener('click', () => {
+    audio.play('select');
+    const code = keptCampaignRoom();
+    if (code === null) return;
+    void openLobby(readCommon(), code).catch((e: unknown) => showError(t('error.couldNotJoin'), e));
+  });
   // The first start: the name, then the tutorial offered once (docs/TUTORIAL.md §2).
   const query = new URLSearchParams(location.search);
   const offer = (): void => {
@@ -564,6 +584,15 @@ function offerKeptMatch(): void {
     const found = readHostAnswer(answer);
     if (keptMatch()?.host !== kept.host) return; // left or joined meanwhile
     const onMenu = document.querySelector('.menu.home') !== null;
+    // A campaign's room between levels: its button stays while the seat is held, with no prompt,
+    // which speaks of a running match.
+    if (kept.campaign === true) {
+      if (!seatHeld(found)) {
+        forgetMatch();
+        if (onMenu) showMenu();
+      }
+      return;
+    }
     if (!stillPlaying(found)) {
       forgetMatch();
       if (onMenu) showMenu(t('steam.matchOver'));

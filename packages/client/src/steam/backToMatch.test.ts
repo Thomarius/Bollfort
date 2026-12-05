@@ -21,6 +21,11 @@ describe('the match kept for Back to the match', () => {
     expect(keptMatch(2000)).toBeNull();
   });
 
+  it('says whether it is a campaign’s room, held between its levels too', () => {
+    keepMatch(HOST, 'ABCDEF', 1000, true);
+    expect(keptMatch(2000)).toEqual({ host: HOST, room: 'ABCDEF', at: 1000, campaign: true });
+  });
+
   it('is none once older than any match runs', () => {
     keepMatch(HOST, 'ABCDEF', 0);
     expect(keptMatch(KEPT_FOR_MS)).not.toBeNull();

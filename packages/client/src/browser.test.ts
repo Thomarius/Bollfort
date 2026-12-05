@@ -1,3 +1,4 @@
+import { defaultConfigBundle } from '@bollfort/config';
 import { PROTOCOL_VERSION, type RoomListing } from '@bollfort/protocol';
 import { describe, expect, it } from 'vitest';
 
@@ -44,6 +45,20 @@ describe('the open games browser', () => {
     expect(html).toContain('data-code="WXYZ"');
   });
 
+  it('marks a campaign’s room, with its difficulty and level as the players count them', () => {
+    const html = gamesMarkup([
+      { ...room, playerCount: 2, campaign: { difficulty: 'veteran', level: null } },
+    ]);
+    expect(html).toContain('class="room-kind"');
+    expect(html).toContain('Campaign');
+    expect(html).toContain('Veteran · 1 of 2 seats free');
+    const order = defaultConfigBundle.campaign.difficulties.normal.levelOrder;
+    const second = gamesMarkup([
+      { ...room, playerCount: 2, campaign: { difficulty: 'normal', level: order[1]! } },
+    ]);
+    expect(second).toContain(`Normal · Level 2 of ${order.length} · 1 of 2 seats free`);
+  });
+
   it('escapes names, which come from other players', () => {
     expect(gamesMarkup([{ ...room, host: '<b>x</b>' }])).not.toContain('<b>x</b>');
   });
@@ -56,7 +71,7 @@ describe('the open games browser', () => {
   });
 
   it('says when the filters, not the server, leave the list empty', () => {
-    const html = gamesMarkup([room], { mode: 'teams', towers: 'any' });
+    const html = gamesMarkup([room], { game: 'any', mode: 'teams', towers: 'any' });
     expect(html).toContain('No open games match these filters');
     expect(html).toContain('id="host-public"');
   });
@@ -81,15 +96,24 @@ describe('the browser’s filters', () => {
   });
 
   it('keeps free-for-all or teams, towers on or off, and both together', () => {
-    expect(filterRooms(all, { mode: 'ffa', towers: 'any' })).toEqual([ffa, towers]);
-    expect(filterRooms(all, { mode: 'teams', towers: 'any' })).toEqual([teams]);
-    expect(filterRooms(all, { mode: 'any', towers: 'on' })).toEqual([towers]);
-    expect(filterRooms(all, { mode: 'any', towers: 'off' })).toEqual([ffa, teams]);
-    expect(filterRooms(all, { mode: 'teams', towers: 'on' })).toEqual([]);
+    expect(filterRooms(all, { game: 'any', mode: 'ffa', towers: 'any' })).toEqual([ffa, towers]);
+    expect(filterRooms(all, { game: 'any', mode: 'teams', towers: 'any' })).toEqual([teams]);
+    expect(filterRooms(all, { game: 'any', mode: 'any', towers: 'on' })).toEqual([towers]);
+    expect(filterRooms(all, { game: 'any', mode: 'any', towers: 'off' })).toEqual([ffa, teams]);
+    expect(filterRooms(all, { game: 'any', mode: 'teams', towers: 'on' })).toEqual([]);
+  });
+
+  it('keeps single matches or campaigns, mode and towers telling only matches apart', () => {
+    const campaign = { ...room, code: 'C', campaign: { difficulty: 'normal' as const, level: 0 } };
+    const rooms = [...all, campaign];
+    expect(filterRooms(rooms, { ...NO_FILTERS, game: 'campaign' })).toEqual([campaign]);
+    expect(filterRooms(rooms, { ...NO_FILTERS, game: 'match' })).toEqual(all);
+    expect(filterRooms(rooms, { game: 'any', mode: 'teams', towers: 'on' })).toEqual([campaign]);
   });
 
   it('reads stored filters, and none from anything it cannot read', () => {
-    expect(parseFilters('{"mode":"teams","towers":"off"}')).toEqual({
+    expect(parseFilters('{"game":"campaign","mode":"teams","towers":"off"}')).toEqual({
+      game: 'campaign',
       mode: 'teams',
       towers: 'off',
     });

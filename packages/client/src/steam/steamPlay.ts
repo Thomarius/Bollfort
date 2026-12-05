@@ -215,6 +215,14 @@ function listingOf(message: RoomMessage, hostName: string) {
       tournament === null
         ? null
         : (tournament.teamNames[tournament.seats[message.hostId]?.team ?? 0] ?? null),
+    ...(message.campaign === undefined
+      ? {}
+      : {
+          campaign: {
+            difficulty: message.campaign.level?.difficulty ?? 'normal',
+            level: message.campaign.level?.level ?? null,
+          },
+        }),
   };
 }
 
@@ -238,10 +246,14 @@ export function guestSteamRoom(
     heard(message, started, finished, round = null) {
       if (message.type === 'room') last = message;
       presence.set(whereabouts(last, finished, round, hostSteamId, null));
-      if (started && !finished && !kept) {
+      // A co-op campaign's room held between its levels too: the seat is theirs until the host
+      // frees it (co-op session, 2026-12-05).
+      const campaign = last?.campaign !== undefined;
+      const holding = campaign || (started && !finished);
+      if (holding && !kept) {
         kept = true;
-        keepMatch(hostSteamId, room);
-      } else if (kept && (finished || !started)) {
+        keepMatch(hostSteamId, room, Date.now(), campaign);
+      } else if (kept && !holding) {
         kept = false;
         forgetMatch();
       } else if (!kept && !started && keptMatch()?.host === hostSteamId) {
@@ -252,7 +264,9 @@ export function guestSteamRoom(
     },
     left() {
       if (guestOf === self) guestOf = null;
-      forgetMatch();
+      // A campaign's seat stays theirs after they leave, for Back to the room; the room ending or
+      // removing them forgets it (`lobbyFlow.ts`).
+      if (last?.campaign === undefined) forgetMatch();
       p.host.lobbyLeave();
       presence.set(null);
     },

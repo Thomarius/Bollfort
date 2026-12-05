@@ -12,6 +12,7 @@ import { NEIGHBOURS_4 } from '../grid.js';
 import { flightTicks } from '../shots.js';
 import { craterTilesOf, noteLostWall } from '../specials.js';
 import { ticksFor } from '../match.js';
+import { isqrt } from '../math.js';
 import {
   Structure,
   isWallLike,
@@ -47,8 +48,36 @@ function fleetOf(state: MatchState): CampaignState {
  * struck this battle, so the fire spreads rather than widening one hole. The tiles aimed at last
  * are skipped; ties go to the first in columns left to right, each top to bottom.
  */
-export function fleetTarget(state: MatchState): number | null {
-  const { base, perGuarded, perStruck, skipRecent, stoneOncePerBattle } = rulesOf(state).fleet.aim;
+export function fleetTarget(
+  state: MatchState,
+  from: { x: number; y: number } | null = null,
+): number | null {
+  const { base, perGuarded, perStruck, perTile, perCastleHit, skipRecent, stoneOncePerBattle } =
+    rulesOf(state).fleet.aim;
+  // The castle each tile is nearest, by centres in half tiles (exact), and the hits each has
+  // taken this battle, for `perCastleHit`: the fire spread over the castles rather than one
+  // castle's ring worked round (co-op session, 2026-12-05).
+  const castles = state.castles;
+  const nearestCastle = (x: number, y: number): number => {
+    let best = -1;
+    let bestD = Infinity;
+    for (let c = 0; c < castles.length; c++) {
+      const k = castles[c]!;
+      const d = (2 * k.x + k.w - 2 * x - 1) ** 2 + (2 * k.y + k.h - 2 * y - 1) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best;
+  };
+  const castleHits = new Map<number, number>();
+  if (perCastleHit !== 0) {
+    for (const i of fleetOf(state).struck) {
+      const c = nearestCastle(i % state.width, Math.floor(i / state.width));
+      castleHits.set(c, (castleHits.get(c) ?? 0) + 1);
+    }
+  }
   const fleet = fleetOf(state);
   const recent = new Set(fleet.aimed.slice(-skipRecent));
   const struck = new Set(fleet.struck);
@@ -76,7 +105,17 @@ export function fleetTarget(state: MatchState): number | null {
         else if (s === Structure.Castle || s === Structure.Cannon) guarded++;
         if (struck.has(n)) near++;
       }
-      const score = (base[walls] as number) + perGuarded * guarded - perStruck * near;
+      // Less for the tiles to it from the ship firing, in 1/256 of a tile from its middle
+      // (`isqrt`, exact): fire spread by where the ships are. Without it ties went to scan order,
+      // and the castle furthest left took nearly every shot (co-op session, 2026-12-05).
+      const far =
+        perTile === 0 || from === null
+          ? 0
+          : (perTile * isqrt((x * 256 + 128 - from.x) ** 2 + (y * 256 + 128 - from.y) ** 2)) / 256;
+      const spread =
+        perCastleHit === 0 ? 0 : perCastleHit * (castleHits.get(nearestCastle(x, y)) ?? 0);
+      const score =
+        (base[walls] as number) + perGuarded * guarded - perStruck * near - far - spread;
       if (score > bestScore) {
         bestScore = score;
         best = i;
@@ -122,12 +161,12 @@ export function fireFleet(state: MatchState): void {
   const ready = fleet.ships.filter((s) => s.shotId === null);
   if (ready.length === 0) return;
   const ship = ready.find((s) => s.id > fleet.fireCursor) ?? (ready[0] as Ship);
+  const from = centreOf(ship, state.tick);
   const target =
-    rules.script === undefined ? fleetTarget(state) : scriptedTarget(state, rules.script);
+    rules.script === undefined ? fleetTarget(state, from) : scriptedTarget(state, rules.script);
   if (target === null) return;
   const toX = target % state.width;
   const toY = (target - toX) / state.width;
-  const from = centreOf(ship, state.tick);
   // The flight of a gun's shot from the ship's middle, which `flightTicks` reads in tiles as it
   // reads a gun's centre: half a tile in from the corner of its footprint's middle tile.
   const fromX = from.x / 256 - 0.5;

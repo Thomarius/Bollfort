@@ -1,7 +1,9 @@
 import { PROTOCOL_VERSION, RoomListSchema, type RoomListing } from '@bollfort/protocol';
 
 import { escape } from './html.js';
-import type { TextKey } from '@bollfort/config';
+import { defaultConfigBundle, type TextKey } from '@bollfort/config';
+
+import { difficultyName } from './campaignScreens.js';
 
 import { t } from './i18n.js';
 import { mutatorIcon } from './mutatorIcons.js';
@@ -23,21 +25,28 @@ import { ICONS, withIcon } from './icons.js';
  */
 export const REFRESH_MS = 5000;
 
-/** The browser's two filters (STEAM.md §4), kept simple for a small player base. */
+/**
+ * The browser's filters (STEAM.md §4), kept simple for a small player base: the game, then the
+ * mode and towers, which only a single match's room is told apart by — a campaign's room passes
+ * them, its towers being upgrades (co-op session, 2026-12-05).
+ */
 export interface BrowserFilters {
+  /** Single matches only, campaigns only, or either. */
+  game: 'any' | 'match' | 'campaign';
   /** Free-for-all only, teams only, or either. */
   mode: 'any' | 'ffa' | 'teams';
   /** Special towers on, off, or either. */
   towers: 'any' | 'on' | 'off';
 }
 
-export const NO_FILTERS: BrowserFilters = { mode: 'any', towers: 'any' };
+export const NO_FILTERS: BrowserFilters = { game: 'any', mode: 'any', towers: 'any' };
 
 /** Filters as stored, or none where they cannot be read. */
 export function parseFilters(raw: string | null): BrowserFilters {
   try {
     const value = JSON.parse(raw ?? '{}') as Partial<Record<keyof BrowserFilters, unknown>>;
     return {
+      game: value.game === 'match' || value.game === 'campaign' ? value.game : 'any',
       mode: value.mode === 'ffa' || value.mode === 'teams' ? value.mode : 'any',
       towers: value.towers === 'on' || value.towers === 'off' ? value.towers : 'any',
     };
@@ -48,11 +57,15 @@ export function parseFilters(raw: string | null): BrowserFilters {
 
 /** The rooms the filters let through, in the server's order. */
 export function filterRooms(rooms: readonly RoomListing[], filters: BrowserFilters): RoomListing[] {
-  return rooms.filter(
-    (room) =>
-      (filters.mode === 'any' || (filters.mode === 'teams') === room.teamSize > 1) &&
-      (filters.towers === 'any' || (filters.towers === 'on') === room.towers),
-  );
+  return rooms.filter((room) => {
+    const campaign = room.campaign !== undefined;
+    if (filters.game !== 'any' && (filters.game === 'campaign') !== campaign) return false;
+    return (
+      campaign ||
+      ((filters.mode === 'any' || (filters.mode === 'teams') === room.teamSize > 1) &&
+        (filters.towers === 'any' || (filters.towers === 'on') === room.towers))
+    );
+  });
 }
 
 /**
@@ -84,6 +97,11 @@ export function filtersMarkup(filters: BrowserFilters): string {
     `</select></label>`;
   return (
     `<div class="browser-filters">` +
+    select('filter-game', t('browser.filterGame'), filters.game, [
+      ['any', t('browser.either')],
+      ['match', t('menu.singleMatch')],
+      ['campaign', t('campaign.title')],
+    ]) +
     select('filter-mode', t('browser.filterMode'), filters.mode, [
       ['any', t('browser.either')],
       ['ffa', t('browser.freeForAll')],
@@ -135,6 +153,7 @@ export function gamesMarkup(
     );
   }
   const rows = shown.map((room) => {
+    if (room.campaign !== undefined) return campaignRow(room, room.campaign);
     const detail = [
       ...(room.tournament === null ? [] : [t('browser.tournament', { team: room.tournament })]),
       room.teamSize > 1 ? t('browser.teams', { n: room.teamSize }) : t('browser.ffa'),
@@ -153,6 +172,26 @@ export function gamesMarkup(
     );
   });
   return `<ul class="open-games">${rows.join('')}</ul>`;
+}
+
+/**
+ * A campaign's room, marked as one (co-op session, 2026-12-05: it had read as a free-for-all):
+ * the mark, its difficulty, the level as the players count them once the host has sent one, and
+ * its free seats.
+ */
+function campaignRow(room: RoomListing, campaign: NonNullable<RoomListing['campaign']>): string {
+  const order = defaultConfigBundle.campaign.difficulties[campaign.difficulty].levelOrder;
+  const stage = campaign.level === null ? -1 : order.indexOf(campaign.level);
+  const detail = [
+    difficultyName(campaign.difficulty),
+    ...(stage < 0 ? [] : [t('campaign.levelOf', { level: stage + 1, levels: order.length })]),
+    t('browser.free', { free: room.playerCount - room.people, players: room.playerCount }),
+  ].join(' · ');
+  return (
+    `<li class="campaign-room"><span class="host">${escape(room.host)}</span>` +
+    `<span class="detail"><span class="room-kind">${withIcon('ship', t('campaign.title'))}</span>${detail}</span>` +
+    `<button class="join-open" data-code="${escape(room.code)}">${t('browser.join')}</button></li>`
+  );
 }
 
 /** The refusals a player can be told of in their own language, by the server's code. */

@@ -113,6 +113,10 @@ export class CampaignRoom {
   ): void {
     this.link = link;
     this.host = humanPlayer === hostId;
+    // Back from a level, the room's screen is drawn here, never by the lobby's `drawLobby`, and
+    // the level's victory or defeat music played on in it (co-op session, 2026-12-05). The track
+    // already up, this does nothing, so every redraw may ask.
+    audio.music('music_menu');
     const rules =
       this.level === null
         ? null
@@ -153,6 +157,12 @@ export class CampaignRoom {
     on('start-level', () => {
       if (campaignStartBlocked(view) === null) link.send({ type: 'start' });
     });
+    for (const button of app!.querySelectorAll<HTMLButtonElement>('button.free-seat')) {
+      button.addEventListener('click', () => {
+        audio.play('select');
+        link.send({ type: 'remove', seat: Number(button.dataset.seat) });
+      });
+    }
     for (const button of app!.querySelectorAll<HTMLButtonElement>('button.upgrade')) {
       button.addEventListener('click', () => {
         audio.play('select');

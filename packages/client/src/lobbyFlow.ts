@@ -32,8 +32,8 @@ import { ServerConnection } from './net/connection.js';
 import { NetworkMatch } from './net/networkMatch.js';
 import { STEAM_RETRY } from './net/steamDial.js';
 import type { LobbyKind } from './host.js';
-import { forgetMatch } from './steam/backToMatch.js';
-import { readHostAnswer, stillPlaying } from './steam/rejoin.js';
+import { forgetMatch, keptMatch } from './steam/backToMatch.js';
+import { readHostAnswer, seatHeld } from './steam/rejoin.js';
 import { onAvatars } from './steam/avatars.js';
 import { steamIdOfCode } from './steam/steamCode.js';
 import {
@@ -73,6 +73,7 @@ import { preferredPauses, savePauses } from './pausePrefs.js';
 import { tournamentEnded } from './steam/achievements.js';
 import { showTitle } from './pageTitle.js';
 import { CampaignRoom, openCampaignConnection, type CampaignRoomLink } from './campaignRoom.js';
+import { forgetCampaignRoom, keepCampaignRoom, keptCampaignRoom } from './campaignSeat.js';
 import type { CampaignSave } from '@bollfort/campaign';
 
 /** The lobby, one screen whether a server holds the table or the browser does. */
@@ -565,6 +566,10 @@ export async function openLobby(
     return;
   }
   connection.close();
+  // A campaign's room held for this page, gone or turning it away, is offered no more.
+  if (first?.type === 'error' && code !== null && code.toUpperCase() === keptCampaignRoom()) {
+    forgetCampaignRoom();
+  }
   // A game picked from the list may have filled or gone since it was listed: say so in the
   // Find a game window, its list fresh as it opens. Removed by the host: said in the menu.
   const refused = first?.type === 'error' && code !== null ? joinRefusedNotice(first.code) : null;
@@ -605,7 +610,7 @@ export async function joinSteam(common: Common, host: string, back = false): Pro
   document.querySelector('.steam-join-asked')?.remove();
   app!.innerHTML = `<div class="menu interim"><h1>${t(back ? 'steam.rejoining' : 'steam.joining')}</h1><p class="note">${t('menu.lookingForServer')}</p></div>`;
   const found = readHostAnswer(await steam.host.find(host));
-  const room = back ? (stillPlaying(found) ? found.room : null) : (found?.room ?? null);
+  const room = back ? (seatHeld(found) ? found.room : null) : (found?.room ?? null);
   if (room === null) {
     if (back) forgetMatch();
     showMenu(t(back ? 'steam.matchOver' : 'steam.noGame'));
@@ -945,6 +950,12 @@ function roomLobby(
       case 'room': {
         hostId = message.hostId;
         isCampaign = message.campaign !== undefined;
+        // A teammate's seat, held for them should they leave, offered back from the menu; under
+        // Steam the host's Steam ID finds it instead (`guestSteamRoom`).
+        if (isCampaign && steam === null) {
+          if (match.humanPlayer === hostId) forgetCampaignRoom();
+          else keepCampaignRoom(roomCode.toUpperCase());
+        }
         hostHere = message.seats.some((s) => s.playerId === hostId && s.connected);
         // Somebody new at the table: marked as they arrive, and heard.
         const ids = new Set(message.seats.map((seat) => seat.playerId));
@@ -1063,6 +1074,8 @@ function roomLobby(
         // rejoining — the room would refuse it anyway.
         refused = true;
         connection.close();
+        forgetCampaignRoom();
+        if (keptMatch()?.campaign === true) forgetMatch();
         showMenu(t('lobby.removed'));
         break;
       case 'error':
@@ -1092,12 +1105,19 @@ function roomLobby(
     return now - droppedAt < LOBBY_HOLD_MS;
   });
   connection.onLost(() => {
+    // A room ended holds no seat to go back to.
+    if (connection.ended !== null) {
+      forgetCampaignRoom();
+      if (keptMatch()?.campaign === true) forgetMatch();
+    }
     // In a match the screen says so over the board (`connectionNotice.ts`).
     if (!started && !refused)
       showMenu(
         t(
           connection.ended === 'host_left'
-            ? 'connection.hostLeftLobby'
+            ? isCampaign
+              ? 'connection.hostLeftCampaign'
+              : 'connection.hostLeftLobby'
             : connection.ended === 'server_closed'
               ? 'connection.serverClosedLobby'
               : 'connection.lobbyLost',

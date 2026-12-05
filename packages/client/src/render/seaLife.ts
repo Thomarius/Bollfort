@@ -11,6 +11,7 @@ import {
   Surfacings,
   behindCorner,
   outerOcean,
+  vesselOcean,
   type CornerPiece,
   type OuterOcean,
 } from './ocean.js';
@@ -46,6 +47,8 @@ export interface SeaLife {
  */
 export abstract class OceanDrawn implements SeaLife {
   protected ocean: OuterOcean = NO_OCEAN;
+  /** The ocean boats keep to: none in a campaign (`vesselOcean`). */
+  protected vessels: OuterOcean = NO_OCEAN;
   protected clock = 0;
   /** The style's piece in the corner, if it has one: what passes there goes behind it. */
   corner: CornerPiece | null = null;
@@ -56,6 +59,7 @@ export abstract class OceanDrawn implements SeaLife {
 
   layout(state: MatchState, view: ViewTransform, _art: ArtConfig): void {
     this.ocean = outerOcean(state, view);
+    this.vessels = vesselOcean(state, this.ocean);
   }
 
   draw(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number, glow?: Graphics): void {
@@ -90,12 +94,12 @@ export class FlatSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.boats.layout(this.ocean, art.flat.boatEveryMs);
+    this.boats.layout(this.vessels, art.flat.boatEveryMs);
   }
 
   protected frame(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
     const { boatEveryMs, boatTilesPerSecond } = art.flat;
-    this.boats.step(this.ocean, deltaMs, boatEveryMs, boatTilesPerSecond, 1);
+    this.boats.step(this.vessels, deltaMs, boatEveryMs, boatTilesPerSecond, 1);
     const colour = hex(art.palette.waterShallow);
     for (const b of this.boats.items) {
       if (this.behind(b.x, b.y)) continue;
@@ -142,7 +146,7 @@ export class ParchmentSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.ships.layout(this.ocean, art.parchment.shipEveryMs);
+    this.ships.layout(this.vessels, art.parchment.shipEveryMs);
   }
 
   protected frame(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
@@ -152,7 +156,7 @@ export class ParchmentSeaLife extends OceanDrawn {
     const line = Math.max(1, p.inkWidthPx * 0.75);
     const t = view.tile;
 
-    this.ships.step(this.ocean, deltaMs, p.shipEveryMs, p.shipTilesPerSecond, 1.3);
+    this.ships.step(this.vessels, deltaMs, p.shipEveryMs, p.shipTilesPerSecond, 1.3);
     for (const s of this.ships.items) {
       const bob = Math.sin(this.clock / 700 + s.x) * 0.04;
       const y = s.y + bob;
@@ -280,7 +284,7 @@ export class BlueprintSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.ships.layout(this.ocean, art.blueprint.shipEveryMs);
+    this.ships.layout(this.vessels, art.blueprint.shipEveryMs);
   }
 
   override draw(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
@@ -302,7 +306,7 @@ export class BlueprintSeaLife extends OceanDrawn {
     const ink = hex(art.palette.uiInk);
     const line = b.lineWidthPx;
     const t = view.tile;
-    this.ships.step(this.ocean, deltaMs, b.shipEveryMs, b.shipTilesPerSecond, 0.6);
+    this.ships.step(this.vessels, deltaMs, b.shipEveryMs, b.shipTilesPerSecond, 0.6);
     let course = '';
     const courses: ((g: Graphics) => void)[] = [];
     for (const s of this.ships.items) {
@@ -379,7 +383,7 @@ export class CyberpunkSeaLife extends OceanDrawn {
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
     this.drones.layout(this.ocean, art.cyberpunk.drones, [1.2, 2.6]);
-    this.craft.layout(this.ocean, art.cyberpunk.hovercraftEveryMs);
+    this.craft.layout(this.vessels, art.cyberpunk.hovercraftEveryMs);
   }
 
   protected frame(
@@ -433,7 +437,7 @@ export class CyberpunkSeaLife extends OceanDrawn {
       }
     }
 
-    this.craft.step(this.ocean, deltaMs, c.hovercraftEveryMs, c.hovercraftTilesPerSecond, 0.5);
+    this.craft.step(this.vessels, deltaMs, c.hovercraftEveryMs, c.hovercraftTilesPerSecond, 0.5);
     for (const h of this.craft.items) {
       if (this.behind(h.x, h.y)) continue;
       const y = h.y + Math.sin(this.clock / 260) * 0.03;
@@ -476,7 +480,7 @@ export class BricksSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.boats.layout(this.ocean, art.bricks.boatEveryMs);
+    this.boats.layout(this.vessels, art.bricks.boatEveryMs);
     this.ducks.layout(this.ocean, art.bricks.duckEveryMs);
   }
 
@@ -491,7 +495,7 @@ export class BricksSeaLife extends OceanDrawn {
       g.stroke(edge);
     };
 
-    this.boats.step(this.ocean, deltaMs, b.boatEveryMs, b.boatTilesPerSecond, 1.2);
+    this.boats.step(this.vessels, deltaMs, b.boatEveryMs, b.boatTilesPerSecond, 1.2);
     for (const s of this.boats.items) {
       if (this.behind(s.x, s.y)) continue;
       const y = tileY(view, s.y + Math.sin(this.clock / 500 + s.x) * 0.04);
@@ -591,7 +595,7 @@ export class GlassSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.ships.layout(this.ocean, art.glass.shipEveryMs);
+    this.ships.layout(this.vessels, art.glass.shipEveryMs);
     this.doves.layout(this.ocean, art.glass.doveEveryMs);
   }
 
@@ -615,7 +619,7 @@ export class GlassSeaLife extends OceanDrawn {
     // tile size the ship was fifteen pixels of colour and read as a glitch (S1).
     const u = Math.max(t, 20);
 
-    this.ships.step(this.ocean, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.4);
+    this.ships.step(this.vessels, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.4);
     const ship = this.book.get(`ship|${u}`, t, (k) => drawGlassShip(k, u, art));
     for (const boat of this.ships.items) {
       if (this.behind(boat.x, boat.y)) continue;
@@ -848,7 +852,7 @@ export class ChocolateSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.boats.layout(this.ocean, art.chocolate.boatEveryMs);
+    this.boats.layout(this.vessels, art.chocolate.boatEveryMs);
     const open = this.ocean.cells.filter((c) => this.clear(c));
     const at = open[Math.floor(Math.random() * open.length)];
     this.whirl = at === undefined ? null : { x: at.x + 0.5, y: at.y + 0.5 };
@@ -908,7 +912,7 @@ export class ChocolateSeaLife extends OceanDrawn {
       g.stroke({ width: 1, color: hex(pal.waterFoam), alpha: 0.4 * up });
     }
 
-    this.boats.step(this.ocean, deltaMs, s.boatEveryMs, s.boatTilesPerSecond, 1);
+    this.boats.step(this.vessels, deltaMs, s.boatEveryMs, s.boatTilesPerSecond, 1);
     for (const b of this.boats.items) {
       const y = b.y + Math.sin(this.clock / 650 + b.x) * 0.04;
       // The hull, cream over a biscuit keel.
@@ -978,7 +982,7 @@ export class HalloweenSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.ships.layout(this.ocean, art.halloween.shipEveryMs);
+    this.ships.layout(this.vessels, art.halloween.shipEveryMs);
     this.bats.layout(this.ocean, art.halloween.batsEveryMs);
     this.wisps.layout(this.ocean, 1, [1.2, 2]);
   }
@@ -988,7 +992,7 @@ export class HalloweenSeaLife extends OceanDrawn {
     const t = view.tile;
     const pale = 0xc8f5d0;
 
-    this.ships.step(this.ocean, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.3);
+    this.ships.step(this.vessels, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.3);
     for (const ship of this.ships.items) {
       const y = ship.y + Math.sin(this.clock / 900 + ship.x) * 0.05;
       const fade = 0.55 + 0.15 * Math.sin(this.clock / 400);
@@ -1074,7 +1078,7 @@ export class SakuraSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.boats.layout(this.ocean, art.sakura.boatEveryMs);
+    this.boats.layout(this.vessels, art.sakura.boatEveryMs);
     this.cranes.layout(this.ocean, art.sakura.cranesEveryMs);
     this.waves.layout(this.ocean, art.sakura.waveEveryMs);
   }
@@ -1102,7 +1106,7 @@ export class SakuraSeaLife extends OceanDrawn {
       );
     }
 
-    this.boats.step(this.ocean, deltaMs, s.boatEveryMs, s.boatTilesPerSecond, 1.3);
+    this.boats.step(this.vessels, deltaMs, s.boatEveryMs, s.boatTilesPerSecond, 1.3);
     for (const boat of this.boats.items) {
       if (this.hidden(boat.x, boat.y)) continue;
       const y = boat.y + Math.sin(this.clock / 700 + boat.x) * 0.05;
@@ -1398,8 +1402,8 @@ export class OperaSeaLife extends OceanDrawn {
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
     this.swans.layout(this.ocean, art.opera.swans, [1, 2]);
-    this.gondolas.layout(this.ocean, art.opera.gondolaEveryMs);
-    this.ships.layout(this.ocean, art.opera.shipEveryMs);
+    this.gondolas.layout(this.vessels, art.opera.gondolaEveryMs);
+    this.ships.layout(this.vessels, art.opera.shipEveryMs);
   }
 
   protected frame(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
@@ -1414,7 +1418,7 @@ export class OperaSeaLife extends OceanDrawn {
       drawSwan(g, tileX(view, at.x), tileY(view, at.y), t * 0.7, dir);
     }
 
-    this.gondolas.step(this.ocean, deltaMs, s.gondolaEveryMs, s.gondolaTilesPerSecond, 1.2);
+    this.gondolas.step(this.vessels, deltaMs, s.gondolaEveryMs, s.gondolaTilesPerSecond, 1.2);
     for (const gondola of this.gondolas.items) {
       if (this.hidden(gondola.x, gondola.y)) continue;
       const y = gondola.y + Math.sin(this.clock / 700 + gondola.x) * 0.04;
@@ -1459,7 +1463,7 @@ export class OperaSeaLife extends OceanDrawn {
       }
     }
 
-    this.ships.step(this.ocean, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.6);
+    this.ships.step(this.vessels, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.6);
     for (const ship of this.ships.items) {
       if (this.hidden(ship.x, ship.y)) continue;
       const y = ship.y + Math.sin(this.clock / 500 + ship.x) * 0.1;
@@ -1654,7 +1658,7 @@ export class ElectricSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.ships.layout(this.ocean, art.electric.shipEveryMs);
+    this.ships.layout(this.vessels, art.electric.shipEveryMs);
     this.gulls.layout(this.ocean, art.electric.gullEveryMs);
   }
 
@@ -1732,7 +1736,7 @@ export class ElectricSeaLife extends OceanDrawn {
       }
     }
 
-    this.ships.step(this.ocean, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.6);
+    this.ships.step(this.vessels, deltaMs, s.shipEveryMs, s.shipTilesPerSecond, 1.6);
     for (const ship of this.ships.items) {
       if (this.behind(ship.x, ship.y)) continue;
       const roll = Math.sin(this.clock / 700) * 0.06;
@@ -1813,7 +1817,7 @@ export class CartoonSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.boats.layout(this.ocean, art.cartoon.boatEveryMs);
+    this.boats.layout(this.vessels, art.cartoon.boatEveryMs);
   }
 
   protected frame(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
@@ -1894,7 +1898,7 @@ export class CartoonSeaLife extends OceanDrawn {
       g.stroke({ width: Math.max(1, t * 0.06), color: PAPER, alpha: 0.9, cap: 'round' });
     }
 
-    this.boats.step(this.ocean, deltaMs, s.boatEveryMs, s.boatTilesPerSecond, 1);
+    this.boats.step(this.vessels, deltaMs, s.boatEveryMs, s.boatTilesPerSecond, 1);
     for (const boat of this.boats.items) {
       if (this.behind(boat.x, boat.y)) continue;
       const pull = Math.floor(this.clock / (stepMs * 3)) % 2;
@@ -2053,14 +2057,14 @@ export class NoirSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.tugs.layout(this.ocean, art.noir.boatEveryMs);
+    this.tugs.layout(this.vessels, art.noir.boatEveryMs);
   }
 
   protected frame(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
     const { boatEveryMs, boatTilesPerSecond } = art.noir;
     const t = view.tile;
     const ink = Math.max(1, t * 0.05);
-    this.tugs.step(this.ocean, deltaMs, boatEveryMs, boatTilesPerSecond, 1);
+    this.tugs.step(this.vessels, deltaMs, boatEveryMs, boatTilesPerSecond, 1);
     for (const tug of this.tugs.items) {
       if (this.behind(tug.x, tug.y)) continue;
       const d = tug.dir;
@@ -2174,8 +2178,8 @@ export class PiratesSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.sloops.layout(this.ocean, art.pirates.sloopEveryMs);
-    this.rowboats.layout(this.ocean, art.pirates.rowboatEveryMs);
+    this.sloops.layout(this.vessels, art.pirates.sloopEveryMs);
+    this.rowboats.layout(this.vessels, art.pirates.rowboatEveryMs);
     this.gulls.layout(this.ocean, art.pirates.gulls, [1.5, 3]);
   }
 
@@ -2185,8 +2189,8 @@ export class PiratesSeaLife extends OceanDrawn {
     const ink = Math.max(1, t * 0.04);
     const tar = 0x3a2614;
     const foam = hex(art.palette.waterFoam);
-    this.sloops.step(this.ocean, deltaMs, style.sloopEveryMs, style.sloopTilesPerSecond, 1.6);
-    this.rowboats.step(this.ocean, deltaMs, style.rowboatEveryMs, style.rowboatTilesPerSecond);
+    this.sloops.step(this.vessels, deltaMs, style.sloopEveryMs, style.sloopTilesPerSecond, 1.6);
+    this.rowboats.step(this.vessels, deltaMs, style.rowboatEveryMs, style.rowboatTilesPerSecond);
     const open = (c: Cell): boolean => !this.behind(c.x + 0.5, c.y + 0.5);
     this.bottles.step(this.ocean, deltaMs, style.bottleEveryMs, style.bottleLifeMs, open);
     this.dolphins.step(this.ocean, deltaMs, style.dolphinEveryMs, style.dolphinLifeMs, open);
@@ -2370,7 +2374,7 @@ export class AnimeSeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.ferries.layout(this.ocean, art.anime.ferryEveryMs);
+    this.ferries.layout(this.vessels, art.anime.ferryEveryMs);
     this.gulls.layout(this.ocean, art.anime.gulls, [1.5, 3]);
   }
 
@@ -2379,7 +2383,7 @@ export class AnimeSeaLife extends OceanDrawn {
     const t = view.tile;
     const ink = Math.max(1, t * 0.05);
     const line = 0x2b1d2e;
-    this.ferries.step(this.ocean, deltaMs, ferryEveryMs, ferryTilesPerSecond, 1);
+    this.ferries.step(this.vessels, deltaMs, ferryEveryMs, ferryTilesPerSecond, 1);
     for (const f of this.ferries.items) {
       if (this.behind(f.x, f.y)) continue;
       const d = f.dir;
@@ -2456,7 +2460,7 @@ export class MythologySeaLife extends OceanDrawn {
 
   override layout(state: MatchState, view: ViewTransform, art: ArtConfig): void {
     super.layout(state, view, art);
-    this.triremes.layout(this.ocean, art.mythology.triremeEveryMs);
+    this.triremes.layout(this.vessels, art.mythology.triremeEveryMs);
   }
 
   protected frame(g: Graphics, view: ViewTransform, art: ArtConfig, deltaMs: number): void {
@@ -2464,7 +2468,7 @@ export class MythologySeaLife extends OceanDrawn {
     const t = view.tile;
     const clay = 0xd98a52;
     const black = 0x1e1612;
-    this.triremes.step(this.ocean, deltaMs, style.triremeEveryMs, style.triremeTilesPerSecond, 1);
+    this.triremes.step(this.vessels, deltaMs, style.triremeEveryMs, style.triremeTilesPerSecond, 1);
     const open = (c: Cell): boolean => !this.behind(c.x + 0.5, c.y + 0.5);
     this.dolphins.step(this.ocean, deltaMs, style.dolphinEveryMs, style.dolphinLifeMs, open);
     for (const s of this.triremes.items) {

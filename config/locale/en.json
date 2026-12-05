@@ -37,6 +37,7 @@
   "connection.hostLeftTitle": "The host has left",
   "connection.hostLeft": "The match ran on the host’s game, so it is over.",
   "connection.hostLeftLobby": "The host has left: the game is closed.",
+  "connection.hostLeftCampaign": "The host has left: the campaign is theirs, saved on their computer, to go on with.",
   "connection.serverClosedTitle": "The server has closed",
   "connection.serverClosed": "The match ran on that server, so it is over.",
   "connection.serverClosedLobby": "The server has closed: the game is gone with it.",
@@ -824,6 +825,7 @@
   "settings.window.windowed": "Windowed",
   "browser.title": "Find a game",
   "browser.refreshTip": "Refresh now — it refreshes by itself every few seconds",
+  "browser.filterGame": "Game",
   "browser.filterMode": "Mode",
   "browser.filterTowers": "Special towers",
   "browser.either": "Either",
@@ -852,6 +854,9 @@
   "steam.invite": "Invite friends",
   "steam.inviteTip": "Opens Steam’s friends list to invite someone to this game.",
   "steam.backToMatch": "Back to the match",
+  "menu.backToRoomTip": "You left a co-op campaign’s room: your seat is kept for you until the host frees it.",
+  "menu.backToCampaignRoom": "Back to the campaign’s room",
+  "menu.backToRoom": "Back to the room {code}",
   "steam.backToMatchTip": "You left a match before it ended: take your seat again.",
   "steam.matchOver": "That match has ended.",
   "steam.noGame": "No game was found under that code: its host may have left, or Steam could not reach them.",
@@ -1094,6 +1099,8 @@
   "campaign.coop": "Co-op",
   "campaign.waitHost": "Waiting for the host.",
   "campaign.seatFree": "A seat free",
+  "campaign.freeSeat": "Free the seat",
+  "campaign.tagChoosing": "choosing an upgrade",
   "campaign.waitingFor": {
     "one": "Waiting for {n} more player: give them the room's code.",
     "other": "Waiting for {n} more players: give them the room's code."
@@ -1140,7 +1147,7 @@
   "campaign.upgradeSeaMines": "Sea mines",
   "campaign.upgradeSeaMinesHint": "A shot that misses stays in the water as a mine. Fire ahead of a ship and it sails onto it.",
   "campaign.upgradeIcebreaker": "Icebreaker",
-  "campaign.upgradeIcebreakerHint": "You can place pieces on ice, and it thaws under them.",
+  "campaign.upgradeIcebreakerHint": "You can place walls on ice.",
   "campaign.towerTitle": "Choose your special tower",
   "campaign.towerNote": {
     "one": "Bought with cannons, once a round, three at most. Also in each level's first round, {n} cannon cheaper then.",

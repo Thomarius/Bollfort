@@ -15,6 +15,12 @@ export interface KeptMatch {
   room: string;
   /** When it was kept, in milliseconds since 1970. */
   at: number;
+  /**
+   * A co-op campaign's room, kept between its levels too, since the room holds a teammate's seat
+   * until the host frees it (co-op session, 2026-12-05): offered as Back to the room, never with
+   * the prompt for a running match.
+   */
+  campaign?: boolean;
 }
 
 const KEY = 'bollfort.steamMatch';
@@ -22,8 +28,8 @@ const KEY = 'bollfort.steamMatch';
 /** Longer than the longest match: after it, the match is surely over. */
 export const KEPT_FOR_MS = 3 * 60 * 60 * 1000;
 
-export function keepMatch(host: string, room: string, now = Date.now()): void {
-  store(KEY, JSON.stringify({ host, room, at: now }));
+export function keepMatch(host: string, room: string, now = Date.now(), campaign = false): void {
+  store(KEY, JSON.stringify({ host, room, at: now, ...(campaign ? { campaign } : {}) }));
 }
 
 export function forgetMatch(): void {
@@ -39,7 +45,12 @@ export function keptMatch(now = Date.now()): KeptMatch | null {
     if (typeof kept.host !== 'string' || !/^\d{1,20}$/.test(kept.host)) return null;
     if (typeof kept.room !== 'string' || kept.room.length < 4 || kept.room.length > 12) return null;
     if (typeof kept.at !== 'number' || now - kept.at > KEPT_FOR_MS || kept.at > now) return null;
-    return { host: kept.host, room: kept.room, at: kept.at };
+    return {
+      host: kept.host,
+      room: kept.room,
+      at: kept.at,
+      ...(kept.campaign === true ? { campaign: true } : {}),
+    };
   } catch {
     return null;
   }

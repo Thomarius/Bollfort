@@ -132,6 +132,19 @@ describe("a campaign's room (CAMPAIGN §13)", () => {
     expect(host.latest('room').teams).toEqual([0, 0]);
   });
 
+  it('keeps everyone ready when the host sends the same level again, a choice saved', () => {
+    const { r, host, guest } = seated();
+    const { setup, save } = firstLevel(['Thomas', 'Mausi']);
+    const ready = (): boolean | undefined =>
+      host.latest('room').seats.find((s) => s.playerId === guest.playerId)?.ready;
+    // An upgrade chosen changes what the level carries, never which level it is (2026-12-05).
+    const chosen = { ...setup, carry: { ...setup.carry, upgrades: [['firstHit' as const], []] } };
+    r.handle(host, { type: 'campaign', level: chosen, save });
+    expect(ready()).toBe(true);
+    r.handle(host, { type: 'campaign', level: { ...setup, level: 1, seed: setup.seed + 1 }, save });
+    expect(ready()).toBe(false);
+  });
+
   it('names the player choosing an upgrade, between levels only (CAMPAIGN §10)', () => {
     const { r, host, guest } = seated();
     r.handle(guest, { type: 'upgrade', upgrade: 'firstHit' });
@@ -279,5 +292,80 @@ describe("a campaign's room (CAMPAIGN §13)", () => {
     r.handle(host, { type: 'campaign', level: null, save: '{"done":1}' });
     expect(guest.latest('room').campaign?.level).toBeNull();
     expect(guest.latest('campaignSave').save).toBe('{"done":1}');
+  });
+
+  describe('a seat left between levels (co-op session, 2026-12-05)', () => {
+    const hold = config.server.reconnect.lobbyHoldMs;
+    const people = (page: Page): number => page.latest('room').seats.length;
+
+    it('keeps a teammate’s seat theirs to come back to, however long they are away', () => {
+      const { r, host, guest } = seated();
+      const token = guest.latest('welcome').token;
+      r.leave(guest);
+      r.update(hold * 30);
+      expect(people(host)).toBe(2);
+      expect(r.listing()).toBeNull();
+      const back = new Page('g2');
+      expect(r.join(back, 'Mausi', token)).toBe(1);
+      expect(host.latest('room').seats.every((s) => s.connected)).toBe(true);
+    });
+
+    it('lets the host free it, for someone else and for them alike', () => {
+      const { r, host, guest } = seated();
+      const token = guest.latest('welcome').token;
+      r.leave(guest);
+      r.handle(host, { type: 'remove', seat: 1 });
+      expect(people(host)).toBe(1);
+      expect(r.listing()).not.toBeNull();
+      // Not turned away, as a removal would.
+      expect(r.refuses(undefined, token)).toBe(false);
+      expect(r.join(new Page('g2'), 'Mausi', token)).toBe(1);
+    });
+
+    it('keeps a teammate away as a level ends their seat for the next', () => {
+      const { r, host, guest } = seated();
+      r.handle(host, { type: 'start' });
+      run(r, 10);
+      r.leave(guest);
+      const state = (r as unknown as { match: { state: MatchState } }).match.state;
+      state.phase = 'game_over';
+      const next = { ...firstLevel(['Thomas', 'Mausi']).setup, level: 1, seed: 1234 };
+      r.handle(host, { type: 'campaign', level: next, save: '{"next":1}' });
+      r.update(hold * 3);
+      expect(people(host)).toBe(2);
+      expect(host.latest('room').seats.find((s) => s.playerId === 1)?.connected).toBe(false);
+    });
+
+    it('ends the room once the host has been gone a blip’s hold: the campaign is theirs', () => {
+      const { r, host, guest } = seated();
+      r.leave(host);
+      r.update(hold / 2);
+      expect(r.ended).toBe(false);
+      r.update(hold);
+      expect(r.ended).toBe(true);
+      expect(guest.latest('error').code).toBe('host_left');
+    });
+
+    it('takes the host back within the hold, and ends it for one gone as their level ends', () => {
+      const { r, host, guest } = seated();
+      const token = host.latest('welcome').token;
+      r.leave(host);
+      r.update(hold / 2);
+      const back = new Page('h2');
+      expect(r.join(back, 'Thomas', token)).toBe(0);
+      r.update(hold * 2);
+      expect(r.ended).toBe(false);
+      back.received.length = 0;
+      r.handle(back, { type: 'start' });
+      run(r, 10);
+      r.leave(back);
+      const state = (r as unknown as { match: { state: MatchState } }).match.state;
+      state.phase = 'game_over';
+      r.update(hold / 2);
+      expect(r.ended).toBe(false);
+      r.update(hold);
+      expect(r.ended).toBe(true);
+      expect(guest.latest('error').code).toBe('host_left');
+    });
   });
 });

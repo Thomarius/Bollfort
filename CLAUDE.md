@@ -283,8 +283,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   and set by bot sweeps, the Lullaby dropped; CA18 Sea mines and the Icebreaker
   added, three cards an offer, the ships' health pips for everyone, CAMPAIGN §10.1); **the campaign's
   training** (2026-12-02, `docs/CAMPAIGN_TUTORIAL.md`, ARCHIVE 16zq, approved): a scripted solo
-  level of two rounds on the fleet script `campaign.script`, offered on New campaign's first click; the users' online co-op session next, its recordings to fit the bots'
-  aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
+  level of two rounds on the fleet script `campaign.script`, offered on New campaign's first click; the users' online co-op session played (2026-12-05, its
+  feedback built, ARCHIVE 17f), its recordings to fit the bots' aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
   hashes. Where the design lacks a number, the local reference notes it names are the fallback.
 - **Mutators** (PLAN §11 item 17; `docs/MUTATORS.md`, approved 2026-12-02): optional rule
   variations for versus chosen at the table, each a partial ruleset in `config/mutators.default.json`

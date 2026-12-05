@@ -1,3 +1,4 @@
+import { CampaignDifficultySchema } from '@bollfort/config';
 import { PROTOCOL_VERSION, type RoomListing } from '@bollfort/protocol';
 
 import { steamCodeOf } from './steamCode.js';
@@ -24,6 +25,13 @@ export function lobbyDataOf(
     teamSize: String(listing.teamSize),
     towers: listing.towers ? '1' : '0',
     tournament: listing.tournament ?? '',
+    // A campaign's room by its difficulty, and its level once the host has sent one; both empty
+    // for a single match's (co-op session, 2026-12-05).
+    campaign: listing.campaign?.difficulty ?? '',
+    level:
+      listing.campaign?.level === null || listing.campaign === undefined
+        ? ''
+        : String(listing.campaign.level),
     // A match under way keeps its lobby joinable while a player is away, for them to come
     // back by (S3.6); Find a game must not list it.
     running: running ? '1' : '0',
@@ -52,12 +60,15 @@ const count = (text: string | undefined, min: number, max: number): number | nul
 export function listingOfLobby(owner: string, data: Record<string, string>): RoomListing | null {
   if (data[LOBBY_TAG] !== String(PROTOCOL_VERSION) || data.running === '1') return null;
   const code = steamCodeOf(owner);
-  const playerCount = count(data.players, 2, 8);
+  // Two at least for a single match; a campaign's room seats one to three.
+  const playerCount = count(data.players, data.campaign ? 1 : 2, 8);
   const people = count(data.people, 1, 8);
   const teamSize = count(data.teamSize, 1, 4);
   const host = (data.host ?? '').slice(0, 24);
   if (code === null || playerCount === null || people === null || teamSize === null) return null;
   if (host === '' || (data.towers !== '0' && data.towers !== '1')) return null;
+  const difficulty = CampaignDifficultySchema.safeParse(data.campaign);
+  const level = count(data.level, 0, 15);
   return {
     code,
     host,
@@ -67,5 +78,6 @@ export function listingOfLobby(owner: string, data: Record<string, string>): Roo
     towers: data.towers === '1',
     tournament:
       data.tournament === undefined || data.tournament === '' ? null : data.tournament.slice(0, 32),
+    ...(difficulty.success ? { campaign: { difficulty: difficulty.data, level } } : {}),
   };
 }

@@ -37,6 +37,7 @@
   "connection.hostLeftTitle": "Der Host ist gegangen",
   "connection.hostLeft": "Das Spiel lief beim Host, darum ist es vorbei.",
   "connection.hostLeftLobby": "Der Host ist gegangen: Das Spiel ist geschlossen.",
+  "connection.hostLeftCampaign": "Der Host ist gegangen: Die Kampagne ist auf seinem Computer gespeichert, er kann sie fortsetzen.",
   "connection.serverClosedTitle": "Der Server wurde beendet",
   "connection.serverClosed": "Das Spiel lief auf diesem Server, darum ist es vorbei.",
   "connection.serverClosedLobby": "Der Server wurde beendet: Das Spiel ist damit weg.",
@@ -821,6 +822,7 @@
   "settings.window.windowed": "Fenster",
   "browser.title": "Spiel finden",
   "browser.refreshTip": "Jetzt aktualisieren — die Liste aktualisiert sich alle paar Sekunden von selbst",
+  "browser.filterGame": "Spiel",
   "browser.filterMode": "Modus",
   "browser.filterTowers": "Spezialtürme",
   "browser.either": "Egal",
@@ -849,6 +851,9 @@
   "steam.invite": "Freunde einladen",
   "steam.inviteTip": "Öffnet Steams Freundesliste, um jemanden in dieses Spiel einzuladen.",
   "steam.backToMatch": "Zurück ins Spiel",
+  "menu.backToRoomTip": "Du hast den Raum einer Koop-Kampagne verlassen: Dein Platz bleibt frei für dich, bis der Host ihn freigibt.",
+  "menu.backToCampaignRoom": "Zurück in den Kampagnenraum",
+  "menu.backToRoom": "Zurück in den Raum {code}",
   "steam.backToMatchTip": "Du hast ein Spiel vor seinem Ende verlassen: Nimm deinen Platz wieder ein.",
   "steam.matchOver": "Dieses Spiel ist zu Ende.",
   "steam.noGame": "Unter diesem Code wurde kein Spiel gefunden: Vielleicht ist der Host weg, oder Steam erreicht ihn nicht.",
@@ -1091,6 +1096,8 @@
   "campaign.coop": "Koop",
   "campaign.waitHost": "Warten auf den Host.",
   "campaign.seatFree": "Ein Platz frei",
+  "campaign.freeSeat": "Platz freigeben",
+  "campaign.tagChoosing": "wählt eine Verbesserung",
   "campaign.waitingFor": {
     "one": "Es fehlt noch {n} Spieler: Gib ihm den Raumcode.",
     "other": "Es fehlen noch {n} Spieler: Gib ihnen den Raumcode."
@@ -1137,7 +1144,7 @@
   "campaign.upgradeSeaMines": "Seeminen",
   "campaign.upgradeSeaMinesHint": "Ein Fehlschuss bleibt als Mine im Wasser. Schieß vor ein Schiff, und es läuft auf.",
   "campaign.upgradeIcebreaker": "Eisbrecher",
-  "campaign.upgradeIcebreakerHint": "Du kannst Teile auf Eis setzen, und es taut unter ihnen.",
+  "campaign.upgradeIcebreakerHint": "Du kannst Mauern auf Eis setzen.",
   "campaign.towerTitle": "Wähle deinen Spezialturm",
   "campaign.towerNote": {
     "one": "Mit Kanonen bezahlt, einmal je Runde, höchstens drei. Schon in der ersten Runde jedes Levels zu haben, dann {n} Kanone billiger.",
