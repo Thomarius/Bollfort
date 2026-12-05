@@ -293,6 +293,9 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   round, Earthquake, Stubborn pieces, Ice age, Crazy tiles with the user's shapes, Grunts landed by
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
+- **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): designed,
+  built later, not next — 16 and more players, Sudden Death plus a cut each round, battlefields of
+  up to eight put together each round from the players' islands.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,
