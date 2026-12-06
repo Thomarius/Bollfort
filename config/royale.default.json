@@ -1,0 +1,14 @@
+{
+  "menuButton": false,
+  "battlefieldMax": 8,
+  "grids": [
+    { "players": 1, "cols": 1 },
+    { "players": 2, "cols": 2 },
+    { "players": 3, "cols": 2 },
+    { "players": 4, "cols": 2 },
+    { "players": 5, "cols": 3 },
+    { "players": 6, "cols": 3 },
+    { "players": 7, "cols": 4 },
+    { "players": 8, "cols": 4 }
+  ]
+}

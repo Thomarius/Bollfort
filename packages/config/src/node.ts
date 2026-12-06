@@ -10,6 +10,7 @@ import { AiConfigSchema } from './ai.js';
 import { TournamentConfigSchema } from './tournament.js';
 import { CampaignConfigSchema } from './campaign.js';
 import { MutatorsConfigSchema } from './mutators.js';
+import { RoyaleConfigSchema } from './royale.js';
 import { assertValidConfigBundle, type ConfigBundle } from './bundle.js';
 
 function readJson(path: string): unknown {
@@ -32,6 +33,7 @@ export function loadConfigBundle(repoRoot: string): ConfigBundle {
     tournament: TournamentConfigSchema.parse(readJson(join(dir, 'tournament.default.json'))),
     campaign: CampaignConfigSchema.parse(readJson(join(dir, 'campaign.default.json'))),
     mutators: MutatorsConfigSchema.parse(readJson(join(dir, 'mutators.default.json'))),
+    royale: RoyaleConfigSchema.parse(readJson(join(dir, 'royale.default.json'))),
   };
   assertValidConfigBundle(bundle);
   return bundle;

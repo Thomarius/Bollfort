@@ -111,14 +111,24 @@ function boxesClear(
  * but it swaps the box's width and height and would complicate every placement, for
  * variety that mirroring already provides.
  */
-function mirrorFor(column: number, row: number): { flipX: boolean; flipY: boolean } {
+function mirrorFor(column: number, row: number): Orientation {
   return { flipX: column % 2 === 1, flipY: row % 2 === 1 };
+}
+
+/** How an island is mirrored against the one generated. */
+export interface Orientation {
+  flipX: boolean;
+  flipY: boolean;
 }
 
 /**
  * Islands in rows: tighter than a ring, at the cost of edge and middle seats differing. A
  * last row shorter than the rest — five players on three by two, seven on four by two — is
  * centred under the row above, so the map has no empty corner of open ocean.
+ *
+ * Each island is mirrored by its column and row, so the arrangement reads as a pattern —
+ * unless `orientationOf` says otherwise: a battle royale's battlefield takes each island as
+ * its player's own (docs/BATTLE_ROYALE.md §2).
  */
 function gridPlacements(
   playerCount: number,
@@ -126,6 +136,8 @@ function gridPlacements(
   boxW: number,
   boxH: number,
   gap: number,
+  orientationOf: (index: number, column: number, row: number) => Orientation = (_, column, row) =>
+    mirrorFor(column, row),
 ): { x: number; y: number; flipX: boolean; flipY: boolean }[] {
   const out = [];
   const rows = Math.ceil(playerCount / cols);
@@ -138,11 +150,8 @@ function gridPlacements(
       row === rows - 1 && inLastRow < cols
         ? Math.floor(((cols - inLastRow) * (boxW + gap)) / 2)
         : 0;
-    out.push({
-      x: column * (boxW + gap) + indent,
-      y: row * (boxH + gap),
-      ...mirrorFor(column, row),
-    });
+    const { flipX, flipY } = orientationOf(i, column, row);
+    out.push({ x: column * (boxW + gap) + indent, y: row * (boxH + gap), flipX, flipY });
   }
   return out;
 }
@@ -275,8 +284,44 @@ export function planLayout(
       : pattern.kind === 'hex'
         ? hexPlacements(boxW, boxH, gap, pattern.rowGapTiles ?? gap)
         : ringPlacements(playerCount, boxW, boxH, gap);
+  return measuredLayout(raw, playerCount, pattern.kind, boxW, boxH);
+}
 
-  // Shift the arrangement so it sits inside the border margin, then measure it.
+/**
+ * Islands on a grid of `cols` columns, each mirrored as `orientations` says, in their order —
+ * a battle royale's battlefield (docs/BATTLE_ROYALE.md §2): each player's island as that player
+ * always sees it, whether or not the whole is symmetrical. Spaced as a versus grid is, by the
+ * island's measured extent and `minWaterGapTiles`.
+ */
+export function gridLayout(
+  config: TerrainConfig,
+  cols: number,
+  orientations: readonly Orientation[],
+  islandWidth: number,
+  islandHeight: number,
+): LayoutPlan {
+  if (orientations.length === 0 || cols < 1) {
+    throw new TerrainGenerationError('a grid needs an island and a column');
+  }
+  const raw = gridPlacements(
+    orientations.length,
+    Math.min(cols, orientations.length),
+    islandWidth,
+    islandHeight,
+    config.island.minWaterGapTiles,
+    (index) => orientations[index] as Orientation,
+  );
+  return measuredLayout(raw, orientations.length, 'grid', islandWidth, islandHeight);
+}
+
+/** An arrangement shifted inside the border margin, and the map that holds it measured. */
+function measuredLayout(
+  raw: readonly Placement[],
+  playerCount: number,
+  kind: PatternKind,
+  boxW: number,
+  boxH: number,
+): LayoutPlan {
   let minX = Infinity;
   let minY = Infinity;
   for (const place of raw) {
@@ -298,7 +343,7 @@ export function planLayout(
 
   return {
     playerCount,
-    kind: pattern.kind,
+    kind,
     boxWidth: boxW,
     boxHeight: boxH,
     width,
@@ -604,15 +649,27 @@ export function placeCastles(
   return chosen.map((c) => ({ x: c.x, y: c.y }));
 }
 
-type Attempt =
-  { ok: true; value: Omit<GeneratedTerrain, 'attempts'> } | { ok: false; reason: RejectReason };
+/**
+ * The one island every player's is a copy of: its land trimmed to its extent, and its castles'
+ * top-left corners, both in its own coordinates. It does not depend on how many share the map —
+ * a seed is rejected only for the island itself — which is what lets a battle royale stamp the
+ * same island into battlefields of every size (docs/BATTLE_ROYALE.md §2).
+ */
+export interface GeneratedIsland {
+  width: number;
+  height: number;
+  /** `Terrain` per tile, row by row. */
+  land: Uint8Array;
+  castles: readonly { x: number; y: number }[];
+  area: number;
+  /** How many seeds were rejected before one satisfied every constraint. */
+  attempts: number;
+}
 
-function tryGenerate(
-  config: TerrainConfig,
-  playerCount: number,
-  teamSize: number,
-  seed: number,
-): Attempt {
+type Attempt =
+  { ok: true; value: Omit<GeneratedIsland, 'attempts'> } | { ok: false; reason: RejectReason };
+
+function tryIsland(config: TerrainConfig, seed: number): Attempt {
   const drawW = config.island.boxWidth;
   const drawH = config.island.boxHeight;
 
@@ -663,71 +720,27 @@ function tryGenerate(
   const castleSpots = placeCastles(canonical, dist, boxW, boxH, config);
   if (castleSpots === null) return { ok: false, reason: 'canonical_castles' };
 
-  const plan = planLayout(config, playerCount, teamSize, boxW, boxH);
-
-  // Stamp it into every placement. Mirroring is exact, so these are the same island
-  // tile for tile — equal areas and a single component each need no checking.
-  const w = plan.width;
-  const h = plan.height;
-  const terrain = new Uint8Array(w * h);
-  const islandId = new Uint8Array(w * h);
-  const [castleW, castleH] = config.castles.footprint;
-  const castles: GeneratedCastle[] = [];
-
-  for (let player = 0; player < playerCount; player++) {
-    const place = plan.placements[player] as Placement;
-    /** Island coordinates to map coordinates, through this placement's mirrors. */
-    const mapX = (bx: number): number => place.x + (place.flipX ? boxW - 1 - bx : bx);
-    const mapY = (by: number): number => place.y + (place.flipY ? boxH - 1 - by : by);
-
-    for (let by = 0; by < boxH; by++) {
-      for (let bx = 0; bx < boxW; bx++) {
-        if (canonical[by * boxW + bx] !== Terrain.Land) continue;
-        const i = mapY(by) * w + mapX(bx);
-        terrain[i] = Terrain.Land;
-        islandId[i] = player + 1;
-      }
-    }
-
-    for (const spot of castleSpots) {
-      // A mirror reflects the footprint too, so take the far corner when flipped.
-      const x = mapX(place.flipX ? spot.x + castleW - 1 : spot.x);
-      const y = mapY(place.flipY ? spot.y + castleH - 1 : spot.y);
-      castles.push({ islandId: player + 1, x, y, w: castleW, h: castleH });
-    }
-  }
-
   return {
     ok: true,
-    value: {
-      width: w,
-      height: h,
-      terrain,
-      islandId,
-      castles,
-      islandAreas: new Array(playerCount).fill(area) as number[],
-      layout: plan,
-    },
+    value: { width: boxW, height: boxH, land: canonical, castles: castleSpots, area },
   };
 }
 
 /**
- * Generates a map for `playerCount` players. Rejected seeds are retried; the
- * constraints (area, connectivity, water gap, castle siting) are all fairness
- * requirements, so it is better to draw another seed than to relax one.
+ * Generates the island for a seed. Rejected seeds are retried; the constraints (area,
+ * castle siting) are fairness requirements, so it is better to draw another seed than to
+ * relax one. `playerCount` only names the table in the error.
  */
-export function generateTerrain(
+export function generateIsland(
   config: TerrainConfig,
-  playerCount: number,
   seed: number,
-  /** The table's team size (`tableTeamSize`), which may choose its own pattern. */
-  teamSize = 1,
-): GeneratedTerrain {
+  playerCount?: number,
+): GeneratedIsland {
   const rng = streamFor(seed, 'terrain');
   const tally = new Map<RejectReason, number>();
 
   for (let attempt = 0; attempt < config.generation.maxRetries; attempt++) {
-    const result = tryGenerate(config, playerCount, teamSize, rng.nextU32());
+    const result = tryIsland(config, rng.nextU32());
     if (result.ok) return { ...result.value, attempts: attempt + 1 };
     tally.set(result.reason, (tally.get(result.reason) ?? 0) + 1);
   }
@@ -738,8 +751,78 @@ export function generateTerrain(
     .sort((a, b) => b[1] - a[1])
     .map(([reason, count]) => `${reason} x${count}`)
     .join(', ');
+  const table = playerCount === undefined ? '' : ` for ${playerCount} players`;
   throw new TerrainGenerationError(
-    `no map satisfied the fairness constraints for ${playerCount} players in ` +
+    `no map satisfied the fairness constraints${table} in ` +
       `${config.generation.maxRetries} attempts (seed ${seed}). Rejections: ${breakdown}`,
   );
+}
+
+/**
+ * The island stamped into every placement of a layout, island `i + 1` at placement `i`.
+ * Mirroring is exact, so these are the same island tile for tile — equal areas and a single
+ * component each need no checking.
+ */
+export function stampIslands(
+  config: TerrainConfig,
+  island: GeneratedIsland,
+  plan: LayoutPlan,
+): GeneratedTerrain {
+  const boxW = island.width;
+  const boxH = island.height;
+  const w = plan.width;
+  const h = plan.height;
+  const terrain = new Uint8Array(w * h);
+  const islandId = new Uint8Array(w * h);
+  const [castleW, castleH] = config.castles.footprint;
+  const castles: GeneratedCastle[] = [];
+
+  for (let player = 0; player < plan.playerCount; player++) {
+    const place = plan.placements[player] as Placement;
+    /** Island coordinates to map coordinates, through this placement's mirrors. */
+    const mapX = (bx: number): number => place.x + (place.flipX ? boxW - 1 - bx : bx);
+    const mapY = (by: number): number => place.y + (place.flipY ? boxH - 1 - by : by);
+
+    for (let by = 0; by < boxH; by++) {
+      for (let bx = 0; bx < boxW; bx++) {
+        if (island.land[by * boxW + bx] !== Terrain.Land) continue;
+        const i = mapY(by) * w + mapX(bx);
+        terrain[i] = Terrain.Land;
+        islandId[i] = player + 1;
+      }
+    }
+
+    for (const spot of island.castles) {
+      // A mirror reflects the footprint too, so take the far corner when flipped.
+      const x = mapX(place.flipX ? spot.x + castleW - 1 : spot.x);
+      const y = mapY(place.flipY ? spot.y + castleH - 1 : spot.y);
+      castles.push({ islandId: player + 1, x, y, w: castleW, h: castleH });
+    }
+  }
+
+  return {
+    width: w,
+    height: h,
+    terrain,
+    islandId,
+    castles,
+    islandAreas: new Array(plan.playerCount).fill(island.area) as number[],
+    layout: plan,
+    attempts: island.attempts,
+  };
+}
+
+/**
+ * Generates a map for `playerCount` players: the island, laid out by the count's pattern.
+ */
+export function generateTerrain(
+  config: TerrainConfig,
+  playerCount: number,
+  seed: number,
+  /** The table's team size (`tableTeamSize`), which may choose its own pattern. */
+  teamSize = 1,
+): GeneratedTerrain {
+  const island = generateIsland(config, seed, playerCount);
+  const plan = planLayout(config, playerCount, teamSize, island.width, island.height);
+  return stampIslands(config, island, plan);
 }

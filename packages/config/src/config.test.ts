@@ -33,6 +33,8 @@ import {
   mutatorCombinations,
   mutatorsProblem,
   type MutatorsConfig,
+  defaultRoyale,
+  validateRoyale,
 } from './index.js';
 
 describe('shipped config files', () => {
@@ -63,6 +65,12 @@ describe('shipped config files', () => {
 
   it('pass cross-file validation', () => {
     expect(validateConfigBundle(defaultConfigBundle)).toEqual([]);
+  });
+
+  it('keep the battle royale out of the menu until it is ready', () => {
+    // Experimental (docs/BATTLE_ROYALE.md): the user's switch, 2026-12-06. Turned on for a
+    // release only, by changing this test with it.
+    expect(defaultRoyale.menuButton).toBe(false);
   });
 
   it('keep every team name to one pool, and no plural of another pool’s', () => {
@@ -550,5 +558,25 @@ describe('mutators', () => {
     const problems = validateConfigBundle({ ...defaultConfigBundle, mutators: misspelt });
     expect(problems.some((p) => p.includes('"typo"'))).toBe(true);
     expect(problems.some((p) => p.includes('unknown "nobody"'))).toBe(true);
+  });
+});
+
+describe('battle royale config', () => {
+  it('asks a grid for every count of islands a board may hold', () => {
+    const grids = defaultRoyale.grids.filter((g) => g.players !== 3);
+    expect(validateRoyale({ ...defaultRoyale, grids })).toEqual([
+      'royale: 0 grids for 3 islands, where one is needed.',
+    ]);
+  });
+
+  it('refuses a grid wider than its islands, or past the most on a battlefield', () => {
+    const grids = [...defaultRoyale.grids.filter((g) => g.players !== 2), { players: 2, cols: 3 }];
+    expect(validateRoyale({ ...defaultRoyale, grids })).toEqual([
+      'royale: the grid for 2 islands has more columns than islands.',
+    ]);
+    expect(validateRoyale({ ...defaultRoyale, battlefieldMax: 6 })).toEqual([
+      'royale: a grid for 7 islands, above battlefieldMax.',
+      'royale: a grid for 8 islands, above battlefieldMax.',
+    ]);
   });
 });

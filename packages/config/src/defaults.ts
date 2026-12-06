@@ -7,6 +7,7 @@ import aiJson from '../../../config/ai.default.json' with { type: 'json' };
 import tournamentJson from '../../../config/tournament.default.json' with { type: 'json' };
 import campaignJson from '../../../config/campaign.default.json' with { type: 'json' };
 import mutatorsJson from '../../../config/mutators.default.json' with { type: 'json' };
+import royaleJson from '../../../config/royale.default.json' with { type: 'json' };
 import achievementsJson from '../../../config/achievements.json' with { type: 'json' };
 import enJson from '../../../config/locale/en.json' with { type: 'json' };
 import deJson from '../../../config/locale/de.json' with { type: 'json' };
@@ -21,6 +22,7 @@ import { AiConfigSchema, type AiConfig } from './ai.js';
 import { TournamentConfigSchema, type TournamentConfig } from './tournament.js';
 import { CampaignConfigSchema, type CampaignConfig } from './campaign.js';
 import { MutatorsConfigSchema, type MutatorsConfig } from './mutators.js';
+import { RoyaleConfigSchema, type RoyaleConfig } from './royale.js';
 import { LocaleSchema, type Language, type Locale } from './locale.js';
 import { AchievementsConfigSchema, type AchievementsConfig } from './achievements.js';
 
@@ -38,6 +40,7 @@ export const defaultTournamentConfig: TournamentConfig =
   TournamentConfigSchema.parse(tournamentJson);
 export const defaultCampaignConfig: CampaignConfig = CampaignConfigSchema.parse(campaignJson);
 export const defaultMutators: MutatorsConfig = MutatorsConfigSchema.parse(mutatorsJson);
+export const defaultRoyale: RoyaleConfig = RoyaleConfigSchema.parse(royaleJson);
 
 /** The Steam achievements' thresholds (docs/STEAM_ACHIEVEMENTS.md), apart from the bundle: no rule reads them. */
 export const defaultAchievements: AchievementsConfig =
@@ -53,6 +56,7 @@ export const defaultConfigBundle = {
   tournament: defaultTournamentConfig,
   campaign: defaultCampaignConfig,
   mutators: defaultMutators,
+  royale: defaultRoyale,
 } as const;
 
 /** Every text the game shows, keyed as in English, the reference. */

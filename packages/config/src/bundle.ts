@@ -15,6 +15,7 @@ import type { AiConfig } from './ai.js';
 import type { TournamentConfig } from './tournament.js';
 import type { CampaignConfig } from './campaign.js';
 import { validateMutators, type MutatorsConfig } from './mutators.js';
+import { validateRoyale, type RoyaleConfig } from './royale.js';
 
 export interface ConfigBundle {
   ruleset: Ruleset;
@@ -26,6 +27,7 @@ export interface ConfigBundle {
   tournament: TournamentConfig;
   campaign: CampaignConfig;
   mutators: MutatorsConfig;
+  royale: RoyaleConfig;
 }
 
 /**
@@ -173,6 +175,7 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
   }
 
   problems.push(...validateMutators(bundle.mutators, bundle.ruleset));
+  problems.push(...validateRoyale(bundle.royale));
 
   return problems;
 }

@@ -4,9 +4,13 @@ A mode for many players, 16 or more, free for all: each round's battle is fought
 up to eight, put together for that round, and the build and cannon phases are played on one's own
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
 is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
-later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built.
+later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
+BR1 done (2026-12-06).
 
-A mode of its own, like the campaign: never a change to versus rules or hashes.
+A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
+kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
+ready for release (the user's, 2026-12-06); a config test holds it off, so turning it on is a
+deliberate change.
 
 ## 1. The rules
 
@@ -49,18 +53,19 @@ A mode of its own, like the campaign: never a change to versus rules or hashes.
 
 ## 2. Islands and battlefields
 
-- **One island for the whole game**, generated once from the seed. `generateTerrain` retries a
-  failed layout with a new seed, so today the island could differ between player counts; the mode
-  needs the island's making split from laying out its copies, so every battlefield stamps the same
-  island.
+- **One island for the whole game**, generated once from the seed (`generateIsland`). A seed is
+  rejected only for the island itself, its area or its castles, never for a layout, so the island
+  was already the same at every count; BR1 split its making from laying out its copies
+  (`stampIslands`), and `generateTerrain` is the two in turn, its maps unchanged.
 - **Each player has their own orientation** (the user's): a mirroring (`flipX`, `flipY`), drawn from
-  the seed as the game begins and **kept the whole game**, so a player's island looks the same on
-  every battlefield. That is what lets the board be swapped unseen under the zoomed-in view (§6.2).
+  the seed as the game begins and **kept the whole game** (`dealOrientations`, one draw a player
+  in player order), so a player's island looks the same on every battlefield. That is what lets the board be swapped unseen under the zoomed-in view (§6.2).
 - **A battlefield is a predefined grid of blocks** (the user's): each slot takes a player's island in
   that player's orientation; whether the whole is symmetrical does not matter. `gridPlacements`
   already spaces boxes by their size and `minWaterGapTiles` and carries a flip per placement; here
-  the flip comes from the player, not the column. A grid for each count from 2 to 8, the short last
-  row centred as today; 3 on a grid too (the ring is a versus pattern).
+  the flip comes from the player, not the column (`gridLayout`, `boardTerrain`). A grid for each
+  count from 1 (a player's own board) to `battlefieldMax`, 8, in `royale.grids`, the short last row
+  centred as today; 3 on a grid too (two above, one below; the ring is a versus pattern).
 - **A slot** is drawn from the seed and the round.
 - **Moving an island is a block copy** at an offset, since its orientation travels with it.
 
@@ -205,7 +210,13 @@ No islands are animated apart.
 
 ## 7. Work packages
 
-- **BR1 — the island once, grids from players' orientations.** In `sim`; versus hashes unchanged.
+- **BR1 — the island once, grids from players' orientations — done** (2026-12-06).
+  `generateIsland` and `stampIslands` split from `generateTerrain`, `gridLayout` taking each
+  island's mirroring, and `sim/src/royale/battlefield.ts`: `dealOrientations` and `boardTerrain`;
+  the mode's config, `config/royale.default.json`, with `menuButton` off. Versus is untouched: the
+  printed maps of every pattern (1–8 players, teams of two at 6 and 8; three seeds) and eight bot
+  matches' hashes (3 players, teams of two at 6, 8 players with towers) are identical before and
+  after.
 - **BR2 — the coordinator and moving a player's state, headless.** A battle royale of bots in the
   harness, combat on battlefields and the rest on each player's own board; exact hashes, a player
   moved out and back unchanged, with every special tower on (§3.1). Measured: rounds and time against

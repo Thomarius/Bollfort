@@ -10,6 +10,7 @@ export * from './mutators.js';
 export * from './ai.js';
 export * from './tournament.js';
 export * from './campaign.js';
+export * from './royale.js';
 export * from './achievements.js';
 export * from './bundle.js';
 export * from './defaults.js';
