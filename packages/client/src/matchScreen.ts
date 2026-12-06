@@ -1651,9 +1651,7 @@ export async function runSession(
   const royaleCamera =
     royale === null
       ? null
-      : new RoyaleCamera(() =>
-          motionReduced() ? 0 : defaultConfigBundle.art.camera.islandAutoZoomMs,
-        );
+      : new RoyaleCamera(() => (motionReduced() ? 0 : defaultConfigBundle.art.camera.royaleZoomMs));
   let royaleClosed = false;
   let swapping = false;
   /** Where the own board shows the island, the window as it is. */
@@ -1702,21 +1700,37 @@ export async function runSession(
     fit();
   };
   /**
-   * The board waiting swapped in once it may be: onto a battlefield at once, the camera holding
-   * the island where the own board showed it; home only once the camera has closed on the island.
+   * The board waiting swapped in once it may be (docs/BATTLE_ROYALE.md §6.2, the preparation
+   * pause): a battlefield as late as lets the camera pull out before its "Fire!" banner, the pause
+   * spent on the own board, still, under a callout; home once the camera has closed on the island
+   * and the veil is over its neighbours. The looks are made in that still moment, in one go, never
+   * during play: a stall there, the board still and the banner the page's own, is not seen.
    */
   async function swapBoard(): Promise<void> {
     if (royale === null || swapping || royale.pendingKind === null) return;
+    const pending = royale.pendingState;
+    if (pending === null) return;
     if (royale.pendingKind === 'home' && !royaleClosed) return;
+    if (royale.pendingKind === 'battlefield') {
+      const ticks = (ms: number): number => Math.ceil((ms * pending.ruleset.tickRateHz) / 1000);
+      const art = defaultConfigBundle.art.camera;
+      const swapAt =
+        pending.phaseEndTick -
+        ticks(pending.ruleset.phases.transitionBannerMs) -
+        ticks(motionReduced() ? 0 : art.royaleZoomMs);
+      if (pending.tick < swapAt) return;
+    }
     swapping = true;
     const from = homeRect();
     const key = royale.pendingKey;
     palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
-    // The looks made ahead for this board, if they are ready; otherwise made now, in one go.
+    if (key !== null && !scene.spareReady(key)) await makeNextLooks();
+    // The looks made for this board; should the board not be the one foreseen, made the old way.
     if (key === null || !scene.useSpare(key)) {
       await scene.replaceLooks(await looksFor(scene.styles));
     }
     spareWanted = null;
+    spareMaking = null;
     if (cleaned) return;
     royale.takeBoard();
     terrainBoard = key;
@@ -1724,32 +1738,56 @@ export async function runSession(
     rebindBoard();
     if (royale.kind === 'battlefield' && from !== null) {
       royaleCamera?.enteredBattlefield(performance.now(), from);
-    } else royaleCamera?.enteredHome(performance.now());
+    } else {
+      royaleCamera?.enteredHome(performance.now());
+      hud.callout(t('royale.home'));
+    }
     swapping = false;
     // The banners' random looks being made were the old board's colours, and went with it.
     void prepareNextLooks();
   }
   /** What the next board's looks are being made for: its players, the fit and the styles. */
   let spareWanted: string | null = null;
+  let spareMaking: Promise<void> | null = null;
   /**
-   * The next board's looks made ahead, a little each frame, as soon as the board is known: the
-   * next battlefield once the round before is resolved, home through a battle (§6.2).
+   * The next board's looks made in one go (`Scene.prepareSpare`): the next battlefield, known
+   * since the round before was resolved, or home. Asked again while under way, the same making.
    */
-  function prepareSpare(): void {
-    if (royale === null || swapping) return;
-    const next = royale.next();
-    if (next === null) return;
+  function makeNextLooks(): Promise<void> {
+    const next = royale?.next() ?? null;
+    if (next === null) return Promise.resolve();
     const view = {
       ...fitBoard(next.state, globalThis.innerWidth, globalThis.innerHeight, barPx),
       top: barPx,
     };
     const styles = scene.styles;
     const want = `${next.key}@${view.tile},${view.originX},${view.originY}|${styles.build}/${styles.combat}`;
-    if (want === spareWanted) return;
+    if (want === spareWanted && spareMaking !== null) return spareMaking;
     spareWanted = want;
-    void looksFor(styles, next.colours)
-      .then((looks) => scene.prepareSpare(next.key, looks, next.state, view))
-      .catch((error: unknown) => console.error('royale: the next looks failed', error));
+    spareMaking = looksFor(styles, next.colours).then((looks) =>
+      scene.prepareSpare(next.key, looks, next.state, view, false),
+    );
+    return spareMaking;
+  }
+  /** The round whose pause before the battle has been announced. */
+  let pausedForRound = -1;
+  /**
+   * The pause before a battle begins as the person's cannon phase ends, on their own board,
+   * still: its callout, and the battlefield's looks made under it.
+   */
+  function preparationPause(): void {
+    if (royale === null || swapping || royale.kind !== 'home') return;
+    const state = session.state;
+    if (state.phase !== 'intermission' || state.pendingPhase !== 'combat') return;
+    if (pausedForRound === state.round) return;
+    const next = royale.next();
+    if (next === null) return;
+    pausedForRound = state.round;
+    const opponents = next.key.split(',').length - 1;
+    hud.callout(t('royale.toBattlefield', { n: opponents }));
+    void makeNextLooks().catch((error: unknown) =>
+      console.error('royale: the next looks failed', error),
+    );
   }
   let standingsKey = '';
 
@@ -1804,7 +1842,7 @@ export async function runSession(
 
     autopilot?.update(now);
     void swapBoard().catch((error: unknown) => console.error('royale: the swap failed', error));
-    prepareSpare();
+    preparationPause();
     perf.begin('sim');
     const events = session.advance(delta);
     if (!session.finished && session.state.round !== roundSeen) {

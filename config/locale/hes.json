@@ -1374,5 +1374,10 @@
   "royale.outFailed": "{name} — net zugemacht",
   "royale.won": "Du hast des Battle Royale gewunne!",
   "royale.out": "Des wars fer disch",
-  "royale.points": "{n} Punkte"
+  "royale.points": "{n} Punkte",
+  "royale.toBattlefield": {
+    "one": "Uff's Schlachtfeld — 1 Geschner",
+    "other": "Uff's Schlachtfeld — {n} Geschner"
+  },
+  "royale.home": "Zerick uff dei Insel"
 }

@@ -1598,6 +1598,7 @@
     "peekMs": 700,
     "islandZoomMs": 280,
     "islandAutoZoomMs": 3000,
+    "royaleZoomMs": 1500,
     "islandMarginTiles": 1,
     "islandZoomMax": 4
   },

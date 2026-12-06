@@ -1377,5 +1377,10 @@
   "royale.outFailed": "{name} — failed to seal",
   "royale.won": "You won the battle royale!",
   "royale.out": "You're out",
-  "royale.points": "{n} points"
+  "royale.points": "{n} points",
+  "royale.toBattlefield": {
+    "one": "To the battlefield — 1 opponent",
+    "other": "To the battlefield — {n} opponents"
+  },
+  "royale.home": "Back to your island"
 }

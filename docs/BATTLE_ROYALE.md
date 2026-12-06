@@ -358,6 +358,19 @@ No islands are animated apart.
   the player's island's box, faded in as the camera closes on the island at a battle's end, lifted
   off the own board's sea after the swap, and laid over a new battlefield, lifting as the camera
   pulls out, so the neighbours fade out and in rather than cut.
+  **The preparation pause** (the user's idea, 2026-12-06): the looks made a little each frame still
+  cost 15–60 ms frames in the cannon phase and the battle, where they are felt. Now a pause of
+  `royale.swapPauseMs` (1.5 s to begin with) is added by the coordinator to the intermission before
+  each battle and before each build phase — the same on every board, on the game's clock — and the
+  page makes the next board's looks only in still moments, in one go: on its own board as its cannon
+  phase ends, under a callout naming the opponents, and at a battle's end with the camera closed on
+  the island under the full veil, "Back to your island" called out after. The battlefield goes in
+  as late as lets the camera pull out before "Fire!" (`art.camera.royaleZoomMs`, 1.5 s, quicker
+  than the island zoom's 3 s, which left no room for the pause). Watched at 16 players: no frame
+  over 34 ms in a cannon phase, a build phase or a battle; the stalls, 250–370 ms, fall on the still
+  island or under the veil, the callout the page's own and moving through them; offline the bots'
+  plans after a swap home still give 150–300 ms frames before the "Rebuild" banner, for BR6's
+  workers. A game of 32 bots is about half a minute longer: 9.7 minutes on average, 3 games.
 - **BR6 — lobby, menu and offline.** The lobby's settings, Find a game, a battle royale against
   bots on one's own machine — its driver built in BR5, its bots to move into workers — and the
   online page, a room's boards through `RoyaleBoards`, the room sending each page its next board

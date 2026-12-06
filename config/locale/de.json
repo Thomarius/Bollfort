@@ -1374,5 +1374,10 @@
   "royale.outFailed": "{name} — nicht geschlossen",
   "royale.won": "Du hast das Battle Royale gewonnen!",
   "royale.out": "Du bist raus",
-  "royale.points": "{n} Punkte"
+  "royale.points": "{n} Punkte",
+  "royale.toBattlefield": {
+    "one": "Aufs Schlachtfeld — 1 Gegner",
+    "other": "Aufs Schlachtfeld — {n} Gegner"
+  },
+  "royale.home": "Zurück auf deine Insel"
 }

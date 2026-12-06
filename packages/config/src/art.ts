@@ -1319,6 +1319,13 @@ export const ArtConfigSchema = z
        * before combat or a castle to choose — calm, as the opening's pull out is.
        */
       islandAutoZoomMs: z.number().int().positive(),
+      /**
+       * A battle royale's moves between boards (docs/BATTLE_ROYALE.md §6.2): the camera closing on
+       * the player's island at a battle's end and pulling out onto the next battlefield, the veil
+       * over the neighbours fading with it. Quicker than the island zoom's calm pace, which would
+       * leave no room for the preparation pause before the next phase's banner.
+       */
+      royaleZoomMs: z.number().int().positive(),
       /** The sea kept round the island's box, in tiles, so its shore is not at the screen's edge. */
       islandMarginTiles: z.number().nonnegative(),
       /** The closest it goes, the whole map being 1, however few the islands. */

@@ -210,6 +210,11 @@ export class Royale {
 
   private ended = { tick: 0, round: 0 };
 
+  /** The preparation pause at each move between boards, in ticks (`royale.swapPauseMs`). */
+  private get pauseTicks(): number {
+    return Math.ceil((this.options.royale.swapPauseMs * this.ruleset.tickRateHz) / 1000);
+  }
+
   /** The players still in. */
   get alive(): RoyalePlayer[] {
     return this.players.filter((p) => p.out === null);
@@ -336,7 +341,8 @@ export class Royale {
           round: s.round,
           phase: 'intermission',
           pendingPhase: 'build',
-          phaseEndTick: s.phaseEndTick,
+          // The build phase after the preparation pause.
+          phaseEndTick: s.phaseEndTick + this.pauseTicks,
         });
         this.boards.push(home);
         result.added.push(home);
@@ -432,8 +438,9 @@ export class Royale {
     );
     if (!ready) return;
     const clock = this.boards[0]?.state as MatchState;
-    // The battle begins as the last of them would have begun it.
-    const phaseEndTick = Math.max(clock.tick + 1, ...this.boards.map((b) => b.state.phaseEndTick));
+    // The battle begins as the last of them would have begun it, after the preparation pause.
+    const phaseEndTick =
+      Math.max(clock.tick + 1, ...this.boards.map((b) => b.state.phaseEndTick)) + this.pauseTicks;
     // Decided at the resolution before (`planNext`): the same draw, the standings unchanged since.
     const groups = this.next ?? [];
     const homes = [...this.boards];

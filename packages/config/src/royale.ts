@@ -66,6 +66,14 @@ export const RoyaleConfigSchema = z.strictObject({
     stepsPerTick: z.number().int().positive(),
   }),
   /**
+   * The preparation pause at every move between boards (BATTLE_ROYALE §6.2, the user's,
+   * 2026-12-06): added to the intermission before each battle and before each build phase, so
+   * that a page makes the next board's looks under a banner, the board still, rather than during
+   * play; the same for every board, on the game's clock. 1.5 s to begin with, to be judged in play
+   * and measured on the slowest machine, the Steam Deck.
+   */
+  swapPauseMs: z.number().int().nonnegative(),
+  /**
    * A room's table as it opens (BATTLE_ROYALE §6.3, BR4): its players, people and bots, which the
    * host may set within `minPlayers` and `maxPlayers`, and the range each bot's level is drawn
    * from, uniformly, as in a new tournament. The mode is meant for 16 and more; a smaller table is

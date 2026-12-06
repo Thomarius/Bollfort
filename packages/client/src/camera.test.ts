@@ -11,6 +11,7 @@ const art = {
   peekMs: 500,
   islandZoomMs: 300,
   islandAutoZoomMs: 3000,
+  royaleZoomMs: 1500,
   islandMarginTiles: 1,
   islandZoomMax: 4,
 };

@@ -771,11 +771,12 @@ export class Scene {
     looks: Record<Look, SceneLook>,
     preview: MatchState,
     view: ViewTransform,
+    gradual = true,
   ): Promise<void> {
     if (this.destroyed) return;
     const run = ++this.spareRuns;
     const generation = this.generation;
-    const pace = pacer();
+    const pace: Pace = gradual ? pacer() : async () => {};
     const old = this.spare;
     this.spare = null;
     if (old !== null) for (const slot of new Set(Object.values(old.slots))) this.drop(slot);
