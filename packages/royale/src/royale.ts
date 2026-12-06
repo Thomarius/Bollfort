@@ -121,6 +121,8 @@ export class Royale {
   /** Who began the round being resolved. */
   private began: number[] = [];
   private met: Opponents = new Map();
+  /** The next battle's battlefields, decided at the resolution before it; null once over. */
+  private next: number[][] | null = null;
   private nextBoardId = 0;
   private digest = 0x811c9dc5;
   private readonly island: GeneratedIsland;
@@ -144,6 +146,56 @@ export class Royale {
     // The opening: each player chooses a castle and places the opening guns on their own board.
     this.boards = this.players.map((player) =>
       this.board('home', [player.id], [null], { tick: 0, round: 0, phase: 'intermission' }),
+    );
+    this.planNext(0);
+  }
+
+  /**
+   * The battlefields the next battle is fought on, each the game's players by seat: decided as
+   * the round before it is resolved, the standings final then, so that a page knows its next board
+   * a whole cannon phase ahead and can make its looks in good time (docs/BATTLE_ROYALE.md §6.2).
+   * Null once the game is over.
+   */
+  get nextBattlefields(): readonly (readonly number[])[] | null {
+    return this.next;
+  }
+
+  /**
+   * A board of these players as it will be laid out — its terrain and islands, nothing on them —
+   * for a page to make the next board's looks before it exists. Touches nothing of the game.
+   */
+  preview(members: readonly number[]): MatchState {
+    return buildBoard({
+      seed: this.seed,
+      ruleset: this.ruleset,
+      terrainConfig: this.options.terrainConfig,
+      royale: this.options.royale,
+      island: this.island,
+      seats: members.map((id) => ({
+        orientation: (this.players[id] as RoyalePlayer).orientation,
+        carry: null,
+        name: (this.options.entrants[id] as RoyaleEntrant).name,
+        isBot: (this.options.entrants[id] as RoyaleEntrant).isBot,
+        special: null,
+      })),
+      tick: 0,
+      round: 0,
+      phase: 'intermission',
+      pendingPhase: null,
+      phaseEndTick: 0,
+    });
+  }
+
+  /** The next battle's battlefields, from the standings after `round`'s resolution. */
+  private planNext(round: number): void {
+    const ranked = rank(this.seed, round, this.alive).map((p) => p.id);
+    this.next = group(
+      this.seed,
+      round + 1,
+      this.options.royale.grouping,
+      this.options.royale.battlefieldMax,
+      ranked,
+      this.met,
     );
   }
 
@@ -346,7 +398,9 @@ export class Royale {
           this.began.map((id) => this.players[id] as RoyalePlayer),
         )[0] as RoyalePlayer);
       this.finish(result, winner.id);
+      return;
     }
+    this.planNext(round);
   }
 
   private out(result: RoyaleStep, id: number, round: number, by: OutBy): void {
@@ -366,6 +420,7 @@ export class Royale {
     for (const board of [...this.boards]) this.take(result, board);
     this.winner = winner;
     this.finished = true;
+    this.next = null;
   }
 
   /** Every home board through its cannon phase: the survivors dealt onto the next battlefields. */
@@ -379,16 +434,8 @@ export class Royale {
     const clock = this.boards[0]?.state as MatchState;
     // The battle begins as the last of them would have begun it.
     const phaseEndTick = Math.max(clock.tick + 1, ...this.boards.map((b) => b.state.phaseEndTick));
-    const round = clock.round + 1;
-    const ranked = rank(this.seed, clock.round, this.alive).map((p) => p.id);
-    const groups = group(
-      this.seed,
-      round,
-      this.options.royale.grouping,
-      this.options.royale.battlefieldMax,
-      ranked,
-      this.met,
-    );
+    // Decided at the resolution before (`planNext`): the same draw, the standings unchanged since.
+    const groups = this.next ?? [];
     const homes = [...this.boards];
     const carries = new Map<number, PlayerCarry>();
     for (const home of homes) carries.set(home.members[0] as number, carryOut(home.state, 0));

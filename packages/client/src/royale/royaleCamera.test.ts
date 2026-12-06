@@ -34,6 +34,9 @@ describe("a battle royale's camera", () => {
     camera.enteredBattlefield(0, homeRect);
     const first = camera.frame(0, frame(false));
     expect(islandOnScreen(first.placement).x).toBeCloseTo(homeRect.x);
+    // The neighbours veiled as it goes in, revealed as the camera pulls out.
+    expect(first.veil).toBe(1);
+    expect(camera.frame(500, frame(false)).veil).toBeCloseTo(0.5);
     const half = camera.frame(500, frame(false)).placement;
     expect(half?.zoom).toBeGreaterThan(1);
     expect(half?.zoom).toBeLessThan(first.placement?.zoom ?? 0);
@@ -45,19 +48,26 @@ describe("a battle royale's camera", () => {
     const camera = new RoyaleCamera(() => 1000);
     const start = camera.frame(100, frame(true));
     expect(start.closed).toBe(false);
+    expect(start.veil).toBe(0);
     expect(islandOnScreen(start.placement).w).toBeCloseTo(boxRect(battlefield, box).w);
     expect(camera.frame(600, frame(true)).closed).toBe(false);
     const there = camera.frame(1100, frame(true));
     expect(there.closed).toBe(true);
+    expect(there.veil).toBe(1);
     expect(islandOnScreen(there.placement).x).toBeCloseTo(homeRect.x);
     expect(islandOnScreen(there.placement).w).toBeCloseTo(homeRect.w);
   });
 
-  it('shows the own board whole', () => {
+  it('shows the own board whole, the veil lifting off its sea after a swap', () => {
     const camera = new RoyaleCamera(() => 1000);
     expect(camera.frame(0, { ...frame(false), kind: 'home' })).toEqual({
       placement: null,
       closed: true,
+      veil: 0,
     });
+    camera.enteredHome(0);
+    expect(camera.frame(0, { ...frame(false), kind: 'home' }).veil).toBe(1);
+    expect(camera.frame(250, { ...frame(false), kind: 'home' }).veil).toBeCloseTo(0.5);
+    expect(camera.frame(600, { ...frame(false), kind: 'home' }).veil).toBe(0);
   });
 });

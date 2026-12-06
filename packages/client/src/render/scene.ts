@@ -114,6 +114,11 @@ interface Slot {
   warming: Container[][];
   /** Whether its effects have been drawn and rendered once, unseen (`prime`). */
   effectsPrimed: boolean;
+  /**
+   * The board and fit its terrain was drawn for in advance, a battle royale's next board
+   * (`prepareSpare`), so its swapping in does not draw it again; null for any other drawing.
+   */
+  terrainKey?: string | null;
 }
 
 /**
@@ -226,6 +231,19 @@ export class Scene {
   /** Counts changes of looks from the pause menu, which a preparation under way gives way to. */
   private generation = 0;
   /**
+   * A battle royale's looks for its next board (docs/BATTLE_ROYALE.md §6.2), made a little each
+   * frame before that board exists — in its players' colours, its terrain drawn and rendered once
+   * — so that the swap puts them in at once (`useSpare`) rather than making them in one frame.
+   */
+  private spare: { key: string; slots: Record<Look, Slot>; ready: boolean } | null = null;
+  /** Changes of the spare's making, a newer one giving the older up. */
+  private spareRuns = 0;
+  /**
+   * The sea laid over everything but the player's island as a battle royale's boards swap
+   * (§6.2), its neighbours faded out before and in after; under the flourishes.
+   */
+  private readonly veil = new Graphics();
+  /**
    * Whether the scene has been taken down. A look made in the background over frames
    * (`prepare`) outlives the frame loop: with Random looks it can still be going when a match
    * ends, and one going on into the destroyed renderer was the error a tournament's last
@@ -291,6 +309,7 @@ export class Scene {
     this.app.stage.addChild(this.cameraRoot);
     this.cameraRoot.addChild(this.towers.root);
     this.towers.root.addChild(this.sea.root);
+    this.cameraRoot.addChild(this.veil);
     this.cameraRoot.addChild(this.flourishes.board);
     this.app.stage.addChild(this.flourishes.screen);
 
@@ -723,10 +742,134 @@ export class Scene {
     return { x, y };
   }
 
-  drawTerrain(state: MatchState): void {
+  /**
+   * `board` names the board for a battle royale (its players): a look whose terrain was drawn
+   * for it in advance at this fit (`prepareSpare`) is not drawn again.
+   */
+  drawTerrain(state: MatchState, board?: string): void {
     this.board.state = state;
-    this.paint('terrain', (slot) => slot.theme.drawTerrain(state, this.view));
+    const key = board === undefined ? null : this.terrainKey(board, this.view);
+    this.paint('terrain', (slot) => {
+      if (key !== null && slot.terrainKey === key) return;
+      slot.terrainKey = null;
+      slot.theme.drawTerrain(state, this.view);
+    });
   }
+
+  private terrainKey(board: string, view: FittedView): string {
+    return `${board}@${view.tile},${view.originX},${view.originY}`;
+  }
+
+  /**
+   * Makes the looks for a battle royale's next board, a frame's share at a time: each look's
+   * theme, its terrain drawn for `preview` — the board laid out with nothing on it — at the fit
+   * it will have, and rendered once offscreen. A newer call gives an older one up; a swap that
+   * comes first makes its looks the old way (`replaceLooks`).
+   */
+  async prepareSpare(
+    key: string,
+    looks: Record<Look, SceneLook>,
+    preview: MatchState,
+    view: ViewTransform,
+  ): Promise<void> {
+    if (this.destroyed) return;
+    const run = ++this.spareRuns;
+    const generation = this.generation;
+    const pace = pacer();
+    const old = this.spare;
+    this.spare = null;
+    if (old !== null) for (const slot of new Set(Object.values(old.slots))) this.drop(slot);
+    const wanted = async (): Promise<boolean> => {
+      await pace();
+      return !this.destroyed && run === this.spareRuns && generation === this.generation;
+    };
+    const build = await this.slotFor(looks.build, pace);
+    const combat = looks.combat === looks.build ? build : await this.slotFor(looks.combat, pace);
+    const made = new Set([build, combat]);
+    const giveUp = (): void => {
+      if (!this.destroyed) for (const slot of made) this.drop(slot);
+    };
+    if (!(await wanted())) return giveUp();
+    const terrainKey = this.terrainKey(key, view);
+    for (const slot of made) {
+      while (!withDrawBudget(SHARE_MS, () => slot.theme.drawTerrain(preview, view))) {
+        if (!(await wanted())) return giveUp();
+      }
+      for (const chain of this.warmChains(slot, 'terrain')) {
+        if (!(await wanted())) return giveUp();
+        this.warmChain(slot, chain);
+      }
+      slot.terrainKey = terrainKey;
+      slot.stale = new Set(['territory', 'structures']);
+    }
+    if (!(await wanted())) return giveUp();
+    this.spare = { key, slots: { build, combat }, ready: true };
+  }
+
+  /** Whether the looks for this next board are made. */
+  spareReady(key: string): boolean {
+    return this.spare?.ready === true && this.spare.key === key;
+  }
+
+  /**
+   * The looks made for this board put in place of the current ones, which are thrown away with
+   * any being prepared for a banner (made in the old board's colours); false where none are
+   * ready for it.
+   */
+  useSpare(key: string): boolean {
+    const spare = this.spare;
+    if (spare === null || !spare.ready || spare.key !== key || this.destroyed) return false;
+    this.spare = null;
+    this.generation++;
+    const old = this.all();
+    this.pending = {};
+    this.slots = spare.slots;
+    for (const slot of this.all()) this.paintBackdrop(slot);
+    this.applyVisibility();
+    // Off the stage now; thrown away one a frame after (`render`), not in the swap's frame.
+    this.retiring.push(...old.filter((slot) => !this.all().includes(slot)));
+    return true;
+  }
+
+  /** Looks put out of use by a swap, to be thrown away a frame at a time. */
+  private retiring: Slot[] = [];
+
+  /**
+   * The sea over everything but a box of tiles, `alpha` of it: a battle royale's swap, the
+   * neighbours faded out before it and in after. Null, or 0, for none.
+   */
+  setVeil(
+    box: { minX: number; minY: number; maxX: number; maxY: number } | null,
+    alpha: number,
+  ): void {
+    if (box === null || alpha <= 0) {
+      this.veil.visible = false;
+      return;
+    }
+    const { tile, originX, originY, width, height } = this.view;
+    const colour = hex(this.slots[this.shown.to].art.palette.waterMid);
+    // Drawn again only when what it covers changes; a fade changes its alpha alone.
+    const key = `${box.minX},${box.minY},${box.maxX},${box.maxY}@${tile},${originX},${originY},${width},${height}:${colour}`;
+    this.veil.alpha = Math.min(1, alpha);
+    this.veil.visible = true;
+    if (key === this.veilKey) return;
+    this.veilKey = key;
+    clearDrawn(this.veil);
+    const margin = this.art.generators.fx.shakePx;
+    // The window, beyond the board's edges, with the box cut out: the camera may zoom out from it.
+    const far = Math.max(width, height) * 4;
+    this.veil.rect(-far - margin, -far - margin, width + 2 * far, height + 2 * far);
+    this.veil.fill({ color: colour });
+    this.veil.rect(
+      originX + box.minX * tile,
+      originY + box.minY * tile,
+      (box.maxX - box.minX + 1) * tile,
+      (box.maxY - box.minY + 1) * tile,
+    );
+    this.veil.cut();
+  }
+
+  private veilKey = '';
 
   /**
    * Territory, one board per look: the build look's as the board stands, the combat
@@ -1110,6 +1253,8 @@ export class Scene {
    * anything else renders.
    */
   render(): void {
+    const retired = this.retiring.shift();
+    if (retired !== undefined) this.drop(retired);
     const split = this.splitLine();
     const gl = this.gl();
     if (split === null || gl === undefined) {
@@ -1288,6 +1433,9 @@ export class Scene {
     this.flourishes.destroy();
     this.generation++;
     this.pending = {};
+    this.spare = null;
+    this.spareRuns++;
+    this.retiring = [];
     this.warmTarget?.destroy(true);
     this.warmTarget = null;
     this.app.destroy(true);

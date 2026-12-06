@@ -153,6 +153,28 @@ export class LocalRoyale {
     return board === undefined ? null : { state: board.state, members: board.members };
   }
 
+  /**
+   * The board the person goes to next, as soon as it is known, laid out with nothing on it: the
+   * next battlefield once the round before is resolved, home through a battle. For the screen to
+   * make its looks in good time (docs/BATTLE_ROYALE.md §6.2). Null once out or over.
+   */
+  get next(): { key: string; members: readonly number[]; state: MatchState } | null {
+    if (this.finished) return null;
+    // The board after the one shown: a battlefield waiting to be taken is the next one still.
+    const members =
+      this.board.kind === 'battlefield'
+        ? [this.you]
+        : (this.game.nextBattlefields?.find((g) => g.includes(this.you)) ?? null);
+    if (members === null) return null;
+    const key = members.join(',');
+    if (this.preview?.key !== key) {
+      this.preview = { key, members, state: this.game.preview(members) };
+    }
+    return this.preview;
+  }
+
+  private preview: { key: string; members: readonly number[]; state: MatchState } | null = null;
+
   /** The kind of the board waiting for the screen, or null. */
   get pendingKind(): BoardKind | null {
     return this.pending?.board.kind ?? null;

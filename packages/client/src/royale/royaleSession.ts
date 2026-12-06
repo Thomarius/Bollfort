@@ -19,6 +19,13 @@ export interface RoyaleSession {
   readonly pendingKind: BoardKind | null;
   /** The board waiting for the screen, for its looks to be made before it is swapped in. */
   readonly pendingState: MatchState | null;
+  /**
+   * The board after the one shown, as soon as it is known: its key (its players), laid out with
+   * nothing on it, and its colours — for its looks to be made ahead, a little each frame.
+   */
+  next(): { key: string; state: MatchState; colours: number[] } | null;
+  /** The key of the board waiting to be swapped in, as `next` names it; null for none. */
+  readonly pendingKey: string | null;
   /** The waiting board swapped in, `Session.state` and `humanPlayer` its from now. */
   takeBoard(): boolean;
   /**
@@ -49,6 +56,15 @@ export function localRoyaleSession(local: LocalRoyale): Session {
     },
     get pendingState() {
       return local.pendingBoard?.state ?? null;
+    },
+    next: () => {
+      const next = local.next;
+      return next === null
+        ? null
+        : { key: next.key, state: next.state, colours: seatColours(next.members, local.you) };
+    },
+    get pendingKey() {
+      return local.pendingBoard?.members.join(',') ?? null;
     },
     takeBoard: () => local.takeBoard(),
     colours: (pending = false) =>

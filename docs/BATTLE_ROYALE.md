@@ -340,9 +340,28 @@ No islands are animated apart.
   after the board is ready, over 100 before its build phase opens. At three times speed the
   autopilot lost its first round, the swap's real time being the same. Online play of it (a room's
   `board` messages through `RoyaleBoards`) is BR6's, with the lobby.
+  **The swaps made smooth** (the user's first test, 2026-12-06: the freeze at every swap broke
+  the game's flow, and the cut round the island showed). Measured, the freeze was the looks made
+  again in the new board's colours in one frame, 190–260 ms, its terrain and walls drawn whole,
+  10–40 ms, and offline the bots all beginning their build plans after a swap home, 30–90 ms a
+  frame for a second. Now **the next board is known ahead**: the coordinator decides the next
+  battlefields as the round before is resolved, the standings final then, rather than as combat
+  begins — the same draw, every game hash for hash as before (`Royale.nextBattlefields`, and
+  `preview`, a board laid out with nothing on it). The page makes the next board's looks a frame's
+  share at a time — the theme, the terrain drawn at the fit it will have and rendered once
+  (`Scene.prepareSpare`) — through the cannon phase for a battlefield and through the battle for
+  home, puts them in at the swap at once (`useSpare`; the looks the old way if they are not ready)
+  and throws the old away a frame at a time after. A swap's frame went from 230–420 ms to 44–66 ms,
+  most of it the first render of the new board's walls; the terrain's pieces while the looks are
+  made are 15–60 ms, as a random look's are in versus. Left: the offline bots' planning after a swap
+  home, for their workers (BR6). **A veil** (`Scene.setVeil`): the look's sea over everything but
+  the player's island's box, faded in as the camera closes on the island at a battle's end, lifted
+  off the own board's sea after the swap, and laid over a new battlefield, lifting as the camera
+  pulls out, so the neighbours fade out and in rather than cut.
 - **BR6 — lobby, menu and offline.** The lobby's settings, Find a game, a battle royale against
   bots on one's own machine — its driver built in BR5, its bots to move into workers — and the
-  online page, a room's boards through `RoyaleBoards`. And **the bots' strength back**: their planning on more cores (worker
+  online page, a room's boards through `RoyaleBoards`, the room sending each page its next board
+  as it is decided (`nextBattlefields`) for its looks to be made ahead. And **the bots' strength back**: their planning on more cores (worker
   threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
   as in versus at the counts a room allows (§5) — bots will fill many of these games.
 - **BR7 — the users' play.**

@@ -278,19 +278,25 @@ export async function runSession(
     useMatchShapes(matchShapes(art, palette.state, palette.colours));
   };
   usePalette();
-  const lookFor = async (style: ArtStyle): Promise<SceneLook> => {
+  const lookFor = async (
+    style: ArtStyle,
+    colours: readonly number[] | undefined = palette.colours,
+  ): Promise<SceneLook> => {
     const own = styleArt(art, style);
     return {
       theme: await createTheme(style, setup.seed),
-      art: { ...own, players: matchPalette(own, palette.state, palette.colours) },
+      art: { ...own, players: matchPalette(own, palette.state, colours) },
     };
   };
   // One theme when both looks are the same style, so the wipe has nothing to change.
-  const looksFor = async (chosen: Record<Look, ArtStyle>): Promise<Record<Look, SceneLook>> => {
-    const build = await lookFor(chosen.build);
+  const looksFor = async (
+    chosen: Record<Look, ArtStyle>,
+    colours: readonly number[] | undefined = palette.colours,
+  ): Promise<Record<Look, SceneLook>> => {
+    const build = await lookFor(chosen.build, colours);
     return {
       build,
-      combat: chosen.combat === chosen.build ? build : await lookFor(chosen.combat),
+      combat: chosen.combat === chosen.build ? build : await lookFor(chosen.combat, colours),
     };
   };
   await scene.init(canvas, await looksFor(opening), art);
@@ -553,6 +559,8 @@ export async function runSession(
    * buttons, a little in from the edges — so nothing of the island is under the HUD.
    */
   let zoomFrame: Rect = { x: 0, y: 0, w: 1, h: 1 };
+  /** A battle royale's board shown, by its players, whose terrain may have been drawn ahead. */
+  let terrainBoard: string | null = null;
   const fit = (): void => {
     scene.resize(session.state, globalThis.innerWidth, globalThis.innerHeight, barPx);
     const pad = 8;
@@ -564,7 +572,7 @@ export async function runSession(
       w: Math.max(1, globalThis.innerWidth - 2 * pad),
       h: Math.max(1, bottom - pad - (barPx + pad)),
     };
-    scene.drawTerrain(session.state);
+    scene.drawTerrain(session.state, terrainBoard ?? undefined);
     board.drawFloodedTerritory(performance.now());
     board.drawBoard();
   };
@@ -1671,6 +1679,7 @@ export async function runSession(
       homeRect: home,
     });
     royaleClosed = shot.closed;
+    scene.setVeil(box, motionReduced() ? 0 : shot.veil);
     return shot.placement;
   }
   /** Everything measured from a board, measured again from the one just swapped in. */
@@ -1701,16 +1710,46 @@ export async function runSession(
     if (royale.pendingKind === 'home' && !royaleClosed) return;
     swapping = true;
     const from = homeRect();
+    const key = royale.pendingKey;
     palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
-    await scene.replaceLooks(await looksFor(scene.styles));
+    // The looks made ahead for this board, if they are ready; otherwise made now, in one go.
+    if (key === null || !scene.useSpare(key)) {
+      await scene.replaceLooks(await looksFor(scene.styles));
+    }
+    spareWanted = null;
     if (cleaned) return;
     royale.takeBoard();
+    terrainBoard = key;
     usePalette();
     rebindBoard();
     if (royale.kind === 'battlefield' && from !== null) {
       royaleCamera?.enteredBattlefield(performance.now(), from);
-    } else royaleCamera?.enteredHome();
+    } else royaleCamera?.enteredHome(performance.now());
     swapping = false;
+    // The banners' random looks being made were the old board's colours, and went with it.
+    void prepareNextLooks();
+  }
+  /** What the next board's looks are being made for: its players, the fit and the styles. */
+  let spareWanted: string | null = null;
+  /**
+   * The next board's looks made ahead, a little each frame, as soon as the board is known: the
+   * next battlefield once the round before is resolved, home through a battle (§6.2).
+   */
+  function prepareSpare(): void {
+    if (royale === null || swapping) return;
+    const next = royale.next();
+    if (next === null) return;
+    const view = {
+      ...fitBoard(next.state, globalThis.innerWidth, globalThis.innerHeight, barPx),
+      top: barPx,
+    };
+    const styles = scene.styles;
+    const want = `${next.key}@${view.tile},${view.originX},${view.originY}|${styles.build}/${styles.combat}`;
+    if (want === spareWanted) return;
+    spareWanted = want;
+    void looksFor(styles, next.colours)
+      .then((looks) => scene.prepareSpare(next.key, looks, next.state, view))
+      .catch((error: unknown) => console.error('royale: the next looks failed', error));
   }
   let standingsKey = '';
 
@@ -1765,6 +1804,7 @@ export async function runSession(
 
     autopilot?.update(now);
     void swapBoard().catch((error: unknown) => console.error('royale: the swap failed', error));
+    prepareSpare();
     perf.begin('sim');
     const events = session.advance(delta);
     if (!session.finished && session.state.round !== roundSeen) {

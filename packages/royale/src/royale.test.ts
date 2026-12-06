@@ -113,7 +113,11 @@ function playGame(seed: number): Royale {
       const bots = tables.get(board.id) as Bot[];
       takeBotTurns(board.state, rng, (p) => bots[p]);
     }
+    // The battlefields decided at the resolution before are the ones the next battle is on.
+    const planned = royale.nextBattlefields?.map((g) => [...g]) ?? null;
     const result = royale.step();
+    const fields = result.added.filter((b) => b.kind === 'battlefield');
+    if (fields.length > 0) expect(fields.map((b) => b.members)).toEqual(planned);
     result.removed.forEach((id) => tables.delete(id));
     result.added.forEach(seat);
   }

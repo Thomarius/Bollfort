@@ -64,6 +64,8 @@ export class RoyaleCamera {
   private out: { from: Rect; at: number } | null = null;
   /** The close in on the island at a battle's end, since when. */
   private closeAt: number | null = null;
+  /** The own board taken in, since when: the veil lifts off its sea. */
+  private homeAt: number | null = null;
 
   constructor(private readonly durationMs: () => number) {}
 
@@ -71,38 +73,57 @@ export class RoyaleCamera {
   enteredBattlefield(now: number, homeRect: Rect): void {
     this.out = { from: homeRect, at: now };
     this.closeAt = null;
+    this.homeAt = null;
   }
 
-  /** The own board taken in: shown whole. */
-  enteredHome(): void {
+  /** The own board taken in: shown whole, the veil lifting off it. */
+  enteredHome(now: number): void {
     this.out = null;
     this.closeAt = null;
+    this.homeAt = now;
   }
 
   /**
-   * The camera for this frame, or null for the board seen whole; and whether it stands where the
-   * own board will show the island, so that the own board may be swapped in.
+   * The camera for this frame, or null for the board seen whole; whether it stands where the own
+   * board will show the island, so that the own board may be swapped in; and how much of the veil
+   * lies over everything but the island, 0 to 1 — the neighbours faded out as the camera closes
+   * in, in as it pulls out, and the own board's sea faded in after a swap.
    */
-  frame(now: number, at: RoyaleFrame): { placement: CameraPlacement | null; closed: boolean } {
-    if (at.kind === 'home' || at.box === null) return { placement: null, closed: true };
+  frame(
+    now: number,
+    at: RoyaleFrame,
+  ): { placement: CameraPlacement | null; closed: boolean; veil: number } {
     const ms = Math.max(1, this.durationMs());
+    if (at.kind === 'home' || at.box === null) {
+      const t = this.homeAt === null ? 1 : (now - this.homeAt) / (ms / 2);
+      if (t >= 1) this.homeAt = null;
+      return { placement: null, closed: true, veil: 1 - smoothstep(t) };
+    }
     const whole = boxRect(at.view, at.box);
     if (at.battleOver) {
       this.out = null;
       this.closeAt ??= now;
       const t = (now - this.closeAt) / ms;
       const rect = towardsRect(whole, at.homeRect, t);
-      return { placement: placementFor(at.view, at.box, rect), closed: t >= 1 };
+      return {
+        placement: placementFor(at.view, at.box, rect),
+        closed: t >= 1,
+        veil: smoothstep(t),
+      };
     }
     if (this.out !== null) {
       const t = (now - this.out.at) / ms;
       if (t >= 1) {
         this.out = null;
-        return { placement: null, closed: false };
+        return { placement: null, closed: false, veil: 0 };
       }
       const rect = towardsRect(this.out.from, whole, t);
-      return { placement: placementFor(at.view, at.box, rect), closed: false };
+      return {
+        placement: placementFor(at.view, at.box, rect),
+        closed: false,
+        veil: 1 - smoothstep(t),
+      };
     }
-    return { placement: null, closed: false };
+    return { placement: null, closed: false, veil: 0 };
   }
 }
