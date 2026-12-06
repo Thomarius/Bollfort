@@ -981,6 +981,13 @@ export const RulesetSchema = z
     campaign: CampaignLevelSchema.optional(),
 
     /**
+     * A battle royale's board (docs/BATTLE_ROYALE.md §3): a battlefield, or a player's own island
+     * between battles. Its coordinator alone decides who is out and who wins, so the board never
+     * ends the match itself, and one player may play on it. Absent in versus play and a campaign.
+     */
+    royale: z.literal(true).optional(),
+
+    /**
      * The mutators these rules were made with (docs/MUTATORS.md), by id in the config's order:
      * only their names, for the screens and the recording's header — what each changes is
      * already in the values above, which are all the simulation reads. None by default, so
@@ -988,8 +995,8 @@ export const RulesetSchema = z
      */
     mutators: z.array(MutatorIdSchema).default([]),
   })
-  .refine((r) => r.players.min >= 2 || r.campaign !== undefined, {
-    message: 'players.min may be 1 only in a campaign',
+  .refine((r) => r.players.min >= 2 || r.campaign !== undefined || r.royale !== undefined, {
+    message: "players.min may be 1 only in a campaign or on a battle royale's board",
     path: ['players', 'min'],
   })
   .refine((r) => r.players.max >= r.players.min, {

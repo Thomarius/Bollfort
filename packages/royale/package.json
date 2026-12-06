@@ -1,0 +1,19 @@
+{
+  "name": "@bollfort/royale",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bollfort/config": "*",
+    "@bollfort/sim": "*"
+  },
+  "devDependencies": {
+    "@bollfort/ai": "*"
+  }
+}

@@ -5,7 +5,7 @@ up to eight, put together for that round, and the build and cannon phases are pl
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
 is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
 later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
-BR1 done (2026-12-06).
+BR1 and BR2 done (2026-12-06).
 
 A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
 kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
@@ -39,6 +39,12 @@ deliberate change.
 
   Doubling the players adds about two rounds. If the last small rounds drag, `cutShare` may grow as
   the field shrinks: a value, not a change of design.
+
+  **Measured in BR2** (bots of Levels 3–8): Sudden Death takes more than the cut, so games are
+  shorter than the table — 32 players **10.4–10.9 rounds, 9.3–9.7 minutes of play**, about 18 out
+  by failing to seal and 13 by the cut; 64 players 11.8 rounds, 10.6 minutes. **The last small
+  rounds do not drag**: from five players left a game ends within about three rounds, sometimes
+  with everyone left failing at once.
 
 - **Ranking** is by points over the whole game (one round's gain is too noisy: about 150 a round
   with a deviation of about 90), then the last round's points, then a draw from the seed.
@@ -91,34 +97,54 @@ deliberate change.
 - **No board ends the game on its own**: a one-player board would declare its player the last
   standing, a battlefield whoever outlasts it. The coordinator alone decides who is out and who
   wins; the boards' own end of match is switched off in the mode.
-- **Grouping**, a config switch (`grouping`), to be measured in BR2: `random` (always the first
+- **Grouping**, a config switch (`grouping`), measured in BR2 (§7): `random` (always the first
   round), `avoidRepeats` (random without last round's opponents; the expected default, for the
   variance the user wants), `swiss`, `byPoints`.
 - **A player's state is moved exactly**, twice a round (battlefield to own board, own board to
   the next battlefield), by one function: the island's walls, rubble, cannons, castles and crown;
   score, the piece schedule, the counts the phases keep, statistics the achievements read; and the
   special towers' (§3.1). Every feature that adds per-player state must add it here too, or it
-  desyncs; a test moving a player out and back must give the same hash. Players are numbered afresh
-  on each board, and the room tells each connection which player it has become, as it does today.
+  desyncs. Players are numbered afresh on each board, and the room tells each connection which
+  player it has become, as it does today. **Built in BR2** (`sim/src/royale/move.ts`): `carryOut`
+  reads a player's part of a board in their island's own frame — the tiles of its box as it lies,
+  every gun and tower, the castles by their place on the island, the freezes and the wall lost for
+  the Architects — and `buildBoard` lays carries down on a new board, an ordinary `createMatch` given
+  its terrain, at the game's clock. It refuses what it cannot carry whole: a shot or wave in the
+  air, a tile of the island owned by another. **Out and back is exact**: a board built from the
+  carries of a board the move made is that board hash for hash; against the board the players came
+  from, only the guns' numbering differs — a match numbers them as they are placed, every player's
+  in turn, a board player by player (`move.test.ts`). The coordinator can check every move so
+  (`checkMoves`), and the soaks did (§7).
+- **Every board shares the game's clock**: its tick and its round, so a freeze's thaw or a
+  phase's end means the same on every board, and nothing carried needs its ticks remapped.
+- **A player on their own island waits before the battle** (BR2, in the sim, on a battle
+  royale's one-player board only): the intermission before combat never ends there, so a player
+  whose cannon phase ended early does not start a battle alone. Every home board ready, the
+  survivors are dealt onto battlefields that begin as the last home board's intermission would
+  have ended.
+- **Who failed and the cut wait for every home board's resolution**: the home boards' build
+  phases begin as their battlefield's last shot is down, so a few seconds apart.
 - **Determinism**: each board is an ordinary deterministic match; the regrouping is computed from
-  the seed and the standings. State hashes are checked per board, as now.
+  the seed and the standings. State hashes are checked per board, as now; the coordinator's
+  fingerprint folds in each board's hash as it is taken down (`Royale.hash`).
 
 ### 3.1 The special towers' state
 
-The towers bring state of several kinds, and moving it is most of what they add to the mode:
+Checked against `MatchState` in BR2, and every move of six games of 32 bots with towers carried
+whole (§7):
 
-- **On the island**: the towers bought (three at most), the tower each player brings, a Drone
-  Tower's drones and their anchor.
-- **The phase's counts**: once a round, the cannons a round earns that pay for one.
-- **Laid on another's island**: a Frost Cannon's freezes are a list on the match (`frozen`), each a
-  tile index and a thaw tick, made in combat on the target's island and lasting into its build. On
-  the move to the target's own board each must be carried with that island, its tile remapped and
-  its tick made relative to the new board's clock.
-- **Kept through combat only**: a Lullaby's sleeps and paused reloads must be checked to end with
-  the battle, or be carried too.
-
-Before BR2 the list is checked against `MatchState` and each tower's module (SPECIAL_TOWERS §3.1),
-not taken from here; the out-and-back test with every tower on is what proves it complete.
+- **On the island**: the towers bought, as guns of their kind and cost with their `barrels`; the
+  tower each player brings (`special`), and `specialsBought` and `openingPlacement`.
+- **Laid on another's island**: a Frost Cannon's freezes (`frozen`), carried with the island the
+  tile is on. A move out of a battlefield comes before the build phase that starts them, so their
+  thaw is still pending; with the game's clock shared, nothing needed remapping but the tile.
+- **Wall lost to the barrage** (`lostWalls`), for the Architects: carried with its island, though
+  the repair has already run and emptied it by the time the move is made.
+- **Kept through combat only**: a Lullaby's sleeps end with the battle (`wakeAll`), and a
+  Subwoofer's waves are down before the move, so neither is carried.
+- **Not carried: the Drone Tower's aim**, the tile of its owner's last shot, which lay on an
+  island not on the next board. The drones wait for the player's first shot there, as at a match's
+  start (SPECIAL_TOWERS §2.10).
 
 ## 4. The server
 
@@ -217,11 +243,32 @@ No islands are animated apart.
   printed maps of every pattern (1–8 players, teams of two at 6 and 8; three seeds) and eight bot
   matches' hashes (3 players, teams of two at 6, 8 players with towers) are identical before and
   after.
-- **BR2 — the coordinator and moving a player's state, headless.** A battle royale of bots in the
-  harness, combat on battlefields and the rest on each player's own board; exact hashes, a player
-  moved out and back unchanged, with every special tower on (§3.1). Measured: rounds and time against
-  §1's table, whether the last small rounds drag, and each grouping rule's skill against luck (how
-  often the best level wins among mixed levels).
+- **BR2 — the coordinator and moving a player's state, headless — done** (2026-12-06). In `sim`:
+  `carryOut` and `buildBoard` (`royale/move.ts`); `ruleset.royale`, a board's marker, under which a
+  board never ends the game and a one-player board holds before combat; `createMatch` given a
+  terrain. `packages/royale`: the coordinator (`Royale`) and its rules (`cutTarget`, `rank`,
+  `group`). The harness, `npx tsx tools/headless/src/royale.ts` (`--players`, `--levels 3-8`,
+  `--grouping`, `--specials on`, `--check-moves`, `--out`). Versus is untouched: the eight bot
+  matches' hashes of BR1 are identical before and after. Measured, ten games of 32 bots of Levels
+  3–8 a grouping rule, six with towers and every move checked, four of 64:
+
+  | Grouping             | Rounds | Minutes | Level against place (Spearman) | Winner the field's top level |
+  | -------------------- | ------ | ------- | ------------------------------ | ---------------------------- |
+  | random               | 10.4   | 9.3     | −0.59                          | 3 of 10                      |
+  | avoidRepeats         | 10.6   | 9.4     | −0.62                          | 5 of 10                      |
+  | byPoints             | 10.9   | 9.7     | −0.58                          | 1 of 10                      |
+  | swiss                | 10.8   | 9.6     | −0.58                          | 2 of 10                      |
+  | avoidRepeats, towers | 11.7   | 10.5    | −0.71                          | 2 of 6                       |
+  | avoidRepeats, 64     | 11.8   | 10.6    | −0.58                          | 1 of 4                       |
+
+  **No grouping rule tells skill from luck better than another** at this many games: the
+  correlations are alike, and the winners' counts are within their noise. `avoidRepeats` stays the
+  default, for variety in whom one meets. Skill tells all the same: Levels 3 and 4 go out first
+  (mean place 27–28 and 21–23 of 32), Levels 6–8 last alike (11–13). **The load is BR3's**: with
+  every home board planning on its own, the bots of 32 took 51–58 ms a tick at the 99th
+  percentile, 200–245 ms at worst, and of 64, 91 and 297 ms — measured three soaks at a time on
+  four cores, so high, but far over a tick's 33 ms either way.
+
 - **BR3 — the load.** Staggering; the host's tick at 16, 32, 48 and 64 bots of Levels 5 and 8,
   with special towers off and on;
   the limits for a room and offline decided; shared planning or worker threads if needed.

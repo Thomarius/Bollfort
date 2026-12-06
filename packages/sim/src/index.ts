@@ -29,6 +29,7 @@ export * from './campaign/ice.js';
 export * from './campaign/coop.js';
 export * from './campaign/away.js';
 export * from './royale/battlefield.js';
+export * from './royale/move.js';
 export * from './campaign/mines.js';
 export * from './scoring.js';
 export * from './teams.js';

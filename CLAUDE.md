@@ -64,6 +64,7 @@ npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels
 npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned (with --campaign, bots' campaign levels)
 npm start     -w @bollfort/headless -- --matches 4 --level 6 --record /tmp/rec   # bot matches as recordings
 npm start     -w @bollfort/headless -- --matches 4 --mutators suddenDeath,sprint   # bot matches under mutators (docs/MUTATORS.md)
+npx tsx tools/headless/src/royale.ts --players 32 --levels 3-8 [--games 4] [--grouping avoidRepeats] [--specials on] [--check-moves] [--out p.csv]   # battle royales by bots (docs/BATTLE_ROYALE.md)
 npx tsx tools/headless/src/placements.ts [/tmp/rec]   # where each piece's cells ended, people or bots
 npm start     -w @bollfort/headless -- --tournament --count 400 --league --double  # tournaments by rolls
 npx tsx tools/headless/src/shotStats.ts recordings/   # every shot: accuracy, misses, guns' tempo, range
@@ -124,6 +125,7 @@ rounds and lives are the config's, no longer offered in a lobby or a new tournam
 | `analysis`       | Per-round match statistics, for bot soaks and recorded human play alike.   |
 | `tournament`     | Tournament mode's core: schedule, brackets, quick rolls, saves. No DOM.    |
 | `campaign`       | Campaign mode's core: a level's ruleset, the run, its saves. No DOM.       |
+| `royale`         | Battle royale's coordinator: its boards, the moves, the cut. No DOM.       |
 | `server`         | Authoritative match server, rooms, WebSocket, match recordings.            |
 | `client`         | Pixi renderer, 24 visual styles, controls, HUD, netcode client.            |
 | `desktop`        | Electron app for releases: the game, its server's panel on request (PG2).  |
@@ -294,7 +296,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
 - **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): being built,
-  BR1 done (the island once, `sim/src/royale/`) — 16 and more players, Sudden Death plus a cut each
+  BR1–BR2 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
+  `packages/royale`; bots' games, `tools/headless/src/royale.ts`) — 16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) keeps it out of the menu, off
   until release, a config test holding it so; nothing of it may change versus rules or hashes.

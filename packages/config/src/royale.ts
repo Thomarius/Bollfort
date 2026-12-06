@@ -9,6 +9,16 @@ import { z } from 'zod';
 /** The most islands on one battlefield (BATTLE_ROYALE §1: up to eight, the user's). */
 export const ROYALE_MAX_BATTLEFIELD = 8;
 
+/**
+ * How the survivors are dealt onto each round's battlefields (BATTLE_ROYALE §3); the first
+ * round's always at random, everyone having the same points. `random` anew each round;
+ * `avoidRepeats` at random but keeping apart, where it can, players who met in the last battle;
+ * `byPoints` the ranking cut into battlefields, the leaders together; `swiss` the same, keeping
+ * last battle's opponents apart between neighbouring battlefields.
+ */
+export const ROYALE_GROUPINGS = ['random', 'avoidRepeats', 'byPoints', 'swiss'] as const;
+export type RoyaleGrouping = (typeof ROYALE_GROUPINGS)[number];
+
 const GridSchema = z.strictObject({
   /** The islands on the board: 1 is a player's own, between battles. */
   players: z.number().int().min(1).max(ROYALE_MAX_BATTLEFIELD),
@@ -30,6 +40,17 @@ export const RoyaleConfigSchema = z.strictObject({
    * symmetry asked).
    */
   grids: z.array(GridSchema).min(1),
+  /**
+   * The rounds played before the first cut (BATTLE_ROYALE §1): in six Sudden Death matches of
+   * eight Level 5 bots nobody went out before round 4 (2026-12-05), so three.
+   */
+  graceRounds: z.number().int().nonnegative(),
+  /**
+   * The share of the players who began a round that its resolution leaves out at least, lowest
+   * points first, one at the least, Sudden Death's knockouts counting towards it (§1).
+   */
+  cutShare: z.number().gt(0).lt(1),
+  grouping: z.enum(ROYALE_GROUPINGS),
 });
 
 export type RoyaleConfig = z.infer<typeof RoyaleConfigSchema>;

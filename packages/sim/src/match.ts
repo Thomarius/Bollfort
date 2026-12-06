@@ -28,7 +28,7 @@ import { advanceWaves, inFlight } from './subwoofer.js';
 import { launchDrones } from './drone.js';
 import { repairWalls } from './specials.js';
 import { denseTeams, tableTeamSize, teamScore } from './teams.js';
-import { generateTerrain } from './terrain.js';
+import { generateTerrain, type GeneratedTerrain } from './terrain.js';
 import {
   fleetBeaten,
   fleetGone,
@@ -81,6 +81,11 @@ export interface MatchOptions {
   players: readonly MatchPlayerOptions[];
   /** Each team's name, in team label order; omitted, teams go by their letters. */
   teamNames?: readonly string[];
+  /**
+   * The map, made already: a battle royale's board (docs/BATTLE_ROYALE.md §2), its islands laid
+   * by their players' mirrorings. Omitted, the match makes its own from the seed.
+   */
+  terrain?: GeneratedTerrain;
 }
 
 export function ticksFor(ms: number, tickRateHz: number): number {
@@ -99,9 +104,10 @@ export function createMatch(options: MatchOptions): MatchState {
   const labels = options.players.map((p) => p.team);
   // A campaign level's map is its own: one stretch of land, the sea along its edges (CAMPAIGN §3).
   const generated =
-    ruleset.campaign === undefined
+    options.terrain ??
+    (ruleset.campaign === undefined
       ? generateTerrain(terrainConfig, playerCount, seed, tableTeamSize(labels))
-      : generateCampaignTerrain(ruleset.campaign, terrainConfig, seed);
+      : generateCampaignTerrain(ruleset.campaign, terrainConfig, seed));
   const size = generated.width * generated.height;
 
   // Team labels to dense ids in label order, so the table's Team A is team 0.
@@ -443,6 +449,8 @@ function stripEliminated(state: MatchState, playerId: number): void {
  * winning teams.
  */
 function checkGameOver(state: MatchState): boolean {
+  // A battle royale's board: its coordinator decides who is out and who wins (BATTLE_ROYALE §3).
+  if (state.ruleset.royale !== undefined) return false;
   if (state.ruleset.campaign !== undefined) {
     // One team against the fleet: it ends only when the team is out (CAMPAIGN §9).
     const end = levelEndAtResolution(state);
@@ -961,6 +969,11 @@ function advancePhase(state: MatchState): void {
       // A campaign's fleet beaten: won the moment the battle's last shot is down.
       const won = state.pendingPhase === 'game_over';
       if (!won && state.tick < state.phaseEndTick) return;
+      // A battle royale's player on their own island waits here for the battle: their coordinator
+      // moves them onto a battlefield, which begins it (docs/BATTLE_ROYALE.md §3).
+      if (state.ruleset.royale !== undefined && state.pendingPhase === 'combat') {
+        if (state.players.length === 1) return;
+      }
       // Or the level's round limit reached, as the intermission ends: everyone still in has
       // survived it (CAMPAIGN §8.3).
       if (won || (state.pendingPhase === 'build' && roundLimitReached(state))) {

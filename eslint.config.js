@@ -33,6 +33,7 @@ export default tseslint.config(
       'packages/ai/**/*.ts',
       'packages/tournament/**/*.ts',
       'packages/campaign/**/*.ts',
+      'packages/royale/**/*.ts',
     ],
     rules: {
       'no-restricted-properties': [
