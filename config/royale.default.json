@@ -14,5 +14,6 @@
   "graceRounds": 3,
   "cutShare": 0.25,
   "grouping": "avoidRepeats",
-  "planning": { "plansPerTick": 4, "stepsPerTick": 16 }
+  "planning": { "plansPerTick": 4, "stepsPerTick": 16 },
+  "room": { "minPlayers": 2, "maxPlayers": 64, "players": 32, "levels": { "min": 3, "max": 6 } }
 }

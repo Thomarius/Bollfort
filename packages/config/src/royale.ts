@@ -9,6 +9,9 @@ import { z } from 'zod';
 /** The most islands on one battlefield (BATTLE_ROYALE §1: up to eight, the user's). */
 export const ROYALE_MAX_BATTLEFIELD = 8;
 
+/** The most players a battle royale's room seats (BATTLE_ROYALE §5: measured to 64 bots). */
+export const ROYALE_MAX_PLAYERS = 64;
+
 /**
  * How the survivors are dealt onto each round's battlefields (BATTLE_ROYALE §3); the first
  * round's always at random, everyone having the same points. `random` anew each round;
@@ -62,6 +65,21 @@ export const RoyaleConfigSchema = z.strictObject({
     plansPerTick: z.number().int().positive(),
     stepsPerTick: z.number().int().positive(),
   }),
+  /**
+   * A room's table as it opens (BATTLE_ROYALE §6.3, BR4): its players, people and bots, which the
+   * host may set within `minPlayers` and `maxPlayers`, and the range each bot's level is drawn
+   * from, uniformly, as in a new tournament. The mode is meant for 16 and more; a smaller table is
+   * allowed for trying it.
+   */
+  room: z.strictObject({
+    minPlayers: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
+    maxPlayers: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
+    players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
+    levels: z.strictObject({
+      min: z.number().int().min(1).max(10),
+      max: z.number().int().min(1).max(10),
+    }),
+  }),
 });
 
 export type RoyaleConfig = z.infer<typeof RoyaleConfigSchema>;
@@ -83,6 +101,11 @@ export function validateRoyale(royale: RoyaleConfig): string[] {
       problems.push(`royale: the grid for ${grid.players} islands has more columns than islands.`);
     }
   }
+  const { minPlayers, maxPlayers, players, levels } = royale.room;
+  if (minPlayers > maxPlayers || players < minPlayers || players > maxPlayers) {
+    problems.push('royale: room.players must lie within room.minPlayers and room.maxPlayers.');
+  }
+  if (levels.min > levels.max) problems.push('royale: room.levels.min is above room.levels.max.');
   return problems;
 }
 

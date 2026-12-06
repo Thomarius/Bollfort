@@ -1,0 +1,532 @@
+import {
+  type AiConfig,
+  type Personality,
+  type RoyaleConfig,
+  type Ruleset,
+  type ServerConfig,
+  type TerrainConfig,
+  type TowerVariant,
+  offeredVariants,
+} from '@bollfort/config';
+import {
+  Bot,
+  PlanningSlots,
+  botName,
+  dealPersonalities,
+  drawnSpecial,
+  takeBotTurns,
+} from '@bollfort/ai';
+import {
+  ActionSchema,
+  HASH_EVERY_TICKS,
+  PROTOCOL_VERSION,
+  captureSnapshot,
+  type ClientMessage,
+  type RoomListing,
+  type ServerMessage,
+  type Seat as WireSeat,
+} from '@bollfort/protocol';
+import { Royale, type Board } from '@bollfort/royale';
+import { Rng, applyAction, hashMatchState, streamFor, type Action } from '@bollfort/sim';
+
+import type { Connection, RoomEnd, RoomStanding } from './room.js';
+
+/**
+ * A person at a battle royale's table. Bots have no seat: they are the game's entrants beyond the
+ * people, made as it starts.
+ */
+interface RoyaleSeat {
+  /** The lobby's seat, then from the start the player's number in the game. */
+  playerId: number;
+  name: string;
+  connection: Connection | null;
+  token: string;
+  ready: boolean;
+  special: TowerVariant | null;
+  browserId: string | null;
+  steamId: string | null;
+  /** Ticks left before a bot plays a person who dropped, as in a versus match. */
+  graceTicks: number;
+}
+
+export interface RoyaleRoomOptions {
+  code: string;
+  ruleset: Ruleset;
+  terrain: TerrainConfig;
+  server: ServerConfig;
+  ai: AiConfig;
+  royale: RoyaleConfig;
+  seed?: number;
+  public?: boolean;
+  /** The room ends as its host leaves it, as a versus room under the Steam build (`Room`). */
+  endsWithHost?: boolean;
+}
+
+/**
+ * A battle royale's room (docs/BATTLE_ROYALE.md §4, BR4): a lobby of people, the table filled with
+ * bots at the start, then one game of many boards — every player's own island between battles,
+ * battlefields of up to eight for them — run by the coordinator (`Royale`) and broadcast board by
+ * board. Each connection is sent only its own board: its snapshot as the player is moved onto it
+ * (`board`), then its commits, the same deterministic replay as a versus match's; and to everyone
+ * the standings as each round is resolved.
+ *
+ * Dropped as gameplay does not need it (the user's): recordings, a match's statistics file, pause,
+ * a rematch. A versus room is not touched by any of it: this is a class of its own, reached only
+ * by a `create` in the `royale` mode.
+ */
+export class RoyaleRoom {
+  readonly code: string;
+  private readonly seats: RoyaleSeat[] = [];
+  private readonly rng: Rng;
+  private hostId = 0;
+  private players: number;
+  private levels: { min: number; max: number };
+  private specials: boolean;
+  private readonly seed: number;
+  private idle = 0;
+  private over = false;
+
+  private game: Royale | null = null;
+  /** The message every page lays its boards out by; `you` set for each connection. */
+  private gameMessage: Extract<ServerMessage, { type: 'royale' }> | null = null;
+  /** Each board's bots, one a seat, and the stream they draw from. */
+  private readonly tables = new Map<number, { bots: Bot[]; rng: Rng }>();
+  private slots: PlanningSlots | null = null;
+  /** Each player's bot: level and personality, the people's too, for a drop. */
+  private setups: { level: number; personality: Personality }[] = [];
+  private pending: { seat: RoyaleSeat; action: Action }[] = [];
+  private accumulatorMs = 0;
+
+  constructor(private readonly options: RoyaleRoomOptions) {
+    this.code = options.code;
+    this.rng = new Rng(options.seed ?? Math.floor(Math.random() * 0xffffffff));
+    this.players = options.royale.room.players;
+    this.levels = { ...options.royale.room.levels };
+    this.specials = options.ruleset.specials.enabled;
+    this.seed = this.rng.nextU32();
+  }
+
+  get started(): boolean {
+    return this.game !== null;
+  }
+
+  get finished(): boolean {
+    return this.game?.finished === true;
+  }
+
+  get ended(): boolean {
+    return this.over;
+  }
+
+  get empty(): boolean {
+    return this.seats.every((seat) => seat.connection === null);
+  }
+
+  get idleMs(): number {
+    return this.idle;
+  }
+
+  /** The coordinator, for tests. */
+  get royale(): Royale | null {
+    return this.game;
+  }
+
+  end(why: RoomEnd = 'host_left'): void {
+    if (this.over) return;
+    this.over = true;
+    const message = why === 'host_left' ? 'the host has left' : 'the server has closed';
+    for (const seat of this.seats) {
+      const connection = seat.connection;
+      if (connection === null) continue;
+      seat.connection = null;
+      connection.send({ type: 'error', code: why, message });
+      connection.close(message);
+    }
+  }
+
+  /** Not in Find a game until the mode's lobby is built (BR6). */
+  listing(): RoomListing | null {
+    return null;
+  }
+
+  standing(steamId: string): RoomStanding {
+    return {
+      seated: this.seats.some((s) => s.steamId === steamId),
+      started: this.started,
+      finished: this.finished,
+      round: this.game?.round ?? 0,
+      maxRounds: null,
+    };
+  }
+
+  /** Nobody is removed from a battle royale's room yet: the host's Remove is a versus lobby's. */
+  refuses(): boolean {
+    return false;
+  }
+
+  refreshLobby(): void {
+    if (!this.started) this.broadcastLobby();
+  }
+
+  // ---------------------------------------------------------------- membership
+
+  join(
+    connection: Connection,
+    name: string,
+    token?: string,
+    browserId?: string,
+    steamId?: string,
+  ): number | null {
+    const own =
+      (steamId === undefined ? undefined : this.seats.find((s) => s.steamId === steamId)) ??
+      (token === undefined ? undefined : this.seats.find((s) => s.token === token));
+    if (own !== undefined) {
+      const old = own.connection;
+      own.connection = connection;
+      if (old !== null && old.id !== connection.id) old.close('your seat was taken up again');
+      own.graceTicks = 0;
+      this.welcome(own);
+      if (this.game === null) this.broadcastLobby();
+      else this.catchUp(own);
+      return own.playerId;
+    }
+    if (this.game !== null || this.seats.length >= this.players) return null;
+    const seat: RoyaleSeat = {
+      playerId: this.freeSeat(),
+      name,
+      connection,
+      token: this.rng.nextU32().toString(36) + this.rng.nextU32().toString(36),
+      ready: false,
+      special: null,
+      browserId: browserId ?? null,
+      steamId: steamId ?? null,
+      graceTicks: 0,
+    };
+    this.seats.push(seat);
+    if (this.seats.length === 1) this.hostId = seat.playerId;
+    this.welcome(seat);
+    this.broadcastLobby();
+    return seat.playerId;
+  }
+
+  leave(connection: Connection): void {
+    const seat = this.seats.find((s) => s.connection?.id === connection.id);
+    if (seat === undefined) return;
+    seat.connection = null;
+    if (this.options.endsWithHost === true && seat.playerId === this.hostId) {
+      this.end();
+      return;
+    }
+    if (this.game === null) {
+      // The lobby's seat is free at once; the host's passes to whoever sits lowest.
+      this.seats.splice(this.seats.indexOf(seat), 1);
+      if (seat.playerId === this.hostId && this.seats.length > 0) {
+        this.hostId = Math.min(...this.seats.map((s) => s.playerId));
+      }
+      this.broadcastLobby();
+      return;
+    }
+    // Mid-game: the seat held, and played by its bot once the grace has run out.
+    const ms = this.options.server.reconnect.botTakeoverDelayMs;
+    seat.graceTicks = Math.ceil((ms * this.options.ruleset.tickRateHz) / 1000);
+  }
+
+  private freeSeat(): number {
+    let id = 0;
+    while (this.seats.some((s) => s.playerId === id)) id++;
+    return id;
+  }
+
+  handle(connection: Connection, message: ClientMessage): void {
+    const seat = this.seats.find((s) => s.connection?.id === connection.id);
+    if (seat === undefined) return;
+    const host = seat.playerId === this.hostId;
+    switch (message.type) {
+      case 'ready':
+        if (this.game !== null) return;
+        seat.ready = message.ready;
+        this.broadcastLobby();
+        return;
+      case 'special':
+        if (this.game !== null) return;
+        seat.special =
+          message.special === null ||
+          offeredVariants(this.options.ruleset.specials).includes(message.special)
+            ? message.special
+            : null;
+        this.broadcastLobby();
+        return;
+      case 'royaleConfigure': {
+        if (!host || this.game !== null) return;
+        const { minPlayers, maxPlayers } = this.options.royale.room;
+        const players = message.players;
+        if (
+          players !== undefined &&
+          players >= Math.max(minPlayers, this.seats.length) &&
+          players <= maxPlayers
+        ) {
+          this.players = players;
+        }
+        if (message.levels !== undefined && message.levels.min <= message.levels.max) {
+          this.levels = { ...message.levels };
+        }
+        if (message.specials !== undefined) this.specials = message.specials;
+        this.broadcastLobby();
+        return;
+      }
+      case 'start':
+        if (!host || this.game !== null) return;
+        if (!this.seats.every((s) => s === seat || s.ready)) return;
+        this.start();
+        return;
+      case 'action': {
+        if (this.game === null || this.game.finished) return;
+        // The seat on the board is filled in at the tick, from where the player is then.
+        const action = ActionSchema.parse({ ...message.action, player: 0 });
+        this.pending.push({ seat, action });
+        return;
+      }
+      case 'ping':
+        connection.send({ type: 'pong', t: message.t, serverTick: this.game?.tick ?? 0 });
+        return;
+      default:
+        // No pause in a battle royale (the user's), and nothing of a versus table's.
+        return;
+    }
+  }
+
+  // ---------------------------------------------------------------------- game
+
+  /** The table filled with bots, and the game begun: everyone on their own island. */
+  start(): void {
+    if (this.game !== null) return;
+    this.seats.sort((a, b) => a.playerId - b.playerId);
+    const seed = this.seed;
+    const count = Math.max(this.players, this.seats.length);
+    const people = this.seats.map((s) => s.name);
+    const ruleset: Ruleset = {
+      ...this.options.ruleset,
+      specials: { ...this.options.ruleset.specials, enabled: this.specials },
+    };
+    // The people first, in their lobby's order, then the bots; each player's mirroring and
+    // battlefields are drawn from the seed whatever their number.
+    const isBot = Array.from({ length: count }, (_, id) => id >= this.seats.length);
+    const personalities = dealPersonalities(seed, isBot);
+    const levelRng = streamFor(seed, 'royale-levels');
+    const span = this.levels.max - this.levels.min + 1;
+    this.setups = isBot.map((_, id) => ({
+      // A person's level is their cover's, should they drop: the top of the host's range.
+      level: id < this.seats.length ? this.levels.max : this.levels.min + levelRng.nextInt(span),
+      personality: personalities[id] as Personality,
+    }));
+    const entrants = isBot.map((bot, id) => {
+      const seat = this.seats[id];
+      return {
+        name: seat?.name ?? botName(seed, id - this.seats.length, this.options.ai.names, people),
+        isBot: bot,
+        special: !ruleset.specials.enabled
+          ? null
+          : seat !== undefined
+            ? seat.special
+            : drawnSpecial(seed, id, ruleset.specials),
+      };
+    });
+    const hostAt = this.seats.findIndex((s) => s.playerId === this.hostId);
+    this.seats.forEach((seat, id) => {
+      seat.playerId = id;
+    });
+    this.hostId = Math.max(0, hostAt);
+
+    const game = new Royale({
+      seed,
+      ruleset,
+      terrainConfig: this.options.terrain,
+      royale: this.options.royale,
+      entrants,
+    });
+    this.game = game;
+    this.gameMessage = {
+      type: 'royale',
+      seed,
+      royale: this.options.royale,
+      players: entrants.map((e) => ({ name: e.name, isBot: e.isBot })),
+      you: 0,
+    };
+    const { plansPerTick, stepsPerTick } = this.options.royale.planning;
+    this.slots = new PlanningSlots(plansPerTick, stepsPerTick);
+    for (const board of game.boards) this.seat(board);
+
+    this.broadcastLobby();
+    for (const seat of this.seats) {
+      this.welcome(seat);
+      this.catchUp(seat);
+    }
+  }
+
+  /** A board's bots, every seat's: a bot covers a person who drops. */
+  private seat(board: Board): void {
+    const slots = this.slots as PlanningSlots;
+    this.tables.set(board.id, {
+      rng: streamFor(this.seed, `royale-bots:${board.id}`),
+      bots: board.members.map(
+        (id, playerId) =>
+          new Bot(
+            playerId,
+            this.setups[id] as { level: number; personality: Personality },
+            this.options.ai,
+            slots,
+          ),
+      ),
+    });
+  }
+
+  /** Who plays a game's player: their person while here, or within the grace; else their bot. */
+  private botPlays(id: number): boolean {
+    const seat = this.seats[id];
+    return seat === undefined || (seat.connection === null && seat.graceTicks === 0);
+  }
+
+  update(elapsedMs: number): void {
+    if (this.empty) this.idle += elapsedMs;
+    else this.idle = 0;
+    const game = this.game;
+    if (this.over || game === null || game.finished) return;
+    const tickMs = 1000 / this.options.ruleset.tickRateHz;
+    this.accumulatorMs += Math.min(elapsedMs, 1000);
+    while (this.accumulatorMs >= tickMs && !game.finished) {
+      this.accumulatorMs -= tickMs;
+      this.tick(game);
+    }
+  }
+
+  private tick(game: Royale): void {
+    for (const seat of this.seats) {
+      if (seat.connection === null && seat.graceTicks > 0) seat.graceTicks--;
+    }
+    const applied = new Map<number, Action[]>();
+    for (const board of game.boards) {
+      const table = this.tables.get(board.id);
+      const actions: Action[] = [];
+      applied.set(board.id, actions);
+      if (table === undefined) continue;
+      for (const { action, rejection } of takeBotTurns(board.state, table.rng, (p) =>
+        this.botPlays(board.members[p] as number) ? table.bots[p] : null,
+      )) {
+        if (rejection === null) actions.push(action);
+      }
+    }
+    for (const { seat, action } of this.pending) {
+      const where = game.seatOf(seat.playerId);
+      if (where === null || seat.connection === null) continue;
+      const own = { ...action, player: where.seat };
+      const rejection = applyAction(where.board.state, own);
+      if (rejection === null) applied.get(where.board.id)?.push(own);
+      else seat.connection.send({ type: 'rejected', action: own, reason: rejection });
+    }
+    this.pending = [];
+
+    const boards = [...game.boards];
+    const tick = game.tick;
+    const result = game.step();
+    for (const board of boards) {
+      const commit: ServerMessage = {
+        type: 'commit',
+        tick,
+        actions: applied.get(board.id) ?? [],
+      };
+      if (tick % HASH_EVERY_TICKS === 0) commit.hash = hashMatchState(board.state);
+      this.sendTo(board.members, commit);
+    }
+    for (const id of result.removed) this.tables.delete(id);
+    for (const board of result.added) {
+      this.seat(board);
+      this.sendTo(board.members, this.boardMessage(board));
+    }
+    if (result.resolved !== null || game.finished) this.broadcast(this.standings());
+  }
+
+  // ------------------------------------------------------------------ plumbing
+
+  private boardMessage(board: Board): ServerMessage {
+    return {
+      type: 'board',
+      board: board.id,
+      kind: board.kind,
+      members: [...board.members],
+      snapshot: captureSnapshot(board.state),
+    };
+  }
+
+  private standings(): ServerMessage {
+    const game = this.game as Royale;
+    return {
+      type: 'standings',
+      round: game.round,
+      players: game.players.map((p) => ({
+        score: p.score,
+        lastPoints: p.lastPoints,
+        out: p.out === null ? null : { ...p.out },
+        place: p.place,
+      })),
+      winner: game.winner,
+    };
+  }
+
+  /** A person joining the game or coming back to it: the game, where it stands, their board. */
+  private catchUp(seat: RoyaleSeat): void {
+    const game = this.game;
+    const connection = seat.connection;
+    if (game === null || connection === null || this.gameMessage === null) return;
+    connection.send({ ...this.gameMessage, you: seat.playerId });
+    connection.send(this.standings());
+    const where = game.seatOf(seat.playerId);
+    if (where !== null) connection.send(this.boardMessage(where.board));
+  }
+
+  private welcome(seat: RoyaleSeat): void {
+    seat.connection?.send({
+      type: 'welcome',
+      protocol: PROTOCOL_VERSION,
+      code: this.code,
+      playerId: seat.playerId,
+      token: seat.token,
+      hostId: this.hostId,
+    });
+  }
+
+  private wireSeats(): WireSeat[] {
+    return this.seats.map((seat) => ({
+      playerId: seat.playerId,
+      name: seat.name,
+      isBot: false,
+      connected: seat.connection !== null,
+      ready: seat.ready,
+      special: seat.special,
+      steamId: seat.steamId,
+    }));
+  }
+
+  private broadcastLobby(): void {
+    const { minPlayers, maxPlayers } = this.options.royale.room;
+    this.broadcast({
+      type: 'royaleRoom',
+      code: this.code,
+      seats: this.wireSeats(),
+      players: Math.max(this.players, this.seats.length),
+      levels: { ...this.levels },
+      specials: this.specials,
+      playerLimits: { min: minPlayers, max: maxPlayers },
+      hostId: this.hostId,
+      started: this.started,
+    });
+  }
+
+  /** One message to the people among these players: encoded once, however many (`Gateway`). */
+  private sendTo(players: readonly number[], message: ServerMessage): void {
+    for (const id of players) this.seats[id]?.connection?.send(message);
+  }
+
+  private broadcast(message: ServerMessage): void {
+    for (const seat of this.seats) seat.connection?.send(message);
+  }
+}

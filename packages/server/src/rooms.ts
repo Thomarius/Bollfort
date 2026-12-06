@@ -1,9 +1,37 @@
 import { CAMPAIGN_MAX_PLAYERS, type ConfigBundle } from '@bollfort/config';
 import { Rng } from '@bollfort/sim';
 
-import type { RecordingLine, RoomListing } from '@bollfort/protocol';
+import type { ClientMessage, RecordingLine, RoomListing } from '@bollfort/protocol';
 
-import { Room, type RoomEnd } from './room.js';
+import { Room, type Connection, type RoomEnd, type RoomStanding } from './room.js';
+import { RoyaleRoom } from './royaleRoom.js';
+
+/**
+ * What the gateway and the manager ask of a room, whichever its kind: a versus, tournament or
+ * campaign table (`Room`), or a battle royale's (`RoyaleRoom`, docs/BATTLE_ROYALE.md §4).
+ */
+export interface GameRoom {
+  readonly code: string;
+  readonly started: boolean;
+  readonly ended: boolean;
+  readonly empty: boolean;
+  readonly idleMs: number;
+  join(
+    connection: Connection,
+    name: string,
+    token?: string,
+    browserId?: string,
+    steamId?: string,
+  ): number | null;
+  leave(connection: Connection): void;
+  handle(connection: Connection, message: ClientMessage): void;
+  refuses(browserId?: string, token?: string, steamId?: string): boolean;
+  end(why: RoomEnd): void;
+  listing(): RoomListing | null;
+  update(elapsedMs: number): void;
+  refreshLobby(): void;
+  standing(steamId: string): RoomStanding;
+}
 
 /**
  * Owns the live rooms and hands out their codes.
@@ -12,7 +40,7 @@ import { Room, type RoomEnd } from './room.js';
  * onboarding story is one player reading a code to another.
  */
 export class RoomManager {
-  private readonly rooms = new Map<string, Room>();
+  private readonly rooms = new Map<string, GameRoom>();
   private readonly rng: Rng;
 
   constructor(
@@ -33,7 +61,7 @@ export class RoomManager {
   }
 
   /** A live room; one ended with its host is gone for anyone asking. */
-  get(code: string): Room | undefined {
+  get(code: string): GameRoom | undefined {
     const room = this.rooms.get(code.toUpperCase());
     return room?.ended === true ? undefined : room;
   }
@@ -72,6 +100,27 @@ export class RoomManager {
       endsWithHost: this.endsWithHost,
       ...(campaign ? { campaign: this.config.campaign } : {}),
       ...(this.recorder === undefined ? {} : { record: this.recorder() }),
+    });
+    this.rooms.set(room.code, room);
+    return room;
+  }
+
+  /**
+   * A battle royale's room (docs/BATTLE_ROYALE.md §4), or null when the server is full. Its table
+   * is set by its host (`royaleConfigure`) within the config's `royale.room`.
+   */
+  createRoyale(isPublic = true): RoyaleRoom | null {
+    if (this.rooms.size >= this.config.server.rooms.maxConcurrent) return null;
+    const room = new RoyaleRoom({
+      code: this.newCode(),
+      public: isPublic,
+      ruleset: this.config.ruleset,
+      terrain: this.config.terrain,
+      server: this.config.server,
+      ai: this.config.ai,
+      royale: this.config.royale,
+      seed: this.rng.nextU32(),
+      endsWithHost: this.endsWithHost,
     });
     this.rooms.set(room.code, room);
     return room;

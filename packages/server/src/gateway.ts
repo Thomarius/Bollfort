@@ -6,8 +6,8 @@ import {
   type ServerMessage,
 } from '@bollfort/protocol';
 
-import type { Connection, Room } from './room.js';
-import type { RoomManager } from './rooms.js';
+import type { Connection } from './room.js';
+import type { GameRoom, RoomManager } from './rooms.js';
 
 /**
  * The server's end of one client's link, whatever carries it (STEAM.md §7.1, package T): a
@@ -52,7 +52,7 @@ function encoded(message: ServerMessage): string {
 export class Gateway {
   private nextId = 0;
   /** Which room each connection is in, so later messages can be routed without a scan. */
-  private readonly joined = new Map<string, Room>();
+  private readonly joined = new Map<string, GameRoom>();
 
   constructor(
     private readonly bundle: ConfigBundle,
@@ -124,7 +124,10 @@ export class Gateway {
       }
 
       if (message.type === 'create') {
-        const room = rooms.create(message.players, message.public ?? true, message.mode ?? null);
+        const room =
+          message.mode === 'royale'
+            ? rooms.createRoyale(message.public ?? true)
+            : rooms.create(message.players, message.public ?? true, message.mode ?? null);
         if (room === null) {
           connection.send({ type: 'error', code: 'no_capacity', message: 'server is full' });
           return;

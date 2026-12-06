@@ -1,0 +1,248 @@
+import { defaultConfigBundle, type RoyaleConfig } from '@bollfort/config';
+import { RoyaleBoards, decodeServerMessage, encode, type ServerMessage } from '@bollfort/protocol';
+import { applyAction, hashMatchState, step, type MatchState } from '@bollfort/sim';
+import { describe, expect, it } from 'vitest';
+
+import type { Connection } from './room.js';
+import { RoomManager } from './rooms.js';
+import { RoyaleRoom } from './royaleRoom.js';
+
+/**
+ * A page of a battle royale with no socket: it lays out each board it is moved onto from the
+ * `royale` and `board` messages, and replays that board's commits, as the browser will.
+ */
+class RoyaleClient implements Connection {
+  readonly received: ServerMessage[] = [];
+  boards: RoyaleBoards | null = null;
+  state: MatchState | null = null;
+  board = -1;
+  playerId = -1;
+  token = '';
+  desyncs: number[] = [];
+  /** Commits that did not follow on from the board's clock. */
+  gaps: number[] = [];
+  /** Every message the wire's schema refused. */
+  refused: string[] = [];
+  closedWith: string[] = [];
+
+  constructor(readonly id: string) {}
+
+  send(sent: ServerMessage): void {
+    // As it comes over the wire: everything the room sends must pass the schema a page reads it
+    // by, and nothing of it may be the server's own (a snapshot's guns share their shots' lists).
+    const message = decodeServerMessage(encode(sent));
+    if (message === null) {
+      this.refused.push(sent.type);
+      return;
+    }
+    this.received.push(message);
+    switch (message.type) {
+      case 'welcome':
+        this.playerId = message.playerId;
+        this.token = message.token;
+        return;
+      case 'royale':
+        this.boards = new RoyaleBoards(message);
+        return;
+      case 'board': {
+        if (this.boards === null) throw new Error('a board before the game');
+        this.state = this.boards.board(message);
+        this.board = message.board;
+        return;
+      }
+      case 'commit': {
+        const state = this.state;
+        if (state === null) return;
+        if (state.tick !== message.tick) this.gaps.push(message.tick);
+        for (const action of message.actions) applyAction(state, action);
+        step(state);
+        if (message.hash !== undefined && hashMatchState(state) !== message.hash) {
+          this.desyncs.push(message.tick);
+        }
+        return;
+      }
+      default:
+        return;
+    }
+  }
+
+  close(reason: string): void {
+    this.closedWith.push(reason);
+  }
+}
+
+/** A small game: battlefields of three, the cut from round 2, so a table of six ends soon. */
+const SMALL: RoyaleConfig = {
+  ...defaultConfigBundle.royale,
+  battlefieldMax: 3,
+  graceRounds: 1,
+  room: { ...defaultConfigBundle.royale.room, players: 6, levels: { min: 4, max: 6 } },
+};
+
+function royaleRoom(royale: RoyaleConfig = SMALL, seed = 5): RoyaleRoom {
+  return new RoyaleRoom({
+    code: 'ROYAL1',
+    ruleset: defaultConfigBundle.ruleset,
+    terrain: defaultConfigBundle.terrain,
+    server: defaultConfigBundle.server,
+    ai: defaultConfigBundle.ai,
+    royale,
+    seed,
+  });
+}
+
+function last<T extends ServerMessage['type']>(
+  client: RoyaleClient,
+  type: T,
+): Extract<ServerMessage, { type: T }> | undefined {
+  return client.received.findLast((m): m is Extract<ServerMessage, { type: T }> => m.type === type);
+}
+
+describe("a battle royale's lobby", () => {
+  it('seats people, and its host sets the table within the limits', () => {
+    const room = royaleRoom();
+    const host = new RoyaleClient('a');
+    const guest = new RoyaleClient('b');
+    expect(room.join(host, 'Ada')).toBe(0);
+    expect(room.join(guest, 'Bo')).toBe(1);
+    expect(last(guest, 'royaleRoom')).toMatchObject({
+      players: 6,
+      levels: { min: 4, max: 6 },
+      hostId: 0,
+      started: false,
+    });
+
+    room.handle(host, { type: 'royaleConfigure', players: 40, levels: { min: 2, max: 9 } });
+    expect(last(guest, 'royaleRoom')).toMatchObject({ players: 40, levels: { min: 2, max: 9 } });
+    // Above the limit, under the people seated, or a range upside down: ignored.
+    room.handle(host, { type: 'royaleConfigure', players: 64, levels: { min: 7, max: 3 } });
+    room.handle(host, { type: 'royaleConfigure', players: 1 });
+    expect(last(guest, 'royaleRoom')).toMatchObject({ players: 64, levels: { min: 2, max: 9 } });
+    room.handle(guest, { type: 'royaleConfigure', players: 10 });
+    expect(last(guest, 'royaleRoom')?.players).toBe(64);
+
+    // The host starts only once everyone else is ready.
+    room.handle(host, { type: 'start' });
+    expect(room.started).toBe(false);
+    host.closedWith.length = 0;
+    expect(host.refused).toEqual([]);
+  });
+
+  it('is a room of its own kind, never listed until its lobby is built', () => {
+    const manager = new RoomManager(defaultConfigBundle, 3);
+    const room = manager.createRoyale();
+    expect(room).toBeInstanceOf(RoyaleRoom);
+    room?.join(new RoyaleClient('a'), 'Ada');
+    expect(manager.listOpen()).toEqual([]);
+    expect(manager.get(room?.code ?? '')).toBe(room);
+  });
+});
+
+/** Runs the room a second at a time until its game is over. */
+function playOut(room: RoyaleRoom, during?: (second: number) => void): void {
+  for (let second = 0; second < 3600 && !room.finished; second++) {
+    during?.(second);
+    room.update(1000);
+  }
+}
+
+describe('a battle royale in a room', () => {
+  it("sends each page its own board and that board's commits, and plays to a winner", () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    const bo = new RoyaleClient('b');
+    room.join(ada, 'Ada');
+    room.join(bo, 'Bo');
+    room.handle(bo, { type: 'ready', ready: true });
+    room.handle(ada, { type: 'start' });
+    expect(room.started).toBe(true);
+
+    for (const client of [ada, bo]) {
+      const game = last(client, 'royale');
+      expect(game?.players.map((p) => p.isBot)).toEqual([false, false, true, true, true, true]);
+      expect(game?.you).toBe(client.playerId);
+      const board = last(client, 'board');
+      expect(board).toMatchObject({ kind: 'home', members: [client.playerId] });
+    }
+
+    // Each drops at once and their bot plays for them after the grace; Bo comes back in round 2
+    // and is caught up: the game, the standings, their board as it stands.
+    room.leave(ada);
+    room.leave(bo);
+    let back: RoyaleClient | null = null;
+    const boards = new Set<string>();
+    playOut(room, () => {
+      const game = room.royale;
+      if (back === null && game !== null && game.round >= 2 && game.seatOf(1) !== null) {
+        back = new RoyaleClient('b2');
+        expect(room.join(back, 'Bo', bo.token)).toBe(1);
+        expect(back.received.map((m) => m.type)).toEqual([
+          'welcome',
+          'royale',
+          'standings',
+          'board',
+        ]);
+      }
+      // Whatever board the page is on is the server's, hash for hash.
+      if (back !== null && back.state !== null && game !== null) {
+        const where = game.seatOf(1);
+        if (where !== null && where.board.id === back.board) {
+          boards.add(`${where.board.kind}:${where.board.id}`);
+          expect(hashMatchState(back.state)).toBe(hashMatchState(where.board.state));
+        }
+      }
+    });
+
+    expect(room.finished).toBe(true);
+    const returned = back as RoyaleClient | null;
+    expect(returned).not.toBeNull();
+    if (returned === null) return;
+    expect(returned.desyncs).toEqual([]);
+    expect(returned.gaps).toEqual([]);
+    expect(returned.refused).toEqual([]);
+    // Moved between boards both ways while back, unless out at once.
+    const end = last(returned, 'standings');
+    expect(end?.winner).not.toBeNull();
+    expect(end?.players.filter((p) => p.place === 1)).toHaveLength(1);
+    expect(end?.players.map((p) => p.place).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
+      1, 2, 3, 4, 5, 6,
+    ]);
+    if (end?.players[1]?.out?.round !== 2) expect(boards.size).toBeGreaterThan(1);
+  }, 180_000);
+
+  it("takes a person's moves on the board they are on, as that board's player", () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    room.join(ada, 'Ada');
+    room.handle(ada, { type: 'start' });
+    // Ada's own island alone: the castles to choose from are hers, her number there 0.
+    const state = ada.state as MatchState;
+    while (state.phase !== 'castle_select') room.update(100);
+    const castle = state.castles[0];
+    expect(castle).toBeDefined();
+    room.handle(ada, {
+      type: 'action',
+      action: { kind: 'select_castle', player: 5, castleId: castle?.id ?? 0 },
+    });
+    room.update(100);
+    const commits = ada.received.filter(
+      (m): m is Extract<ServerMessage, { type: 'commit' }> => m.type === 'commit',
+    );
+    const chose = commits.flatMap((c) => c.actions).find((a) => a.kind === 'select_castle');
+    expect(chose).toEqual({ kind: 'select_castle', player: 0, castleId: castle?.id });
+    expect(ada.desyncs).toEqual([]);
+    expect(ada.gaps).toEqual([]);
+  });
+
+  it('is not paused', () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    room.join(ada, 'Ada');
+    room.handle(ada, { type: 'start' });
+    room.handle(ada, { type: 'pause', paused: true });
+    room.update(1000);
+    expect(ada.received.some((m) => m.type === 'paused')).toBe(false);
+    // A second's ticks, give or take the clock's rounding.
+    expect(room.royale?.tick).toBeGreaterThanOrEqual(29);
+  });
+});

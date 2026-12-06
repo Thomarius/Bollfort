@@ -5,7 +5,7 @@ up to eight, put together for that round, and the build and cannon phases are pl
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
 is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
 later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
-BR1–BR3 done (2026-12-06).
+BR1–BR4 done (2026-12-06).
 
 A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
 kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
@@ -148,17 +148,19 @@ whole (§7):
 
 ## 4. The server
 
-- **One room, many runners**: a battle royale room holds the seats, a coordinator and one
-  `MatchRunner` per board — a battlefield in combat, each player's own between; each runner
-  broadcasts to its board's seats. `MatchRunner` already takes its seats and a broadcast function.
+- **One room, one coordinator** (as built in BR4): a battle royale room holds the seats and the
+  coordinator, which steps every board on the game's one clock; the room runs each board's bots,
+  plays each person's moves on their board, and sends each board's commit to its members. A
+  `MatchRunner` per board was planned, but the boards must step together for the moves, and a
+  runner's pause, recording and campaign cover are all left out here.
 - **Dropped, as gameplay does not need it** (the user's): recordings, a match's statistics file,
   pause. **Kept**: the state hash, at 0.14–0.18 ms a battlefield every 30 ticks, since without it a
   desync goes unnoticed.
 - **Each battlefield's messages are serialised once** and sent to its members as the same string.
 - **The move messages**, twice a round: a whole battlefield's snapshot is 25–28 KB as JSON; the
   terrain is derivable from the seed and the layout, so a message of the layout, each island's
-  contents and each player's state is a few KB, and one's own board less. A first version may send
-  snapshots.
+  contents and each player's state is a few KB, and one's own board less. BR4 sends snapshots, the
+  terrain left out as every snapshot leaves it: 16 KB a battlefield, 6 KB a home board.
 - **A person who drops** is played by a bot after the grace, as today, at a level from the host's
   range.
 - **A message per subscriber, not per seat**, so spectating (§8) can be added without rework.
@@ -297,8 +299,25 @@ No islands are animated apart.
   measured at 16 to 64 bots of Levels 5 and 8, towers off and on (§5). The limits for a room and
   offline are left to BR4 and BR6, on the machines that host them: here the tick is held at about
   20 ms at the 99th percentile at any count to 64.
-- **BR4 — the room and the protocol.** The battle royale room, per-battlefield broadcasts, the
-  regrouping message, a person dropping and returning.
+- **BR4 — the room and the protocol — done** (2026-12-06, protocol 57): `RoyaleRoom`
+  (`server/src/royaleRoom.ts`), a class of its own beside the versus `Room`, the two behind one
+  interface (`GameRoom`) for the gateway and the manager; reached only by a `create` in the
+  `royale` mode, and listed nowhere until BR6. Its lobby (`royaleRoom`): people seated, the host
+  setting the players, the bots' levels' range and the towers' switch (`royaleConfigure`) within
+  `royale.room` (2 to 64, 32 at first, levels 3–6), the others ready before the start. The start
+  fills the table with bots, the people first, and sends each page the game (`royale`: the seed,
+  the mode's config, the players, `you`) and the standings. A page is moved by a `board` message —
+  the board's members and its snapshot, the terrain laid out from the seed and the members by
+  `RoyaleBoards` (`protocol/src/royale.ts`), one message for all its members — and then receives
+  only that board's commits, hashed every 30 ticks as a match's; the standings after every round's
+  resolutions and at the end. A person's move is played on the board they are on as that board's
+  player; a person who drops is played by their bot after the grace, at the top of the host's
+  range, and on coming back is sent the game, the standings and their board as it stands. No
+  pause, no recording, no rematch. **Measured** (one idle person and 31 bots, two games): the
+  room's tick 13–14 ms at the 99th percentile, 41–44 at worst, 0.01% over 33 ms; a home board's
+  message 6 KB, a battlefield's 16 KB, a commit under 0.2 KB, the standings 2 KB. The test
+  (`royaleRoom.test.ts`) plays a game of six with two people who drop, one coming back in round 2,
+  their page's board the server's hash for hash on every tick, both ways through the moves.
 - **BR5 — the client.** Your own board, the swaps both ways and the zooms, standings, the end
   screen.
 - **BR6 — lobby, menu and offline.** The lobby's settings, Find a game, a battle royale against

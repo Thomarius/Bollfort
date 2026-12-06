@@ -6,6 +6,8 @@ import {
   MatchSettingsSchema,
   MutatorIdSchema,
   PersonalitySchema,
+  ROYALE_MAX_PLAYERS,
+  RoyaleConfigSchema,
   SettingBoundsSchema,
   TowerVariantSchema,
   UpgradeKindSchema,
@@ -53,9 +55,11 @@ import { SnapshotSchema } from './snapshot.js';
  * failing with the team's pool empty goes out alone, `elimination.teamOutTogether` in the
  * ruleset (the user's, 2026-12-03). 56: the table's pause switch — `pauses` in a host's
  * `configure`, the room and its listing; with it off, a match of two people or more is not
- * paused (the user's, 2026-12-04).
+ * paused (the user's, 2026-12-04). 57: battle royale rooms — `create`'s `royale` mode, the host's
+ * `royaleConfigure`, and the room's `royaleRoom`, `royale`, `board` and `standings`
+ * (docs/BATTLE_ROYALE.md §4, BR4, 2026-12-06).
  */
-export const PROTOCOL_VERSION = 56;
+export const PROTOCOL_VERSION = 57;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -218,9 +222,10 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     browserId: BrowserIdSchema.optional(),
     /**
      * A campaign's room (protocol 39): its seats are people's alone, never bots', and it plays
-     * the campaign levels its host sends.
+     * the campaign levels its host sends. A battle royale's (protocol 57, BATTLE_ROYALE §4): its
+     * table set by `royaleConfigure`, `players` not read.
      */
-    mode: z.literal('campaign').optional(),
+    mode: z.enum(['campaign', 'royale']).optional(),
   }),
   z.strictObject({
     type: z.literal('join'),
@@ -277,6 +282,17 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
         to: z.number().int().nonnegative().max(7),
       })
       .optional(),
+  }),
+  /**
+   * The host of a battle royale's room, before it starts (protocol 57): its players, people and
+   * bots, within the server's `royale.room` limits; the range each bot's level is drawn from; and
+   * whether special towers are played. Anything outside the limits is ignored.
+   */
+  z.strictObject({
+    type: z.literal('royaleConfigure'),
+    players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS).optional(),
+    levels: z.strictObject({ min: LevelSchema, max: LevelSchema }).optional(),
+    specials: z.boolean().optional(),
   }),
   z.strictObject({ type: z.literal('start') }),
   /**
@@ -446,6 +462,72 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('towerChosen'),
     player: z.number().int().nonnegative().max(7),
     tower: TowerVariantSchema,
+  }),
+  /**
+   * A battle royale's lobby (protocol 57), as `room` is a versus table's: the people seated, by
+   * seat, the table's size with the bots that fill it, their levels' range, the towers' switch.
+   */
+  z.strictObject({
+    type: z.literal('royaleRoom'),
+    code: z.string(),
+    seats: z.array(SeatSchema),
+    players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
+    levels: z.strictObject({ min: LevelSchema, max: LevelSchema }),
+    specials: z.boolean(),
+    playerLimits: z.strictObject({ min: z.number().int(), max: z.number().int() }),
+    hostId: z.number().int().nonnegative(),
+    started: z.boolean(),
+  }),
+  /**
+   * A battle royale as it begins, and to whoever comes back to it: what every page needs to lay
+   * out its boards — the seed (the island and each player's mirroring), the mode's config (the
+   * grids), and the players by their number in the game, `you` the receiver's. Each board's rules
+   * travel in its snapshot.
+   */
+  z.strictObject({
+    type: z.literal('royale'),
+    seed: z.number().int().nonnegative(),
+    royale: RoyaleConfigSchema,
+    players: z
+      .array(z.strictObject({ name: z.string(), isBot: z.boolean() }))
+      .min(2)
+      .max(ROYALE_MAX_PLAYERS),
+    you: z.number().int().nonnegative(),
+  }),
+  /**
+   * The board a player of a battle royale is now on (BATTLE_ROYALE §3): their own island between
+   * battles, or a battlefield. `members` are the game's players in the board's seats, by the
+   * board's player number, from which a page lays out its terrain (`royaleBoard`); the commits that
+   * follow are this board's, until the next. One message for all its members.
+   */
+  z.strictObject({
+    type: z.literal('board'),
+    board: z.number().int().nonnegative(),
+    kind: z.enum(['home', 'battlefield']),
+    members: z.array(z.number().int().nonnegative()).min(1).max(8),
+    snapshot: SnapshotSchema,
+  }),
+  /**
+   * A battle royale's standings (protocol 57): sent as the game begins, after every round's
+   * resolutions, at its end, and to whoever comes back. By the game's player number.
+   */
+  z.strictObject({
+    type: z.literal('standings'),
+    round: z.number().int().nonnegative(),
+    players: z.array(
+      z.strictObject({
+        score: z.number().int(),
+        lastPoints: z.number().int(),
+        out: z
+          .strictObject({
+            round: z.number().int().nonnegative(),
+            by: z.enum(['failed', 'cut']),
+          })
+          .nullable(),
+        place: z.number().int().positive().nullable(),
+      }),
+    ),
+    winner: z.number().int().nonnegative().nullable(),
   }),
   /** To a guest the host has removed: back to the menu, and no rejoining this room. */
   z.strictObject({ type: z.literal('removed') }),
