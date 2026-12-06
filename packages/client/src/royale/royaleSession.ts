@@ -4,8 +4,9 @@ import type { MatchState } from '@bollfort/sim';
 
 import { islandBox, type TileBox } from '../islandZoom.js';
 import type { Session } from '../session.js';
-import { timeScale } from '../app.js';
-import type { LocalRoyale } from './localRoyale.js';
+import type { NetworkReading } from '../network.js';
+import type { ServerConnection } from '../net/connection.js';
+import type { RoyaleClient } from './royaleClient.js';
 import { seatColours } from './colours.js';
 import { standingsFor, type Standings } from './standings.js';
 
@@ -41,70 +42,106 @@ export interface RoyaleSession {
   readonly version: number;
 }
 
-/** A battle royale on this computer as the match screen plays it. */
-export function localRoyaleSession(local: LocalRoyale): Session {
-  const first = local.state;
-  const box = islandBox(first, first.players[local.humanPlayer]?.islandId ?? -1);
+/**
+ * A battle royale as the match screen plays it (BR6): against a room on a server, or in this
+ * computer's rooms' worker, through a `RoyaleClient` either way. `network` is the connection's
+ * reading for the badge, online; none on this computer.
+ */
+export function royaleSession(
+  client: RoyaleClient,
+  connection: ServerConnection,
+  network: () => NetworkReading | null = () => null,
+  onLeave: () => void = () => {},
+): Session {
+  const first = client.state;
+  const box = islandBox(first, first.players[client.humanPlayer]?.islandId ?? -1);
   if (box === null) throw new Error('royale: the person has no island');
   const home = { width: first.width, height: first.height, box };
+  let preview: { key: string; state: MatchState } | null = null;
   const royale: RoyaleSession = {
     get kind() {
-      return local.kind;
+      return client.kind;
     },
     get pendingKind() {
-      return local.pendingKind;
+      return client.pendingBoard?.kind ?? null;
     },
     get pendingState() {
-      return local.pendingBoard?.state ?? null;
-    },
-    next: () => {
-      const next = local.next;
-      return next === null
-        ? null
-        : { key: next.key, state: next.state, colours: seatColours(next.members, local.you) };
+      return client.pendingBoard?.state ?? null;
     },
     get pendingKey() {
-      return local.pendingBoard?.members.join(',') ?? null;
+      return client.pendingBoard?.members.join(',') ?? null;
     },
-    takeBoard: () => local.takeBoard(),
+    next: () => {
+      if (client.finished || client.boards === null) return null;
+      const members =
+        client.kind === 'battlefield'
+          ? [client.you]
+          : (client.standings?.next?.find((g) => g.includes(client.you)) ?? null);
+      if (members === null) return null;
+      const key = members.join(',');
+      if (preview?.key !== key) {
+        const state = client.boards.preview(members);
+        if (state === null) return null;
+        preview = { key, state };
+      }
+      return { key, state: preview.state, colours: seatColours(members, client.you) };
+    },
+    takeBoard: () => client.takeBoard(),
     colours: (pending = false) =>
-      seatColours((pending ? local.pendingBoard?.members : null) ?? local.members, local.you),
+      seatColours((pending ? client.pendingBoard?.members : null) ?? client.members, client.you),
     home,
-    standings: () =>
-      standingsFor(
-        local.players,
-        local.you,
-        local.state.round,
-        local.game.seed,
-        local.config,
-        local.game.finished,
-      ),
+    standings: () => {
+      const game = client.game;
+      const said = client.standings;
+      const players = (game?.players ?? []).map((p, id) => {
+        const s = said?.players[id];
+        return {
+          id,
+          name: p.name,
+          score: s?.score ?? 0,
+          lastPoints: s?.lastPoints ?? 0,
+          out: s?.out ?? null,
+          place: s?.place ?? null,
+        };
+      });
+      return standingsFor(
+        players,
+        client.you,
+        client.state.round,
+        game?.seed ?? 0,
+        game?.royale ?? defaultConfigBundle.royale,
+        said?.winner !== null && said?.winner !== undefined,
+      );
+    },
     get version() {
-      return local.version;
+      return client.version;
     },
   };
   // No pause in a battle royale (the user's): its menu opens over a game that goes on.
   return {
     get state() {
-      return local.state;
+      return client.state;
     },
     get humanPlayer() {
-      return local.humanPlayer;
+      return client.humanPlayer;
     },
     get tickFraction() {
-      return local.tickFraction;
+      return client.tickFraction;
     },
     get finished() {
-      return local.finished;
+      return client.finished;
     },
-    advance: (ms) => local.advance(ms * timeScale),
-    submit: (action) => local.submit(action),
+    advance: (ms) => client.advance(ms),
+    submit: (action) => client.submit(action),
     pausedBy: null,
     setPaused: () => {},
     canPause: () => false,
     status: () => '',
-    network: () => null,
-    leave: () => {},
+    network,
+    leave: () => {
+      connection.close();
+      onLeave();
+    },
     rematch: null,
     requestRematch: () => {},
     royale,

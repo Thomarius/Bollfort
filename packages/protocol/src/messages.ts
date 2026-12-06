@@ -57,9 +57,11 @@ import { SnapshotSchema } from './snapshot.js';
  * `configure`, the room and its listing; with it off, a match of two people or more is not
  * paused (the user's, 2026-12-04). 57: battle royale rooms — `create`'s `royale` mode, the host's
  * `royaleConfigure`, and the room's `royaleRoom`, `royale`, `board` and `standings`
- * (docs/BATTLE_ROYALE.md §4, BR4, 2026-12-06).
+ * (docs/BATTLE_ROYALE.md §4, BR4, 2026-12-06). 58: the next battle's battlefields in a battle
+ * royale's `standings`, decided as the round before is resolved, for a page to make its next
+ * board's looks in good time (BATTLE_ROYALE §6.2, BR6, 2026-12-06).
  */
-export const PROTOCOL_VERSION = 57;
+export const PROTOCOL_VERSION = 58;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -528,6 +530,11 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
       }),
     ),
     winner: z.number().int().nonnegative().nullable(),
+    /**
+     * The next battle's battlefields, each the game's players by seat, as decided at the
+     * resolution before it (protocol 58); null once the game is over.
+     */
+    next: z.array(z.array(z.number().int().nonnegative()).min(1).max(8)).nullable(),
   }),
   /** To a guest the host has removed: back to the menu, and no rejoining this room. */
   z.strictObject({ type: z.literal('removed') }),

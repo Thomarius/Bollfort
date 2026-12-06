@@ -374,7 +374,16 @@ No islands are animated apart.
 - **BR6 — lobby, menu and offline.** The lobby's settings, Find a game, a battle royale against
   bots on one's own machine — its driver built in BR5, its bots to move into workers — and the
   online page, a room's boards through `RoyaleBoards`, the room sending each page its next board
-  as it is decided (`nextBattlefields`) for its looks to be made ahead. And **the bots' strength back**: their planning on more cores (worker
+  as it is decided (`nextBattlefields`) for its looks to be made ahead.
+  **Built so far** (2026-12-06): protocol 58, the standings carrying the next battlefields; one
+  client for both (`client/src/royale/royaleClient.ts`), the person's board from its snapshot and
+  commits, a board moved onto played ahead until the screen takes it; **offline is the server's own
+  gateway and rooms in a Web Worker** (`royale/roomWorker.ts`, `workerDial.ts`), so the page plays
+  a battle royale on this computer exactly as online and the coordinator and bots think off its
+  thread — the in-page driver of BR5 retired. `?royale=1` on this computer, `?royale=host` on the
+  server the page came from. Watched at 16 players: the frames of 150–300 ms after a swap home were
+  the dev autopilot's bot, planning on the page with no budget, not the game's bots; without it, one
+  frame of about 120 ms after the swap. Left: the lobby, the menu and Find a game; the bots' strength. And **the bots' strength back**: their planning on more cores (worker
   threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
   as in versus at the counts a room allows (§5) — bots will fill many of these games.
 - **BR7 — smoother swaps and transitions** (the user's, 2026-12-06: much better, but still

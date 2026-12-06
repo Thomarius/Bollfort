@@ -469,6 +469,7 @@ export class RoyaleRoom {
         place: p.place,
       })),
       winner: game.winner,
+      next: game.nextBattlefields?.map((g) => [...g]) ?? null,
     };
   }
 
