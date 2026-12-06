@@ -2126,7 +2126,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     cannons, Sloppy masonry, Arsenal, Easy patching, Purist, Sprint) with the frame, then Golden
     round, Earthquake and Stiff pieces, then Ice age (the campaign's ice) and Crazy tiles; Grunts
     after, with a design pass of its own. Special towers keep their own switch.
-18. **Battle royale — being built, BR1–BR2 done** (the user's, 2026-12-05; `docs/BATTLE_ROYALE.md`,
+18. **Battle royale — being built, BR1–BR3 done** (the user's, 2026-12-05; `docs/BATTLE_ROYALE.md`,
     approved; begun 2026-12-06, experimental and out of the menu by `royale.menuButton`): 16 and more players free for all, offline against bots
     too; Sudden Death plus a cut of the lowest points every round until one is left; the battle on
     battlefields of up to eight put together each round from the players' islands as blocks, the

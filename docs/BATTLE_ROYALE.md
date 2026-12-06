@@ -5,7 +5,7 @@ up to eight, put together for that round, and the build and cannon phases are pl
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
 is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
 later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
-BR1 and BR2 done (2026-12-06).
+BR1–BR3 done (2026-12-06).
 
 A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
 kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
@@ -82,7 +82,7 @@ deliberate change.
   ordinary one-player match (the one-player grid exists). Keeping the battlefield through the build
   would save one move a round, but the isolated board is simpler everywhere else: the board holds
   nothing but one's own island, so the client hides nothing (§6.1); a client receives only its own
-  island's actions in the build; each player's phases may be staggered on their own (§5); and a
+  island's actions in the build; each player's phases could be staggered on their own (not needed in the end, §5); and a
   bot plans on a board that is only its own island, as its build may read nothing else anyway.
 - **The battlefield ends when its last shot has landed**: a shot or a Subwoofer's wave still in
   flight as combat ends lands in the intermission, which waits for it (SPECIAL_TOWERS §2.9). Then
@@ -177,24 +177,47 @@ Measured 2026-12-05, eight bots on one battlefield, two seeds, this machine; a t
 | Bots in combat                      | mean 0.3 ms                     | small                            |
 | Bots in the intermission (planning) | mean 1.8 ms, 6% of ticks >10 ms | mean 3.2 ms, 13% of ticks >10 ms |
 
-Only bots matter, in two shapes:
+Only bots matter, in two shapes: **spikes as a phase opens**, every bot choosing its castle or its
+first guns at once, and **a plateau in the intermission**, the build phase played out in advance
+(ARCHIVE 13zf). With every home board planning on a versus table's budget of its own, the plateau
+grew with the bots: 32 took 43–72 ms a tick at the 99th percentile and about 230 at worst (BR2).
 
-- **Spikes as a phase opens**, every bot choosing its castle or its first guns at once. Removed by
-  **staggering**: each battlefield begins its combat a few ticks after the one before, and each
-  player's own board its build, the transitions absorbing the wait, so the phases open on
-  different ticks.
-- **A plateau in the intermission**, the build phase played out in advance (ARCHIVE 13zf), which
-  staggering moves but does not lessen. This sets a room's capacity: about 0.23 ms a tick for a
-  Level 5 bot and 0.4 ms for a Level 8, people costing the server nothing. On one thread with half
-  the tick kept spare, about 32 Level 8 bots or 64 Level 5 — and the host is a player's desktop
-  app, rendering the game too.
-- **In reserve**: bots run only on the host and clients receive their actions, so with no
-  recordings nothing needs a battlefield's bots reproducible alone; the room may share one
-  `PlanningSlots` in a fixed order and stay deterministic, at the cost of bots waiting longer for a
-  plan. Past that, worker threads, a few battlefields each.
+**The answer, BR3: one planning budget for all of a game's bots** (`royale.planning`, 4 plans and
+16 simulated pieces a tick, against a versus table's 2 and 8). Bots run only on the host and
+clients receive their actions, so nothing needs a board's bots reproducible alone; counted in
+plans and pieces, never in time, it plays the same on any machine. It bounds the plateau and
+spreads the spikes alike — a castle's choice is a plan, so 32 bots choose theirs over eight ticks —
+so **staggering was not needed**. Measured 2026-12-06, two games each, one at a time on this
+machine, special towers off unless said:
 
-These figures are without special towers, which the mode plays with (§1): BR3 measures the load
-with them on, bots buying towers in the cannon phase and planning around them.
+| Bots            | Points a round | Rounds failed | p99   | Worst  | Ticks over 33 ms |
+| --------------- | -------------- | ------------- | ----- | ------ | ---------------- |
+| 32 × L5, own    | 177            | 6.8%          | 43 ms | 229 ms | 1.42%            |
+| 32 × L8, own    | 227            | 10.2%         | 72 ms | 232 ms | 2.51%            |
+| 16 × L5         | 176            | 7.5%          | 13 ms | 68 ms  | 0.02%            |
+| 16 × L8         | 217            | 7.9%          | 17 ms | 65 ms  | 0.10%            |
+| 32 × L5         | 175            | 7.2%          | 14 ms | 43 ms  | 0.01%            |
+| 32 × L8         | 181            | 12.4%         | 18 ms | 50 ms  | 0.06%            |
+| 32 × L5, towers | 198            | 5.0%          | 15 ms | 98 ms  | 0.05%            |
+| 32 × L8, towers | 225            | 10.2%         | 20 ms | 81 ms  | 0.23%            |
+| 48 × L5         | 166            | 7.3%          | 16 ms | 50 ms  | 0.03%            |
+| 48 × L8         | 180            | 10.9%         | 23 ms | 123 ms | 0.45%            |
+| 64 × L5         | 160            | 8.4%          | 20 ms | 117 ms | 0.30%            |
+| 64 × L8         | 177            | 11.6%         | 21 ms | 118 ms | 0.40%            |
+
+"Own" is each board on a budget of its own, as BR2; 16 Level 8 bots so played 239 points a round.
+**The load hardly grows with the bots**, a fixed budget's purpose; what grows a little is the work
+no budget counts, the guns' aim and placing. **Level 5 plays as before; Level 8 loses a tenth to a
+quarter of its points**, more as the field grows, its rounds failed 1–2 points more. What Level 8
+is short of is pieces searched, not plans (32 bots: 2 plans and 32 pieces 208 points, 8 and 16
+189, 4 and 64 227 but 54 ms at the 99th percentile): the work its build phases need, which one
+thread has room for only by taking longer.
+
+**Level 8's play is to be had back in BR6** (the user's, 2026-12-06: the weaker Level 8 is accepted
+for now, but bots are an important part of the game and many games will be played with substantial
+bot support): the same work on more cores — bots of several boards in worker threads, each with a
+budget of its own — or another way, such as a longer pause before the build phase to search in.
+Neither is built.
 
 The network is not a limit: each client receives only its own board's commits, about 30 small
 messages a second, as in a versus match.
@@ -269,15 +292,19 @@ No islands are animated apart.
   percentile, 200–245 ms at worst, and of 64, 91 and 297 ms — measured three soaks at a time on
   four cores, so high, but far over a tick's 33 ms either way.
 
-- **BR3 — the load.** Staggering; the host's tick at 16, 32, 48 and 64 bots of Levels 5 and 8,
-  with special towers off and on;
-  the limits for a room and offline decided; shared planning or worker threads if needed.
+- **BR3 — the load — done** (2026-12-06): one planning budget for all of a game's bots,
+  `royale.planning`, the harness's default (`--slots board` the old way, `--plans`, `--steps`);
+  measured at 16 to 64 bots of Levels 5 and 8, towers off and on (§5). The limits for a room and
+  offline are left to BR4 and BR6, on the machines that host them: here the tick is held at about
+  20 ms at the 99th percentile at any count to 64.
 - **BR4 — the room and the protocol.** The battle royale room, per-battlefield broadcasts, the
   regrouping message, a person dropping and returning.
 - **BR5 — the client.** Your own board, the swaps both ways and the zooms, standings, the end
   screen.
 - **BR6 — lobby, menu and offline.** The lobby's settings, Find a game, a battle royale against
-  bots on one's own machine.
+  bots on one's own machine. And **the bots' strength back**: their planning on more cores (worker
+  threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
+  as in versus at the counts a room allows (§5) — bots will fill many of these games.
 - **BR7 — the users' play.**
 
 ## 8. Left for later

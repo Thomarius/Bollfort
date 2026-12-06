@@ -5,7 +5,11 @@
  *
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
- *     [--out players.csv]
+ *     [--slots board|room] [--plans N] [--steps N] [--out players.csv]
+ *
+ * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
+ * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
+ * as BR2 measured.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -28,6 +32,9 @@ const { values } = parseArgs({
     specials: { type: 'string', default: 'off' },
     grouping: { type: 'string' },
     'check-moves': { type: 'boolean', default: false },
+    slots: { type: 'string', default: 'room' },
+    plans: { type: 'string' },
+    steps: { type: 'string' },
     out: { type: 'string' },
   },
 });
@@ -45,7 +52,17 @@ if (grouping !== undefined && !(ROYALE_GROUPINGS as readonly string[]).includes(
   usageError(`--grouping is one of ${ROYALE_GROUPINGS.join(', ')}`);
 }
 
+if (values.slots !== 'board' && values.slots !== 'room') usageError('--slots is board or room');
+
 const bundle = loadConfigBundle(repoRoot);
+const budget =
+  values.slots === 'room'
+    ? bundle.royale.planning
+    : { plansPerTick: bundle.ai.plansPerTick, stepsPerTick: bundle.ai.planning.stepsPerTick };
+const plansPerTick =
+  values.plans === undefined ? budget.plansPerTick : wholeNumber('plans', values.plans, 1);
+const stepsPerTick =
+  values.steps === undefined ? budget.stepsPerTick : wholeNumber('steps', values.steps, 1);
 const royaleConfig = { ...bundle.royale, ...(grouping === undefined ? {} : { grouping }) };
 const ruleset = {
   ...bundle.ruleset,
@@ -58,7 +75,8 @@ if (values.out !== undefined) {
 console.log(
   `${games} battle royale(s) of ${playerCount} bots, levels ${minLevel}-${maxLevel}, ` +
     `towers ${values.specials}, grouping ${royaleConfig.grouping}` +
-    `${values['check-moves'] ? ', every move checked' : ''}\n`,
+    `${values['check-moves'] ? ', every move checked' : ''}` +
+    `, planning ${values.slots === 'room' ? `one budget for the game, ${plansPerTick} plans and ${stepsPerTick} pieces a tick` : 'by board'}\n`,
 );
 
 interface GameResult {
@@ -72,6 +90,8 @@ interface GameResult {
   failed: number;
   cut: number;
   botMs: number[];
+  /** Points gained at each resolution by each player who resolved it, Sudden Death's out at 0. */
+  gains: number[];
 }
 
 /** Spearman's rank correlation of two equal-length lists, ties given their mean rank. */
@@ -127,8 +147,10 @@ function play(game: number, seed: number): GameResult {
   });
 
   const bots = new Map<number, { bots: Bot[]; rng: Rng }>();
+  const roomSlots = new PlanningSlots(plansPerTick, stepsPerTick);
   const seat = (board: Board): void => {
-    const slots = new PlanningSlots(bundle.ai.plansPerTick, bundle.ai.planning.stepsPerTick);
+    const slots =
+      values.slots === 'room' ? roomSlots : new PlanningSlots(plansPerTick, stepsPerTick);
     bots.set(board.id, {
       rng: streamFor(seed, `royale-bots:${board.id}`),
       bots: board.members.map(
@@ -146,6 +168,7 @@ function play(game: number, seed: number): GameResult {
   for (const board of royale.boards) seat(board);
 
   const botMs: number[] = [];
+  const gains: number[] = [];
   const aliveByRound: number[] = [];
   let failed = 0;
   let cut = 0;
@@ -165,7 +188,13 @@ function play(game: number, seed: number): GameResult {
       if (by === 'failed') failed++;
       else cut++;
     }
-    if (result.resolved !== null) aliveByRound[result.resolved] = royale.alive.length;
+    if (result.resolved !== null) {
+      aliveByRound[result.resolved] = royale.alive.length;
+      for (const p of royale.players) {
+        const resolvedNow = p.out === null || p.out.round === result.resolved;
+        if (resolvedNow) gains.push(p.out?.by === 'failed' ? 0 : p.lastPoints);
+      }
+    }
     if (royale.tick > 200_000) throw new Error(`royale: game ${game} has not ended`);
   }
 
@@ -195,6 +224,7 @@ function play(game: number, seed: number): GameResult {
     failed,
     cut,
     botMs,
+    gains,
   };
 }
 
@@ -223,6 +253,9 @@ console.log(
     `winners' levels ${results.map((r) => r.winnerLevel).join(', ')}` +
     `\nlevel against place, Spearman (−1 the strongest always placed best): ` +
     `mean ${mean(results.map((r) => r.rho)).toFixed(2)}` +
+    `\nbots' play: ${mean(results.flatMap((r) => r.gains)).toFixed(0)} points a player a round, ` +
+    `${((100 * results.reduce((n, r) => n + r.failed, 0)) / results.reduce((n, r) => n + r.gains.length, 0)).toFixed(1)}% of player-rounds failed to seal` +
     `\nbots' time a tick, every board: p50 ${at(0.5)} ms, p99 ${at(0.99)} ms, ` +
-    `p99.9 ${at(0.999)} ms, worst ${at(1)} ms`,
+    `p99.9 ${at(0.999)} ms, worst ${at(1)} ms, ` +
+    `${((100 * allMs.filter((ms) => ms > 33).length) / allMs.length).toFixed(2)}% of ticks over 33 ms`,
 );

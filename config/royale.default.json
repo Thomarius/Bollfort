@@ -13,5 +13,6 @@
   ],
   "graceRounds": 3,
   "cutShare": 0.25,
-  "grouping": "avoidRepeats"
+  "grouping": "avoidRepeats",
+  "planning": { "plansPerTick": 4, "stepsPerTick": 16 }
 }

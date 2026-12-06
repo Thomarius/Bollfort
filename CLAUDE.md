@@ -296,8 +296,9 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
 - **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): being built,
-  BR1–BR2 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
-  `packages/royale`; bots' games, `tools/headless/src/royale.ts`) — 16 and more players, Sudden Death plus a cut each
+  BR1–BR3 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
+  `packages/royale`; bots' games, `tools/headless/src/royale.ts`; one planning budget for all of a
+  game's bots, `royale.planning`) — 16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) keeps it out of the menu, off
   until release, a config test holding it so; nothing of it may change versus rules or hashes.

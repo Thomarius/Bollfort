@@ -51,6 +51,17 @@ export const RoyaleConfigSchema = z.strictObject({
    */
   cutShare: z.number().gt(0).lt(1),
   grouping: z.enum(ROYALE_GROUPINGS),
+  /**
+   * The planning all of a game's bots share a tick, whatever their count (BATTLE_ROYALE §5, BR3):
+   * plans, and simulated pieces searched for the build phases — a versus table's are 2 and 8.
+   * Every home board planning on its own budget, 32 bots took 43–72 ms a tick at the 99th
+   * percentile and 230 at worst; sharing 4 and 16, 13–23 ms from 16 bots to 64, with Level 5
+   * playing as before and Level 8 a tenth to a quarter fewer points a round (2026-12-06).
+   */
+  planning: z.strictObject({
+    plansPerTick: z.number().int().positive(),
+    stepsPerTick: z.number().int().positive(),
+  }),
 });
 
 export type RoyaleConfig = z.infer<typeof RoyaleConfigSchema>;
