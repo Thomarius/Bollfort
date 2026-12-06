@@ -377,7 +377,26 @@ No islands are animated apart.
   as it is decided (`nextBattlefields`) for its looks to be made ahead. And **the bots' strength back**: their planning on more cores (worker
   threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
   as in versus at the counts a room allows (§5) — bots will fill many of these games.
-- **BR7 — the users' play.**
+- **BR7 — smoother swaps and transitions** (the user's, 2026-12-06: much better, but still
+  unpolished and clunky). The hiccups that are left hidden in ways that look professional, after
+  BR6 so that the offline bots are off the page's thread and only the drawing is left. Ways to
+  investigate, each measured and watched before it is kept:
+  - **A transition the page's compositor plays**, which a busy main thread cannot stall: the canvas
+    caught as a picture as the move begins, laid over it in HTML and animated by CSS — blur, zoom,
+    a vignette, a style's own sweep, as the banners' wipes are each style's — while the work is
+    done under it, then faded into the live board.
+  - **Less work at a swap**: the own board's looks kept alive through the battle rather than made
+    again, its colours being the same every round; a look's colours changed without making the
+    look again, where a style allows it; the terrain of a battlefield cut into finer pieces than a
+    versus board's eight strips.
+  - **The work where it is not seen**: in the browser's idle time, and spread through the whole
+    pause rather than in one go, now that the pause is there.
+  - **Sound**: a sting or a sweep over the move, and the music carried across it unbroken.
+  - **The pause as a moment of its own**: the standings, the cut line and the next opponents
+    presented in it, so that it reads as the game's beat rather than a wait.
+  - **Measured on the Steam Deck**, the slowest machine, with a target for the longest frame seen
+    and the pause's length set from it.
+- **BR8 — the users' play.**
 
 ## 8. Left for later
 
