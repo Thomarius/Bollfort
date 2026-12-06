@@ -64,6 +64,27 @@ export function placeShot(
   return { zoom: z, x: clamp(tx - fx * z, width), y: clamp(ty - fy * z, height) };
 }
 
+/**
+ * The board fitted to a window of this size, the top `topInset` pixels left to the HUD's bar:
+ * whole tiles, centred in what is left (`Scene.resize`, which places the board so).
+ */
+export function fitBoard(
+  board: { width: number; height: number },
+  width: number,
+  height: number,
+  topInset = 0,
+): FittedView {
+  const usable = Math.max(1, height - topInset);
+  const tile = Math.max(1, Math.floor(Math.min(width / board.width, usable / board.height)));
+  return {
+    tile,
+    originX: Math.floor((width - tile * board.width) / 2),
+    originY: topInset + Math.floor((usable - tile * board.height) / 2),
+    width,
+    height,
+  };
+}
+
 type CameraArt = ArtConfig['camera'];
 
 function smoothstep(t: number): number {

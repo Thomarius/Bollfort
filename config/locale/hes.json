@@ -1362,5 +1362,17 @@
   "mutator.iceAge": "Eiszeit",
   "mutator.iceAge.what": "Uff jeder Insel gibt's es gleiche Eis; zwaa Bauphase lang kann mer do nix druff baue",
   "mutator.grunts": "Landtruppe",
-  "mutator.grunts.what": "Jed zwatt Rund bringt e Schiff uff jed Insel an de selbe Stell Soldate, jedesmol mehr; die haache Mauern kaputt, bis se erschosse odder eigemauert sinn"
+  "mutator.grunts.what": "Jed zwatt Rund bringt e Schiff uff jed Insel an de selbe Stell Soldate, jedesmol mehr; die haache Mauern kaputt, bis se erschosse odder eigemauert sinn",
+  "royale.rank": "Platz {rank} vun {alive}",
+  "royale.cut": {
+    "one": "De Letzte fliescht nach dere Rund raus",
+    "other": "Die letzte {n} fliehe nach dere Rund raus"
+  },
+  "royale.noCut": "In dere Rund fliescht kaaner nach Punkte raus",
+  "royale.danger": "Unnerm Strich",
+  "royale.outCut": "{name} — aussortiert",
+  "royale.outFailed": "{name} — net zugemacht",
+  "royale.won": "Du hast des Battle Royale gewunne!",
+  "royale.out": "Des wars fer disch",
+  "royale.points": "{n} Punkte"
 }

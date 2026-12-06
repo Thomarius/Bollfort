@@ -27,6 +27,7 @@ import type { NetworkMatch } from './net/networkMatch.js';
 import { params, timeScale } from './app.js';
 import { preferredTower } from './towers.js';
 import { avatarUrl, avatarsVersion } from './steam/avatars.js';
+import type { RoyaleSession } from './royale/royaleSession.js';
 
 /** A match as the render loop sees it, played on this computer or against a server. */
 
@@ -97,6 +98,11 @@ export interface Session {
   readonly botLevels?: readonly (number | null)[];
   /** The summary's log so far, where the match was fast-forwarded to its state (a dev snapshot). */
   readonly matchLog?: MatchLog | null;
+  /**
+   * A battle royale (docs/BATTLE_ROYALE.md §6): its boards swapped under the screen, `state` and
+   * `humanPlayer` each board's in turn. Absent from every other match.
+   */
+  readonly royale?: RoyaleSession;
 }
 
 export interface Setup {

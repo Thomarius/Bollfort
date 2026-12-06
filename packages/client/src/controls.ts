@@ -309,11 +309,26 @@ export class Controls {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly scene: Scene,
-    private readonly state: MatchState,
-    private readonly humanPlayer: number,
+    private state: MatchState,
+    private humanPlayer: number,
     private readonly submit: (action: Action) => void,
     private readonly cue: (cue: InputCue) => void = () => {},
   ) {}
+
+  /**
+   * Another board under the same screen, the person its player `humanPlayer`: a battle royale's
+   * move (docs/BATTLE_ROYALE.md §6.2). What was worked out on the old board is forgotten.
+   */
+  rebind(state: MatchState, humanPlayer: number): void {
+    this.state = state;
+    this.humanPlayer = humanPlayer;
+    this.towerChosen = false;
+    this.towerStart = null;
+    this.misses = { start: '', count: 0 };
+    this.sealing = { key: '', cells: [] };
+    this.standing = null;
+    this.followCamera();
+  }
 
   attach(): void {
     const move = (event: PointerEvent): void => {

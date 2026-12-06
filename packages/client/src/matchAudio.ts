@@ -115,11 +115,17 @@ export class MatchAudio {
 
   constructor(
     private readonly audio: Cues,
-    private readonly humanPlayer: number,
+    private humanPlayer: number,
     private readonly styles: StyleMusic | null = null,
     /** The board's width in tiles and the manifest's `panWidth`; none, every sound centred. */
-    private readonly stereo: { width: number; spread: number } | null = null,
+    private stereo: { width: number; spread: number } | null = null,
   ) {}
+
+  /** Another board under the same screen: a battle royale's move (docs/BATTLE_ROYALE.md §6.2). */
+  rebind(humanPlayer: number, width: number): void {
+    this.humanPlayer = humanPlayer;
+    if (this.stereo !== null) this.stereo = { ...this.stereo, width };
+  }
 
   /** Where a sound at column `x` is heard, -1 left to 1 right, by its place on the board. */
   pan(x: number): number {

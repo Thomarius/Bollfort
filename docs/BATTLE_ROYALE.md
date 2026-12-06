@@ -5,7 +5,7 @@ up to eight, put together for that round, and the build and cannon phases are pl
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
 is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
 later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
-BR1–BR4 done (2026-12-06).
+BR1–BR5 done (2026-12-06).
 
 A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
 kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
@@ -318,10 +318,31 @@ No islands are animated apart.
   message 6 KB, a battlefield's 16 KB, a commit under 0.2 KB, the standings 2 KB. The test
   (`royaleRoom.test.ts`) plays a game of six with two people who drop, one coming back in round 2,
   their page's board the server's hash for hash on every tick, both ways through the moves.
-- **BR5 — the client.** Your own board, the swaps both ways and the zooms, standings, the end
-  screen.
+- **BR5 — the client — done** (2026-12-06): one match screen for the whole game, its boards
+  swapped under it. `Session.royale` (`client/src/royale/royaleSession.ts`) shows the person's
+  board and holds the next one until the screen takes it; at the swap the screen measures again
+  everything it measured from a board — the islands' places, the controls and the pad (`rebind`),
+  the board's effects, the sound's pan, the big timer's spot (`rebindBoard` in `matchScreen.ts`),
+  versus calling none of it. **Colours** (the user's, 2026-12-06): the person always the first
+  slot, the others the next in seat order (`royale/colours.ts`), so their island looks the same on
+  every board; the looks are made again in the new board's colours before it goes in, about 450
+  ms, the old board shown meanwhile. **The camera** (`royale/royaleCamera.ts`): onto a battlefield
+  the island is held where the own board showed it and the camera pulls out over the island
+  zoom's calm pace; at a battle's end it closes on the island until it stands where the own board
+  will show it, and only then is the own board swapped in. The island zoom is off in the mode, the
+  own board being the island. **Standings** below the bar (`royale/royaleHud.ts`): the rank among
+  those left, the cut after this round, red below the line, who went out last; **the end** in
+  place of a match's summary, one's place and points and the way back; no watching strip. **A
+  battle royale against bots on this computer** (`royale/localRoyale.ts`, pulled forward from
+  BR6): the coordinator and every bot on the page's thread, `?royale=1&players=16&levels=3-6`
+  (`&specials=1`), not in the menu. Watched at 8 and 16 players, the autopilot playing into round
+  3: the swaps both ways, the colours and the close-in as designed; a swap is taken some 13 ticks
+  after the board is ready, over 100 before its build phase opens. At three times speed the
+  autopilot lost its first round, the swap's real time being the same. Online play of it (a room's
+  `board` messages through `RoyaleBoards`) is BR6's, with the lobby.
 - **BR6 — lobby, menu and offline.** The lobby's settings, Find a game, a battle royale against
-  bots on one's own machine. And **the bots' strength back**: their planning on more cores (worker
+  bots on one's own machine — its driver built in BR5, its bots to move into workers — and the
+  online page, a room's boards through `RoyaleBoards`. And **the bots' strength back**: their planning on more cores (worker
   threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
   as in versus at the counts a room allows (§5) — bots will fill many of these games.
 - **BR7 — the users' play.**

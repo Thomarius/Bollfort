@@ -1362,5 +1362,17 @@
   "mutator.iceAge": "Eiszeit",
   "mutator.iceAge.what": "Auf jeder Insel bildet sich dasselbe Eis; zwei Bauphasen lang lässt sich darauf nichts bauen",
   "mutator.grunts": "Landtruppen",
-  "mutator.grunts.what": "Jede zweite Runde setzt ein Schiff auf jeder Insel an derselben Stelle Soldaten ab, jedes Mal mehr; sie zertrümmern Mauern, bis sie erschossen oder eingemauert werden"
+  "mutator.grunts.what": "Jede zweite Runde setzt ein Schiff auf jeder Insel an derselben Stelle Soldaten ab, jedes Mal mehr; sie zertrümmern Mauern, bis sie erschossen oder eingemauert werden",
+  "royale.rank": "Platz {rank} von {alive}",
+  "royale.cut": {
+    "one": "Der Letzte scheidet nach dieser Runde aus",
+    "other": "Die letzten {n} scheiden nach dieser Runde aus"
+  },
+  "royale.noCut": "In dieser Runde scheidet niemand nach Punkten aus",
+  "royale.danger": "Unter dem Strich",
+  "royale.outCut": "{name} — aussortiert",
+  "royale.outFailed": "{name} — nicht geschlossen",
+  "royale.won": "Du hast das Battle Royale gewonnen!",
+  "royale.out": "Du bist raus",
+  "royale.points": "{n} Punkte"
 }

@@ -54,7 +54,18 @@ import { padText, pads } from './pads.js';
 import { storeArtMode, storeArtSplit } from './storeArt.js';
 import { CURSOR_SPEEDS, storedCursorSpeed } from './padSettings.js';
 import { howToSectionFor, openHowToPlay } from './howToPlay.js';
-import { openingShot, peekTowards, winnerShot, type CameraShot } from './camera.js';
+import {
+  fitBoard,
+  openingShot,
+  peekTowards,
+  winnerShot,
+  type CameraPlacement,
+  type CameraShot,
+  type FittedView,
+} from './camera.js';
+import { RoyaleCamera, boxRect } from './royale/royaleCamera.js';
+import { RoyaleHud } from './royale/royaleHud.js';
+import { BOARD_SLOTS } from './royale/colours.js';
 import { storedBuildZoom } from './buildZoomSetting.js';
 import { wheelZooms } from './mouseWheelSetting.js';
 import { guardLeaving, showTitle } from './pageTitle.js';
@@ -190,12 +201,18 @@ export async function runSession(
   // every step from here. Asked before the board is built, so no step can come first; a board
   // joined after its start was played in part by a bot, which the detector is told.
   const tutorial = exits.tutorial ?? null;
+  /**
+   * A battle royale (docs/BATTLE_ROYALE.md §6): its boards swapped under the screen, so what is
+   * measured from a board below is measured again at each swap (`takeRoyaleBoard`).
+   */
+  const royale = session.royale ?? null;
   // The tutorial and the campaign's training count for nothing but their own achievements
   // (docs/TUTORIAL.md §6, CAMPAIGN_TUTORIAL.md §6); a campaign level counts for the campaign's and
   // those of both modes, the detector knowing which (STEAM_ACHIEVEMENTS.md §4.2).
   if (
     achievementsOn() &&
     tutorial === null &&
+    royale === null &&
     matchCounts(params, session.humanPlayer, exits.demo === true)
   ) {
     const joinedLate = session.state.tick > 0;
@@ -242,13 +259,30 @@ export async function runSession(
   // Colours for this match: families by team in a team match, distinct otherwise. The
   // HUD takes the shared ramps, and each look its own style's restyling of them.
   const art = defaultConfigBundle.art;
-  useMatchPalette(matchPalette(art, session.state, setup.colours));
-  useMatchShapes(matchShapes(art, session.state, setup.colours));
+  /**
+   * Whose colours the looks are made in: the board's players, and the slots the table chose. A
+   * battle royale's change with every board, the person's always the first (`seatColours`).
+   */
+  const BOARD_PLAYERS = {
+    players: Array.from({ length: BOARD_SLOTS }, (_, id) => ({ id, team: id })),
+  };
+  let palette: {
+    state: { players: readonly { id: number; team: number }[] };
+    colours: readonly number[] | undefined;
+  } =
+    royale === null
+      ? { state: session.state, colours: setup.colours }
+      : { state: BOARD_PLAYERS, colours: royale.colours() };
+  const usePalette = (): void => {
+    useMatchPalette(matchPalette(art, palette.state, palette.colours));
+    useMatchShapes(matchShapes(art, palette.state, palette.colours));
+  };
+  usePalette();
   const lookFor = async (style: ArtStyle): Promise<SceneLook> => {
     const own = styleArt(art, style);
     return {
       theme: await createTheme(style, setup.seed),
-      art: { ...own, players: matchPalette(own, session.state, setup.colours) },
+      art: { ...own, players: matchPalette(own, palette.state, palette.colours) },
     };
   };
   // One theme when both looks are the same style, so the wipe has nothing to change.
@@ -356,7 +390,8 @@ export async function runSession(
   const islandCentre = new Map<number, { x: number; y: number }>();
   /** Either Bertha's shots in the air, by id, with the tiles each clears, for its blast. */
   const heavyShots = new Map<number, readonly (readonly [number, number])[]>();
-  {
+  const measureIslands = (): void => {
+    islandCentre.clear();
     const sums = new Map<number, { x: number; y: number; n: number }>();
     const board = session.state;
     for (let i = 0; i < board.islandId.length; i++) {
@@ -373,7 +408,8 @@ export async function runSession(
       const sum = sums.get(player.islandId);
       if (sum !== undefined) islandCentre.set(player.id, { x: sum.x / sum.n, y: sum.y / sum.n });
     }
-  }
+  };
+  measureIslands();
 
   /** Lives lost, and the tick each announcement stops being news. */
   const livesLost = new Map<number, LifeLost>();
@@ -476,7 +512,7 @@ export async function runSession(
   // Nobody at the keyboard in a watched match, so there is nothing to listen for.
   if (session.humanPlayer >= 0) controls.attach();
   // A controller steers the same controls (STEAM.md §8), from the player's island's centre.
-  const padMatch =
+  const padFor = (): PadMatch | null =>
     session.humanPlayer >= 0 && !demo
       ? new PadMatch(
           session.state,
@@ -490,18 +526,20 @@ export async function runSession(
           () => CURSOR_SPEEDS[storedCursorSpeed()],
         )
       : null;
+  let padMatch = padFor();
 
   // The person's seat played by a bot and shown as a person plays it, for the store's
   // screenshots and trailer (`autopilot.ts`, dev only).
-  const autopilot =
+  const autopilotFor = (): Autopilot | null =>
     params.get('autopilot') === '1' && session.humanPlayer >= 0
       ? new Autopilot(session.state, session.humanPlayer, controls, (action) =>
           session.submit(action),
         )
       : null;
+  let autopilot = autopilotFor();
 
   /** The board as drawn: swept and crumbling walls, the held enclosure, floods and drains. */
-  const board = new BoardEffects(scene, session);
+  let board = new BoardEffects(scene, session);
 
   // A demo has no bar, its board the whole window (the user's, 2026-10-29).
   // Nor has store art (`storeArt.ts`), the board the whole picture.
@@ -651,6 +689,9 @@ export async function runSession(
   const notice = session.network() === null ? null : new ConnectionNotice(leaveMatch);
   // Out, and watching, with the way back to the menu (PLAN 11.18 Y3).
   const watching = new WatchingStrip(leaveMatch);
+  // A battle royale's standings, and its own end in place of a match's summary (§6.3).
+  const royaleHud = royale === null ? null : new RoyaleHud(leaveMatch);
+  if (royale !== null) hud.endScreen.disable();
 
   let frame = 0;
   let cleaned = false;
@@ -669,6 +710,7 @@ export async function runSession(
     notice?.destroy();
     perf.detach();
     watching.destroy();
+    royaleHud?.destroy();
     hud.useSkin(null);
     hideClocks(false);
     document.body.classList.remove('in-match', 'demo', 'tutorial');
@@ -770,7 +812,7 @@ export async function runSession(
   }
 
   /** Open water near the middle, for the big timer. Terrain is fixed, so asked once. */
-  const bigTimerAt = timerSpot(session.state);
+  let bigTimerAt = timerSpot(session.state);
   const TIMED: readonly Phase[] = ['castle_select', 'cannon_place', 'build', 'combat'];
 
   /** The big timer, and the ready count beside the aiming cursor. */
@@ -1450,7 +1492,9 @@ export async function runSession(
    * is, and the island where it stands on screen, for the magnifier and the big timer.
    */
   const islandZoom = new IslandZoom();
+  // Not in a battle royale: the own board is the island alone, and the camera its (§6.2).
   const ownBox =
+    royale === null &&
     session.humanPlayer >= 0 &&
     !demo &&
     tutorial === null &&
@@ -1528,10 +1572,13 @@ export async function runSession(
         : null;
     // A placement is replaced, never changed, so the old one can be kept to compare.
     const was = scene.cameraPlacement();
-    scene.setCamera(
-      state,
-      moving ?? (close === null ? null : towardsIsland(view, close, zoomedBy)),
-    );
+    const between = royaleFrame(now, view);
+    if (between !== null) scene.placeCamera(between);
+    else
+      scene.setCamera(
+        state,
+        moving ?? (close === null ? null : towardsIsland(view, close, zoomedBy)),
+      );
     const after = scene.cameraPlacement();
     // The ghost stays under the mouse as the board moves beneath it.
     if (after.zoom !== was.zoom || after.x !== was.x || after.y !== was.y) controls.followCamera();
@@ -1588,6 +1635,85 @@ export async function runSession(
     );
   }
 
+  /**
+   * A battle royale's moves between boards (docs/BATTLE_ROYALE.md §6.2): the camera that carries
+   * the island across them, whether it has closed on the island at a battle's end, and a swap
+   * under way — the new board's looks being made in its players' colours before it goes in.
+   */
+  const royaleCamera =
+    royale === null
+      ? null
+      : new RoyaleCamera(() =>
+          motionReduced() ? 0 : defaultConfigBundle.art.camera.islandAutoZoomMs,
+        );
+  let royaleClosed = false;
+  let swapping = false;
+  /** Where the own board shows the island, the window as it is. */
+  const homeRect = (): Rect | null => {
+    if (royale === null) return null;
+    const { innerWidth, innerHeight } = globalThis;
+    return boxRect(fitBoard(royale.home, innerWidth, innerHeight, barPx), royale.home.box);
+  };
+  function royaleFrame(now: number, view: FittedView): CameraPlacement | null {
+    const home = homeRect();
+    if (royale === null || royaleCamera === null || home === null) return null;
+    const state = session.state;
+    const own = state.players[session.humanPlayer];
+    const box = own === undefined ? null : islandBox(state, own.islandId);
+    const battleOver =
+      royale.pendingKind === 'home' ||
+      (state.phase === 'intermission' && state.pendingPhase === 'build');
+    const shot = royaleCamera.frame(now, {
+      kind: royale.kind,
+      battleOver,
+      view,
+      box,
+      homeRect: home,
+    });
+    royaleClosed = shot.closed;
+    return shot.placement;
+  }
+  /** Everything measured from a board, measured again from the one just swapped in. */
+  const rebindBoard = (): void => {
+    measureIslands();
+    islandTops.clear();
+    castleSpot.clear();
+    livesLost.clear();
+    gained.clear();
+    heavyShots.clear();
+    hints = { unsealed: [], cornerGaps: [] };
+    leak = null;
+    scene.flourishes.landAll();
+    controls.rebind(session.state, session.humanPlayer);
+    padMatch = padFor();
+    autopilot = autopilotFor();
+    board = new BoardEffects(scene, session);
+    bigTimerAt = timerSpot(session.state);
+    matchAudio?.rebind(session.humanPlayer, session.state.width);
+    fit();
+  };
+  /**
+   * The board waiting swapped in once it may be: onto a battlefield at once, the camera holding
+   * the island where the own board showed it; home only once the camera has closed on the island.
+   */
+  async function swapBoard(): Promise<void> {
+    if (royale === null || swapping || royale.pendingKind === null) return;
+    if (royale.pendingKind === 'home' && !royaleClosed) return;
+    swapping = true;
+    const from = homeRect();
+    palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
+    await scene.replaceLooks(await looksFor(scene.styles));
+    if (cleaned) return;
+    royale.takeBoard();
+    usePalette();
+    rebindBoard();
+    if (royale.kind === 'battlefield' && from !== null) {
+      royaleCamera?.enteredBattlefield(performance.now(), from);
+    } else royaleCamera?.enteredHome();
+    swapping = false;
+  }
+  let standingsKey = '';
+
   perf.attach(scene.app.stage, scene.app.renderer, () => ({
     url: globalThis.location.search,
     styles: `build ${scene.styles.build}, combat ${scene.styles.combat}`,
@@ -1638,6 +1764,7 @@ export async function runSession(
     }
 
     autopilot?.update(now);
+    void swapBoard().catch((error: unknown) => console.error('royale: the swap failed', error));
     perf.begin('sim');
     const events = session.advance(delta);
     if (!session.finished && session.state.round !== roundSeen) {
@@ -1704,7 +1831,15 @@ export async function runSession(
       session.away?.(),
       session.avatars?.(),
     );
-    watching.update(session.state, session.humanPlayer);
+    // A battle royale's out is its end card (`RoyaleHud`): nobody watches on (§8).
+    if (royale === null) watching.update(session.state, session.humanPlayer);
+    if (royale !== null && royaleHud !== null) {
+      const key = `${royale.version}:${session.state.round}:${session.finished}`;
+      if (key !== standingsKey) {
+        standingsKey = key;
+        royaleHud.update(royale.standings());
+      }
+    }
     if (tutorial !== null) {
       hideClocks(!tutorial.clockShown());
       tutorial.frame();

@@ -19,7 +19,7 @@ import {
 // was made — and that renderer, without the pipe, threw at the first text it drew (ARCHIVE 15zf).
 import 'pixi.js/text';
 
-import { placeShot, type CameraShot, type FittedView } from '../camera.js';
+import { fitBoard, placeShot, type CameraShot, type FittedView } from '../camera.js';
 import type { DrainWash, SealGlow } from '../seal.js';
 import type { Look } from '../transition.js';
 import { clearDrawn } from './clearDrawn.js';
@@ -651,16 +651,7 @@ export class Scene {
   resize(state: MatchState, width: number, height: number, topInset = 0): void {
     // At the Graphics level as it stands, which the pause menu may have changed since.
     this.app.renderer.resize(width, height, renderResolution());
-    const usable = Math.max(1, height - topInset);
-    const tile = Math.max(1, Math.floor(Math.min(width / state.width, usable / state.height)));
-    this.view = {
-      tile,
-      originX: Math.floor((width - tile * state.width) / 2),
-      originY: topInset + Math.floor((usable - tile * state.height) / 2),
-      width,
-      height,
-      top: topInset,
-    };
+    this.view = { ...fitBoard(state, width, height, topInset), top: topInset };
     for (const slot of this.all()) this.paintBackdrop(slot);
     this.applyVisibility();
   }
@@ -685,6 +676,16 @@ export class Scene {
    */
   setCamera(state: MatchState, shot: CameraShot | null): void {
     this.camera = placeShot(this.view, state, shot);
+    this.cameraRoot.scale.set(this.camera.zoom);
+    this.cameraRoot.position.set(this.camera.x, this.camera.y);
+  }
+
+  /**
+   * Puts the camera where it is given, unclamped: a battle royale's move between boards, which
+   * holds the player's island where the other board showed it (docs/BATTLE_ROYALE.md §6.2).
+   */
+  placeCamera(placement: Readonly<{ zoom: number; x: number; y: number }>): void {
+    this.camera = { ...placement };
     this.cameraRoot.scale.set(this.camera.zoom);
     this.cameraRoot.position.set(this.camera.x, this.camera.y);
   }

@@ -1365,5 +1365,17 @@
   "mutator.iceAge": "Ice age",
   "mutator.iceAge.what": "The same patches of ice form on every island; nothing can be built on them for two build phases",
   "mutator.grunts": "Grunts",
-  "mutator.grunts.what": "Every other round a ship lands soldiers at the same spot on every island, more each time; they smash walls until shot or walled in"
+  "mutator.grunts.what": "Every other round a ship lands soldiers at the same spot on every island, more each time; they smash walls until shot or walled in",
+  "royale.rank": "Rank {rank} of {alive}",
+  "royale.cut": {
+    "one": "The lowest goes out after this round",
+    "other": "The lowest {n} go out after this round"
+  },
+  "royale.noCut": "Nobody is cut this round",
+  "royale.danger": "Below the line",
+  "royale.outCut": "{name} — cut",
+  "royale.outFailed": "{name} — failed to seal",
+  "royale.won": "You won the battle royale!",
+  "royale.out": "You're out",
+  "royale.points": "{n} points"
 }

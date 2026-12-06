@@ -1,0 +1,108 @@
+import type { CameraPlacement, FittedView } from '../camera.js';
+import type { Rect, TileBox } from '../islandZoom.js';
+
+/**
+ * A battle royale's camera across the moves between boards (docs/BATTLE_ROYALE.md §6.2, the
+ * user's): both ways a swap under a close camera. The player's own board is their island alone,
+ * shown whole. Into combat, the battlefield takes its place with the camera holding the island
+ * exactly where the own board showed it, then pulls out to the whole battlefield, the opponents
+ * revealed. Out of combat, once the battle is over, the camera closes on the island until it
+ * stands where the own board will show it, and only then is the board swapped, unseen.
+ *
+ * Pure, as `islandZoom.ts` is, so tested rather than watched.
+ */
+
+/** Where a box of tiles stands on screen with the board seen whole. */
+export function boxRect(view: FittedView, box: TileBox): Rect {
+  return {
+    x: view.originX + box.minX * view.tile,
+    y: view.originY + box.minY * view.tile,
+    w: (box.maxX - box.minX + 1) * view.tile,
+    h: (box.maxY - box.minY + 1) * view.tile,
+  };
+}
+
+/** The camera that shows the box at this rectangle of the screen (by its width; the boxes match). */
+export function placementFor(view: FittedView, box: TileBox, rect: Rect): CameraPlacement {
+  const zoom = rect.w / ((box.maxX - box.minX + 1) * view.tile);
+  return {
+    zoom,
+    x: rect.x - (view.originX + box.minX * view.tile) * zoom,
+    y: rect.y - (view.originY + box.minY * view.tile) * zoom,
+  };
+}
+
+function smoothstep(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+}
+
+/** Between two rectangles, eased; its width growing in proportion, so the zoom feels even. */
+export function towardsRect(from: Rect, to: Rect, t: number): Rect {
+  const e = smoothstep(t);
+  const w = from.w * (to.w / from.w) ** e;
+  const h = from.h * (to.h / from.h) ** e;
+  const cx = from.x + from.w / 2 + (to.x + to.w / 2 - (from.x + from.w / 2)) * e;
+  const cy = from.y + from.h / 2 + (to.y + to.h / 2 - (from.y + from.h / 2)) * e;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+/** What the camera does on the board shown, frame by frame. */
+export interface RoyaleFrame {
+  kind: 'home' | 'battlefield';
+  /** The battle on this battlefield is over: the camera closes on the island. */
+  battleOver: boolean;
+  /** The board seen whole, and the player's island on it. */
+  view: FittedView;
+  box: TileBox | null;
+  /** Where the player's own board shows their island, for the moves both ways. */
+  homeRect: Rect;
+}
+
+export class RoyaleCamera {
+  /** The pull out onto a battlefield: from where the island stood, and since when. */
+  private out: { from: Rect; at: number } | null = null;
+  /** The close in on the island at a battle's end, since when. */
+  private closeAt: number | null = null;
+
+  constructor(private readonly durationMs: () => number) {}
+
+  /** A battlefield taken in: the island held where the own board showed it, to pull out from. */
+  enteredBattlefield(now: number, homeRect: Rect): void {
+    this.out = { from: homeRect, at: now };
+    this.closeAt = null;
+  }
+
+  /** The own board taken in: shown whole. */
+  enteredHome(): void {
+    this.out = null;
+    this.closeAt = null;
+  }
+
+  /**
+   * The camera for this frame, or null for the board seen whole; and whether it stands where the
+   * own board will show the island, so that the own board may be swapped in.
+   */
+  frame(now: number, at: RoyaleFrame): { placement: CameraPlacement | null; closed: boolean } {
+    if (at.kind === 'home' || at.box === null) return { placement: null, closed: true };
+    const ms = Math.max(1, this.durationMs());
+    const whole = boxRect(at.view, at.box);
+    if (at.battleOver) {
+      this.out = null;
+      this.closeAt ??= now;
+      const t = (now - this.closeAt) / ms;
+      const rect = towardsRect(whole, at.homeRect, t);
+      return { placement: placementFor(at.view, at.box, rect), closed: t >= 1 };
+    }
+    if (this.out !== null) {
+      const t = (now - this.out.at) / ms;
+      if (t >= 1) {
+        this.out = null;
+        return { placement: null, closed: false };
+      }
+      const rect = towardsRect(this.out.from, whole, t);
+      return { placement: placementFor(at.view, at.box, rect), closed: false };
+    }
+    return { placement: null, closed: false };
+  }
+}

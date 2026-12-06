@@ -18,6 +18,8 @@ import { nextMenuStyle, wearMenuLook } from './menuLook.js';
 import { watchWindows } from './windowEntry.js';
 import { preferredStyles, chosenSeed, storedName } from './prefs.js';
 import type { Setup } from './session.js';
+import { LocalRoyale } from './royale/localRoyale.js';
+import { ROYALE_DEFAULTS, localRoyaleSession } from './royale/royaleSession.js';
 import {
   localMatchFor,
   DEFAULT_BOT,
@@ -182,6 +184,10 @@ function start(): void {
   } else if (params.get('campaign') === '1') {
     // A campaign level alone, for trying it until the campaign has its screens (CA1).
     playLocal(campaignLevelSetup(params, chosenSeed(), t('menu.defaultName'), preferredStyles()));
+  } else if (params.get('royale') === '1') {
+    // A battle royale against bots on this computer (docs/BATTLE_ROYALE.md, BR5), until the
+    // mode's lobby (BR6): `&players=16&levels=3-6`, `&specials=1` for towers.
+    playRoyale();
   } else if (params.get('autostart') === '1') {
     const count = Number(params.get('players') ?? 3);
     // ?watch=1 fills every seat with a bot, which is how a match is observed rather
@@ -295,6 +301,46 @@ function start(): void {
  * A local match from the address, played at once: `&snapshot=PHASE` fast-forwards it to a
  * phase (`&round=N` one deep in, `&idle=1` the person's seat left undriven) and is not recorded.
  */
+function playRoyale(): void {
+  const room = ROYALE_DEFAULTS;
+  const asked = Number(params.get('players') ?? 16);
+  const players = Number.isInteger(asked)
+    ? Math.min(room.maxPlayers, Math.max(room.minPlayers, asked))
+    : 16;
+  const range = /^(\d+)-(\d+)$/.exec(params.get('levels') ?? '');
+  const levels =
+    range === null
+      ? room.levels
+      : {
+          min: Math.max(MIN_LEVEL, Math.min(Number(range[1]), Number(range[2]))),
+          max: Math.min(MAX_LEVEL, Math.max(Number(range[1]), Number(range[2]))),
+        };
+  const specials = params.get('specials') === '1';
+  const ruleset = {
+    ...defaultConfigBundle.ruleset,
+    specials: { ...defaultConfigBundle.ruleset.specials, enabled: specials },
+  };
+  const seed = chosenSeed();
+  const local = new LocalRoyale({
+    seed,
+    players,
+    levels,
+    name: t('menu.defaultName'),
+    special: specials ? towerFromParams() : null,
+    ruleset,
+  });
+  const setup: Setup = {
+    seats: [null],
+    seed,
+    styles: preferredStyles(),
+    name: t('menu.defaultName'),
+    settings: settingsFromParams(),
+  };
+  void runSession(localRoyaleSession(local), setup).catch((error: unknown) =>
+    showError(t('error.failedToStart'), error),
+  );
+}
+
 function playLocal(setup: Setup): void {
   const phase = params.get('snapshot');
   const match = localMatchFor(setup, phase === null, phase === null);
