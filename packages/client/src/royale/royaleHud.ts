@@ -50,6 +50,18 @@ export class RoyaleHud {
       `<span class="${standings.danger ? 'royale-danger' : ''}">${
         standings.cut > 0 ? t('royale.cut', { n: standings.cut }) : t('royale.noCut')
       }${standings.danger ? ` — ${t('royale.danger')}` : ''}</span>`,
+      ...(standings.nemesis === null
+        ? []
+        : [
+            `<span class="royale-nemesis">${escapeText(
+              standings.nemesis.rank === null
+                ? t('royale.nemesisOut', { name: standings.nemesis.name })
+                : t('royale.nemesis', {
+                    name: standings.nemesis.name,
+                    rank: standings.nemesis.rank,
+                  }),
+            )}</span>`,
+          ]),
       ...standings.lastOut.map(
         (p) =>
           `<small>${escapeText(t(p.by === 'cut' ? 'royale.outCut' : 'royale.outFailed', { name: p.name }))}</small>`,

@@ -31,6 +31,7 @@ import { drawPreview, tablePreview } from './preview.js';
 import { ServerConnection } from './net/connection.js';
 import { NetworkMatch } from './net/networkMatch.js';
 import { STEAM_RETRY } from './net/steamDial.js';
+import { royaleLobby } from './royale/royaleLobby.js';
 import type { LobbyKind } from './host.js';
 import { forgetMatch, keptMatch } from './steam/backToMatch.js';
 import { readHostAnswer, seatHeld } from './steam/rejoin.js';
@@ -938,7 +939,15 @@ function roomLobby(
     });
   };
 
+  /** The room turned out a battle royale's (BR6): its own lobby has the connection from here. */
+  let royale = false;
   connection.onMessage((message) => {
+    if (royale) return;
+    if (message.type === 'royaleRoom') {
+      royale = true;
+      royaleLobby(common, connection, welcome, true, false, message);
+      return;
+    }
     match.receive(message);
     campaign.heard(message);
     switch (message.type) {

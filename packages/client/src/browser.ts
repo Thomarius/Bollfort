@@ -58,6 +58,8 @@ export function parseFilters(raw: string | null): BrowserFilters {
 /** The rooms the filters let through, in the server's order. */
 export function filterRooms(rooms: readonly RoomListing[], filters: BrowserFilters): RoomListing[] {
   return rooms.filter((room) => {
+    // A battle royale's rooms only while the mode is in the menu (`royale.menuButton`).
+    if (room.royale !== undefined && !defaultConfigBundle.royale.menuButton) return false;
     const campaign = room.campaign !== undefined;
     if (filters.game !== 'any' && (filters.game === 'campaign') !== campaign) return false;
     return (
@@ -154,6 +156,7 @@ export function gamesMarkup(
   }
   const rows = shown.map((room) => {
     if (room.campaign !== undefined) return campaignRow(room, room.campaign);
+    if (room.royale !== undefined) return royaleRow(room, room.royale);
     const detail = [
       ...(room.tournament === null ? [] : [t('browser.tournament', { team: room.tournament })]),
       room.teamSize > 1 ? t('browser.teams', { n: room.teamSize }) : t('browser.ffa'),
@@ -190,6 +193,24 @@ function campaignRow(room: RoomListing, campaign: NonNullable<RoomListing['campa
   return (
     `<li class="campaign-room"><span class="host">${escape(room.host)}</span>` +
     `<span class="detail"><span class="room-kind">${withIcon('ship', t('campaign.title'))}</span>${detail}</span>` +
+    `<button class="join-open" data-code="${escape(room.code)}">${t('browser.join')}</button></li>`
+  );
+}
+
+/**
+ * A battle royale's room (docs/BATTLE_ROYALE.md §6.3), marked as one: its free seats among its
+ * players, the bots' levels and archnemesis, and the towers.
+ */
+function royaleRow(room: RoomListing, royale: NonNullable<RoomListing['royale']>): string {
+  const detail = [
+    t('browser.free', { free: room.playerCount - room.people, players: room.playerCount }),
+    t('royale.levels', { min: royale.levels.min, max: royale.levels.max }),
+    ...(royale.archnemesis ? [t('tournament.archnemesis')] : []),
+    room.towers ? t('browser.towersOn') : t('browser.towersOff'),
+  ].join(' · ');
+  return (
+    `<li class="royale-room"><span class="host">${escape(room.host)}</span>` +
+    `<span class="detail"><span class="room-kind">${withIcon('crown', t('royale.title'))}</span>${detail}</span>` +
     `<button class="join-open" data-code="${escape(room.code)}">${t('browser.join')}</button></li>`
   );
 }

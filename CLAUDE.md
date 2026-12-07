@@ -219,7 +219,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 48 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -296,12 +296,14 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
 - **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): being built,
-  BR1–BR5 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
+  BR1–BR6 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
   `packages/royale`; bots' games, `tools/headless/src/royale.ts`; one planning budget for all of a
   game's bots, `royale.planning`; the room, `server/src/royaleRoom.ts`, a `create` in the `royale`
   mode, each page sent its own board's snapshot and commits, laid out by `RoyaleBoards`; the
-  client, `client/src/royale/`, its boards swapped under one match screen, against bots on this
-  computer at `?royale=1&players=16&levels=3-6`) — 16 and more players, Sudden Death plus a cut each
+  client, `client/src/royale/`, its boards swapped under one match screen; offline the server's
+  own gateway and rooms in a Web Worker, the page a client either way; the lobby in the tournament
+  setup's controls with an archnemesis, `?royale=menu`, `?royale=1&players=16&levels=3-6` begun at
+  once; BR7 next, the swaps' and bots' hiccups hidden and Level 8's strength) — 16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) keeps it out of the menu, off
   until release, a config test holding it so; nothing of it may change versus rules or hashes.

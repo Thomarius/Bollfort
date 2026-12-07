@@ -1,3 +1,4 @@
+import { openRoyaleLobby } from './royale/royaleLobby.js';
 import { defaultConfigBundle, type ArtLook } from '@bollfort/config';
 import { audioManifest } from './styles/data.js';
 
@@ -223,8 +224,12 @@ function modeGrid(): string {
   const tournaments =
     `<button id="new-tournament">${withIcon('trophy', t('menu.newTournament'))}</button>` +
     `<button id="resume-tournament" class="wide"${savedTournaments().length === 0 ? ' disabled' : ''}>${withIcon('resume', t('menu.resumeTournament'))}</button>`;
+  // The battle royale (docs/BATTLE_ROYALE.md), behind `royale.menuButton` until it is ready.
+  const royale = defaultConfigBundle.royale.menuButton
+    ? `<button id="battle-royale">${withIcon('crown', t('royale.title'))}</button>`
+    : '';
   if (!defaultConfigBundle.campaign.menuButton) {
-    return `<div class="mode-grid">${tournaments}</div>`;
+    return `<div class="mode-grid">${tournaments}${royale}</div>`;
   }
   const running = runningOf(savedCampaigns()).length > 0;
   const board = t('menu.campaignBoard');
@@ -233,6 +238,7 @@ function modeGrid(): string {
     `<button id="new-campaign">${withIcon('ship', t('menu.newCampaign'))}</button>` +
     `<button id="resume-campaign"${running ? '' : ' disabled'}>${withIcon('resume', t('menu.resumeCampaign'))}</button>` +
     `<button id="campaign-board" class="board-icon" aria-label="${board}" data-tip="${board}">${ICONS.podium}</button>` +
+    royale +
     `</div>`
   );
 }
@@ -422,6 +428,13 @@ export function showMenu(notice: string | null = null, findGame = false): void {
   document.querySelector('#resume-tournament')?.addEventListener('click', () => {
     audio.play('select');
     openResumeList(exits());
+  });
+
+  document.querySelector('#battle-royale')?.addEventListener('click', () => {
+    audio.play('select');
+    void openRoyaleLobby(readCommon()).catch((error: unknown) =>
+      showError(t('error.couldNotHost'), error),
+    );
   });
 
   // The campaign (docs/CAMPAIGN.md), its row behind `campaign.menuButton`.

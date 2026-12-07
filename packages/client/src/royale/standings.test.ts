@@ -52,3 +52,25 @@ describe("a battle royale's colours", () => {
     expect(seatColours([5, 9, 0, 2], 0)).toEqual([1, 2, 0, 3, 4, 5, 6, 7]);
   });
 });
+
+describe("a battle royale's archnemesis in the standings", () => {
+  it('ranks him among those left, and says when he is out', async () => {
+    const { defaultRoyale } = await import('@bollfort/config');
+    const { standingsFor } = await import('./standings.js');
+    const players = [100, 500, 300].map((score, id) => ({
+      id,
+      name: id === 2 ? 'Nemesis' : `p${id}`,
+      score,
+      lastPoints: 0,
+      out: null as null | { round: number; by: 'cut' | 'failed' },
+      place: null as number | null,
+    }));
+    expect(standingsFor(players, 0, 2, 1, defaultRoyale, false, 2).nemesis).toEqual({
+      name: 'Nemesis',
+      rank: 2,
+    });
+    players[2] = { ...players[2]!, out: { round: 4, by: 'cut' }, place: 3 };
+    expect(standingsFor(players, 0, 5, 1, defaultRoyale, false, 2).nemesis?.rank).toBeNull();
+    expect(standingsFor(players, 0, 5, 1, defaultRoyale, false).nemesis).toBeNull();
+  });
+});

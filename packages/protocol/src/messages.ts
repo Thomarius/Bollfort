@@ -59,9 +59,11 @@ import { SnapshotSchema } from './snapshot.js';
  * `royaleConfigure`, and the room's `royaleRoom`, `royale`, `board` and `standings`
  * (docs/BATTLE_ROYALE.md §4, BR4, 2026-12-06). 58: the next battle's battlefields in a battle
  * royale's `standings`, decided as the round before is resolved, for a page to make its next
- * board's looks in good time (BATTLE_ROYALE §6.2, BR6, 2026-12-06).
+ * board's looks in good time (BATTLE_ROYALE §6.2, BR6, 2026-12-06). 59: a battle royale's
+ * lobby — its archnemesis, set by the host and named in the game's `royale`, and its rooms in the
+ * games browser's listing, more than eight players (BR6, 2026-12-07).
  */
-export const PROTOCOL_VERSION = 58;
+export const PROTOCOL_VERSION = 59;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -295,6 +297,11 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS).optional(),
     levels: z.strictObject({ min: LevelSchema, max: LevelSchema }).optional(),
     specials: z.boolean().optional(),
+    /**
+     * One bot a level above the range's top under this name, as a tournament's archnemesis
+     * (protocol 59); null for none.
+     */
+    archnemesis: z.string().trim().min(1).max(16).nullable().optional(),
   }),
   z.strictObject({ type: z.literal('start') }),
   /**
@@ -476,6 +483,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
     levels: z.strictObject({ min: LevelSchema, max: LevelSchema }),
     specials: z.boolean(),
+    /** The archnemesis's name, or null for none (protocol 59). */
+    archnemesis: z.string().nullable(),
     playerLimits: z.strictObject({ min: z.number().int(), max: z.number().int() }),
     hostId: z.number().int().nonnegative(),
     started: z.boolean(),
@@ -495,6 +504,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
       .min(2)
       .max(ROYALE_MAX_PLAYERS),
     you: z.number().int().nonnegative(),
+    /** The archnemesis, by the game's player number, or null (protocol 59). */
+    nemesis: z.number().int().nonnegative().nullable(),
   }),
   /**
    * The board a player of a battle royale is now on (BATTLE_ROYALE §3): their own island between
@@ -551,7 +562,8 @@ export const RoomListingSchema = z.strictObject({
   host: z.string(),
   /** People seated; the rest of `playerCount` are bots until somebody takes them. */
   people: z.number().int().nonnegative(),
-  playerCount: z.number().int().min(1).max(8),
+  /** Up to eight at a table; a battle royale's more (protocol 59). */
+  playerCount: z.number().int().min(1).max(ROYALE_MAX_PLAYERS),
   teamSize: z.number().int().min(1),
   /** Special towers played at this table. */
   towers: z.boolean(),
@@ -564,6 +576,13 @@ export const RoomListingSchema = z.strictObject({
   /** A campaign's room: its difficulty and the level it is set for (protocol 39). */
   campaign: z
     .strictObject({ difficulty: CampaignDifficultySchema, level: z.number().int().nullable() })
+    .optional(),
+  /** A battle royale's room: its bots' levels' range, and its archnemesis (protocol 59). */
+  royale: z
+    .strictObject({
+      levels: z.strictObject({ min: LevelSchema, max: LevelSchema }),
+      archnemesis: z.boolean(),
+    })
     .optional(),
 });
 export type RoomListing = z.infer<typeof RoomListingSchema>;

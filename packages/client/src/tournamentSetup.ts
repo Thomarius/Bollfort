@@ -190,7 +190,7 @@ export function formProblems(form: TournamentForm, hostName: string): string[] {
   return settingsProblems(settingsOf(form, hostName, 0), TOURNAMENT_LIMITS);
 }
 
-function choice<T extends string | number>(
+export function choice<T extends string | number>(
   id: string,
   label: string,
   values: readonly T[],
@@ -212,7 +212,7 @@ function choice<T extends string | number>(
  * A setting's name with what it means in a hover text, marked by a dotted underline (the menus'
  * polish, 2026-11-23): knockouts, teams a match and the archnemesis were met unexplained.
  */
-function tipped(text: string, tip: string): string {
+export function tipped(text: string, tip: string): string {
   return `<span class="tipped" data-tip="${escape(tip)}">${text}</span>`;
 }
 
@@ -224,7 +224,7 @@ function numbers(min: number, max: number): number[] {
  * A range as two choices joined by the word "to": a dash between two steppers read as a third
  * minus (2026-10-28). `off`, kept in place but disabled.
  */
-function rangeRow(
+export function rangeRow(
   id: string,
   label: string,
   range: { min: number; max: number },

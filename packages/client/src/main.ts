@@ -19,7 +19,7 @@ import { watchWindows } from './windowEntry.js';
 import { preferredStyles, chosenSeed, storedName } from './prefs.js';
 import type { Setup } from './session.js';
 import { ROYALE_DEFAULTS } from './royale/royaleSession.js';
-import { playRoyale } from './royale/royaleFlow.js';
+import { openRoyaleLobby } from './royale/royaleLobby.js';
 import {
   localMatchFor,
   DEFAULT_BOT,
@@ -184,7 +184,7 @@ function start(): void {
   } else if (params.get('campaign') === '1') {
     // A campaign level alone, for trying it until the campaign has its screens (CA1).
     playLocal(campaignLevelSetup(params, chosenSeed(), t('menu.defaultName'), preferredStyles()));
-  } else if (params.get('royale') === '1' || params.get('royale') === 'host') {
+  } else if (params.get('royale') !== null) {
     // A battle royale at once, for looking at it (docs/BATTLE_ROYALE.md): against bots on this
     // computer, or `=host` in a room on the server; `&players=16&levels=3-6`, `&specials=1`.
     playRoyaleFromAddress();
@@ -315,18 +315,19 @@ function playRoyaleFromAddress(): void {
           min: Math.max(MIN_LEVEL, Math.min(Number(range[1]), Number(range[2]))),
           max: Math.min(MAX_LEVEL, Math.max(Number(range[1]), Number(range[2]))),
         };
-  const specials = params.get('specials') === '1';
-  void playRoyale({
-    // `?royale=host` on the server the page came from; `?royale=1` on this computer.
-    online: params.get('royale') === 'host',
+  const common = {
     name: params.get('name') ?? t('menu.defaultName'),
-    players,
-    levels,
-    specials,
-    special: specials ? towerFromParams() : null,
     styles: preferredStyles(),
     isPublic: params.get('private') !== '1',
-  }).catch((error: unknown) => showError(t('error.failedToStart'), error));
+  };
+  const mode = params.get('royale');
+  // `=menu` the lobby, from the menu's way in; `=1` begun at once on this computer, `=host` in a
+  // room on the server the page came from.
+  void openRoyaleLobby(
+    common,
+    mode === 'menu' ? null : { players, levels, specials: params.get('specials') === '1' },
+    mode === 'host' ? 'only' : mode === '1' ? 'never' : 'try',
+  ).catch((error: unknown) => showError(t('error.failedToStart'), error));
 }
 
 function playLocal(setup: Setup): void {

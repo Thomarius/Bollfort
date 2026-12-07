@@ -1382,5 +1382,27 @@
     "one": "To the battlefield — 1 opponent",
     "other": "To the battlefield — {n} opponents"
   },
-  "royale.home": "Back to your island"
+  "royale.home": "Back to your island",
+  "royale.title": "Battle royale",
+  "royale.host": "host",
+  "royale.ready": "ready",
+  "royale.code": "Room code",
+  "royale.offline": "On this computer, against bots: no server answered.",
+  "royale.start": "Start the battle royale",
+  "royale.imReady": "I'm ready",
+  "royale.notReady": "Not ready",
+  "royale.people": "People",
+  "royale.bots": {
+    "one": "and 1 bot",
+    "other": "and {n} bots"
+  },
+  "royale.table": "The table",
+  "royale.players": "Players",
+  "royale.tip.players": "Everyone in the game, people and the bots that fill the seats left. Each round's battles are fought on battlefields of up to eight.",
+  "royale.tip.archnemesis": "One bot a level above the strongest opponents, named and marked in the standings.",
+  "royale.noWorker": "The game on this computer could not be started.",
+  "royale.lost": "The battle royale's room was lost.",
+  "royale.levels": "bots {min}–{max}",
+  "royale.nemesis": "{name}, your archnemesis: rank {rank}",
+  "royale.nemesisOut": "{name}, your archnemesis, is out"
 }

@@ -1379,5 +1379,27 @@
     "one": "Aufs Schlachtfeld — 1 Gegner",
     "other": "Aufs Schlachtfeld — {n} Gegner"
   },
-  "royale.home": "Zurück auf deine Insel"
+  "royale.home": "Zurück auf deine Insel",
+  "royale.title": "Battle Royale",
+  "royale.host": "Gastgeber",
+  "royale.ready": "bereit",
+  "royale.code": "Raumcode",
+  "royale.offline": "Auf diesem Computer, gegen Bots: Kein Server hat geantwortet.",
+  "royale.start": "Battle Royale starten",
+  "royale.imReady": "Ich bin bereit",
+  "royale.notReady": "Nicht bereit",
+  "royale.people": "Menschen",
+  "royale.bots": {
+    "one": "und 1 Bot",
+    "other": "und {n} Bots"
+  },
+  "royale.table": "Der Tisch",
+  "royale.players": "Spieler",
+  "royale.tip.players": "Alle im Spiel, Menschen und die Bots auf den übrigen Plätzen. Die Schlachten jeder Runde finden auf Schlachtfeldern mit bis zu acht Spielern statt.",
+  "royale.tip.archnemesis": "Ein Bot eine Stufe über den stärksten Gegnern, mit Namen und in der Rangliste markiert.",
+  "royale.noWorker": "Das Spiel auf diesem Computer konnte nicht gestartet werden.",
+  "royale.lost": "Der Raum des Battle Royale ging verloren.",
+  "royale.levels": "Bots {min}–{max}",
+  "royale.nemesis": "{name}, dein Erzfeind: Platz {rank}",
+  "royale.nemesisOut": "{name}, dein Erzfeind, ist raus"
 }

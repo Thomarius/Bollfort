@@ -3843,6 +3843,20 @@ body.reduced-motion .connection-overlay .blocks i {
   color: #0a0a12;
 }
 
+/* A battle royale's lobby (royale/royaleLobby.ts): the tournament setup's panel, its settings in a
+   fieldset so a guest sees them all disabled at once, without the fieldset's own frame. */
+.royale-lobby fieldset.settings {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.royale-lobby .room-code b {
+  color: var(--accent);
+  letter-spacing: 0.12em;
+}
+
 /* A battle royale's standings (royale/royaleHud.ts): below the bar at the left, the cut line
    red where the player stands below it; its end in the middle, in place of a match's summary. */
 .royale-standings {
@@ -3866,6 +3880,10 @@ body.reduced-motion .connection-overlay .blocks i {
 .royale-standings strong {
   color: var(--ink, #fff);
   font-size: 16px;
+}
+
+.royale-standings .royale-nemesis {
+  color: #e0a6ff;
 }
 
 .royale-standings .royale-danger {

@@ -1379,5 +1379,27 @@
     "one": "Uff's Schlachtfeld — 1 Geschner",
     "other": "Uff's Schlachtfeld — {n} Geschner"
   },
-  "royale.home": "Zerick uff dei Insel"
+  "royale.home": "Zerick uff dei Insel",
+  "royale.title": "Battle Royale",
+  "royale.host": "Gastgeber",
+  "royale.ready": "färdisch",
+  "royale.code": "Raumcode",
+  "royale.offline": "Uff dem Rechner, geesche Bots: Kaan Server hat geantwort.",
+  "royale.start": "Battle Royale starte",
+  "royale.imReady": "Isch bin färdisch",
+  "royale.notReady": "Noch net färdisch",
+  "royale.people": "Leut",
+  "royale.bots": {
+    "one": "unn 1 Bot",
+    "other": "unn {n} Bots"
+  },
+  "royale.table": "De Disch",
+  "royale.players": "Spieler",
+  "royale.tip.players": "All im Spiel, Leut unn die Bots uff de iwwrische Plätz. Die Schlachte vun jeder Rund sin uff Schlachtfelder mit bis zu acht Spieler.",
+  "royale.tip.archnemesis": "Aan Bot aa Stuf iwwer de stärkste Geschner, mit Name unn in de Ranglist markiert.",
+  "royale.noWorker": "Des Spiel uff dem Rechner hot net gestart werrn kenne.",
+  "royale.lost": "De Raum vum Battle Royale is fort.",
+  "royale.levels": "Bots {min}–{max}",
+  "royale.nemesis": "{name}, dein Erzfeind: Platz {rank}",
+  "royale.nemesisOut": "{name}, dein Erzfeind, is raus"
 }

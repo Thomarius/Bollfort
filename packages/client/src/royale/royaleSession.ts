@@ -111,6 +111,7 @@ export function royaleSession(
         game?.seed ?? 0,
         game?.royale ?? defaultConfigBundle.royale,
         said?.winner !== null && said?.winner !== undefined,
+        game?.nemesis ?? null,
       );
     },
     get version() {

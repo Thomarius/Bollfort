@@ -128,13 +128,39 @@ describe("a battle royale's lobby", () => {
     expect(host.refused).toEqual([]);
   });
 
-  it('is a room of its own kind, never listed until its lobby is built', () => {
+  it('is a room of its own kind, listed in the games browser until it begins', () => {
     const manager = new RoomManager(defaultConfigBundle, 3);
     const room = manager.createRoyale();
     expect(room).toBeInstanceOf(RoyaleRoom);
-    room?.join(new RoyaleClient('a'), 'Ada');
-    expect(manager.listOpen()).toEqual([]);
+    const ada = new RoyaleClient('a');
+    room?.join(ada, 'Ada');
     expect(manager.get(room?.code ?? '')).toBe(room);
+    expect(manager.listOpen()).toMatchObject([
+      { host: 'Ada', people: 1, playerCount: 32, royale: { archnemesis: false } },
+    ]);
+    room?.handle(ada, { type: 'start' });
+    expect(manager.listOpen()).toEqual([]);
+    expect(manager.createRoyale(false)?.listing()).toBeNull();
+  });
+
+  it('seats an archnemesis a level above the range, the range kept below the last level', () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    room.join(ada, 'Ada');
+    room.handle(ada, {
+      type: 'royaleConfigure',
+      archnemesis: 'Nemesis',
+      levels: { min: 6, max: 10 },
+    });
+    expect(last(ada, 'royaleRoom')).toMatchObject({
+      archnemesis: 'Nemesis',
+      levels: { min: 6, max: 9 },
+    });
+    room.handle(ada, { type: 'start' });
+    const game = last(ada, 'royale');
+    expect(game?.nemesis).toBe(5);
+    expect(game?.players[5]?.name).toBe('Nemesis');
+    expect(game?.players.filter((p) => p.name === 'Nemesis')).toHaveLength(1);
   });
 });
 

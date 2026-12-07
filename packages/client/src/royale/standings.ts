@@ -29,6 +29,8 @@ export interface Standings {
   lastOut: { name: string; by: OutBy }[];
   /** Out, or the game over: the player's place and points. */
   final: { place: number; score: number; won: boolean } | null;
+  /** The archnemesis, where the table has one: his rank among those left, or null once out. */
+  nemesis: { name: string; rank: number | null } | null;
 }
 
 export function standingsFor(
@@ -38,6 +40,7 @@ export function standingsFor(
   seed: number,
   royale: RoyaleConfig,
   over: boolean,
+  nemesis: number | null = null,
 ): Standings {
   const alive = players.filter((p) => p.out === null);
   const ranked = rank(seed, round, alive);
@@ -61,5 +64,17 @@ export function standingsFor(
     danger: at >= 0 && cut > 0 && at >= alive.length - cut,
     lastOut,
     final,
+    nemesis: nemesisOf(players, ranked, nemesis),
   };
+}
+
+function nemesisOf(
+  players: readonly StandingPlayer[],
+  ranked: readonly StandingPlayer[],
+  id: number | null,
+): Standings['nemesis'] {
+  const player = id === null ? undefined : players[id];
+  if (player === undefined) return null;
+  const at = ranked.findIndex((p) => p.id === id);
+  return { name: player.name, rank: at >= 0 ? at + 1 : null };
 }

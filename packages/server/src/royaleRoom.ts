@@ -6,6 +6,7 @@ import {
   type ServerConfig,
   type TerrainConfig,
   type TowerVariant,
+  MAX_LEVEL,
   offeredVariants,
 } from '@bollfort/config';
 import {
@@ -82,6 +83,11 @@ export class RoyaleRoom {
   private players: number;
   private levels: { min: number; max: number };
   private specials: boolean;
+  /**
+   * The archnemesis's name, or null (protocol 59): one bot a level above the range's top, as a
+   * tournament's (TOURNAMENT §1.2), the range's top kept a level below the last for him.
+   */
+  private archnemesis: string | null = null;
   private readonly seed: number;
   private idle = 0;
   private over = false;
@@ -144,9 +150,24 @@ export class RoyaleRoom {
     }
   }
 
-  /** Not in Find a game until the mode's lobby is built (BR6). */
+  /** In Find a game while public, not begun and with room for a person, its host here. */
   listing(): RoomListing | null {
-    return null;
+    if (this.options.public === false || this.game !== null) return null;
+    if (this.seats.length === 0 || this.seats.length >= this.players) return null;
+    const host = this.seats.find((s) => s.playerId === this.hostId) ?? this.seats[0];
+    if (host === undefined || host.connection === null) return null;
+    return {
+      code: this.code,
+      host: host.name,
+      people: this.seats.length,
+      playerCount: this.players,
+      teamSize: 1,
+      towers: this.specials,
+      mutators: [],
+      pauses: false,
+      tournament: null,
+      royale: { levels: { ...this.levels }, archnemesis: this.archnemesis !== null },
+    };
   }
 
   standing(steamId: string): RoomStanding {
@@ -267,9 +288,16 @@ export class RoyaleRoom {
         ) {
           this.players = players;
         }
+        if (message.archnemesis !== undefined) this.archnemesis = message.archnemesis;
         if (message.levels !== undefined && message.levels.min <= message.levels.max) {
           this.levels = { ...message.levels };
         }
+        // The archnemesis a level above the range's top, so the top a level below the last.
+        const top = this.archnemesis === null ? MAX_LEVEL : MAX_LEVEL - 1;
+        this.levels = {
+          min: Math.min(this.levels.min, top),
+          max: Math.min(this.levels.max, top),
+        };
         if (message.specials !== undefined) this.specials = message.specials;
         this.broadcastLobby();
         return;
@@ -314,15 +342,25 @@ export class RoyaleRoom {
     const personalities = dealPersonalities(seed, isBot);
     const levelRng = streamFor(seed, 'royale-levels');
     const span = this.levels.max - this.levels.min + 1;
+    // The archnemesis, where there is one, is the last bot: a level above the range's top.
+    const nemesis = this.archnemesis !== null && count > this.seats.length ? count - 1 : null;
     this.setups = isBot.map((_, id) => ({
       // A person's level is their cover's, should they drop: the top of the host's range.
-      level: id < this.seats.length ? this.levels.max : this.levels.min + levelRng.nextInt(span),
+      level:
+        id === nemesis
+          ? Math.min(MAX_LEVEL, this.levels.max + 1)
+          : id < this.seats.length
+            ? this.levels.max
+            : this.levels.min + levelRng.nextInt(span),
       personality: personalities[id] as Personality,
     }));
     const entrants = isBot.map((bot, id) => {
       const seat = this.seats[id];
       return {
-        name: seat?.name ?? botName(seed, id - this.seats.length, this.options.ai.names, people),
+        name:
+          id === nemesis
+            ? (this.archnemesis as string)
+            : (seat?.name ?? botName(seed, id - this.seats.length, this.options.ai.names, people)),
         isBot: bot,
         special: !ruleset.specials.enabled
           ? null
@@ -351,6 +389,7 @@ export class RoyaleRoom {
       royale: this.options.royale,
       players: entrants.map((e) => ({ name: e.name, isBot: e.isBot })),
       you: 0,
+      nemesis,
     };
     const { plansPerTick, stepsPerTick } = this.options.royale.planning;
     this.slots = new PlanningSlots(plansPerTick, stepsPerTick);
@@ -516,6 +555,7 @@ export class RoyaleRoom {
       players: Math.max(this.players, this.seats.length),
       levels: { ...this.levels },
       specials: this.specials,
+      archnemesis: this.archnemesis,
       playerLimits: { min: minPlayers, max: maxPlayers },
       hostId: this.hostId,
       started: this.started,

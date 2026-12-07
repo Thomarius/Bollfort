@@ -5,7 +5,7 @@ up to eight, put together for that round, and the build and cannon phases are pl
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
 is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
 later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
-BR1–BR5 done (2026-12-06).
+BR1–BR6 done (2026-12-07).
 
 A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
 kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
@@ -383,7 +383,19 @@ No islands are animated apart.
   thread — the in-page driver of BR5 retired. `?royale=1` on this computer, `?royale=host` on the
   server the page came from. Watched at 16 players: the frames of 150–300 ms after a swap home were
   the dev autopilot's bot, planning on the page with no budget, not the game's bots; without it, one
-  frame of about 120 ms after the swap. Left: the lobby, the menu and Find a game; the bots' strength. And **the bots' strength back**: their planning on more cores (worker
+  frame of about 120 ms after the swap. **The lobby** (2026-12-07, protocol 59;
+  `royale/royaleLobby.ts`), in the tournament setup's own controls (the user's: reuse the menus):
+  the players, the bots' levels' range, **an archnemesis** as a tournament's — one bot a level
+  above the range's top under the host's name for him, the range's top kept a level below the last,
+  marked in the standings by his rank or his going out — and the towers; the people seated, the
+  guests' Ready, the host's Start. One lobby for a room on the server and one in this computer's
+  worker: the menu's entry (`#battle-royale`, behind `royale.menuButton`; `?royale=menu` meanwhile)
+  tries the server first, as Play does. A guest's join by a code or Find a game goes through the
+  versus lobby, which hands the connection over as the room turns out a battle royale's
+  (`royaleRoom`). Find a game lists the rooms, marked, only while the mode is in the menu. Played
+  with a host and a guest against the server: joined by the code, ready, begun, each on their own
+  board. The host's table is remembered for their next. **BR6 done** (2026-12-07); the bots'
+  strength moved to BR7 (the user's), with the hiccups it shares a cause with. And **the bots' strength back**: their planning on more cores (worker
   threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
   as in versus at the counts a room allows (§5) — bots will fill many of these games.
 - **BR7 — smoother swaps and transitions** (the user's, 2026-12-06: much better, but still
@@ -405,6 +417,10 @@ No islands are animated apart.
     presented in it, so that it reads as the game's beat rather than a wait.
   - **Measured on the Steam Deck**, the slowest machine, with a target for the longest frame seen
     and the pause's length set from it.
+  - **The bots' strength back** (moved from BR6, the user's, 2026-12-07): their planning on more
+    cores — worker threads on the server, several workers offline, each with a budget of its own —
+    or another way, so Level 8 plays as in versus at the counts a room allows (§5); bots will fill
+    many of these games.
 - **BR8 — the users' play.**
 
 ## 8. Left for later
