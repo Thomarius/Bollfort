@@ -296,14 +296,16 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
 - **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): being built,
-  BR1–BR6 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
+  BR1–BR7 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
   `packages/royale`; bots' games, `tools/headless/src/royale.ts`; one planning budget for all of a
   game's bots, `royale.planning`; the room, `server/src/royaleRoom.ts`, a `create` in the `royale`
   mode, each page sent its own board's snapshot and commits, laid out by `RoyaleBoards`; the
   client, `client/src/royale/`, its boards swapped under one match screen; offline the server's
   own gateway and rooms in a Web Worker, the page a client either way; the lobby in the tournament
   setup's controls with an archnemesis, `?royale=menu`, `?royale=1&players=16&levels=3-6` begun at
-  once; BR7 next, the swaps' and bots' hiccups hidden and Level 8's strength) — 16 and more players, Sudden Death plus a cut each
+  once; BR7 the swaps' hiccups hidden, and Level 8's strength back by bots' workers, threads on the
+  server and nested Web Workers offline, one per sixteen players, `server/src/royaleBots/`; BR8
+  next, the users' play) — 16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) keeps it out of the menu, off
   until release, a config test holding it so; nothing of it may change versus rules or hashes.
