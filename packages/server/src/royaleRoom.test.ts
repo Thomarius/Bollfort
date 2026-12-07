@@ -272,3 +272,32 @@ describe('a battle royale in a room', () => {
     expect(room.royale?.tick).toBeGreaterThanOrEqual(29);
   });
 });
+
+describe("a battle royale's battles, begun as every page is ready", () => {
+  /** The tick the person's first battlefield came at, the page saying it is ready or not. */
+  function firstBattle(sayReady: boolean): number {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    room.join(ada, 'Ada');
+    room.handle(ada, { type: 'start' });
+    if (sayReady) room.handle(ada, { type: 'royaleReady', round: 0 });
+    for (let i = 0; i < 4000; i++) {
+      room.update(1000 / 30);
+      const board = ada.received.find(
+        (m): m is Extract<ServerMessage, { type: 'board' }> =>
+          m.type === 'board' && m.kind === 'battlefield',
+      );
+      if (board !== undefined) return board.snapshot.tick;
+    }
+    throw new Error('no battle');
+  }
+
+  it('waits for a page not ready up to the wait, and not at all for one that is', () => {
+    const ready = firstBattle(true);
+    const waited = firstBattle(false);
+    const wait = Math.ceil(
+      (SMALL.battle.readyWaitMs * defaultConfigBundle.ruleset.tickRateHz) / 1000,
+    );
+    expect(waited - ready).toBe(wait);
+  });
+});

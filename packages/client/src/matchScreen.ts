@@ -1792,7 +1792,9 @@ export async function runSession(
     palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
     if (key !== null && !scene.spareReady(key)) await makeNextLooks();
     // The looks made for this board; should the board not be the one foreseen, made the old way.
-    if (key === null || !scene.useSpare(key)) {
+    // The own board's looks set aside through the battle, to be taken back as it ends (BR7).
+    const park = royale.kind === 'home' ? (terrainBoard ?? royale.members.join(',')) : undefined;
+    if (key === null || !scene.useSpare(key, park)) {
       await scene.replaceLooks(await looksFor(scene.styles));
     }
     spareWanted = null;
@@ -1886,18 +1888,23 @@ export async function runSession(
     royaleHud?.showOpponents(
       t('royale.toBattlefield', { n: rows.length }),
       [...rows].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
-      defaultConfigBundle.royale.swapPauseMs + 2500,
+      defaultConfigBundle.royale.battle.leadMs + 3000,
     );
     // The looks made under the board held still, and the board shown again once drawn.
+    // Then the room told this page is ready for its battlefield: the battle begins once every
+    // person's is (BR7), rather than after a pause set for the slowest machine.
+    const round = state.round;
     void (async () => {
       await freeze?.capture();
       await makeNextLooks();
       await freeze?.nextRender();
       if (!swapping) freeze?.release();
-    })().catch((error: unknown) => {
-      freeze?.release();
-      console.error('royale: the next looks failed', error);
-    });
+    })()
+      .catch((error: unknown) => {
+        freeze?.release();
+        console.error('royale: the next looks failed', error);
+      })
+      .finally(() => royale.ready(round));
   }
   let standingsKey = '';
 

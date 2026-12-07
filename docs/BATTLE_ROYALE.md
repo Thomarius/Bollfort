@@ -444,8 +444,20 @@ No islands are animated apart.
   by its place on its island (`carryGunAims`), so the guns no longer snap round at every swap, as
   the looks and the guns' numbers are new on every board. Versus reads tiles where they are, as
   ever. Measured offline at 32 players over 80 s: six gaps of 77–467 ms in the moves arriving from
-  the rooms' worker. Left: less work at a swap (the own board's looks kept through a battle), the
-  work in idle time, the slowest machine's measurement, and the bots' strength.
+  the rooms' worker. **The user's decisions on what is left** (2026-12-07): no playout delay — every phase as fast
+  and snappy as can be; no finer terrain pieces — too much effort for little gain; the bots'
+  strength last, in a session of its own, where the host supports it. **The own board's looks kept
+  through a battle** (`Scene.useSpare`'s `park`): its colours are the same every round, so its
+  looks are set aside as the battlefield's go in, their terrain drawn at its fit, and taken back
+  at the swap home, only the island's walls and ground drawn again; a look's guns' aims start
+  afresh on a board new to it (`GunAims`). A swap's work went to 1–9 ms either way, the swap
+  home's from about 250. **A battle begun as every page is ready** (protocol 60): a page says so
+  once it has made its battlefield's looks in the pause on its own board (`royaleReady`), and the
+  room forms the battlefields as soon as every person still in has, the bots always ready — no
+  fixed pause set for the slowest machine; one that does not say so is waited for
+  `royale.battle.readyWaitMs` (5 s) at most, and `leadMs` (1.5 s) is kept before "Fire!" for the
+  camera's pull out. The pause before a build phase is `homePauseMs` (1.5 s), for the close in and
+  the veil's lifting. Left: the bots' strength.
 
 - **BR8 — the users' play.**
 

@@ -42,6 +42,12 @@ export interface RoyaleOptions {
   royale: RoyaleConfig;
   entrants: readonly RoyaleEntrant[];
   /**
+   * Whether the next battle's battlefields may be formed now, every own board through its cannon
+   * phase: a room's, as every person's page has said it is ready for its battlefield, or once it
+   * has waited `waitedTicks` long enough (BR7). Absent, at once — bots' games.
+   */
+  mayRegroup?: (round: number, waitedTicks: number) => boolean;
+  /**
    * Checks every move by carrying each player out of the board just built and building it again:
    * the carries and the board's hash must come out the same (BR2). For tests and soaks.
    */
@@ -210,10 +216,12 @@ export class Royale {
 
   private ended = { tick: 0, round: 0 };
 
-  /** The preparation pause at each move between boards, in ticks (`royale.swapPauseMs`). */
-  private get pauseTicks(): number {
-    return Math.ceil((this.options.royale.swapPauseMs * this.ruleset.tickRateHz) / 1000);
+  private ticks(ms: number): number {
+    return Math.ceil((ms * this.ruleset.tickRateHz) / 1000);
   }
+
+  /** The tick every own board was through its cannon phase, waiting for its battle; else null. */
+  private heldSince: number | null = null;
 
   /** The players still in. */
   get alive(): RoyalePlayer[] {
@@ -342,7 +350,7 @@ export class Royale {
           phase: 'intermission',
           pendingPhase: 'build',
           // The build phase after the preparation pause.
-          phaseEndTick: s.phaseEndTick + this.pauseTicks,
+          phaseEndTick: s.phaseEndTick + this.ticks(this.options.royale.homePauseMs),
         });
         this.boards.push(home);
         result.added.push(home);
@@ -438,9 +446,19 @@ export class Royale {
     );
     if (!ready) return;
     const clock = this.boards[0]?.state as MatchState;
-    // The battle begins as the last of them would have begun it, after the preparation pause.
-    const phaseEndTick =
-      Math.max(clock.tick + 1, ...this.boards.map((b) => b.state.phaseEndTick)) + this.pauseTicks;
+    // Every page ready for its battlefield, or waited for long enough (`royale.battle`).
+    this.heldSince ??= clock.tick;
+    const waited = clock.tick - this.heldSince;
+    if (this.options.mayRegroup?.(clock.round, waited) === false) return;
+    this.heldSince = null;
+    // The battle begins as the last of them would have begun it, and no sooner than the camera's
+    // pull out onto the battlefield before its banner allows.
+    const { battle } = this.options.royale;
+    const phaseEndTick = Math.max(
+      clock.tick + 1,
+      clock.tick + this.ticks(battle.leadMs + this.ruleset.phases.transitionBannerMs),
+      ...this.boards.map((b) => b.state.phaseEndTick),
+    );
     // Decided at the resolution before (`planNext`): the same draw, the standings unchanged since.
     const groups = this.next ?? [];
     const homes = [...this.boards];

@@ -146,6 +146,11 @@ export class RoyaleClient {
     }
   }
 
+  /** The page ready for its next battlefield in this round, its looks made (protocol 60). */
+  sayReady(round: number): void {
+    this.connection.send({ type: 'royaleReady', round });
+  }
+
   /** The person's move, on the board they are on; none while being moved. */
   submit(action: Action): void {
     if (this.pending !== null || this.finished) return;

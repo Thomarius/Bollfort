@@ -41,6 +41,8 @@ export interface RoyaleSession {
   readonly you: number;
   /** The game's player in each seat of the board shown. */
   readonly members: readonly number[];
+  /** The page ready for its next battlefield, its looks made, in this round (BR7). */
+  ready(round: number): void;
   standings(): Standings;
   /** Bumped as the standings change: every round resolved, and the end. */
   readonly version: number;
@@ -100,6 +102,7 @@ export function royaleSession(
     get members() {
       return client.members;
     },
+    ready: (round) => client.sayReady(round),
     standings: () => {
       const game = client.game;
       const said = client.standings;

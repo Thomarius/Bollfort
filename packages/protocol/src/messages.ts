@@ -61,9 +61,11 @@ import { SnapshotSchema } from './snapshot.js';
  * royale's `standings`, decided as the round before is resolved, for a page to make its next
  * board's looks in good time (BATTLE_ROYALE §6.2, BR6, 2026-12-06). 59: a battle royale's
  * lobby — its archnemesis, set by the host and named in the game's `royale`, and its rooms in the
- * games browser's listing, more than eight players (BR6, 2026-12-07).
+ * games browser's listing, more than eight players (BR6, 2026-12-07). 60: a battle royale's page
+ * saying it is ready for its next battlefield, `royaleReady`, the battle begun once all are (BR7,
+ * 2026-12-07).
  */
-export const PROTOCOL_VERSION = 59;
+export const PROTOCOL_VERSION = 60;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -302,6 +304,15 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
      * (protocol 59); null for none.
      */
     archnemesis: z.string().trim().min(1).max(16).nullable().optional(),
+  }),
+  /**
+   * A battle royale's page, on its own board before a battle: ready for its next battlefield, its
+   * looks made, in the round given (protocol 60). The room forms the battlefields once every
+   * person still in has said so, or has waited long enough (`royale.battle.readyWaitMs`).
+   */
+  z.strictObject({
+    type: z.literal('royaleReady'),
+    round: z.number().int().nonnegative(),
   }),
   z.strictObject({ type: z.literal('start') }),
   /**

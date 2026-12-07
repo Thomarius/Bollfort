@@ -66,13 +66,23 @@ export const RoyaleConfigSchema = z.strictObject({
     stepsPerTick: z.number().int().positive(),
   }),
   /**
-   * The preparation pause at every move between boards (BATTLE_ROYALE §6.2, the user's,
-   * 2026-12-06): added to the intermission before each battle and before each build phase, so
-   * that a page makes the next board's looks under a banner, the board still, rather than during
-   * play; the same for every board, on the game's clock. 1.5 s to begin with, to be judged in play
-   * and measured on the slowest machine, the Steam Deck.
+   * The pause added to the intermission before each build phase, on the own board after a battle
+   * (BATTLE_ROYALE §6.2): the camera's close in on the island and the veil's lifting before the
+   * "Rebuild" banner. The own board's looks are kept through the battle (BR7), so there is little
+   * left to make there.
    */
-  swapPauseMs: z.number().int().nonnegative(),
+  homePauseMs: z.number().int().nonnegative(),
+  /**
+   * Before each battle (BR7, the user's, 2026-12-07): the battlefields are formed as soon as every
+   * person still in has said their page is ready for theirs — its looks made — the bots always
+   * ready, rather than after a fixed pause; a page that does not say so, dropped or slow, is waited
+   * for `readyWaitMs` at most, counted from when every own board is through its cannon phase. Then
+   * `leadMs` before the "Fire!" banner, for the camera's pull out onto the battlefield.
+   */
+  battle: z.strictObject({
+    readyWaitMs: z.number().int().nonnegative(),
+    leadMs: z.number().int().nonnegative(),
+  }),
   /**
    * A room's table as it opens (BATTLE_ROYALE §6.3, BR4): its players, people and bots, which the
    * host may set within `minPlayers` and `maxPlayers`, and the range each bot's level is drawn

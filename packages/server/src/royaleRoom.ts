@@ -101,6 +101,8 @@ export class RoyaleRoom {
   /** Each player's bot: level and personality, the people's too, for a drop. */
   private setups: { level: number; personality: Personality }[] = [];
   private pending: { seat: RoyaleSeat; action: Action }[] = [];
+  /** The round each person's page last said it was ready for its battlefield in (protocol 60). */
+  private readonly readyFor = new Map<number, number>();
   private accumulatorMs = 0;
 
   constructor(private readonly options: RoyaleRoomOptions) {
@@ -314,6 +316,9 @@ export class RoyaleRoom {
         this.pending.push({ seat, action });
         return;
       }
+      case 'royaleReady':
+        if (this.game !== null) this.readyFor.set(seat.playerId, message.round);
+        return;
       case 'ping':
         connection.send({ type: 'pong', t: message.t, serverTick: this.game?.tick ?? 0 });
         return;
@@ -381,6 +386,7 @@ export class RoyaleRoom {
       terrainConfig: this.options.terrain,
       royale: this.options.royale,
       entrants,
+      mayRegroup: (round, waitedTicks) => this.mayRegroup(round, waitedTicks),
     });
     this.game = game;
     this.gameMessage = {
@@ -400,6 +406,23 @@ export class RoyaleRoom {
       this.welcome(seat);
       this.catchUp(seat);
     }
+  }
+
+  /**
+   * Whether the next battlefields may be formed (BR7): every person still in, whose page plays
+   * their seat, has said it is ready for this round's battle — or the wait has run out.
+   */
+  private mayRegroup(round: number, waitedTicks: number): boolean {
+    const { readyWaitMs } = this.options.royale.battle;
+    const most = Math.ceil((readyWaitMs * this.options.ruleset.tickRateHz) / 1000);
+    if (waitedTicks >= most) return true;
+    const game = this.game;
+    return this.seats.every(
+      (seat) =>
+        game?.players[seat.playerId]?.out !== null ||
+        this.botPlays(seat.playerId) ||
+        (this.readyFor.get(seat.playerId) ?? -1) >= round,
+    );
   }
 
   /** A board's bots, every seat's: a bot covers a person who drops. */

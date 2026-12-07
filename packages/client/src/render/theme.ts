@@ -2227,6 +2227,8 @@ export function iconFrame(
  */
 export class GunAims {
   private readonly aims = new Map<number, Aim>();
+  /** The board the aims are of, by its terrain: a look kept for another board starts afresh. */
+  private board: unknown = null;
 
   /** A gun has fired this shot: it turns to the target and starts its recoil. */
   fire(shot: Shot): number {
@@ -2236,6 +2238,11 @@ export class GunAims {
   }
 
   of(state: MatchState, cannonId: number): Aim | null {
+    if (state.islandId !== this.board) {
+      // A look new to its board keeps what it was told before it first drew, a shot fired.
+      if (this.board !== null) this.aims.clear();
+      this.board = state.islandId;
+    }
     const known = this.aims.get(cannonId);
     if (known !== undefined) return known;
     const cannon = state.cannons.find((c) => c.id === cannonId);

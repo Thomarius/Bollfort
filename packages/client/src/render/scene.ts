@@ -338,6 +338,7 @@ export class Scene {
     }
     const old = this.all();
     this.pending = {};
+    this.dropParked();
     this.slots = { build, combat };
     for (const slot of old) this.drop(slot);
     for (const slot of this.all()) {
@@ -810,9 +811,9 @@ export class Scene {
     this.spare = { key, slots: { build, combat }, ready: true };
   }
 
-  /** Whether the looks for this next board are made. */
+  /** Whether the looks for this next board are made, or set aside for it. */
   spareReady(key: string): boolean {
-    return this.spare?.ready === true && this.spare.key === key;
+    return (this.spare?.ready === true && this.spare.key === key) || this.parked?.key === key;
   }
 
   /**
@@ -820,19 +821,49 @@ export class Scene {
    * any being prepared for a banner (made in the old board's colours); false where none are
    * ready for it.
    */
-  useSpare(key: string): boolean {
-    const spare = this.spare;
-    if (spare === null || !spare.ready || spare.key !== key || this.destroyed) return false;
-    this.spare = null;
+  useSpare(key: string, park?: string): boolean {
+    if (this.destroyed) return false;
+    const spare =
+      this.spare !== null && this.spare.ready && this.spare.key === key
+        ? this.spare
+        : this.parked?.key === key
+          ? this.parked
+          : null;
+    if (spare === null) return false;
+    if (spare === this.spare) this.spare = null;
+    else this.parked = null;
     this.generation++;
     const old = this.all();
     this.pending = {};
+    // The looks shown set aside rather than thrown away, their terrain drawn for this fit: a
+    // battle royale's own board's, the same colours every round, kept through a battle (BR7).
+    let kept: Slot[] = [];
+    if (park !== undefined) {
+      this.dropParked();
+      const terrainKey = this.terrainKey(park, this.view);
+      kept = [...new Set([this.slots.build, this.slots.combat])];
+      for (const slot of kept) {
+        slot.terrainKey = slot.stale.has('terrain') ? null : terrainKey;
+        slot.stale.add('territory');
+        slot.stale.add('structures');
+      }
+      this.parked = { key: park, slots: { ...this.slots }, ready: true };
+    }
     this.slots = spare.slots;
     for (const slot of this.all()) this.paintBackdrop(slot);
     this.applyVisibility();
     // Off the stage now; thrown away one a frame after (`render`), not in the swap's frame.
-    this.retiring.push(...old.filter((slot) => !this.all().includes(slot)));
+    this.retiring.push(...old.filter((slot) => !this.all().includes(slot) && !kept.includes(slot)));
     return true;
+  }
+
+  /** Looks set aside for a board to come back to (`useSpare`'s `park`). */
+  private parked: { key: string; slots: Record<Look, Slot>; ready: boolean } | null = null;
+
+  private dropParked(): void {
+    const parked = this.parked;
+    this.parked = null;
+    if (parked !== null) this.retiring.push(...new Set(Object.values(parked.slots)));
   }
 
   /** Looks put out of use by a swap, to be thrown away a frame at a time. */
@@ -1441,6 +1472,7 @@ export class Scene {
     this.generation++;
     this.pending = {};
     this.spare = null;
+    this.parked = null;
     this.spareRuns++;
     this.retiring = [];
     this.warmTarget?.destroy(true);
