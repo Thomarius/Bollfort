@@ -67,10 +67,11 @@ describe('shipped config files', () => {
     expect(validateConfigBundle(defaultConfigBundle)).toEqual([]);
   });
 
-  it('keep the battle royale out of the menu until it is ready', () => {
-    // Experimental (docs/BATTLE_ROYALE.md): the user's switch, 2026-12-06. Turned on for a
-    // release only, by changing this test with it.
-    expect(defaultRoyale.menuButton).toBe(false);
+  it('offer the battle royale in the menu while the users test it', () => {
+    // Experimental (docs/BATTLE_ROYALE.md): the user's switch, off from 2026-12-06, on from
+    // 2026-12-07 for the users' play (BR8), whether it stays on for the next release to be
+    // decided then — by changing this test with it.
+    expect(defaultRoyale.menuButton).toBe(true);
   });
 
   it('keep every team name to one pool, and no plural of another pool’s', () => {

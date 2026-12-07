@@ -7,10 +7,11 @@ is left. Designed with the user on 2026-12-05 and **approved; not the next work 
 later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
 BR1–BR6 done (2026-12-07).
 
-A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental, and
-kept out of the menu** by `royale.menuButton` (`config/royale.default.json`), off until the mode is
-ready for release (the user's, 2026-12-06); a config test holds it off, so turning it on is a
-deliberate change.
+A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental**,
+in the menu by `royale.menuButton` (`config/royale.default.json`): off until the mode was ready to
+be played (the user's, 2026-12-06), on for the users' play since 2026-12-07, whether the next
+release keeps it to be decided then (the user's); a config test holds it as set, so changing it is
+a deliberate change.
 
 ## 1. The rules
 

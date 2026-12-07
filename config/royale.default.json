@@ -1,5 +1,5 @@
 {
-  "menuButton": false,
+  "menuButton": true,
   "battlefieldMax": 8,
   "grids": [
     { "players": 1, "cols": 1 },

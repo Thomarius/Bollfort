@@ -31,8 +31,9 @@ const GridSchema = z.strictObject({
 
 export const RoyaleConfigSchema = z.strictObject({
   /**
-   * Whether the menu offers the mode at all. Off until the mode is ready for release (the
-   * user's, 2026-12-06): with it off nothing of the mode is reachable from the menu.
+   * Whether the menu offers the mode at all: with it off nothing of the mode is reachable from
+   * the menu. Off until the mode was ready to be played (the user's, 2026-12-06), on for the
+   * users' play of it (2026-12-07); whether the next release keeps it on is decided then.
    */
   menuButton: z.boolean(),
   /** The most islands on one battlefield. */

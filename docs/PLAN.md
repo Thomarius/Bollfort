@@ -2127,7 +2127,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     round, Earthquake and Stiff pieces, then Ice age (the campaign's ice) and Crazy tiles; Grunts
     after, with a design pass of its own. Special towers keep their own switch.
 18. **Battle royale — being built, BR1–BR7 done, the users' play (BR8) next** (the user's, 2026-12-05; `docs/BATTLE_ROYALE.md`,
-    approved; begun 2026-12-06, experimental and out of the menu by `royale.menuButton`): 16 and more players free for all, offline against bots
+    approved; begun 2026-12-06, experimental, in the menu by `royale.menuButton` for the users' play since 2026-12-07, whether the next release keeps it to be decided then): 16 and more players free for all, offline against bots
     too; Sudden Death plus a cut of the lowest points every round until one is left; the battle on
     battlefields of up to eight put together each round from the players' islands as blocks, the
     build and cannon phases on one's own island alone; special towers in, mutators out. Packages BR1–BR8 (BR7 smoother swaps and transitions and the bots' strength on more cores, done 2026-12-07, before the users' play), beginning with a battle

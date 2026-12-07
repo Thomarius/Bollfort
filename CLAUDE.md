@@ -307,8 +307,9 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   server and nested Web Workers offline, one per sixteen players, `server/src/royaleBots/`; BR8
   next, the users' play) — 16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
-  **Experimental**: `royale.menuButton` (`config/royale.default.json`) keeps it out of the menu, off
-  until release, a config test holding it so; nothing of it may change versus rules or hashes.
+  **Experimental**: `royale.menuButton` (`config/royale.default.json`) puts it in the menu, on for
+  the users' play since 2026-12-07 (off before), whether the next release keeps it to be decided
+  then, a config test holding it so; nothing of it may change versus rules or hashes.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,
