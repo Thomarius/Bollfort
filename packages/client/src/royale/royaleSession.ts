@@ -7,7 +7,7 @@ import type { Session } from '../session.js';
 import type { NetworkReading } from '../network.js';
 import type { ServerConnection } from '../net/connection.js';
 import type { RoyaleClient } from './royaleClient.js';
-import { seatColours } from './colours.js';
+import { boardPalette, type BoardPalette } from './colours.js';
 import { standingsFor, type Standings } from './standings.js';
 import type { Spectating } from './royaleHud.js';
 import { firstToFollow, peopleStillIn } from './spectating.js';
@@ -26,7 +26,7 @@ export interface RoyaleSession {
    * The board after the one shown, as soon as it is known: its key (its players), laid out with
    * nothing on it, and its colours — for its looks to be made ahead, a little each frame.
    */
-  next(): { key: string; state: MatchState; colours: number[] } | null;
+  next(): { key: string; state: MatchState; palette: BoardPalette } | null;
   /** The key of the board waiting to be swapped in, as `next` names it; null for none. */
   readonly pendingKey: string | null;
   /**
@@ -37,13 +37,18 @@ export interface RoyaleSession {
   /** The waiting board swapped in, `Session.state` and `humanPlayer` its from now. */
   takeBoard(): boolean;
   /**
-   * Each player's palette slot on the board shown, or on the waiting one: the person's always the
-   * first, so their island looks the same on every board (the user's, 2026-12-06), the others the
-   * next ones in seat order.
+   * The colours of the board shown, or of the waiting one: the person's always the first, so their
+   * island looks the same on every board (the user's, 2026-12-06), the others the next ones in seat
+   * order; in duos by team, the person's team's family the first (`boardPalette`).
    */
-  colours(pending?: boolean): number[];
-  /** The person's own board as every one of them is: its size, and their island on it. */
+  palette(pending?: boolean): BoardPalette;
+  /**
+   * The person's own board as every one of them is: its size, and their island on it — in duos
+   * the pair's, both islands, which the camera holds through a swap (§8.2).
+   */
   readonly home: { width: number; height: number; box: TileBox };
+  /** The seats of the viewer's team on the board shown: the viewer's alone in Solo. */
+  readonly team: readonly number[];
   /** The person's number in the game. */
   readonly you: number;
   /** Out, with the game going on: watching a player still in (BATTLE_ROYALE §8). */
@@ -77,9 +82,14 @@ export function royaleSession(
   host: () => boolean = () => false,
 ): Session {
   const first = client.state;
-  const box = islandBox(first, first.players[client.humanPlayer]?.islandId ?? -1);
+  const teamSeats = (): number[] => {
+    const mates = client.teammates(client.viewer);
+    return client.members.flatMap((id, seat) => (mates.includes(id) ? [seat] : []));
+  };
+  const box = teamBox(first, teamSeats());
   if (box === null) throw new Error('royale: the person has no island');
   const home = { width: first.width, height: first.height, box };
+  const teamOf = client.duos ? (id: number): number | undefined => client.teamOf(id) : null;
   let preview: { key: string; state: MatchState } | null = null;
   const royale: RoyaleSession = {
     get kind() {
@@ -104,7 +114,7 @@ export function royaleSession(
       const viewer = client.viewer;
       const members =
         client.kind === 'battlefield'
-          ? [viewer]
+          ? client.teammates(viewer)
           : (client.standings?.next?.find((g) => g.includes(viewer)) ?? null);
       if (members === null) return null;
       const key = members.join(',');
@@ -113,12 +123,19 @@ export function royaleSession(
         if (state === null) return null;
         preview = { key, state };
       }
-      return { key, state: preview.state, colours: seatColours(members, viewer) };
+      return { key, state: preview.state, palette: boardPalette(members, viewer, teamOf) };
     },
     takeBoard: () => client.takeBoard(),
-    colours: (pending = false) =>
-      seatColours((pending ? client.pendingBoard?.members : null) ?? client.members, client.viewer),
+    palette: (pending = false) =>
+      boardPalette(
+        (pending ? client.pendingBoard?.members : null) ?? client.members,
+        client.viewer,
+        teamOf,
+      ),
     home,
+    get team() {
+      return teamSeats();
+    },
     get you() {
       return client.you;
     },
@@ -170,6 +187,7 @@ export function royaleSession(
           lastPoints: s?.lastPoints ?? 0,
           out: s?.out ?? null,
           place: s?.place ?? null,
+          ...(p.team === undefined ? {} : { team: p.team }),
         };
       });
       return standingsFor(
@@ -215,6 +233,25 @@ export function royaleSession(
     requestRematch: () => {},
     royale,
   };
+}
+
+/** The tiles of these seats' islands together: the pair's in duos, an island alone in Solo. */
+export function teamBox(state: MatchState, seats: readonly number[]): TileBox | null {
+  let box: TileBox | null = null;
+  for (const seat of seats) {
+    const own = islandBox(state, state.players[seat]?.islandId ?? -1);
+    if (own === null) continue;
+    box =
+      box === null
+        ? own
+        : {
+            minX: Math.min(box.minX, own.minX),
+            minY: Math.min(box.minY, own.minY),
+            maxX: Math.max(box.maxX, own.maxX),
+            maxY: Math.max(box.maxY, own.maxY),
+          };
+  }
+  return box;
 }
 
 /** The players' and levels' defaults of a battle royale started from the address. */

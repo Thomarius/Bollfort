@@ -1411,6 +1411,21 @@
   },
   "royale.leaveAnyway": "Trotzdem gehen",
   "royale.stay": "Bleiben",
+  "royale.mode.solo": "Solo",
+  "royale.mode.solo.what": "Jeder für sich",
+  "royale.mode.duos": "Duos",
+  "royale.mode.duos.what": "Zweierteams, Seite an Seite beim Bauen",
+  "royale.titleDuos": "Battle Royale · Duos",
+  "royale.teams": "Teams",
+  "royale.botTeams": {
+    "one": "und 1 Team aus Bots",
+    "other": "und {n} Teams aus Bots"
+  },
+  "royale.botPartner": "ein Bot",
+  "royale.joinTeam": "Beitreten",
+  "royale.ownTeam": "Ein eigenes Team",
+  "royale.aliveTeams": "{alive} Teams im Spiel",
+  "royale.teamPlace": "Platz deines Teams: {place} von {of}",
   "quit.royaleTitle": "Auf diesem Computer läuft noch ein Battle Royale",
   "quit.royaleRunning": {
     "one": "1 Person spielt noch darin. Beendest du das Spiel, ist es auch für sie vorbei.",

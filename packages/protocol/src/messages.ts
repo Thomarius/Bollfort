@@ -64,9 +64,11 @@ import { SnapshotSchema } from './snapshot.js';
  * games browser's listing, more than eight players (BR6, 2026-12-07). 60: a battle royale's page
  * saying it is ready for its next battlefield, `royaleReady`, the battle begun once all are (BR7,
  * 2026-12-07). 61: a battle royale's spectating, `follow` — a person who is out sent the board of
- * a player still in, and that board's commits (BATTLE_ROYALE §8, 2026-12-07).
+ * a player still in, and that board's commits (BATTLE_ROYALE §8, 2026-12-07). 62: a battle
+ * royale's duos (BATTLE_ROYALE §8) — `create`'s `duos`, a lobby seat's `team`, `royaleTeam`, and
+ * the mode in the room, its listing and the game's players' teams (BRT2, 2026-12-07).
  */
-export const PROTOCOL_VERSION = 61;
+export const PROTOCOL_VERSION = 62;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -133,6 +135,11 @@ export const SeatSchema = z.strictObject({
    * a campaign's room, where a seat's colour is its player's.
    */
   colour: z.number().int().min(0).max(7).optional(),
+  /**
+   * A battle royale's duos lobby (protocol 62): the team this person sits in, counted from 0 to
+   * half the players less one; a team with one person in it is given a bot. Absent elsewhere.
+   */
+  team: z.number().int().nonnegative().optional(),
   /**
    * The Steam ID of the person in this seat under the Steam build, for their avatar: the
    * server's, taken from the link they came by (STEAM.md §7.3), never what a page claims.
@@ -233,6 +240,11 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
      * table set by `royaleConfigure`, `players` not read.
      */
     mode: z.enum(['campaign', 'royale']).optional(),
+    /**
+     * A battle royale's teams of two (protocol 62, BATTLE_ROYALE §8): chosen as the room is made
+     * and fixed for its life. Read only in the `royale` mode.
+     */
+    duos: z.boolean().optional(),
   }),
   z.strictObject({
     type: z.literal('join'),
@@ -311,6 +323,14 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * looks made, in the round given (protocol 60). The room forms the battlefields once every
    * person still in has said so, or has waited long enough (`royale.battle.readyWaitMs`).
    */
+  /**
+   * A person in a battle royale's duos lobby choosing their team (protocol 62): this one, with a
+   * place free beside them, or null for a team of their own. Refused once begun.
+   */
+  z.strictObject({
+    type: z.literal('royaleTeam'),
+    team: z.number().int().nonnegative().max(ROYALE_MAX_PLAYERS).nullable(),
+  }),
   z.strictObject({
     type: z.literal('royaleReady'),
     round: z.number().int().nonnegative(),
@@ -499,6 +519,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('royaleRoom'),
     code: z.string(),
+    /** Teams of two, each seat's in its `team` (protocol 62). */
+    duos: z.boolean(),
     seats: z.array(SeatSchema),
     players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
     levels: z.strictObject({ min: LevelSchema, max: LevelSchema }),
@@ -520,7 +542,14 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
     seed: z.number().int().nonnegative(),
     royale: RoyaleConfigSchema,
     players: z
-      .array(z.strictObject({ name: z.string(), isBot: z.boolean() }))
+      .array(
+        z.strictObject({
+          name: z.string(),
+          isBot: z.boolean(),
+          /** In duos, the player's team, its id in the game (protocol 62); absent in Solo. */
+          team: z.number().int().nonnegative().optional(),
+        }),
+      )
       .min(2)
       .max(ROYALE_MAX_PLAYERS),
     you: z.number().int().nonnegative(),
@@ -602,6 +631,8 @@ export const RoomListingSchema = z.strictObject({
     .strictObject({
       levels: z.strictObject({ min: LevelSchema, max: LevelSchema }),
       archnemesis: z.boolean(),
+      /** Teams of two (protocol 62). */
+      duos: z.boolean().optional(),
     })
     .optional(),
 });

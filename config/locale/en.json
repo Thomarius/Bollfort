@@ -1414,6 +1414,21 @@
   },
   "royale.leaveAnyway": "Leave anyway",
   "royale.stay": "Stay",
+  "royale.mode.solo": "Solo",
+  "royale.mode.solo.what": "Every player for themselves",
+  "royale.mode.duos": "Duos",
+  "royale.mode.duos.what": "Teams of two, building side by side",
+  "royale.titleDuos": "Battle royale · Duos",
+  "royale.teams": "Teams",
+  "royale.botTeams": {
+    "one": "and 1 team of bots",
+    "other": "and {n} teams of bots"
+  },
+  "royale.botPartner": "a bot",
+  "royale.joinTeam": "Join",
+  "royale.ownTeam": "A team of my own",
+  "royale.aliveTeams": "{alive} teams in",
+  "royale.teamPlace": "Your team's place: {place} of {of}",
   "quit.royaleTitle": "A battle royale is still running on this computer",
   "quit.royaleRunning": {
     "one": "1 person is still playing in it. Quitting the game ends it for them.",

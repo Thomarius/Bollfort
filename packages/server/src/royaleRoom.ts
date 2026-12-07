@@ -47,6 +47,11 @@ interface RoyaleSeat {
    * its commits as though one of its members, no more. Null while in, or before choosing.
    */
   following: number | null;
+  /**
+   * In duos, the lobby's team this person sits in (protocol 62): 0 to half the players less one,
+   * the people's teams numbered from 0 in order (`compactTeams`). 0 in Solo, never read.
+   */
+  team: number;
 }
 
 export interface RoyaleRoomOptions {
@@ -58,6 +63,8 @@ export interface RoyaleRoomOptions {
   royale: RoyaleConfig;
   seed?: number;
   public?: boolean;
+  /** Teams of two (BATTLE_ROYALE §8), chosen as the room is made and fixed for its life. */
+  duos?: boolean;
   /**
    * The bots' workers for a game of this many players (BR7): none, or no option, keeps every bot
    * on the room's thread on `royale.planning`'s one budget.
@@ -79,6 +86,8 @@ export interface RoyaleRoomOptions {
  */
 export class RoyaleRoom {
   readonly code: string;
+  /** Teams of two (BATTLE_ROYALE §8). */
+  readonly duos: boolean;
   private readonly seats: RoyaleSeat[] = [];
   private readonly rng: Rng;
   private hostId = 0;
@@ -108,8 +117,12 @@ export class RoyaleRoom {
 
   constructor(private readonly options: RoyaleRoomOptions) {
     this.code = options.code;
+    this.duos = options.duos === true;
     this.rng = new Rng(options.seed ?? Math.floor(Math.random() * 0xffffffff));
     this.players = options.royale.room.players;
+    // A duos table is whole teams: an odd count rounded up.
+    if (this.duos)
+      this.players = Math.max(this.playerLimits.min, this.players + (this.players % 2));
     this.levels = { ...options.royale.room.levels };
     this.specials = options.ruleset.specials.enabled;
     this.seed = this.rng.nextU32();
@@ -185,12 +198,16 @@ export class RoyaleRoom {
       host: host.name,
       people: this.seats.length,
       playerCount: this.players,
-      teamSize: 1,
+      teamSize: this.duos ? 2 : 1,
       towers: this.specials,
       mutators: [],
       pauses: false,
       tournament: null,
-      royale: { levels: { ...this.levels }, archnemesis: this.archnemesis !== null },
+      royale: {
+        levels: { ...this.levels },
+        archnemesis: this.archnemesis !== null,
+        duos: this.duos,
+      },
     };
   }
 
@@ -247,6 +264,7 @@ export class RoyaleRoom {
       steamId: steamId ?? null,
       graceTicks: 0,
       following: null,
+      team: this.duos ? this.teamFor() : 0,
     };
     this.seats.push(seat);
     if (this.seats.length === 1) this.hostId = seat.playerId;
@@ -269,6 +287,7 @@ export class RoyaleRoom {
       if (seat.playerId === this.hostId && this.seats.length > 0) {
         this.hostId = Math.min(...this.seats.map((s) => s.playerId));
       }
+      this.compactTeams();
       this.broadcastLobby();
       return;
     }
@@ -281,6 +300,58 @@ export class RoyaleRoom {
     let id = 0;
     while (this.seats.some((s) => s.playerId === id)) id++;
     return id;
+  }
+
+  /** The players a host may set: whole teams in duos, four at the least. */
+  private get playerLimits(): { min: number; max: number } {
+    const { minPlayers, maxPlayers } = this.options.royale.room;
+    if (!this.duos) return { min: minPlayers, max: maxPlayers };
+    return { min: Math.max(4, minPlayers + (minPlayers % 2)), max: maxPlayers - (maxPlayers % 2) };
+  }
+
+  /** People in each lobby team, by team. */
+  private teamCounts(except?: RoyaleSeat): number[] {
+    const counts = new Array<number>(Math.floor(this.players / 2)).fill(0);
+    for (const seat of this.seats) {
+      if (seat !== except) counts[seat.team] = (counts[seat.team] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /**
+   * A newcomer's team in duos: one of their own while a team is free of people, else beside the
+   * first person alone. A seat is free whenever the people are fewer than the players.
+   */
+  private teamFor(except?: RoyaleSeat): number {
+    const counts = this.teamCounts(except);
+    const empty = counts.indexOf(0);
+    return empty >= 0 ? empty : counts.findIndex((n) => n < 2);
+  }
+
+  /**
+   * The people's teams numbered from 0 in order, so that they stay below half the players
+   * whatever the host sets, and a team left empty leaves no gap.
+   */
+  private compactTeams(): void {
+    if (!this.duos) return;
+    const used = [...new Set(this.seats.map((s) => s.team))].sort((a, b) => a - b);
+    for (const seat of this.seats) seat.team = used.indexOf(seat.team);
+  }
+
+  /** A person's choice of team in duos: one with a place free, or null for one of their own. */
+  private chooseTeam(seat: RoyaleSeat, team: number | null): void {
+    const counts = this.teamCounts(seat);
+    if (team === null) {
+      // Alone already, nothing to do; else the first team free of people.
+      if (counts[seat.team] === 0) return;
+      const empty = counts.indexOf(0);
+      if (empty < 0) return;
+      seat.team = empty;
+    } else {
+      if (team >= counts.length || (counts[team] as number) >= 2) return;
+      seat.team = team;
+    }
+    this.compactTeams();
   }
 
   handle(connection: Connection, message: ClientMessage): void {
@@ -302,14 +373,22 @@ export class RoyaleRoom {
             : null;
         this.broadcastLobby();
         return;
+      case 'royaleTeam':
+        if (!this.duos || this.game !== null) return;
+        this.chooseTeam(seat, message.team);
+        this.broadcastLobby();
+        return;
       case 'royaleConfigure': {
         if (!host || this.game !== null) return;
-        const { minPlayers, maxPlayers } = this.options.royale.room;
+        const { min, max } = this.playerLimits;
         const players = message.players;
+        // In duos whole teams, and room for every people's team.
+        const teams = new Set(this.seats.map((s) => s.team)).size;
         if (
           players !== undefined &&
-          players >= Math.max(minPlayers, this.seats.length) &&
-          players <= maxPlayers
+          players >= Math.max(min, this.seats.length, this.duos ? 2 * teams : 0) &&
+          players <= max &&
+          (!this.duos || players % 2 === 0)
         ) {
           this.players = players;
         }
@@ -373,14 +452,25 @@ export class RoyaleRoom {
     const personalities = dealPersonalities(seed, isBot);
     const levelRng = streamFor(seed, 'royale-levels');
     const span = this.levels.max - this.levels.min + 1;
-    // The archnemesis, where there is one, is the last bot: a level above the range's top.
-    const nemesis = this.archnemesis !== null && count > this.seats.length ? count - 1 : null;
+    // Duos (§8.1): each team's label. A person alone is given the next bot, at the range's top;
+    // the bots left pair off in order, the archnemesis with the one before him, at the top too.
+    const lone = this.duos ? this.loneSeats().length : 0;
+    // The archnemesis, where there is one, is the last bot: a level above the range's top. In
+    // duos only where a team of bots is left for him and his partner.
+    const nemesis =
+      this.archnemesis !== null && count > this.seats.length + lone + (this.duos ? 1 : 0)
+        ? count - 1
+        : null;
+    const teams = this.duos ? this.dealTeams(count) : null;
+    const top = new Set<number>();
+    for (let i = 0; i < lone; i++) top.add(this.seats.length + i);
+    if (teams !== null && nemesis !== null) top.add(nemesis - 1);
     this.setups = isBot.map((_, id) => ({
       // A person's level is their cover's, should they drop: the top of the host's range.
       level:
         id === nemesis
           ? Math.min(MAX_LEVEL, this.levels.max + 1)
-          : id < this.seats.length
+          : id < this.seats.length || top.has(id)
             ? this.levels.max
             : this.levels.min + levelRng.nextInt(span),
       personality: personalities[id] as Personality,
@@ -398,6 +488,7 @@ export class RoyaleRoom {
           : seat !== undefined
             ? seat.special
             : drawnSpecial(seed, id, ruleset.specials),
+        ...(teams === null ? {} : { team: teams[id] as number }),
       };
     });
     const hostAt = this.seats.findIndex((s) => s.playerId === this.hostId);
@@ -419,7 +510,11 @@ export class RoyaleRoom {
       type: 'royale',
       seed,
       royale: this.options.royale,
-      players: entrants.map((e) => ({ name: e.name, isBot: e.isBot })),
+      players: entrants.map((e, id) => ({
+        name: e.name,
+        isBot: e.isBot,
+        ...(this.duos ? { team: game.players[id]?.team as number } : {}),
+      })),
       you: 0,
       nemesis,
     };
@@ -430,6 +525,27 @@ export class RoyaleRoom {
       this.welcome(seat);
       this.catchUp(seat);
     }
+  }
+
+  /** In duos, the people with no person beside them, in seat order. */
+  private loneSeats(): RoyaleSeat[] {
+    return this.seats.filter((s) => !this.seats.some((o) => o !== s && o.team === s.team));
+  }
+
+  /**
+   * Each player's team label in duos, the people sorted by their seats: a person's lobby team; a
+   * person alone, the bot that follows the people in turn; the bots left in pairs after them.
+   */
+  private dealTeams(count: number): number[] {
+    const labels = this.seats.map((s) => s.team);
+    for (const seat of this.loneSeats()) labels.push(seat.team);
+    let next = Math.max(-1, ...labels) + 1;
+    while (labels.length < count) {
+      labels.push(next);
+      if (labels.length < count) labels.push(next);
+      next++;
+    }
+    return labels;
   }
 
   /**
@@ -560,6 +676,9 @@ export class RoyaleRoom {
     const game = this.game;
     if (game === null || game.finished || seat.connection === null) return;
     if (game.players[seat.playerId]?.out === null) return;
+    // In duos a partner out watches the other from the team's own boards until the team is out.
+    const own = game.players[seat.playerId];
+    if (own !== undefined && game.teams[own.team]?.out === null) return;
     if (game.players[player]?.out !== null) return;
     seat.following = player;
     const where = game.seatOf(player);
@@ -626,20 +745,22 @@ export class RoyaleRoom {
       ready: seat.ready,
       special: seat.special,
       steamId: seat.steamId,
+      ...(this.duos ? { team: seat.team } : {}),
     }));
   }
 
   private broadcastLobby(): void {
-    const { minPlayers, maxPlayers } = this.options.royale.room;
+    const { min, max } = this.playerLimits;
     this.broadcast({
       type: 'royaleRoom',
       code: this.code,
+      duos: this.duos,
       seats: this.wireSeats(),
       players: Math.max(this.players, this.seats.length),
       levels: { ...this.levels },
       specials: this.specials,
       archnemesis: this.archnemesis,
-      playerLimits: { min: minPlayers, max: maxPlayers },
+      playerLimits: { min, max },
       hostId: this.hostId,
       started: this.started,
     });

@@ -126,7 +126,7 @@ export class Gateway {
       if (message.type === 'create') {
         const room =
           message.mode === 'royale'
-            ? rooms.createRoyale(message.public ?? true)
+            ? rooms.createRoyale(message.public ?? true, message.duos === true)
             : rooms.create(message.players, message.public ?? true, message.mode ?? null);
         if (room === null) {
           connection.send({ type: 'error', code: 'no_capacity', message: 'server is full' });

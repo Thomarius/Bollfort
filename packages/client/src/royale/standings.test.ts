@@ -74,3 +74,62 @@ describe("a battle royale's archnemesis in the standings", () => {
     expect(standingsFor(players, 0, 5, 1, defaultRoyale, false).nemesis).toBeNull();
   });
 });
+
+describe("a battle royale's standings in duos", () => {
+  /** Four teams of two, players 2t and 2t + 1. */
+  function teams(scores: number[]): StandingPlayer[] {
+    return scores.map((score, id) => ({
+      id,
+      name: `p${id}`,
+      score,
+      lastPoints: 0,
+      out: null,
+      place: null,
+      team: Math.floor(id / 2),
+    }));
+  }
+
+  it('rank and cut by team, a partner out alone still counted with the team', () => {
+    const players = teams([100, 100, 300, 0, 250, 0, 90, 90]);
+    players[3] = { ...(players[3] as StandingPlayer), out: { round: 3, by: 'failed' } };
+    const s = standingsFor(players, 2, 4, 1, defaultRoyale, false);
+    // Team 1 (300 + an out partner's 0) leads; 250, 200, 180 behind.
+    expect(s).toMatchObject({ duos: true, rank: 1, alive: 4, total: 4, cut: 1, final: null });
+    expect(standingsFor(players, 6, 4, 1, defaultRoyale, false).danger).toBe(true);
+    // Those still in, by team, each with the team's rank; the out partner not among them.
+    expect(s.ranking.map((r) => [r.id, r.rank])).toEqual([
+      [2, 1],
+      [4, 2],
+      [5, 2],
+      [0, 3],
+      [1, 3],
+      [6, 4],
+      [7, 4],
+    ]);
+  });
+
+  it('place a team whole, and name it as a pair once it is out', () => {
+    const players = teams([100, 100, 300, 0, 250, 0, 90, 90]);
+    for (const id of [6, 7]) {
+      players[id] = { ...(players[id] as StandingPlayer), out: { round: 4, by: 'cut' }, place: 4 };
+    }
+    const s = standingsFor(players, 7, 5, 1, defaultRoyale, false);
+    expect(s.lastOut).toEqual([{ name: 'p6 & p7', by: 'cut' }]);
+    expect(s.final).toEqual({ place: 4, score: 180, won: false });
+    expect(s.alive).toBe(3);
+  });
+});
+
+describe("a battle royale's colours in duos", () => {
+  it("give the person's team the first family on every board, the others the next", async () => {
+    const { boardPalette } = await import('./colours.js');
+    const teamOf = (id: number): number => Math.floor(id / 2);
+    const palette = boardPalette([4, 5, 0, 1, 6, 7], 1, teamOf);
+    expect(palette.colours).toBeUndefined();
+    expect(palette.state.players.map((p) => p.team)).toEqual([1, 1, 0, 0, 2, 2, 3, 3]);
+    expect(boardPalette([0, 1], 0, teamOf).state.players.map((p) => p.team)).toEqual([
+      0, 0, 1, 1, 2, 2, 3, 3,
+    ]);
+    expect(boardPalette([5, 0], 0, null).colours).toEqual([1, 0, 2, 3, 4, 5, 6, 7]);
+  });
+});

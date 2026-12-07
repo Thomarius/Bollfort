@@ -327,6 +327,8 @@ function playRoyaleFromAddress(): void {
     common,
     mode === 'menu' ? null : { players, levels, specials: params.get('specials') === '1' },
     mode === 'host' ? 'only' : mode === '1' ? 'never' : 'try',
+    // `&duos=1`: teams of two, the menu's panel skipped (BATTLE_ROYALE §8.3).
+    params.get('duos') === '1',
   ).catch((error: unknown) => showError(t('error.failedToStart'), error));
 }
 

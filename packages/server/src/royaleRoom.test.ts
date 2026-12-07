@@ -465,3 +465,140 @@ describe("a battle royale's spectating (protocol 61)", () => {
     expect(still).toBeLessThan(2);
   }, 180_000);
 });
+
+/** Duos small enough to end soon: battlefields of three teams, the cut from round 2. */
+const DUOS: RoyaleConfig = {
+  ...SMALL,
+  battlefieldMax: 6,
+  room: { ...SMALL.room, players: 8 },
+};
+
+function duosRoom(seed = 5): RoyaleRoom {
+  return new RoyaleRoom({
+    code: 'DUOS01',
+    ruleset: defaultConfigBundle.ruleset,
+    terrain: defaultConfigBundle.terrain,
+    server: defaultConfigBundle.server,
+    ai: defaultConfigBundle.ai,
+    royale: DUOS,
+    seed,
+    duos: true,
+  });
+}
+
+/** Each person's lobby team, by name. */
+function teams(client: RoyaleClient): Record<string, number | undefined> {
+  const room = last(client, 'royaleRoom');
+  return Object.fromEntries((room?.seats ?? []).map((s) => [s.name, s.team]));
+}
+
+describe("a battle royale's duos lobby (protocol 62)", () => {
+  it('seats each newcomer in a team of their own, and lets people pair up and part freely', () => {
+    const room = duosRoom();
+    const [ada, bo, cy, dee, eve] = ['a', 'b', 'c', 'd', 'e'].map((id) => new RoyaleClient(id));
+    if (ada === undefined || bo === undefined || cy === undefined) throw new Error('clients');
+    if (dee === undefined || eve === undefined) throw new Error('clients');
+    room.join(ada, 'Ada');
+    room.join(bo, 'Bo');
+    room.join(cy, 'Cy');
+    expect(last(ada, 'royaleRoom')).toMatchObject({ duos: true, players: 8 });
+    expect(teams(ada)).toEqual({ Ada: 0, Bo: 1, Cy: 2 });
+    // Bo joins Ada; Cy's team is numbered down behind them.
+    room.handle(bo, { type: 'royaleTeam', team: 0 });
+    expect(teams(ada)).toEqual({ Ada: 0, Bo: 0, Cy: 1 });
+    // A full team refuses a third; one alone already stays.
+    room.join(dee, 'Dee');
+    room.handle(dee, { type: 'royaleTeam', team: 0 });
+    room.handle(cy, { type: 'royaleTeam', team: null });
+    expect(teams(ada)).toEqual({ Ada: 0, Bo: 0, Cy: 1, Dee: 2 });
+    // Bo leaves Ada for a team of his own, then joins Dee.
+    room.handle(bo, { type: 'royaleTeam', team: null });
+    expect(teams(ada)).toEqual({ Ada: 0, Bo: 3, Cy: 1, Dee: 2 });
+    room.handle(bo, { type: 'royaleTeam', team: 2 });
+    expect(teams(ada)).toEqual({ Ada: 0, Bo: 2, Cy: 1, Dee: 2 });
+    // Whole teams only, and room for every people's team.
+    room.handle(ada, { type: 'royaleConfigure', players: 9 });
+    room.handle(ada, { type: 'royaleConfigure', players: 4 });
+    expect(last(ada, 'royaleRoom')?.players).toBe(8);
+    room.handle(ada, { type: 'royaleConfigure', players: 6 });
+    expect(last(ada, 'royaleRoom')?.players).toBe(6);
+    expect(last(ada, 'royaleRoom')?.playerLimits.min).toBe(4);
+    // A sixth person of six: beside the first alone.
+    room.join(eve, 'Eve');
+    expect(teams(ada)).toEqual({ Ada: 0, Bo: 2, Cy: 1, Dee: 2, Eve: 0 });
+    // Leaving closes the gap.
+    room.leave(ada);
+    expect(teams(bo)).toEqual({ Bo: 2, Cy: 1, Dee: 2, Eve: 0 });
+    expect(ada.refused).toEqual([]);
+  });
+
+  it('is listed as duos, and pairs each person alone with a bot, the archnemesis with one', () => {
+    const manager = new RoomManager({ ...defaultConfigBundle, royale: DUOS }, 3);
+    const room = manager.createRoyale(true, true) as RoyaleRoom;
+    expect(room.duos).toBe(true);
+    const [ada, bo, cy] = ['a', 'b', 'c'].map((id) => new RoyaleClient(id)) as RoyaleClient[];
+    room.join(ada as RoyaleClient, 'Ada');
+    room.join(bo as RoyaleClient, 'Bo');
+    room.join(cy as RoyaleClient, 'Cy');
+    room.handle(cy as RoyaleClient, { type: 'royaleTeam', team: 0 });
+    expect(manager.listOpen()).toMatchObject([
+      { host: 'Ada', people: 3, playerCount: 8, teamSize: 2, royale: { duos: true } },
+    ]);
+    room.handle(ada as RoyaleClient, { type: 'royaleConfigure', archnemesis: 'Nemesis' });
+    room.handle(bo as RoyaleClient, { type: 'ready', ready: true });
+    room.handle(cy as RoyaleClient, { type: 'ready', ready: true });
+    room.handle(ada as RoyaleClient, { type: 'start' });
+    const game = last(ada as RoyaleClient, 'royale');
+    const team = (id: number): number | undefined => game?.players[id]?.team;
+    // Ada and Cy a team; Bo alone, with the first bot; the bots left in pairs, the archnemesis last.
+    expect(game?.players.map((p) => p.name).slice(0, 3)).toEqual(['Ada', 'Bo', 'Cy']);
+    expect(team(0)).toBe(team(2));
+    expect(team(1)).toBe(team(3));
+    expect(game?.players[3]?.isBot).toBe(true);
+    expect(team(4)).toBe(team(5));
+    expect(game?.nemesis).toBe(7);
+    expect(team(6)).toBe(team(7));
+    expect(new Set([0, 1, 4, 6].map(team)).size).toBe(4);
+    // Each team on its own board, the pair on it.
+    expect(last(ada as RoyaleClient, 'board')?.members).toEqual([0, 2]);
+    expect(last(bo as RoyaleClient, 'board')?.members).toEqual([1, 3]);
+  });
+
+  it('keeps a partner who is out on the team’s boards, watching, until the team is out', () => {
+    const room = duosRoom(7);
+    const ada = new RoyaleClient('a');
+    const bo = new RoyaleClient('b');
+    room.join(ada, 'Ada');
+    room.join(bo, 'Bo');
+    room.handle(bo, { type: 'royaleTeam', team: 0 });
+    room.handle(bo, { type: 'ready', ready: true });
+    room.handle(ada, { type: 'start' });
+    const game = room.royale;
+    if (game === null) throw new Error('no game');
+    // Ada's bot plays her seat; Bo stays at his page, idle, and goes out alone.
+    room.leave(ada);
+    while (game.players[1]?.out === null && !game.finished) room.update(1000 / 30);
+    // Seed 7: Bo out in round 1, Ada's bot playing on.
+    expect(game.finished || game.players[0]?.out !== null).toBe(false);
+    expect(game.teams[game.players[1]?.team as number]?.out).toBeNull();
+    // Out but with his partner in: no following anyone else.
+    const sent = bo.received.length;
+    room.handle(bo, { type: 'follow', player: 4 });
+    expect(bo.received.slice(sent).some((m) => m.type === 'board')).toBe(false);
+    // His page follows the team's boards, hash for hash, as long as Ada's bot is in.
+    const boards = new Set<number>();
+    for (let i = 0; i < 6000 && game.players[0]?.out === null && !game.finished; i++) {
+      room.update(1000 / 30);
+      const where = game.seatOf(1);
+      if (where === null) break;
+      expect(bo.board).toBe(where.board.id);
+      boards.add(bo.board);
+      if (bo.state !== null)
+        expect(hashMatchState(bo.state)).toBe(hashMatchState(where.board.state));
+    }
+    expect(boards.size).toBeGreaterThan(1);
+    expect(bo.desyncs).toEqual([]);
+    expect(bo.gaps).toEqual([]);
+    expect(bo.refused).toEqual([]);
+  }, 180_000);
+});

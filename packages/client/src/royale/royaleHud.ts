@@ -68,13 +68,16 @@ export class RoyaleHud {
     const standings = this.standings;
     if (standings === null) return '';
     const cut = standings.cut > 0 ? t('royale.barCut', { n: standings.cut }) : t('royale.barNoCut');
+    const left = t(standings.duos ? 'royale.aliveTeams' : 'royale.alive', {
+      alive: standings.alive,
+    });
     if (standings.final !== null) {
       if (this.spectating === null || standings.alive <= 1) return '';
-      return `<span class="royale-line">${escapeText(t('royale.alive', { alive: standings.alive }))} · ${escapeText(cut)}</span>`;
+      return `<span class="royale-line">${escapeText(left)} · ${escapeText(cut)}</span>`;
     }
     const rank = standings.scored
       ? t('royale.rank', { rank: standings.rank, alive: standings.alive })
-      : t('royale.alive', { alive: standings.alive });
+      : left;
     return (
       `<span class="royale-line${standings.danger ? ' royale-danger' : ''}">` +
       `${escapeText(rank)} · ${escapeText(cut)}</span>`
@@ -101,10 +104,7 @@ export class RoyaleHud {
     if (final === null) return;
     if (!watching) {
       this.setText('h2', final.won ? t('royale.won') : t('royale.out'));
-      this.setText(
-        '.royale-place',
-        t('end.yourPlace', { place: final.place, of: standings.total }),
-      );
+      this.setText('.royale-place', placeText(standings));
       this.setText('.royale-score', t('royale.points', { n: final.score }));
       this.setText('.royale-leave', t('watching.back'));
       return;
@@ -115,21 +115,20 @@ export class RoyaleHud {
   private watchMarkup(standings: Standings, spectating: Spectating): string {
     const final = standings.final as NonNullable<Standings['final']>;
     const out =
-      `${t('royale.out')} · ${t('end.yourPlace', { place: final.place, of: standings.total })}` +
+      `${t('royale.out')} · ${placeText(standings)}` +
       ` · ${t('royale.points', { n: final.score })}`;
-    const at = standings.ranking.findIndex((r) => r.id === spectating.following);
-    const watched = standings.ranking[at];
+    const watched = standings.ranking.find((r) => r.id === spectating.following);
     const who =
       watched === undefined
         ? ''
         : `${escapeText(t('royale.watching'))} <b>${escapeText(watched.name)}</b> ` +
-          `${escapeText(t('royale.rankShort', { rank: at + 1 }))}`;
+          `${escapeText(t('royale.rankShort', { rank: watched.rank }))}`;
     const list = this.listOpen
       ? `<ol class="royale-watch-list">${standings.ranking
           .map(
-            (r, i) =>
+            (r) =>
               `<li><button data-follow="${r.id}"${r.id === spectating.following ? ' class="on"' : ''}>` +
-              `<span>${escapeText(t('royale.rankShort', { rank: i + 1 }))}</span> ` +
+              `<span>${escapeText(t('royale.rankShort', { rank: r.rank }))}</span> ` +
               `${escapeText(r.name)} <span>${escapeText(t('royale.points', { n: r.score }))}</span>` +
               '</button></li>',
           )
@@ -191,6 +190,14 @@ export class RoyaleHud {
     this.end.remove();
     this.watch.remove();
   }
+}
+
+/** One's place at the end: in duos the team's, of the teams. */
+function placeText(standings: Standings): string {
+  const place = standings.final?.place ?? standings.rank;
+  return standings.duos
+    ? t('royale.teamPlace', { place, of: standings.total })
+    : t('end.yourPlace', { place, of: standings.total });
 }
 
 function escapeText(text: string): string {

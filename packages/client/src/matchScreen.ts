@@ -70,7 +70,8 @@ import { FreezeFrame } from './royale/freezeFrame.js';
 import { boardFrame, gunKey } from './royale/hashFrame.js';
 import { useHashFrame, withHashFrame, type HashFrame } from './render/noise.js';
 import { carryGunAims, restingAngle } from './render/theme.js';
-import { BOARD_SLOTS } from './royale/colours.js';
+import type { BoardPalette } from './royale/colours.js';
+import { teamBox } from './royale/royaleSession.js';
 import { storedBuildZoom } from './buildZoomSetting.js';
 import { wheelZooms } from './mouseWheelSetting.js';
 import { guardLeaving, showTitle } from './pageTitle.js';
@@ -287,37 +288,26 @@ export async function runSession(
   const art = defaultConfigBundle.art;
   /**
    * Whose colours the looks are made in: the board's players, and the slots the table chose. A
-   * battle royale's change with every board, the person's always the first (`seatColours`).
+   * battle royale's change with every board, the person's always the first (`boardPalette`).
    */
-  const BOARD_PLAYERS = {
-    players: Array.from({ length: BOARD_SLOTS }, (_, id) => ({ id, team: id })),
-  };
-  let palette: {
-    state: { players: readonly { id: number; team: number }[] };
-    colours: readonly number[] | undefined;
-  } =
-    royale === null
-      ? { state: session.state, colours: setup.colours }
-      : { state: BOARD_PLAYERS, colours: royale.colours() };
+  let palette: BoardPalette =
+    royale === null ? { state: session.state, colours: setup.colours } : royale.palette();
   const usePalette = (): void => {
     useMatchPalette(matchPalette(art, palette.state, palette.colours));
     useMatchShapes(matchShapes(art, palette.state, palette.colours));
   };
   usePalette();
-  const lookFor = async (
-    style: ArtStyle,
-    colours: readonly number[] | undefined = palette.colours,
-  ): Promise<SceneLook> => {
+  const lookFor = async (style: ArtStyle, colours: BoardPalette = palette): Promise<SceneLook> => {
     const own = styleArt(art, style);
     return {
       theme: await createTheme(style, setup.seed),
-      art: { ...own, players: matchPalette(own, palette.state, colours) },
+      art: { ...own, players: matchPalette(own, colours.state, colours.colours) },
     };
   };
   // One theme when both looks are the same style, so the wipe has nothing to change.
   const looksFor = async (
     chosen: Record<Look, ArtStyle>,
-    colours: readonly number[] | undefined = palette.colours,
+    colours: BoardPalette = palette,
   ): Promise<Record<Look, SceneLook>> => {
     const build = await lookFor(chosen.build, colours);
     return {
@@ -399,6 +389,9 @@ export async function runSession(
   const campaignCallouts = new CampaignCallouts();
   // The menu's sea stops drifting under the match's canvas (style.css, `#backdrop`).
   document.body.classList.add('in-match');
+  // A battle royale's boards change with every battle, and their team letters with them: the bar
+  // keeps a duo's pair together, unlettered (style.css, BATTLE_ROYALE §8.4).
+  if (royale !== null) document.body.classList.add('royale');
   // What the end of the match summarises, kept from the events as they come.
   const matchLog = session.matchLog ?? new MatchLog();
   hud.endScreen.useLog(matchLog);
@@ -567,8 +560,10 @@ export async function runSession(
   };
 
   function drawIslandBanners(): void {
+    // A battle royale's duos have no versus team tags: a board's team letters change with every
+    // battle; the royale's own banners name each island's player (`royaleTags.ts`).
     hud.labels.showTeamTags(
-      [...islandTops].map(([player, at]) => ({
+      [...(royale === null ? islandTops : [])].map(([player, at]) => ({
         player,
         text: teamName(session.state, session.state.players[player]?.team ?? 0),
         colour: playerCssColour(player),
@@ -829,7 +824,7 @@ export async function runSession(
     }
     hud.useSkin(null);
     hideClocks(false);
-    document.body.classList.remove('in-match', 'demo', 'tutorial');
+    document.body.classList.remove('in-match', 'demo', 'tutorial', 'royale');
     globalThis.removeEventListener('resize', fit);
     stopGraphics();
     scene.destroy();
@@ -1773,16 +1768,17 @@ export async function runSession(
   let royaleClosed = false;
   /** Whether this battle's close in has been heard. */
   let closingHeard = false;
-  /** The veil's clear tiles, measured once a board and island. */
+  /** The veil's clear tiles, measured once a board and its islands: the pair's in duos. */
   let veilRuns: { key: string; runs: readonly TileRun[]; of: MatchState } | null = null;
   const veilClear = (
     state: MatchState,
-    island: number,
+    islands: readonly number[],
   ): { key: string; runs: readonly TileRun[] } => {
-    if (veilRuns === null || veilRuns.of !== state || veilRuns.key !== String(island)) {
-      veilRuns = { key: String(island), runs: islandRuns(state, island), of: state };
+    const id = islands.join('+');
+    if (veilRuns === null || veilRuns.of !== state || veilRuns.key !== id) {
+      veilRuns = { key: id, runs: islands.flatMap((i) => islandRuns(state, i)), of: state };
     }
-    return { key: `${terrainBoard ?? 'board'}:${island}`, runs: veilRuns.runs };
+    return { key: `${terrainBoard ?? 'board'}:${id}`, runs: veilRuns.runs };
   };
   let swapping = false;
   /** Where the own board shows the island, the window as it is. */
@@ -1795,8 +1791,9 @@ export async function runSession(
     const home = homeRect();
     if (royale === null || royaleCamera === null || home === null) return null;
     const state = session.state;
-    const own = state.players[session.humanPlayer];
-    const box = own === undefined ? null : islandBox(state, own.islandId);
+    // The viewer's island, or in duos the pair's (§8.2), held where the own board shows it.
+    const islands = royale.team.flatMap((seat) => state.players[seat]?.islandId ?? []);
+    const box = teamBox(state, royale.team);
     const battleOver =
       royale.pendingKind === 'home' ||
       (state.phase === 'intermission' && state.pendingPhase === 'build');
@@ -1815,7 +1812,7 @@ export async function runSession(
     }
     if (!battleOver) closingHeard = false;
     scene.setVeil(
-      own === undefined ? null : veilClear(state, own.islandId),
+      islands.length === 0 ? null : veilClear(state, islands),
       motionReduced() ? 0 : shot.veil,
     );
     return shot.placement;
@@ -1871,7 +1868,7 @@ export async function runSession(
     const styles = lookStyles(royale.pendingKind);
     const board = royale.pendingKey;
     const key = board === null ? null : lookKey(board, styles);
-    palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
+    palette = royale.palette(true);
     // A cut's board is nobody's next: its looks are made as it comes.
     if (!cut && key !== null && !scene.spareReady(key)) await makeNextLooks();
     // The looks made for this board; should the board not be the one foreseen, made the old way.
@@ -1943,7 +1940,7 @@ export async function runSession(
     if (want === spareWanted && spareMaking !== null) return spareMaking;
     spareWanted = want;
     const frame = boardFrame(next.state, next.key.split(',').map(Number));
-    spareMaking = looksFor(styles, next.colours).then((looks) =>
+    spareMaking = looksFor(styles, next.palette).then((looks) =>
       scene.prepareSpare(key, looks, next.state, view, false, (draw) => withHashFrame(frame, draw)),
     );
     return spareMaking;

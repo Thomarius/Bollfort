@@ -11691,6 +11691,85 @@ img.avatar {
   width: 100%;
 }
 
+/* The battle royale's mode, Solo or Duos (BATTLE_ROYALE §8.3): two large choices, each a line
+   under its name, the last chosen the main button. */
+.how-to-play.royale-modes .mode-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.7rem 1rem;
+}
+
+.how-to-play.royale-modes .mode-choice > span {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.how-to-play.royale-modes .mode-choice small {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* The duos lobby's teams: a row of two places each, a free one a button to sit in. */
+.royale-lobby .duo-teams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.royale-lobby .duo-team {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.royale-lobby .duo-team .place {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.1rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+}
+
+/* A duos board's team letters in the bar change with every battle: the pair kept together,
+   unlettered (BATTLE_ROYALE §8.4). */
+body.royale .team-head .letter {
+  display: none;
+}
+
+/* A person's tags in a team's place, as a seat's. */
+.royale-lobby .duo-team .tag {
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.royale-lobby .duo-team .place.you {
+  border-color: var(--accent);
+}
+
+.royale-lobby .duo-team .place.bot {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.royale-lobby .duo-team button.place {
+  justify-content: center;
+  border-style: dashed;
+}
+
 /* The campaign's screens (docs/CAMPAIGN.md §14.1, CA8): working layouts in the menus' frame,
    polished after the users' play. */
 .menu.campaign-intro,

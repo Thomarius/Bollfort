@@ -714,10 +714,31 @@ they watch their partner's side without spectating until both are out; spectatin
   partner's banked points carry the survivor a long way — half the income from then on, as
   intended, not the team at once; whether it should cost more is for the users' play.
 
-- **BRT2 — the room and protocol**: the mode and teams in the lobby's messages and the standings,
-  forming teams in the room, bot partners and the archnemesis's.
-- **BRT3 — the client**: the menu's panel, the lobby's team rows, the duo's board fitted, the
-  camera and veil round the pair, colours, tags, standings and end by team.
+- **BRT2 — the room and protocol — done** (2026-12-07, protocol 62): `create`'s `duos`, fixed for
+  the room (`RoyaleRoom.duos`); each lobby seat's `team`, a newcomer in a team of their own while
+  one is free of people, else beside the first alone; `royaleTeam` to sit beside someone or to go
+  alone, the people's teams numbered from 0 in order (`compactTeams`); the players in whole teams,
+  4 at the least, never fewer than the people's teams need; the listing's `teamSize` 2 and
+  `royale.duos`. At the start a person alone is given the next bot at the range's top, the bots
+  left pair off, the archnemesis last with a partner at the top, never a person's; the game's
+  `royale` names each player's team, and `RoyaleBoards` lays a board's seats out in their teams on
+  the duo grids. A partner out alone may not `follow` anyone while the team is in: they are still
+  a member of its boards, and watch them. Tested (`royaleRoom.test.ts`): the lobby's teams, the
+  listing and the pairing with the archnemesis, and two people as one team, one going out in round
+  1 and replaying the team's boards hash for hash as long as the other is in.
+- **BRT3 — the client — done** (2026-12-07): the menu's panel (`royale/modeChoice.ts`, the last
+  choice the main button); the lobby's team rows, a free place a button to sit in, "A team of my
+  own", the bot teams counted, the title "Battle royale · Duos", the host's table kept per mode;
+  Find a game marks Duos. The page's `out` is its team's (`RoyaleClient.out`): a partner out alone
+  plays on as a member of the team's boards, the end card and spectating only once both are out.
+  The own board's box, the camera's hold and the veil's hole are the pair's (`RoyaleSession.team`,
+  `teamBox`); the next home board is the team's. **Colours by team** (`boardPalette`): versus's
+  team families, the person's team the first family on every board, so the pair looks the same
+  throughout. The standings by team (`standingsFor`): rank, cut and place of teams, an out partner's
+  points kept, who went out named as a pair, "Your team's place". Versus's "Team A" tags and the
+  bar's team letters left out in the mode, a board's letters changing with every battle (`body.royale`).
+  Watched offline at 8 players (`?royale=1&duos=1&players=8`, autopilot): the panel, the lobby, the
+  duo's board, a battlefield of four pairs, and home again.
 - **BRT4 — the users' play.**
 
 ## 9. Left for later

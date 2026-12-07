@@ -1,3 +1,4 @@
+import { chooseRoyaleMode } from './royale/modeChoice.js';
 import { openRoyaleLobby } from './royale/royaleLobby.js';
 import { defaultConfigBundle, type ArtLook } from '@bollfort/config';
 import { audioManifest } from './styles/data.js';
@@ -451,10 +452,15 @@ export function showMenu(notice: string | null = null, findGame = false): void {
     openResumeList(exits());
   });
 
+  // Solo or Duos asked first, the lobby then fixed in that mode (BATTLE_ROYALE §8.3).
   document.querySelector('#battle-royale')?.addEventListener('click', () => {
     audio.play('select');
-    void openRoyaleLobby(readCommon()).catch((error: unknown) =>
-      showError(t('error.couldNotHost'), error),
+    chooseRoyaleMode(
+      (mode) =>
+        void openRoyaleLobby(readCommon(), null, 'try', mode === 'duos').catch((error: unknown) =>
+          showError(t('error.couldNotHost'), error),
+        ),
+      () => audio.play('select'),
     );
   });
 

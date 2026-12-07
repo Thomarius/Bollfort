@@ -33,6 +33,11 @@ export class RoyaleBoards {
     return this.game.royale;
   }
 
+  /** Teams of two (BATTLE_ROYALE §8): the players carry their teams. */
+  get duos(): boolean {
+    return this.game.players.some((p) => p.team !== undefined);
+  }
+
   /** The rules and terrain of the boards, as the last board's snapshot gave them. */
   private rules: { ruleset: Snapshot['ruleset']; terrain: Snapshot['terrain'] } | null = null;
 
@@ -59,18 +64,27 @@ export class RoyaleBoards {
     if (this.island?.key !== key) {
       this.island = { key, island: generateIsland(terrain, this.game.seed) };
     }
+    // Each seat's team on the board, counted as the teams first sit, as the coordinator counts.
+    const order: number[] = [];
+    const teams = members.map((id) => {
+      const team = this.game.players[id]?.team ?? id;
+      if (!order.includes(team)) order.push(team);
+      return order.indexOf(team);
+    });
     return buildBoard({
       seed: this.game.seed,
       ruleset,
       terrainConfig: terrain,
       royale: this.game.royale,
       island: this.island.island,
-      seats: members.map((id) => ({
+      duos: this.duos,
+      seats: members.map((id, i) => ({
         orientation: this.orientations[id] as Orientation,
         carry: null,
         name: this.game.players[id]?.name ?? '',
         isBot: this.game.players[id]?.isBot ?? true,
         special: null,
+        team: teams[i] as number,
       })),
       tick: 0,
       round: 0,

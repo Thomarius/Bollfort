@@ -198,8 +198,8 @@ function campaignRow(room: RoomListing, campaign: NonNullable<RoomListing['campa
 }
 
 /**
- * A battle royale's room (docs/BATTLE_ROYALE.md §6.3), marked as one: its free seats among its
- * players, the bots' levels and archnemesis, and the towers.
+ * A battle royale's room (docs/BATTLE_ROYALE.md §6.3), marked as one — and as Duos, its teams of
+ * two (§8.3) — its free seats among its players, the bots' levels and archnemesis, and the towers.
  */
 function royaleRow(room: RoomListing, royale: NonNullable<RoomListing['royale']>): string {
   const detail = [
@@ -210,7 +210,7 @@ function royaleRow(room: RoomListing, royale: NonNullable<RoomListing['royale']>
   ].join(' · ');
   return (
     `<li class="royale-room"><span class="host">${escape(room.host)}</span>` +
-    `<span class="detail"><span class="room-kind">${withIcon('crown', t('royale.title'))}</span>${detail}</span>` +
+    `<span class="detail"><span class="room-kind">${withIcon(royale.duos === true ? 'people' : 'crown', t(royale.duos === true ? 'royale.titleDuos' : 'royale.title'))}</span>${detail}</span>` +
     `<button class="join-open" data-code="${escape(room.code)}">${t('browser.join')}</button></li>`
   );
 }

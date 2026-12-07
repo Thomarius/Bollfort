@@ -1411,6 +1411,21 @@
   },
   "royale.leaveAnyway": "Trotzdem gehe",
   "royale.stay": "Dableibe",
+  "royale.mode.solo": "Solo",
+  "royale.mode.solo.what": "Jeder fer sisch",
+  "royale.mode.duos": "Duos",
+  "royale.mode.duos.what": "Zu zweit, Seit an Seit am Baue",
+  "royale.titleDuos": "Battle Royale · Duos",
+  "royale.teams": "Teams",
+  "royale.botTeams": {
+    "one": "unn 1 Team aus Bots",
+    "other": "unn {n} Teams aus Bots"
+  },
+  "royale.botPartner": "e Bot",
+  "royale.joinTeam": "Mitmache",
+  "royale.ownTeam": "E eigenes Team",
+  "royale.aliveTeams": "{alive} Teams noch drin",
+  "royale.teamPlace": "Platz vun deim Team: {place} vun {of}",
   "quit.royaleTitle": "Uff dem Rechner läuft noch e Battle Royale",
   "quit.royaleRunning": {
     "one": "Aaner spielt do noch drin. Machste es Spiel zu, isses aach für den vorbei.",

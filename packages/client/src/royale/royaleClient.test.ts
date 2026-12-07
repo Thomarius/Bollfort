@@ -156,3 +156,72 @@ describe('a battle royale played by a page', () => {
     expect(cuts).toBeGreaterThan(0);
   }, 180_000);
 });
+
+describe('a battle royale of duos played by a page', () => {
+  it("plays its team's boards, its partner beside it, hash for hash to the end", () => {
+    const duos = {
+      ...defaultConfigBundle,
+      royale: { ...defaultConfigBundle.royale, battlefieldMax: 6, graceRounds: 1 },
+    };
+    const rooms = new RoomManager(duos, 7);
+    const room = rooms.createRoyale(false, true);
+    if (room === null) throw new Error('no room');
+    let client: RoyaleClient | null = null;
+    const link = {
+      id: 'page',
+      send: (message: Parameters<RoyaleClient['receive']>[0]) => {
+        const heard = decodeServerMessage(encode(message));
+        if (heard === null) throw new Error(`refused: ${message.type}`);
+        client?.receive(heard);
+      },
+      close: () => {},
+    };
+    const connection = {
+      send: (message: ClientMessage) => room.handle(link, message),
+      rejoin: () => {
+        throw new Error('a rejoin: the page fell out of step');
+      },
+    } as unknown as ServerConnection;
+    client = new RoyaleClient(connection);
+    room.join(link, 'Ada');
+    room.handle(link, { type: 'royaleConfigure', players: 8, levels: { min: 4, max: 6 } });
+    room.handle(link, { type: 'start' });
+    const page = client;
+    expect(page.duos).toBe(true);
+    // Ada and her bot partner, on the duo's board side by side.
+    expect(page.teammates(page.you)).toEqual([0, 1]);
+    expect(page.members).toEqual([0, 1]);
+    expect(page.state.players.map((p) => p.team)).toEqual([0, 0]);
+
+    let bot = new Bot(page.humanPlayer, undefined, undefined, undefined, { plansAhead: false });
+    const rng = new Rng(1);
+    for (let frame = 0; frame < 100_000 && !page.over; frame++) {
+      if (page.pendingBoard !== null) {
+        expect(page.takeBoard()).toBe(true);
+        bot = new Bot(page.humanPlayer, undefined, undefined, undefined, { plansAhead: false });
+        // Every board holds the pair, side by side.
+        const seats = page.teammates(page.viewer).map((id) => page.members.indexOf(id));
+        if (!page.out) expect(seats[1]).toBe((seats[0] as number) + 1);
+      }
+      if (page.pendingBoard === null && !page.finished) {
+        const action = bot.think(page.state, rng);
+        if (action !== null) page.submit(action);
+      }
+      room.update(1000 / 30);
+      page.advance(1000 / 30);
+      const where = room.royale?.seatOf(page.viewer) ?? null;
+      if (
+        where !== null &&
+        page.pendingBoard === null &&
+        where.board.state.tick === page.state.tick
+      ) {
+        expect(hashMatchState(page.state)).toBe(hashMatchState(where.board.state));
+      }
+    }
+    expect(page.over).toBe(true);
+    expect(page.desynced).toBe(false);
+    // Places by team: Ada's and her partner's the same.
+    const places = page.standings?.players.map((p) => p.place);
+    expect(places?.[0]).toBe(places?.[1]);
+  }, 180_000);
+});

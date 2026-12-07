@@ -112,11 +112,12 @@ export class RoomManager {
    * A battle royale's room (docs/BATTLE_ROYALE.md §4), or null when the server is full. Its table
    * is set by its host (`royaleConfigure`) within the config's `royale.room`.
    */
-  createRoyale(isPublic = true): RoyaleRoom | null {
+  createRoyale(isPublic = true, duos = false): RoyaleRoom | null {
     if (this.rooms.size >= this.config.server.rooms.maxConcurrent) return null;
     const room = new RoyaleRoom({
       code: this.newCode(),
       public: isPublic,
+      duos,
       ruleset: this.config.ruleset,
       terrain: this.config.terrain,
       server: this.config.server,

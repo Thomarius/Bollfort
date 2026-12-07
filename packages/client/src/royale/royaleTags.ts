@@ -47,14 +47,14 @@ export function royaleTagsFor(
   return players.flatMap((p) => {
     const id = members[p.id];
     if (id === undefined || p.eliminated) return [];
-    const at = standings.ranking.findIndex((r) => r.id === id);
+    const ranked = standings.ranking.find((r) => r.id === id);
     // The archnemesis is a bot of the host's naming, known to the standings by that name.
     const nemesis = standings.nemesis !== null && standings.nemesis.name === p.name;
     return [
       {
         player: p.id,
         name: p.name,
-        rank: standings.scored && at >= 0 ? at + 1 : null,
+        rank: standings.scored && ranked !== undefined ? ranked.rank : null,
         kind: nemesis ? 'nemesis' : p.isBot ? 'bot' : 'person',
         you: id === you,
       },

@@ -26,7 +26,7 @@ describe("a battle royale's banners over the islands", () => {
     ];
     const standings = {
       scored: true,
-      ranking: [11, 4, 2, 9, 7].map((id) => ({ id, name: '', score: 0 })),
+      ranking: [11, 4, 2, 9, 7].map((id, i) => ({ id, name: '', score: 0, rank: i + 1 })),
       nemesis: { name: 'Moriarty', rank: 2 },
     };
     expect(royaleTagsFor(players, [7, 2, 11, 4], standings, 2)).toEqual([
@@ -41,7 +41,7 @@ describe("a battle royale's banners over the islands", () => {
     const players = [player(0, 'Ada', false), player(1, 'Bo', true, true)];
     const standings = {
       scored: false,
-      ranking: [{ id: 5, name: 'Ada', score: 0 }],
+      ranking: [{ id: 5, name: 'Ada', score: 0, rank: 1 }],
       nemesis: null,
     };
     expect(royaleTagsFor(players, [5, 6], standings, 5)).toEqual([

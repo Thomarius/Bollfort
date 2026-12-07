@@ -13,7 +13,8 @@ export interface Contender {
 /**
  * Whom to watch first, or next when the one watched goes out (the user's, 2026-12-07): the leading
  * person still in, then the archnemesis, then the leader. `ranking` is those still in, best first.
- * Teams, when they come, put a teammate still in first, people before bots.
+ * In duos one spectates only once the whole team is out — a partner out alone watches the other
+ * from the team's own boards (BATTLE_ROYALE §8.4) — so no teammate is ever still in to put first.
  */
 export function firstToFollow(
   ranking: readonly { id: number }[],

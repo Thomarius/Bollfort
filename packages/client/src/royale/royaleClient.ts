@@ -105,9 +105,32 @@ export class RoyaleClient {
     return this.over || this.out;
   }
 
-  /** The person out of the game, spectating while it goes on. */
+  /**
+   * The person out of the game, spectating while it goes on. In duos once their team is out: a
+   * partner out alone watches the other from the team's own boards, as one of its members (§8.4).
+   */
   get out(): boolean {
-    return (this.standings?.players[this.you]?.out ?? null) !== null;
+    const players = this.standings?.players;
+    if (players === undefined) return false;
+    return this.teammates(this.you).every((id) => (players[id]?.out ?? null) !== null);
+  }
+
+  /** Teams of two (BATTLE_ROYALE §8): the game's players carry their teams. */
+  get duos(): boolean {
+    return this.game?.players.some((p) => p.team !== undefined) ?? false;
+  }
+
+  /** In duos, a player's team; undefined in Solo. */
+  teamOf(player: number): number | undefined {
+    return this.game?.players[player]?.team;
+  }
+
+  /** A player and their partner, by id, in the team's order; the player alone in Solo. */
+  teammates(player: number): number[] {
+    const team = this.teamOf(player);
+    if (team === undefined) return [player];
+    const players = this.game?.players ?? [];
+    return players.flatMap((p, id) => (p.team === team ? [id] : []));
   }
 
   /** The game over: nobody left to watch. */

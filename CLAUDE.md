@@ -219,7 +219,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 48 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59, a page's ready for its battle 60, a battle royale's spectating 61) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59, a page's ready for its battle 60, a battle royale's spectating 61, its duos 62) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -312,8 +312,9 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   the users' play since 2026-12-07 (off before), whether the next release keeps it to be decided
   then, a config test holding it so; nothing of it may change versus rules or hashes. **Duos**
   (BATTLE_ROYALE §8, approved 2026-12-07): teams of two, chosen in a panel behind the menu's one
-  button, partners side by side on every board, team points and whole teams cut; BRT1 (the
-  coordinator, `--duos` in the harness) done, BRT2 the room next; Solo must stay hash for hash.
+  button, partners side by side on every board, team points and whole teams cut; BRT1–BRT3 done
+  (the coordinator, `--duos` in the harness; the room, protocol 62; the client,
+  `?royale=1&duos=1`, `?royale=menu&duos=1`), the users' play next; Solo must stay hash for hash.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,
