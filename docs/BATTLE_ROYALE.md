@@ -415,8 +415,8 @@ No islands are animated apart.
   - **Sound**: a sting or a sweep over the move, and the music carried across it unbroken.
   - **The pause as a moment of its own**: the standings, the cut line and the next opponents
     presented in it, so that it reads as the game's beat rather than a wait.
-  - **Measured on the Steam Deck**, the slowest machine, with a target for the longest frame seen
-    and the pause's length set from it.
+  - **Measured on the slowest machine at hand** — there is no Steam Deck to test on (the user's,
+    2026-12-07) — with a target for the longest frame seen and the pause's length set from it.
   - **The bots' strength back** (moved from BR6, the user's, 2026-12-07): their planning on more
     cores — worker threads on the server, several workers offline, each with a budget of its own —
     or another way, so Level 8 plays as in versus at the counts a room allows (§5); bots will fill
@@ -434,8 +434,18 @@ No islands are animated apart.
   pulls out onto a battlefield, falling as it closes in on the island. **The pause's card**: whom
   the battle brings, each in their colour on that battlefield and with their rank, the archnemesis
   marked, beside the standings; no ranks while everyone's points are still alike, the panel saying
-  then how many are in. Left: less work at a swap, the work in idle time, the Steam Deck's
-  measurement, and the bots' strength.
+  then how many are in. **From the user's test of these** (2026-12-07): a board brings no banner for
+  a phase that does not begin on it — the own board's "Fire!" had crossed early under the close
+  camera, been cut off by the swap and come again on the battlefield; the battlefield's "Rebuild"
+  likewise. **An island the same on every board**: the styles' decoration reads each island's tiles
+  in the island's own frame on a battle royale's board (`useHashFrame`, `royale/hashFrame.ts`) —
+  the island's place and its player rather than its place on the board, the same wherever it is
+  laid since its mirroring is the game's — so its trees and fields stay; and each gun's aim is kept
+  by its place on its island (`carryGunAims`), so the guns no longer snap round at every swap, as
+  the looks and the guns' numbers are new on every board. Versus reads tiles where they are, as
+  ever. Measured offline at 32 players over 80 s: six gaps of 77–467 ms in the moves arriving from
+  the rooms' worker. Left: less work at a swap (the own board's looks kept through a battle), the
+  work in idle time, the slowest machine's measurement, and the bots' strength.
 
 - **BR8 — the users' play.**
 

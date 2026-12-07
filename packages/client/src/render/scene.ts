@@ -773,6 +773,8 @@ export class Scene {
     preview: MatchState,
     view: ViewTransform,
     gradual = true,
+    /** Around each drawing of the preview's terrain: the board's own decoration frame. */
+    around: (draw: () => boolean) => boolean = (draw) => draw(),
   ): Promise<void> {
     if (this.destroyed) return;
     const run = ++this.spareRuns;
@@ -794,7 +796,7 @@ export class Scene {
     if (!(await wanted())) return giveUp();
     const terrainKey = this.terrainKey(key, view);
     for (const slot of made) {
-      while (!withDrawBudget(SHARE_MS, () => slot.theme.drawTerrain(preview, view))) {
+      while (!around(() => withDrawBudget(SHARE_MS, () => slot.theme.drawTerrain(preview, view)))) {
         if (!(await wanted())) return giveUp();
       }
       for (const chain of this.warmChains(slot, 'terrain')) {

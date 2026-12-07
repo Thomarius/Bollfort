@@ -2240,21 +2240,7 @@ export class GunAims {
     if (known !== undefined) return known;
     const cannon = state.cannons.find((c) => c.id === cannonId);
     if (cannon === undefined) return null;
-    const cx = cannon.x + cannon.w / 2;
-    const cy = cannon.y + cannon.h / 2;
-    let best = Number.POSITIVE_INFINITY;
-    let angle = 0;
-    for (const castle of state.castles) {
-      const owner = state.players[castle.islandId - 1];
-      if (owner === undefined || owner.team === state.players[cannon.owner]?.team) continue;
-      const dx = castle.x + castle.w / 2 - cx;
-      const dy = castle.y + castle.h / 2 - cy;
-      const d = dx * dx + dy * dy;
-      if (d < best) {
-        best = d;
-        angle = Math.atan2(dx, -dy);
-      }
-    }
+    const angle = carriedAim?.(state, cannon) ?? restingAngle(state, cannon);
     const aim = { angle, firedAgo: Number.POSITIVE_INFINITY };
     this.aims.set(cannonId, aim);
     return aim;
@@ -2266,6 +2252,39 @@ export class GunAims {
     const live = new Set(state.cannons.map((c) => c.id));
     for (const id of this.aims.keys()) if (!live.has(id)) this.aims.delete(id);
   }
+}
+
+/**
+ * A battle royale's aims carried from board to board (BR7), asked before a gun's resting aim: a
+ * gun keeps pointing where it pointed, the guns' numbers and the looks being new on every board.
+ * Null outside the mode.
+ */
+let carriedAim: ((state: MatchState, cannon: Cannon) => number | null) | null = null;
+
+export function carryGunAims(
+  aim: ((state: MatchState, cannon: Cannon) => number | null) | null,
+): void {
+  carriedAim = aim;
+}
+
+/** A gun never fired faces the nearest castle of another team. */
+export function restingAngle(state: MatchState, cannon: Cannon): number {
+  const cx = cannon.x + cannon.w / 2;
+  const cy = cannon.y + cannon.h / 2;
+  let best = Number.POSITIVE_INFINITY;
+  let angle = 0;
+  for (const castle of state.castles) {
+    const owner = state.players[castle.islandId - 1];
+    if (owner === undefined || owner.team === state.players[cannon.owner]?.team) continue;
+    const dx = castle.x + castle.w / 2 - cx;
+    const dy = castle.y + castle.h / 2 - cy;
+    const d = dx * dx + dy * dy;
+    if (d < best) {
+      best = d;
+      angle = Math.atan2(dx, -dy);
+    }
+  }
+  return angle;
 }
 
 export function hex(value: string): number {

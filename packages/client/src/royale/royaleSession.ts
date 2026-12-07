@@ -39,6 +39,8 @@ export interface RoyaleSession {
   readonly home: { width: number; height: number; box: TileBox };
   /** The person's number in the game. */
   readonly you: number;
+  /** The game's player in each seat of the board shown. */
+  readonly members: readonly number[];
   standings(): Standings;
   /** Bumped as the standings change: every round resolved, and the end. */
   readonly version: number;
@@ -94,6 +96,9 @@ export function royaleSession(
     home,
     get you() {
       return client.you;
+    },
+    get members() {
+      return client.members;
     },
     standings: () => {
       const game = client.game;

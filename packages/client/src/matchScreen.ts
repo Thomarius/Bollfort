@@ -66,6 +66,9 @@ import {
 import { RoyaleCamera, boxRect, islandRuns, type TileRun } from './royale/royaleCamera.js';
 import { RoyaleHud } from './royale/royaleHud.js';
 import { FreezeFrame } from './royale/freezeFrame.js';
+import { boardFrame, gunKey } from './royale/hashFrame.js';
+import { useHashFrame, withHashFrame, type HashFrame } from './render/noise.js';
+import { carryGunAims, restingAngle } from './render/theme.js';
 import { BOARD_SLOTS } from './royale/colours.js';
 import { storedBuildZoom } from './buildZoomSetting.js';
 import { wheelZooms } from './mouseWheelSetting.js';
@@ -207,6 +210,27 @@ export async function runSession(
    * measured from a board below is measured again at each swap (`takeRoyaleBoard`).
    */
   const royale = session.royale ?? null;
+  /**
+   * A battle royale's board as decoration reads it, each island in its own frame (BR7,
+   * `royale/hashFrame.ts`), so an island looks alike on every board; set for the board shown.
+   */
+  let hashFrame: HashFrame | null = null;
+  const frameBoard = (): void => {
+    if (royale === null) return;
+    hashFrame = boardFrame(session.state, royale.members);
+    useHashFrame(hashFrame);
+  };
+  frameBoard();
+  /**
+   * Each gun's aim by its place on its island and its player's (BR7), so a gun keeps pointing where
+   * it pointed across a swap, the looks and the guns' numbers being new on every board.
+   */
+  const aims = new Map<string, number>();
+  if (royale !== null) {
+    carryGunAims((_, cannon) =>
+      hashFrame === null ? null : (aims.get(gunKey(hashFrame, cannon.x, cannon.y)) ?? null),
+    );
+  }
   // The tutorial and the campaign's training count for nothing but their own achievements
   // (docs/TUTORIAL.md §6, CAMPAIGN_TUTORIAL.md §6); a campaign level counts for the campaign's and
   // those of both modes, the detector knowing which (STEAM_ACHIEVEMENTS.md §4.2).
@@ -723,6 +747,10 @@ export async function runSession(
     watching.destroy();
     royaleHud?.destroy();
     freeze?.destroy();
+    if (royale !== null) {
+      useHashFrame(null);
+      carryGunAims(null);
+    }
     hud.useSkin(null);
     hideClocks(false);
     document.body.classList.remove('in-match', 'demo', 'tutorial');
@@ -764,7 +792,16 @@ export async function runSession(
 
   function drawTransition(): void {
     const state = session.state;
-    const progress = bannerProgress(state, session.tickFraction);
+    // A battle royale's board brings no banner for a phase that does not begin on it (BR7): the
+    // own board's "Fire!" — the battle is on the battlefield, after the preparation pause — and the
+    // battlefield's "Rebuild", begun on the own board. Each crossed early, under the close camera,
+    // and was cut off by the swap; the board the phase begins on brings it, and its look.
+    const elsewhere =
+      royale !== null &&
+      state.phase === 'intermission' &&
+      ((royale.kind === 'home' && state.pendingPhase === 'combat') ||
+        (royale.kind === 'battlefield' && state.pendingPhase === 'build'));
+    const progress = elsewhere ? null : bannerProgress(state, session.tickFraction);
     const { before, after } = looksAround(state);
     let lineY: number | null = null;
     if (progress === null) {
@@ -1708,6 +1745,7 @@ export async function runSession(
   }
   /** Everything measured from a board, measured again from the one just swapped in. */
   const rebindBoard = (): void => {
+    frameBoard();
     measureIslands();
     islandTops.clear();
     castleSpot.clear();
@@ -1760,6 +1798,13 @@ export async function runSession(
     spareWanted = null;
     spareMaking = null;
     if (cleaned) return;
+    // Every gun's aim as it is now, kept by its place: none is turned by the swap.
+    if (hashFrame !== null) {
+      for (const cannon of session.state.cannons) {
+        const key = gunKey(hashFrame, cannon.x, cannon.y);
+        if (!aims.has(key)) aims.set(key, restingAngle(session.state, cannon));
+      }
+    }
     royale.takeBoard();
     terrainBoard = key;
     usePalette();
@@ -1797,8 +1842,11 @@ export async function runSession(
     const want = `${next.key}@${view.tile},${view.originX},${view.originY}|${styles.build}/${styles.combat}`;
     if (want === spareWanted && spareMaking !== null) return spareMaking;
     spareWanted = want;
+    const frame = boardFrame(next.state, next.key.split(',').map(Number));
     spareMaking = looksFor(styles, next.colours).then((looks) =>
-      scene.prepareSpare(next.key, looks, next.state, view, false),
+      scene.prepareSpare(next.key, looks, next.state, view, false, (draw) =>
+        withHashFrame(frame, draw),
+      ),
     );
     return spareMaking;
   }
@@ -1907,6 +1955,19 @@ export async function runSession(
     preparationPause();
     perf.begin('sim');
     const events = session.advance(delta);
+    // A battle royale's guns' aims, kept by their place as they fire (BR7).
+    if (hashFrame !== null) {
+      for (const event of events) {
+        if (event.kind !== 'shot_fired') continue;
+        const gun = session.state.cannons.find((c) => c.id === event.shot.cannonId);
+        if (gun === undefined) continue;
+        const { shot } = event;
+        aims.set(
+          gunKey(hashFrame, gun.x, gun.y),
+          Math.atan2(shot.toX - shot.fromX, -(shot.toY - shot.fromY)),
+        );
+      }
+    }
     if (!session.finished && session.state.round !== roundSeen) {
       roundSeen = session.state.round;
       exits.round?.(roundSeen);
