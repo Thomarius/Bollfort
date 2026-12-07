@@ -531,10 +531,11 @@ function fleetLine(config: CampaignConfig, save: CampaignSave, sails: readonly s
       ? ''
       : `<li class="note">${escape(t('campaign.frostEvery', { n: every }))}</li>`;
   // From this level ships take a hit more (CAMPAIGN §5.1): said where the fleet is shown (the
-  // user's, 2026-11-25).
+  // user's, 2026-11-25), a row of its own under a shield as each kind of ship has, since a note
+  // under them went unseen (co-op session, 2026-12-05).
   const tougher =
     level >= config.fleet.toughFromLevel && config.fleet.extraHits > 0
-      ? `<li class="note">${escape(t('campaign.tougher'))}</li>`
+      ? `<li class="reinforced" data-tip="${escape(t('campaign.tougherTip'))}">${MARKS.reinforced}<span>${escape(t('campaign.tougher'))}</span><b>${escape(t('campaign.tougherHits', { n: config.fleet.extraHits }))}</b></li>`
       : '';
   return `<ul class="campaign-fleet">${kinds}${extra}${tougher}</ul>`;
 }
@@ -566,7 +567,7 @@ export function introMarkup(
     <div class="menu campaign-intro">
       ${headMarkup(levelTitle(config, save), standingChips(config, save, shape))}
       ${notice === null ? '' : `<p class="note warn">${escape(notice)}</p>`}
-      ${campaignGraphMarkup(config, save)}
+      ${campaignGraphMarkup(config, save, [colour])}
       ${upgradesLine(save, 0)}
       <div class="campaign-body">
         ${MAP_STAGE}
@@ -954,7 +955,7 @@ export function campaignRoomMarkup(
     <div class="menu campaign-intro campaign-room">
       ${cleared}
       ${headMarkup(levelTitle(config, save), standingChips(config, save, view.shape))}
-      ${campaignGraphMarkup(config, save)}
+      ${campaignGraphMarkup(config, save, roomColours(view.seats))}
       ${upgradesLine(save, player)}
       <div class="campaign-body">
         <div class="campaign-main">${main}</div>

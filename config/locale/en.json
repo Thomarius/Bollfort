@@ -1089,7 +1089,9 @@
   "campaign.couldNotSave": "The campaign could not be saved: this browser refused.",
   "campaign.easy": "Easy",
   "campaign.legend": "Legend",
-  "campaign.tougher": "From this level on every ship takes one hit more.",
+  "campaign.tougher": "Reinforced ships",
+  "campaign.tougherHits": "+{n} toughness",
+  "campaign.tougherTip": "From this level on every ship takes one hit more.",
   "campaign.shipsApproaching": "Ships approaching!",
   "campaign.troopsLanding": "Troops landing!",
   "campaign.frostSighted": "Frost ship sighted!",
@@ -1367,21 +1369,9 @@
   "mutator.grunts": "Grunts",
   "mutator.grunts.what": "Every other round a ship lands soldiers at the same spot on every island, more each time; they smash walls until shot or walled in",
   "royale.rank": "Rank {rank} of {alive}",
-  "royale.cut": {
-    "one": "The lowest goes out after this round",
-    "other": "The lowest {n} go out after this round"
-  },
-  "royale.noCut": "Nobody is cut this round",
-  "royale.danger": "Below the line",
-  "royale.outCut": "{name} — cut",
-  "royale.outFailed": "{name} — failed to seal",
   "royale.won": "You won the battle royale!",
   "royale.out": "You're out",
   "royale.points": "{n} points",
-  "royale.toBattlefield": {
-    "one": "To the battlefield — 1 opponent",
-    "other": "To the battlefield — {n} opponents"
-  },
   "royale.home": "Back to your island",
   "royale.title": "Battle royale",
   "royale.host": "host",
@@ -1403,8 +1393,6 @@
   "royale.noWorker": "The game on this computer could not be started.",
   "royale.lost": "The battle royale's room was lost.",
   "royale.levels": "bots {min}–{max}",
-  "royale.nemesis": "{name}, your archnemesis: rank {rank}",
-  "royale.nemesisOut": "{name}, your archnemesis, is out",
   "royale.rankShort": "#{rank}",
   "royale.alive": "{alive} players in",
   "royale.barCut": {

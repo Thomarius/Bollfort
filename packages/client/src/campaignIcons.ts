@@ -77,6 +77,10 @@ export const MARKS = {
   trophy: SVG(
     '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
   ),
+  // A shield with a plus: every ship reinforced, a hit more to sink (CAMPAIGN §5.1).
+  reinforced: SVG(
+    '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 9v6M9 12h6"/>',
+  ),
   // A shield split down the middle: a level lost.
   broken: SVG(
     '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m12 3-2 5 3 3-2 4 1 6"/>',

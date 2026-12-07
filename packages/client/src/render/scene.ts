@@ -356,7 +356,8 @@ export class Scene {
    * until emptied (PLAN 11.23). Only free items go, so whatever is still drawing keeps its.
    */
   private drop(slot: Slot): void {
-    for (const texture of this.gunTextures.get(slot.theme)?.values() ?? []) texture.destroy(true);
+    // Through the flourishes, which keep any a cannon falling or a gun flying still shows.
+    this.flourishes.release(this.gunTextures.get(slot.theme)?.values() ?? []);
     this.gunTextures.delete(slot.theme);
     slot.theme.destroy();
     slot.fleet.destroy();

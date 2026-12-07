@@ -1173,7 +1173,27 @@ export const ArtConfigSchema = z
       }),
       wake: HexColor,
       /** A grunt, the same in every style so it reads as the enemy anywhere (§14.3). */
-      grunt: z.strictObject({ tunic: HexColor, skin: HexColor, club: HexColor }),
+      grunt: z.strictObject({
+        tunic: HexColor,
+        skin: HexColor,
+        club: HexColor,
+        /**
+         * A ring on the ground under every grunt, in every style, so it stands out from boards it
+         * blends into (co-op session, 2026-12-05, the user's choice of a ring with a faint pulse):
+         * `colour` over a dark edge `edge`, `radiusTiles` and `widthTiles` across, its opacity
+         * `alpha` rising and falling by `pulse` every `pulseMs` — steady at `alpha` under reduced
+         * motion.
+         */
+        ring: z.strictObject({
+          colour: HexColor,
+          edge: HexColor,
+          radiusTiles: z.number().positive(),
+          widthTiles: z.number().positive(),
+          alpha: z.number().min(0).max(1),
+          pulse: z.number().min(0).max(1),
+          pulseMs: z.number().int().positive(),
+        }),
+      }),
       /** A ship fades in at the edge, and out when it leaves, over this long. */
       fadeMs: z.number().int().nonnegative(),
       /**

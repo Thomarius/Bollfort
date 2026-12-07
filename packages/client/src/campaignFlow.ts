@@ -52,6 +52,7 @@ import {
 import { t } from './i18n.js';
 import { openHowToPlay } from './howToPlay.js';
 import { drawCampaignGraph, drawMapPreview } from './campaignMap.js';
+import { pathColours } from './campaignGraph.js';
 import { saveColour, storedColour } from './colourChoice.js';
 import { wireTowerInfo } from './towerInfo.js';
 import { openCampaignRoom } from './lobbyFlow.js';
@@ -232,6 +233,15 @@ export function openCampaignBoard(exits: CampaignExits, category?: BoardCategory
 }
 
 /**
+ * The exits of the leaderboard opened from a finished campaign's end: its Back to that end again,
+ * whose own Back is still `exits`' menu. Shown from the save in hand, as it may have dropped off
+ * the board and been deleted; a co-op campaign's from the copy every page keeps, its room left.
+ */
+export function boardExits(save: CampaignSave, exits: CampaignExits): CampaignExits {
+  return { ...exits, menu: () => showCampaign(save, exits, null) };
+}
+
+/**
  * Opens a saved campaign where it stands; `fromBoard` when opened from the leaderboards, whose
  * Back the end then is.
  */
@@ -281,7 +291,8 @@ function showCampaign(
     drawCampaignGraph(app!, config, save);
     wire({
       back: () => exits.menu(),
-      'to-board': () => openCampaignBoard(exits, categoryOf(save)),
+      // The board's Back returns to this end, not to the menu (co-op session, 2026-12-05).
+      'to-board': () => openCampaignBoard(boardExits(save, exits), categoryOf(save)),
     });
     return;
   }
@@ -344,6 +355,11 @@ function showCampaign(
     const colour = Number(button.dataset.colour ?? 0);
     saveColour(colour);
     you.innerHTML = soloSeatInner(save, colour);
+    // The path's marks are the person's alone, recoloured in place, its maps left drawn.
+    const [css] = pathColours(save, [colour]);
+    for (const mark of app!.querySelectorAll<HTMLElement>('.campaign-path .path-upgrade')) {
+      mark.style.color = css ?? '';
+    }
   });
   wire({
     'play-level': () => playLevel(save, ruleset, exits),
@@ -391,7 +407,11 @@ function playLevel(begun: CampaignSave, ruleset: Ruleset, exits: CampaignExits):
     },
     // Recorded and saved the moment the level is over, before its end screen shows.
     finished: (state) => {
-      after = recordLevel(config, save, levelOutcome(state), new Date().toISOString());
+      after = {
+        ...recordLevel(config, save, levelOutcome(state), new Date().toISOString()),
+        // The colour it was played in, for the path and the end once the picker has moved on.
+        players: save.players.map((p) => ({ ...p, colour: storedColour() })),
+      };
       saved = writeCampaign(after);
       return levelEndText(config, save, after, state.endedBy === 'level_cleared');
     },

@@ -432,10 +432,15 @@ No islands are animated apart.
   at half resolution, only while it is up — the box's square corners of sea had stood out against
   its plain colour. **A sweep of filtered noise** (`Audio.sweep`), made in Web Audio rather than
   from a file and scheduled on the audio thread, so a stall does not break it: rising as the camera
-  pulls out onto a battlefield, falling as it closes in on the island. **The pause's card**: whom
-  the battle brings, each in their colour on that battlefield and with their rank, the archnemesis
-  marked, beside the standings; no ranks while everyone's points are still alike, the panel saying
-  then how many are in. **From the user's test of these** (2026-12-07): a board brings no banner for
+  pulls out onto a battlefield, falling as it closes in on the island. **Banners over the islands**
+  (the users' test, 2026-12-07, in place of a card in the pause listing whom the battle brings,
+  with the cut and who went out, which was hard to take in as the players changed every round):
+  as a battlefield comes in, each island carries its player's name in their colour there, their
+  rank among those still in — none while everyone's points are still alike — and a person's, a
+  bot's or the archnemesis's mark, the person's own island too; they move with their islands
+  through the pull out, hold under "Fire!" and fade in a quarter second as the battle begins
+  (`royale/royaleTags.ts`, `BoardLabels.showRoyaleTags`). Their time is the battle's lead and
+  "Fire!" banner, 5.5 s; a longer showing would come from a battle royale's own banner time. **From the user's test of these** (2026-12-07): a board brings no banner for
   a phase that does not begin on it — the own board's "Fire!" had crossed early under the close
   camera, been cut off by the swap and come again on the battlefield; the battlefield's "Rebuild"
   likewise. **An island the same on every board**: the styles' decoration reads each island's tiles

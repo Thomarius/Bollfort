@@ -29,6 +29,7 @@ import { endingBoard, writeCampaign } from './campaignSaves.js';
 import {
   campaignRoomMarkup,
   campaignStartBlocked,
+  roomColours,
   levelEndText,
   type CampaignRoomView,
 } from './campaignScreens.js';
@@ -70,6 +71,8 @@ export class CampaignRoom {
   private host = false;
   /** Whether this page has asked the room for its remembered colour yet (protocol 45). */
   private colourAsked = false;
+  /** Each player's colour as the room's seats last had them, recorded in the save at a level's end. */
+  private colours: readonly number[] = [];
 
   /** Takes in a message the room sent; whether the screen should be drawn again. */
   heard(message: ServerMessage): boolean {
@@ -95,6 +98,11 @@ export class CampaignRoom {
     }
     if (message.type === 'campaignSave') {
       this.save = readSave(message.save);
+      // A teammate's page keeps the campaign once it is finished, won or lost, for its own
+      // leaderboard and its end to open again (co-op session, 2026-12-05: only the host's had it).
+      // Never before, or it would be offered to resume, and only the host's page holds the run.
+      // On the host's page the save is its own, already written.
+      if (!this.host && this.save?.finished === true) writeCampaign(this.save);
       return true;
     }
     return false;
@@ -113,6 +121,7 @@ export class CampaignRoom {
   ): void {
     this.link = link;
     this.host = humanPlayer === hostId;
+    this.colours = roomColours(seats);
     // Back from a level, the room's screen is drawn here, never by the lobby's `drawLobby`, and
     // the level's victory or defeat music played on in it (co-op session, 2026-12-05). The track
     // already up, this does nothing, so every redraw may ask.
@@ -213,14 +222,18 @@ export class CampaignRoom {
     on('to-board', () => {
       const save = this.save;
       link.leave(() => {
-        void import('./campaignFlow.js').then(({ openCampaignBoard }) =>
+        void import('./campaignFlow.js').then(({ boardExits, openCampaignBoard }) => {
+          const menu = {
+            menu: () => void import('./menu.js').then(({ showMenu }) => showMenu()),
+          };
+          // Its Back to the campaign's end, shown from this page's own copy, the room left.
           openCampaignBoard(
-            { menu: () => void import('./menu.js').then(({ showMenu }) => showMenu()) },
+            save === null ? menu : boardExits(save, menu),
             save === null
               ? undefined
               : { difficulty: save.difficulty, players: save.players.length },
-          ),
-        );
+          );
+        });
       });
     });
   }
@@ -248,8 +261,11 @@ export class CampaignRoom {
         if (host && before !== null) {
           after = {
             ...recordLevel(config, before, levelOutcome(state), new Date().toISOString()),
-            // The labels in the save, the names the people played under.
-            players: state.players.map((p) => ({ name: p.name })),
+            // The labels in the save, the names and colours the people played under.
+            players: state.players.map((p, k) => {
+              const colour = this.colours[k];
+              return colour === undefined ? { name: p.name } : { name: p.name, colour };
+            }),
           };
           writeCampaign(after);
         }

@@ -143,6 +143,11 @@ export class Flourishes {
   private puffs: Puff[] = [];
   private columns: Column[] = [];
   private laters: Later[] = [];
+  /**
+   * Guns' textures whose look has been thrown away while a sprite here still showed them
+   * (`release`), destroyed as the last such sprite goes.
+   */
+  private readonly orphans = new Set<Texture>();
 
   constructor(private readonly tune: Flourish) {
     this.board.addChild(
@@ -153,6 +158,40 @@ export class Flourishes {
       this.smoke.container,
     );
     this.screen.addChild(this.trail.container, this.flyerLayer);
+  }
+
+  /**
+   * Destroys these textures, a look's guns as it is thrown away (`Scene.drop`), or takes them
+   * over while a cannon falling or a gun flying still shows one, until it has gone. A battle
+   * royale's swap throws the shown look away a frame after, and the guns flying into the HUD
+   * kept a destroyed texture, which Pixi's batcher threw on as it read its source's `alphaMode`
+   * (the user's battle royale under Random, 2026-12-07).
+   */
+  release(textures: Iterable<Texture>): void {
+    const used = this.texturesShown();
+    for (const texture of textures) {
+      if (used.has(texture)) this.orphans.add(texture);
+      else texture.destroy(true);
+    }
+  }
+
+  /** The textures the sprites here show: the cannons falling and the guns in flight. */
+  private texturesShown(): Set<Texture> {
+    const used = new Set<Texture>();
+    for (const drop of this.drops) if (drop.sprite !== null) used.add(drop.sprite.texture);
+    for (const f of this.flyers) if (f.sprite !== null) used.add(f.sprite.texture);
+    return used;
+  }
+
+  /** Destroys the orphaned textures no sprite shows any more. */
+  private sweepOrphans(): void {
+    if (this.orphans.size === 0) return;
+    const used = this.texturesShown();
+    for (const texture of this.orphans) {
+      if (used.has(texture)) continue;
+      this.orphans.delete(texture);
+      texture.destroy(true);
+    }
   }
 
   /** Whether anything is under way, so a frame with nothing skips the drawing. */
@@ -294,6 +333,7 @@ export class Flourishes {
   }
 
   draw(view: ViewTransform, now = performance.now()): void {
+    this.sweepOrphans();
     if (!this.busy()) {
       if (this.rings.visible) {
         clearDrawn(this.rings);
@@ -595,6 +635,8 @@ export class Flourishes {
     // The particles' sprites and every sprite in flight are children of the two layers.
     release(this.board);
     release(this.screen);
+    for (const texture of this.orphans) texture.destroy(true);
+    this.orphans.clear();
   }
 }
 

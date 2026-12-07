@@ -49,7 +49,17 @@ export const CampaignSaveSchema = z.strictObject({
   /** The campaign's; each level's seed derives from it (`levelSeed`). */
   seed: int.min(0),
   players: z
-    .array(z.strictObject({ name: z.string() }))
+    .array(
+      z.strictObject({
+        name: z.string(),
+        /**
+         * The slot of `art.players` the player last played a level in (protocol 45), so the
+         * campaign's path and end show their marks in it after the room is gone; absent in saves
+         * from before it, which show the player's own number's colour.
+         */
+        colour: int.min(0).optional(),
+      }),
+    )
     .min(1)
     .max(CAMPAIGN_MAX_PLAYERS),
   /** The next level to play: its place in the difficulty's `levelOrder`, 0-based. */

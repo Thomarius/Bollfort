@@ -1086,7 +1086,9 @@
   "campaign.couldNotSave": "Der Feldzuch konnt net gespeichert wern: de Browser hat net gewollt.",
   "campaign.easy": "Leicht",
   "campaign.legend": "Legend",
-  "campaign.tougher": "Ab dem Level hält jedes Schiff aan Treffer mehr aus.",
+  "campaign.tougher": "Verstärkte Schiffe",
+  "campaign.tougherHits": "+{n} Zähischkeit",
+  "campaign.tougherTip": "Ab dem Level hält jedes Schiff aan Treffer mehr aus.",
   "campaign.shipsApproaching": "Schiffe in Sicht!",
   "campaign.troopsLanding": "Die Soldate komme an Land!",
   "campaign.frostSighted": "E Frostschiff in Sicht!",
@@ -1364,21 +1366,9 @@
   "mutator.grunts": "Landtruppe",
   "mutator.grunts.what": "Jed zwatt Rund bringt e Schiff uff jed Insel an de selbe Stell Soldate, jedesmol mehr; die haache Mauern kaputt, bis se erschosse odder eigemauert sinn",
   "royale.rank": "Platz {rank} vun {alive}",
-  "royale.cut": {
-    "one": "De Letzte fliescht nach dere Rund raus",
-    "other": "Die letzte {n} fliehe nach dere Rund raus"
-  },
-  "royale.noCut": "In dere Rund fliescht kaaner nach Punkte raus",
-  "royale.danger": "Unnerm Strich",
-  "royale.outCut": "{name} — aussortiert",
-  "royale.outFailed": "{name} — net zugemacht",
   "royale.won": "Du hast des Battle Royale gewunne!",
   "royale.out": "Des wars fer disch",
   "royale.points": "{n} Punkte",
-  "royale.toBattlefield": {
-    "one": "Uff's Schlachtfeld — 1 Geschner",
-    "other": "Uff's Schlachtfeld — {n} Geschner"
-  },
   "royale.home": "Zerick uff dei Insel",
   "royale.title": "Battle Royale",
   "royale.host": "Gastgeber",
@@ -1400,8 +1390,6 @@
   "royale.noWorker": "Des Spiel uff dem Rechner hot net gestart werrn kenne.",
   "royale.lost": "De Raum vum Battle Royale is fort.",
   "royale.levels": "Bots {min}–{max}",
-  "royale.nemesis": "{name}, dein Erzfeind: Platz {rank}",
-  "royale.nemesisOut": "{name}, dein Erzfeind, is raus",
   "royale.rankShort": "Platz {rank}",
   "royale.alive": "{alive} Spieler im Spiel",
   "royale.barCut": {

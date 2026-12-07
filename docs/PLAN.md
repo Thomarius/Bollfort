@@ -2041,7 +2041,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
 
     1. **The users' online co-op session** — played 2026-12-05 (five levels, recorded in
        `~/.config/Bollfort/recordings` by the desktop app run from the repository); its feedback
-       built (ARCHIVE 17f). Left: Back to the room under Steam tried on the bench (STEAM.md §3.4),
+       built (ARCHIVE 17f, and its second round 17g, the grunts' ring to be judged in play). Left: Back to the room under Steam tried on the bench (STEAM.md §3.4),
        and the campaign sweep again with the ships' new aim (CAMPAIGN §5.5).
     2. **CA12, the tuning**: the bots' misses at ships fitted to the user's sessions (done
        2026-11-30: Level 6 hits about 53 % as they did; CAMPAIGN.md CA12's aim), the co-op

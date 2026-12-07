@@ -1086,7 +1086,9 @@
   "campaign.couldNotSave": "Die Kampagne konnte nicht gespeichert werden: der Browser hat es verweigert.",
   "campaign.easy": "Leicht",
   "campaign.legend": "Legende",
-  "campaign.tougher": "Ab diesem Level verträgt jedes Schiff einen Treffer mehr.",
+  "campaign.tougher": "Verstärkte Schiffe",
+  "campaign.tougherHits": "+{n} Zähigkeit",
+  "campaign.tougherTip": "Ab diesem Level verträgt jedes Schiff einen Treffer mehr.",
   "campaign.shipsApproaching": "Schiffe in Sicht!",
   "campaign.troopsLanding": "Truppen landen!",
   "campaign.frostSighted": "Frostschiff in Sicht!",
@@ -1364,21 +1366,9 @@
   "mutator.grunts": "Landtruppen",
   "mutator.grunts.what": "Jede zweite Runde setzt ein Schiff auf jeder Insel an derselben Stelle Soldaten ab, jedes Mal mehr; sie zertrümmern Mauern, bis sie erschossen oder eingemauert werden",
   "royale.rank": "Platz {rank} von {alive}",
-  "royale.cut": {
-    "one": "Der Letzte scheidet nach dieser Runde aus",
-    "other": "Die letzten {n} scheiden nach dieser Runde aus"
-  },
-  "royale.noCut": "In dieser Runde scheidet niemand nach Punkten aus",
-  "royale.danger": "Unter dem Strich",
-  "royale.outCut": "{name} — aussortiert",
-  "royale.outFailed": "{name} — nicht geschlossen",
   "royale.won": "Du hast das Battle Royale gewonnen!",
   "royale.out": "Du bist raus",
   "royale.points": "{n} Punkte",
-  "royale.toBattlefield": {
-    "one": "Aufs Schlachtfeld — 1 Gegner",
-    "other": "Aufs Schlachtfeld — {n} Gegner"
-  },
   "royale.home": "Zurück auf deine Insel",
   "royale.title": "Battle Royale",
   "royale.host": "Gastgeber",
@@ -1400,8 +1390,6 @@
   "royale.noWorker": "Das Spiel auf diesem Computer konnte nicht gestartet werden.",
   "royale.lost": "Der Raum des Battle Royale ging verloren.",
   "royale.levels": "Bots {min}–{max}",
-  "royale.nemesis": "{name}, dein Erzfeind: Platz {rank}",
-  "royale.nemesisOut": "{name}, dein Erzfeind, ist raus",
   "royale.rankShort": "Platz {rank}",
   "royale.alive": "{alive} Spieler im Spiel",
   "royale.barCut": {

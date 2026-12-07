@@ -13944,3 +13944,27 @@ after a measurement.
   alone, 48 % and 40 %. The user chose 0.5 and 2. Levels cleared in those runs, 24 each: 14 solo
   and 17 for a pair before, 16 and 18 after — within the noise, but the campaign sweep is to be run
   again with the next tuning. Both levers default to 0, so recorded levels replay.
+
+## 17g. The co-op session's second feedback (2026-12-07, CAMPAIGN §5.1, §13, §14)
+
+Five more points from the users' co-op play, triaged with the user, all built as proposed.
+
+- **The graph's upgrade marks in the wrong colours**: they were coloured by player number from the
+  HUD's palette, which is the last match's, not by the colour each person chose (protocol 45). A
+  save's players now keep the colour they last played a level in (`colour`, optional, so the save's
+  version stays 4), recorded by the host's page in a room and by the solo flow; the room's seats and
+  the solo picker override it while shown (`pathColours`). The co-op tip, who took what, has a
+  player a line (`data-tip-lines`).
+- **"Every ship takes one hit more" went unseen** as a note under the fleet: a row of the fleet's
+  own now, a shield with a plus, "Reinforced ships" and "+1 toughness" (the user's words, German
+  "Verstärkte Schiffe: +1 Zähigkeit"), the old sentence its tip.
+- **Only the host's leaderboard had the campaign**: a teammate's page now writes the campaign the
+  room sends once it is finished, won or lost — never before, or it would be offered to resume,
+  and only the host's page holds the run.
+- **The leaderboard's Back from a finished campaign's end led to the menu**, solo and co-op: it
+  returns to that end (`boardExits`), shown from the save in hand since one that did not place has
+  been deleted; a co-op campaign's from the page's own copy, the room already left.
+- **Grunts lost against many boards**: a ring under each, the same in every style, in the enemy's
+  red over a dark edge, pulsing faintly (`art.campaign.grunt.ring`: 0.75 ± 0.2 every 1.6 s, steady
+  under reduced motion). Stamped once per tile size in the fleet's layer, so it costs no drawing a
+  frame; the Grunts mutator's grunts wear it too. The user to judge it in play.

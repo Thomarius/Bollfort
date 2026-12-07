@@ -65,6 +65,7 @@ import {
 } from './camera.js';
 import { RoyaleCamera, boxRect, islandRuns, type TileRun } from './royale/royaleCamera.js';
 import { RoyaleHud } from './royale/royaleHud.js';
+import { royaleTagsFor, tagsShown } from './royale/royaleTags.js';
 import { FreezeFrame } from './royale/freezeFrame.js';
 import { boardFrame, gunKey } from './royale/hashFrame.js';
 import { useHashFrame, withHashFrame, type HashFrame } from './render/noise.js';
@@ -517,6 +518,8 @@ export async function runSession(
   // middle, where the big timer sits on the islands in the middle column, and of the two
   // corners the one farther from the timer: the larger tags met it at the map's centre.
   const islandTops = new Map<number, { x: number; y: number }>();
+  /** Where each island's battle royale banner hangs on this board, in tiles (`drawRoyaleTags`). */
+  const tagSpots = new Map<number, { x: number; y: number }>();
   const timerAt = timerSpot(session.state);
   // Not a campaign's team, one island for all of it, where every tag would fall on one corner.
   if (isTeamMatch(session.state) && session.state.campaign === null) {
@@ -1815,6 +1818,7 @@ export async function runSession(
     frameBoard();
     measureIslands();
     islandTops.clear();
+    tagSpots.clear();
     castleSpot.clear();
     livesLost.clear();
     gained.clear();
@@ -1925,6 +1929,33 @@ export async function runSession(
     );
     return spareMaking;
   }
+  /**
+   * A battle royale's banners over the islands (`royale/royaleTags.ts`): who plays each island of
+   * the battlefield, from its coming in until the battle begins, the person's own too.
+   */
+  function drawRoyaleTags(): void {
+    if (royale === null) return;
+    const state = session.state;
+    if (swapping || !tagsShown(royale.kind, state)) {
+      hud.labels.showRoyaleTags([]);
+      return;
+    }
+    const tags = royaleTagsFor(state.players, royale.members, royale.standings(), royale.you);
+    hud.labels.showRoyaleTags(
+      tags.flatMap((tag) => {
+        let at = tagSpots.get(tag.player);
+        if (at === undefined) {
+          // Over the middle of the island's top, a little inside it: above, it fell on the sea
+          // between the rows, nearer the island over it.
+          const box = islandBox(state, state.players[tag.player]?.islandId ?? -1);
+          if (box === null) return [];
+          at = { x: (box.minX + box.maxX) / 2, y: box.minY + 2 };
+          tagSpots.set(tag.player, at);
+        }
+        return [{ ...tag, colour: playerCssColour(tag.player), ...scene.screenAt(at.x, at.y) }];
+      }),
+    );
+  }
   /** The round whose pause before the battle has been announced. */
   let pausedForRound = -1;
   /**
@@ -1939,31 +1970,7 @@ export async function runSession(
     const next = royale.next();
     if (next === null) return;
     pausedForRound = state.round;
-    // The card of whom the battle brings, each in their colour there and with their rank.
-    const members = next.key.split(',').map(Number);
-    const standings = royale.standings();
-    const look = styleArt(art, scene.styles.combat);
-    const rows = members.flatMap((id, seat) => {
-      const at = standings.ranking.findIndex((p) => p.id === id);
-      const player = standings.ranking[at];
-      if (player === undefined || seat === members.indexOf(royale.you)) return [];
-      const slot = next.colours[seat] ?? seat;
-      return [
-        {
-          name: player.name,
-          // No rank before any points: it would be only the draw that breaks ties.
-          rank: standings.scored ? at + 1 : null,
-          colour: look.players[slot % look.players.length]?.base ?? '#fff',
-          nemesis: standings.nemesis?.name === player.name,
-        },
-      ];
-    });
-    royaleHud?.update(standings);
-    royaleHud?.showOpponents(
-      t('royale.toBattlefield', { n: rows.length }),
-      [...rows].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
-      defaultConfigBundle.royale.battle.leadMs + 3000,
-    );
+    royaleHud?.update(royale.standings());
     // The looks made under the board held still, and the board shown again once drawn.
     // Then the room told this page is ready for its battlefield: the battle begins once every
     // person's is (BR7), rather than after a pause set for the slowest machine.
@@ -2089,6 +2096,7 @@ export async function runSession(
     drawTransition();
     holdStoreSplit();
     drawIslandBanners();
+    drawRoyaleTags();
     // A cleared campaign level: the enemy seen to give up, under a banner, before the end screen.
     const cleared = levelCleared(session.state) && overAt !== null;
     if (cleared && !retreatAnnounced) {

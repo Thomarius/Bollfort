@@ -120,9 +120,11 @@ export interface FleetFrame {
   grunts: GruntMark[];
   /** Puffs where grunts were killed, radius in tiles. */
   poofs: { x: number; y: number; radius: number; alpha: number }[];
+  /** Time on screen, which the grunts' rings pulse by; null, steady, under reduced motion. */
+  clockMs: number | null;
 }
 
-const NO_FLEET: FleetFrame = { ships: [], rings: [], grunts: [], poofs: [] };
+const NO_FLEET: FleetFrame = { ships: [], rings: [], grunts: [], poofs: [], clockMs: null };
 
 /**
  * The enemy as it moves on screen: where each ship and grunt was drawn, what is fading, sinking,
@@ -151,6 +153,8 @@ export class CampaignMarks {
   private gruntExits = new Map<string, GruntExit>();
   /** The last frame worked out, for a look primed before it is seen. */
   frame: FleetFrame = NO_FLEET;
+  /** Time on screen, for the grunts' rings' pulse. */
+  private clockMs = 0;
 
   /** A ship hit: splinters fly from it a moment. */
   noteHit(shipId: number): void {
@@ -202,7 +206,15 @@ export class CampaignMarks {
     const fadeTicks = (fadeMs / 1000) * state.ruleset.tickRateHz;
     const now = state.tick + tickFraction;
     const moving = !motionReduced();
-    const frame: FleetFrame = { ships: [], rings: [], grunts: [], poofs: [] };
+    // Wrapped, so a long session keeps the sine's argument small; a day divides every pulse.
+    this.clockMs = (this.clockMs + deltaMs) % 86_400_000;
+    const frame: FleetFrame = {
+      ships: [],
+      rings: [],
+      grunts: [],
+      poofs: [],
+      clockMs: moving ? this.clockMs : null,
+    };
 
     const seen = new Map<number, { ship: Ship; x: number; y: number; heading: number }>();
     for (const ship of fleet?.ships ?? raidShips(state)) {
@@ -442,7 +454,12 @@ export class FleetLayer {
       this.place(view, art, style, s);
       if (s.hit !== null) this.drawHit(view, s.x, s.y, s.hit, look.hull);
     }
-    for (const g of frame.grunts) this.placeGrunt(view, art, style, g);
+    const ring = look.grunt.ring;
+    const glow =
+      frame.clockMs === null
+        ? ring.alpha
+        : ring.alpha + ring.pulse * Math.sin((frame.clockMs / ring.pulseMs) * Math.PI * 2);
+    for (const g of frame.grunts) this.placeGrunt(view, art, style, g, glow);
     for (const poof of frame.poofs) {
       this.air.disc(
         tileX(view, poof.x),
@@ -471,6 +488,8 @@ export class FleetLayer {
     art: ArtConfig,
     style: FleetLook | undefined,
     g: GruntMark,
+    /** The ring's opacity this frame, its pulse in it. */
+    glow: number,
   ): void {
     const tile = view.tile;
     const pose = g.smashing ? 'smash' : 'stand';
@@ -489,6 +508,15 @@ export class FleetLayer {
       tile * 0.22,
       SHADOW,
       0.2 * g.alpha,
+    );
+    // Its ring on the ground under it, every style alike, so it is seen on any board (co-op
+    // session, 2026-12-05). Centred on its tile, not lifted with its hop.
+    const ring = this.book.get('grunt:ring', tile, (d) => drawGruntRing(d, tile, art));
+    this.ships.place(
+      ring,
+      this.snap(view, style, tileX(view, g.x), view.originX),
+      this.snap(view, style, tileY(view, g.y + g.bob), view.originY),
+      { alpha: Math.max(0, Math.min(1, glow)) * g.alpha },
     );
     this.ships.place(
       body,
@@ -680,6 +708,20 @@ export function drawShip(g: Graphics, tile: number, art: ArtConfig, kind: ShipKi
       g.fill({ color: 0x7a1e1e });
     }
   }
+}
+
+/**
+ * The ring under every grunt, centred on the origin: the enemy's colour over a dark edge a little
+ * wider, so it reads on light boards and dark ones alike.
+ */
+export function drawGruntRing(g: Graphics, tile: number, art: ArtConfig): void {
+  const ring = art.campaign.grunt.ring;
+  const radius = tile * ring.radiusTiles;
+  const width = Math.max(1, tile * ring.widthTiles);
+  g.circle(0, 0, radius);
+  g.stroke({ color: hex(ring.edge), width: width + 2, alpha: 0.55 });
+  g.circle(0, 0, radius);
+  g.stroke({ color: hex(ring.colour), width });
 }
 
 /**

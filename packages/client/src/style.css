@@ -3882,70 +3882,73 @@ body.reduced-motion .connection-overlay .blocks i {
   }
 }
 
-/* A battle royale's pause before a battle (royale/royaleHud.ts): whom it brings, each in their
-   colour there and with their rank, faded in and out by the compositor. */
-.royale-card {
-  position: fixed;
-  left: 0.9rem;
-  top: calc(64px + 7.2rem);
-  z-index: 6;
-  min-width: 16rem;
-  padding: 0.9rem 1.3rem 1rem;
-  border: 1px solid var(--edge);
-  background: rgb(10 10 18 / 88%);
-  color: var(--ink, #fff);
-  opacity: 0;
-  transform: translateX(-0.6rem);
-  transition:
-    opacity 380ms ease-out,
-    transform 380ms ease-out;
-  pointer-events: none;
-}
-
-.royale-card.shown {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.royale-card[hidden] {
-  display: none;
-}
-
-.royale-card h3 {
-  margin: 0 0 0.6rem;
-  font-size: 17px;
-  letter-spacing: 0.06em;
-}
-
-.royale-card ul {
-  display: grid;
-  gap: 0.3rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.royale-card li {
-  display: grid;
-  grid-template-columns: 0.8rem 1fr auto;
-  gap: 0.6rem;
+/* A battle royale's banners over the islands (royale/royaleTags.ts): as a battlefield comes in,
+   each player's name in their colour there, their rank and whether a person, a bot or the
+   archnemesis plays the island; faded in, held until the battle begins, then gone quickly. Hung
+   from their bottom middle, as the team tags are. */
+.royale-tag {
+  position: absolute;
+  display: flex;
   align-items: center;
-  font-size: 14px;
+  gap: 0.4rem;
+  transform: translate(-50%, -100%);
+  padding: 0.2rem 0.7rem;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  background: rgb(8 12 24 / 82%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+  color: #f4f6ff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: royale-tag-in 250ms ease-out;
+  transition: opacity 250ms ease-in;
 }
 
-.royale-card li i {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 2px;
+.royale-tag.gone {
+  opacity: 0;
 }
 
-.royale-card li b {
-  color: var(--muted);
-  font-weight: 500;
+.royale-tag.you {
+  background: rgb(30 34 52 / 92%);
 }
 
-.royale-card li.nemesis span {
+.royale-tag svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+.royale-tag .bot-badge {
+  margin: 0;
+}
+
+.royale-tag.nemesis svg {
   color: #e0a6ff;
+}
+
+.royale-tag b {
+  color: #c9cde0;
+  font-weight: 700;
+}
+
+@keyframes royale-tag-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royale-tag {
+    animation: none;
+    transition: none;
+  }
+}
+
+body.reduced-motion .royale-tag {
+  animation: none;
+  transition: none;
 }
 
 /* A battle royale's lobby (royale/royaleLobby.ts): the tournament setup's panel, its settings in a
@@ -3964,8 +3967,7 @@ body.reduced-motion .connection-overlay .blocks i {
 
 /* A battle royale's standings (royale/royaleHud.ts): a line in the bar after the round, red
    where the player stands below the cut line — a panel below the bar covered the top-left island
-   (the test, 2026-12-07); its details on the card before each battle; its end in the middle, in
-   place of a match's summary. */
+   (the test, 2026-12-07); its end in the middle, in place of a match's summary. */
 .royale-line {
   margin-left: 0.75rem;
   color: var(--hud-ink);
@@ -3974,28 +3976,6 @@ body.reduced-motion .connection-overlay .blocks i {
 }
 
 .royale-line.royale-danger {
-  color: #ff6b5e;
-}
-
-.royale-details {
-  display: grid;
-  gap: 0.2rem;
-  margin-top: 0.7rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--edge);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.royale-details p {
-  margin: 0;
-}
-
-.royale-details .royale-nemesis {
-  color: #e0a6ff;
-}
-
-.royale-details .royale-danger {
   color: #ff6b5e;
 }
 
@@ -12685,7 +12665,8 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   font-variant-numeric: tabular-nums;
 }
 
-.campaign-fleet li svg.ship {
+.campaign-fleet li svg.ship,
+.campaign-fleet li.reinforced svg {
   width: 22px;
   height: 22px;
   flex: none;

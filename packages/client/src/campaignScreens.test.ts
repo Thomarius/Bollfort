@@ -1,4 +1,5 @@
 import {
+  defaultArtConfig,
   defaultCampaignConfig as config,
   variantKind,
   type TowerVariant,
@@ -127,14 +128,17 @@ describe('the campaign screens', () => {
     expect(markup).not.toContain('Transports');
     expect(markup).toContain('and another frost ship every 5 rounds');
     expect(markup).toContain('id="campaign-map"');
-    expect(markup).not.toContain('one hit more');
+    expect(markup).not.toContain('Reinforced ships');
     // The last level is the final battle.
     let save = campaign();
     for (let stage = 0; stage < 5; stage++) save = recordLevel(config, save, outcome(true, 0), NOW);
     const final = introMarkup(config, save, 'island', [], null);
     expect(final).toContain('The final battle');
-    // From level 4 on, every ship takes one hit more, and the intro says so.
-    expect(final).toContain('From this level on every ship takes one hit more.');
+    // From level 4 on, every ship takes one hit more, and the intro says so in a row of the fleet's
+    // own, as each kind of ship has (co-op session, 2026-12-05).
+    expect(final).toMatch(
+      /<li class="reinforced" data-tip="From this level on every ship takes one hit more\.">.*<span>Reinforced ships<\/span><b>\+1 toughness<\/b><\/li>/,
+    );
   });
 
   it('tell a level’s end and lead on: the next level, the level again, or the campaign’s end', () => {
@@ -465,5 +469,32 @@ describe("the campaign's graph (CAMPAIGN §14.1)", () => {
     expect(tips(teamHtml)).toEqual([1, 1]);
     expect(teamHtml).toContain('Ada: ');
     expect(teamHtml).toContain('Bo: …');
+    // A player a line, the tip's lines kept (co-op session, 2026-12-05).
+    expect(teamHtml).toMatch(/data-tip="Ada: [^"]*\nBo: …" data-tip-lines/);
+  });
+
+  it("marks each player's upgrade in the colour they chose, not their number's", () => {
+    const base = campaign('normal', 'colours');
+    const team = {
+      ...base,
+      players: [{ name: 'Ada', colour: 5 }, { name: 'Bo' }],
+      carry: {
+        ...base.carry,
+        upgrades: [['shotSpeed' as UpgradeKind], ['firstHit' as UpgradeKind]],
+      },
+    };
+    const art = defaultArtConfig.players;
+    const marks = (html: string): string[] =>
+      [...html.matchAll(/class="path-upgrade" style="color:([^"]+)"/g)].map((m) => m[1]!);
+    // The save's colour where it has one, the number's where it has none.
+    expect(marks(campaignGraphMarkup(config, team)).slice(0, 2)).toEqual([
+      art[5]!.base,
+      art[1]!.base,
+    ]);
+    // The room's seats over the save's.
+    expect(marks(campaignGraphMarkup(config, team, [2, 7])).slice(0, 2)).toEqual([
+      art[2]!.base,
+      art[7]!.base,
+    ]);
   });
 });

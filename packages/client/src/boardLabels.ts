@@ -3,6 +3,11 @@ import type { BannerKind } from './banners.js';
 import { t } from './i18n.js';
 import { type PlayerShape } from '@bollfort/config';
 
+import { botBadge } from './botBadge.js';
+import { playersIcon } from './campaignIcons.js';
+import { AWARD_ICONS } from './icons.js';
+import type { RoyaleTag } from './royale/royaleTags.js';
+
 /**
  * What the HUD stands over the board, kept across frames rather than rebuilt so its
  * animations survive: the "You are here" marker, the team tags, the big timer, the ready
@@ -112,6 +117,62 @@ export class BoardLabels {
       setStyle(node, 'borderColor', tag.colour);
       setStyle(node, 'left', `${x}px`);
       setStyle(node, 'top', `${Math.max(tag.y, bar + high + margin)}px`);
+    });
+  }
+
+  /** A battle royale's banners over the islands, by player, kept so their entrance plays once. */
+  private royaleTags = new Map<number, HTMLElement>();
+
+  /**
+   * A battle royale's banners over the islands of a battlefield (`royale/royaleTags.ts`), placed
+   * every frame as the camera pulls out; those no longer wanted fade and are removed (the
+   * stylesheet's `.gone`, a quarter second, none under reduced motion).
+   */
+  showRoyaleTags(tags: readonly (RoyaleTag & { colour: string; x: number; y: number })[]): void {
+    const wanted = new Set(tags.map((tag) => tag.player));
+    for (const [player, node] of this.royaleTags) {
+      if (wanted.has(player)) continue;
+      this.royaleTags.delete(player);
+      node.classList.add('gone');
+      const remove = (): void => node.remove();
+      node.addEventListener('transitionend', remove, { once: true });
+      // Removed in any case: no transition runs under reduced motion, nor on a hidden page.
+      setTimeout(remove, 400);
+    }
+    if (tags.length === 0) return;
+    const nodes = tags.map((tag) => {
+      let node = this.royaleTags.get(tag.player);
+      if (node === undefined) {
+        node = document.createElement('div');
+        node.className = `royale-tag ${tag.kind}${tag.you ? ' you' : ''}`;
+        const icon =
+          tag.kind === 'nemesis'
+            ? (AWARD_ICONS.nemesis ?? '')
+            : tag.kind === 'bot'
+              ? botBadge()
+              : playersIcon(1);
+        const name = document.createElement('span');
+        name.textContent = tag.you ? t('hud.you') : tag.name;
+        node.innerHTML = icon;
+        node.append(name);
+        if (tag.rank !== null) {
+          const rank = document.createElement('b');
+          rank.textContent = t('royale.rankShort', { rank: tag.rank });
+          node.append(rank);
+        }
+        this.bannerRoot.append(node);
+        this.royaleTags.set(tag.player, node);
+      }
+      return node;
+    });
+    // Not kept on screen as the team tags are: each moves with its island as the camera pulls
+    // out, those of islands still out of sight coming in with them rather than piled at the edge.
+    // Seen whole, every island's top is on screen and below the bar.
+    tags.forEach((tag, k) => {
+      const node = nodes[k] as HTMLElement;
+      setStyle(node, 'borderColor', tag.colour);
+      setStyle(node, 'left', `${tag.x}px`);
+      setStyle(node, 'top', `${tag.y}px`);
     });
   }
 

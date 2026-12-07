@@ -1539,7 +1539,20 @@
     "sails": { "raider": "#f4f1e8", "transport": "#d9a531", "frostship": "#8fd3f0" },
     "lengths": { "raider": 1, "transport": 1.1, "frostship": 1.2 },
     "wake": "#e8f4ff",
-    "grunt": { "tunic": "#7a1e1e", "skin": "#e0b48a", "club": "#5a3b22" },
+    "grunt": {
+      "tunic": "#7a1e1e",
+      "skin": "#e0b48a",
+      "club": "#5a3b22",
+      "ring": {
+        "colour": "#ff5a3c",
+        "edge": "#1a0a06",
+        "radiusTiles": 0.46,
+        "widthTiles": 0.08,
+        "alpha": 0.75,
+        "pulse": 0.2,
+        "pulseMs": 1600
+      }
+    },
     "fadeMs": 800,
     "retreatMs": 4000,
     "mine": { "scale": 0.6, "bobTiles": 0.06, "bobMs": 2400 }
