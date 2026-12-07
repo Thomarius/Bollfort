@@ -506,6 +506,21 @@ No islands are animated apart.
   players, rounded up, as many as the host's spare cores allow** — on this machine 3 on the server,
   2 offline beside the page and the rooms' worker, short only above 32 players.
 
+  **W2, the pool's core** (2026-12-07, `server/src/royaleBots/`): the room speaks to its bots
+  through one interface (`RoyaleBots`): on its own thread (`LocalBots`, one budget as before, or
+  K as the harness's split) or in a pool of workers (`PooledBots`). **A worker follows only its
+  boards**, as a page follows its one, rather than holding the whole game: each board's snapshot
+  as it is dealt (`RoyaleBoards`), then what the room applied on it after the bots, applied and
+  stepped (`RoyaleBotWorker`), so the coordinator, the regrouping and the pages' readiness stay
+  on the room. Its answer for a tick is sent as the tick before is stepped, so it thinks while
+  the room waits; a tick waits for every answer. Whom the bots play is fixed for the next tick
+  as one is stepped, the grace counted down there. A worker failing, its hashes (every 30 ticks)
+  not the room's, or an action of its refused, has its boards' bots taken onto the room's thread
+  from the next tick, new bots on the room's budget. Checked: two workers in this thread
+  (`inProcessTransport`, every message structured-cloned) take the very actions on every tick of
+  two rounds of eight bots that the room's thread does on the same split — boards formed, split
+  and taken down — and the room's whole game, people dropping and coming back, plays with them.
+
 - **BR8 — the users' play.**
 
 ## 8. Left for later

@@ -9,14 +9,7 @@ import {
   MAX_LEVEL,
   offeredVariants,
 } from '@bollfort/config';
-import {
-  Bot,
-  PlanningSlots,
-  botName,
-  dealPersonalities,
-  drawnSpecial,
-  takeBotTurns,
-} from '@bollfort/ai';
+import { botName, dealPersonalities, drawnSpecial } from '@bollfort/ai';
 import {
   ActionSchema,
   HASH_EVERY_TICKS,
@@ -31,6 +24,7 @@ import { Royale, type Board } from '@bollfort/royale';
 import { Rng, applyAction, hashMatchState, streamFor, type Action } from '@bollfort/sim';
 
 import type { Connection, RoomEnd, RoomStanding } from './room.js';
+import { LocalBots, PooledBots, type BotTransport, type RoyaleBots } from './royaleBots/driver.js';
 
 /**
  * A person at a battle royale's table. Bots have no seat: they are the game's entrants beyond the
@@ -59,6 +53,11 @@ export interface RoyaleRoomOptions {
   royale: RoyaleConfig;
   seed?: number;
   public?: boolean;
+  /**
+   * The bots' workers for a game of this many players (BR7): none, or no option, keeps every bot
+   * on the room's thread on `royale.planning`'s one budget.
+   */
+  botWorkers?: (players: number) => BotTransport[];
 }
 
 /**
@@ -93,9 +92,8 @@ export class RoyaleRoom {
   private game: Royale | null = null;
   /** The message every page lays its boards out by; `you` set for each connection. */
   private gameMessage: Extract<ServerMessage, { type: 'royale' }> | null = null;
-  /** Each board's bots, one a seat, and the stream they draw from. */
-  private readonly tables = new Map<number, { bots: Bot[]; rng: Rng }>();
-  private slots: PlanningSlots | null = null;
+  /** Who thinks for the bots: the room's thread, or its workers. */
+  private bots: RoyaleBots | null = null;
   /** Each player's bot: level and personality, the people's too, for a drop. */
   private setups: { level: number; personality: Personality }[] = [];
   private pending: { seat: RoyaleSeat; action: Action }[] = [];
@@ -138,6 +136,14 @@ export class RoyaleRoom {
     return this.idle;
   }
 
+  /** What went wrong with the bots' workers, their boards' bots taken onto the room's thread. */
+  get botFailures(): readonly string[] {
+    return this.bots?.failures ?? this.failuresKept;
+  }
+
+  /** The failures, kept once the bots are let go at the game's end. */
+  private failuresKept: readonly string[] = [];
+
   /** The coordinator, for tests. */
   get royale(): Royale | null {
     return this.game;
@@ -146,6 +152,7 @@ export class RoyaleRoom {
   end(why: RoomEnd = 'host_left'): void {
     if (this.over) return;
     this.over = true;
+    this.disposeBots();
     const message = why === 'host_left' ? 'the host has left' : 'the server has closed';
     for (const seat of this.seats) {
       const connection = seat.connection;
@@ -401,9 +408,7 @@ export class RoyaleRoom {
       you: 0,
       nemesis,
     };
-    const { plansPerTick, stepsPerTick } = this.options.royale.planning;
-    this.slots = new PlanningSlots(plansPerTick, stepsPerTick);
-    for (const board of game.boards) this.seat(board);
+    this.bots = this.makeBots(game, this.gameMessage);
 
     this.broadcastLobby();
     for (const seat of this.seats) {
@@ -429,21 +434,32 @@ export class RoyaleRoom {
     );
   }
 
-  /** A board's bots, every seat's: a bot covers a person who drops. */
-  private seat(board: Board): void {
-    const slots = this.slots as PlanningSlots;
-    this.tables.set(board.id, {
-      rng: streamFor(this.seed, `royale-bots:${board.id}`),
-      bots: board.members.map(
-        (id, playerId) =>
-          new Bot(
-            playerId,
-            this.setups[id] as { level: number; personality: Personality },
-            this.options.ai,
-            slots,
-          ),
-      ),
-    });
+  /** A board's bots, every seat's (a bot covers a person who drops), and who thinks for them. */
+  private makeBots(game: Royale, message: Extract<ServerMessage, { type: 'royale' }>): RoyaleBots {
+    const botsGame = { seed: this.seed, ai: this.options.ai, setups: this.setups };
+    const budget = this.options.royale.planning;
+    const transports = this.options.botWorkers?.(game.players.length) ?? [];
+    if (transports.length > 0) {
+      return new PooledBots(
+        game,
+        message,
+        botsGame,
+        { worker: budget, room: budget },
+        transports,
+        this.botPlayed(),
+      );
+    }
+    const bots = new LocalBots(botsGame, budget, this.botPlayed());
+    for (const board of game.boards) bots.hold(board);
+    return bots;
+  }
+
+  /** The players bots play on the coming tick. */
+  private botPlayed(): Set<number> {
+    const played = new Set<number>();
+    const count = this.game?.players.length ?? 0;
+    for (let id = 0; id < count; id++) if (this.botPlays(id)) played.add(id);
+    return played;
   }
 
   /** Who plays a game's player: their person while here, or within the grace; else their bot. */
@@ -458,36 +474,37 @@ export class RoyaleRoom {
     const game = this.game;
     if (this.over || game === null || game.finished) return;
     const tickMs = 1000 / this.options.ruleset.tickRateHz;
-    this.accumulatorMs += Math.min(elapsedMs, 1000);
+    // At most a second owed: a room held up by its bots' workers catches up, but not for ever.
+    this.accumulatorMs = Math.min(this.accumulatorMs + elapsedMs, 1000);
     while (this.accumulatorMs >= tickMs && !game.finished) {
+      // A tick waits for its bots' actions from the workers, the time owed kept for it.
+      if (this.bots?.ready() === false) break;
       this.accumulatorMs -= tickMs;
       this.tick(game);
     }
+    if (game.finished) this.disposeBots();
+  }
+
+  private disposeBots(): void {
+    if (this.bots !== null) this.failuresKept = [...this.bots.failures];
+    this.bots?.dispose();
+    this.bots = null;
   }
 
   private tick(game: Royale): void {
-    for (const seat of this.seats) {
-      if (seat.connection === null && seat.graceTicks > 0) seat.graceTicks--;
-    }
-    const applied = new Map<number, Action[]>();
-    for (const board of game.boards) {
-      const table = this.tables.get(board.id);
-      const actions: Action[] = [];
-      applied.set(board.id, actions);
-      if (table === undefined) continue;
-      for (const { action, rejection } of takeBotTurns(board.state, table.rng, (p) =>
-        this.botPlays(board.members[p] as number) ? table.bots[p] : null,
-      )) {
-        if (rejection === null) actions.push(action);
-      }
-    }
+    const bots = this.bots as RoyaleBots;
+    // The bots first, as they were told whom they play on this tick; then the people.
+    const applied = bots.take(game);
+    const people = new Map<number, Action[]>();
     for (const { seat, action } of this.pending) {
       const where = game.seatOf(seat.playerId);
       if (where === null || seat.connection === null) continue;
       const own = { ...action, player: where.seat };
       const rejection = applyAction(where.board.state, own);
-      if (rejection === null) applied.get(where.board.id)?.push(own);
-      else seat.connection.send({ type: 'rejected', action: own, reason: rejection });
+      if (rejection === null) {
+        const id = where.board.id;
+        people.set(id, [...(people.get(id) ?? []), own]);
+      } else seat.connection.send({ type: 'rejected', action: own, reason: rejection });
     }
     this.pending = [];
 
@@ -498,16 +515,18 @@ export class RoyaleRoom {
       const commit: ServerMessage = {
         type: 'commit',
         tick,
-        actions: applied.get(board.id) ?? [],
+        actions: [...(applied.get(board.id) ?? []), ...(people.get(board.id) ?? [])],
       };
       if (tick % HASH_EVERY_TICKS === 0) commit.hash = hashMatchState(board.state);
       this.sendTo(board.members, commit);
     }
-    for (const id of result.removed) this.tables.delete(id);
-    for (const board of result.added) {
-      this.seat(board);
-      this.sendTo(board.members, this.boardMessage(board));
+    for (const board of result.added) this.sendTo(board.members, this.boardMessage(board));
+    // The grace counted down here rather than as the next tick begins, for whom the bots play on
+    // it to be fixed now, the workers thinking on it before it comes.
+    for (const seat of this.seats) {
+      if (seat.connection === null && seat.graceTicks > 0) seat.graceTicks--;
     }
+    bots.stepped(game, people, result, this.botPlayed());
     if (result.resolved !== null || game.finished) this.broadcast(this.standings());
   }
 

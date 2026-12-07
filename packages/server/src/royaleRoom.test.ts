@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { Connection } from './room.js';
 import { RoomManager } from './rooms.js';
+import { RoyaleBotWorker } from './royaleBots/botWorker.js';
+import { inProcessTransport, type BotTransport } from './royaleBots/driver.js';
 import { RoyaleRoom } from './royaleRoom.js';
 
 /**
@@ -79,8 +81,13 @@ const SMALL: RoyaleConfig = {
   room: { ...defaultConfigBundle.royale.room, players: 6, levels: { min: 4, max: 6 } },
 };
 
-function royaleRoom(royale: RoyaleConfig = SMALL, seed = 5): RoyaleRoom {
+function royaleRoom(
+  royale: RoyaleConfig = SMALL,
+  seed = 5,
+  botWorkers?: (players: number) => BotTransport[],
+): RoyaleRoom {
   return new RoyaleRoom({
+    ...(botWorkers === undefined ? {} : { botWorkers }),
     code: 'ROYAL1',
     ruleset: defaultConfigBundle.ruleset,
     terrain: defaultConfigBundle.terrain,
@@ -207,69 +214,84 @@ describe('a battle royale outliving its host (the test, 2026-12-07)', () => {
   });
 });
 
+/** Two bots' workers in this thread, as the pool's real ones would answer (BR7). */
+const twoWorkers = (): BotTransport[] =>
+  [0, 1].map(() => {
+    const worker = new RoyaleBotWorker();
+    return inProcessTransport((m) => worker.handle(m));
+  });
+
 describe('a battle royale in a room', () => {
-  it("sends each page its own board and that board's commits, and plays to a winner", () => {
-    const room = royaleRoom();
-    const ada = new RoyaleClient('a');
-    const bo = new RoyaleClient('b');
-    room.join(ada, 'Ada');
-    room.join(bo, 'Bo');
-    room.handle(bo, { type: 'ready', ready: true });
-    room.handle(ada, { type: 'start' });
-    expect(room.started).toBe(true);
+  it.each([
+    ['on the room’s thread', undefined],
+    ['with bots’ workers', twoWorkers],
+  ])(
+    "sends each page its own board and that board's commits, and plays to a winner, %s",
+    (_, workers) => {
+      const room = royaleRoom(SMALL, 5, workers);
+      const ada = new RoyaleClient('a');
+      const bo = new RoyaleClient('b');
+      room.join(ada, 'Ada');
+      room.join(bo, 'Bo');
+      room.handle(bo, { type: 'ready', ready: true });
+      room.handle(ada, { type: 'start' });
+      expect(room.started).toBe(true);
 
-    for (const client of [ada, bo]) {
-      const game = last(client, 'royale');
-      expect(game?.players.map((p) => p.isBot)).toEqual([false, false, true, true, true, true]);
-      expect(game?.you).toBe(client.playerId);
-      const board = last(client, 'board');
-      expect(board).toMatchObject({ kind: 'home', members: [client.playerId] });
-    }
-
-    // Each drops at once and their bot plays for them after the grace; Bo comes back in round 2
-    // and is caught up: the game, the standings, their board as it stands.
-    room.leave(ada);
-    room.leave(bo);
-    let back: RoyaleClient | null = null;
-    const boards = new Set<string>();
-    playOut(room, () => {
-      const game = room.royale;
-      if (back === null && game !== null && game.round >= 2 && game.seatOf(1) !== null) {
-        back = new RoyaleClient('b2');
-        expect(room.join(back, 'Bo', bo.token)).toBe(1);
-        expect(back.received.map((m) => m.type)).toEqual([
-          'welcome',
-          'royale',
-          'standings',
-          'board',
-        ]);
+      for (const client of [ada, bo]) {
+        const game = last(client, 'royale');
+        expect(game?.players.map((p) => p.isBot)).toEqual([false, false, true, true, true, true]);
+        expect(game?.you).toBe(client.playerId);
+        const board = last(client, 'board');
+        expect(board).toMatchObject({ kind: 'home', members: [client.playerId] });
       }
-      // Whatever board the page is on is the server's, hash for hash.
-      if (back !== null && back.state !== null && game !== null) {
-        const where = game.seatOf(1);
-        if (where !== null && where.board.id === back.board) {
-          boards.add(`${where.board.kind}:${where.board.id}`);
-          expect(hashMatchState(back.state)).toBe(hashMatchState(where.board.state));
+
+      // Each drops at once and their bot plays for them after the grace; Bo comes back in round 2
+      // and is caught up: the game, the standings, their board as it stands.
+      room.leave(ada);
+      room.leave(bo);
+      let back: RoyaleClient | null = null;
+      const boards = new Set<string>();
+      playOut(room, () => {
+        const game = room.royale;
+        if (back === null && game !== null && game.round >= 2 && game.seatOf(1) !== null) {
+          back = new RoyaleClient('b2');
+          expect(room.join(back, 'Bo', bo.token)).toBe(1);
+          expect(back.received.map((m) => m.type)).toEqual([
+            'welcome',
+            'royale',
+            'standings',
+            'board',
+          ]);
         }
-      }
-    });
+        // Whatever board the page is on is the server's, hash for hash.
+        if (back !== null && back.state !== null && game !== null) {
+          const where = game.seatOf(1);
+          if (where !== null && where.board.id === back.board) {
+            boards.add(`${where.board.kind}:${where.board.id}`);
+            expect(hashMatchState(back.state)).toBe(hashMatchState(where.board.state));
+          }
+        }
+      });
 
-    expect(room.finished).toBe(true);
-    const returned = back as RoyaleClient | null;
-    expect(returned).not.toBeNull();
-    if (returned === null) return;
-    expect(returned.desyncs).toEqual([]);
-    expect(returned.gaps).toEqual([]);
-    expect(returned.refused).toEqual([]);
-    // Moved between boards both ways while back, unless out at once.
-    const end = last(returned, 'standings');
-    expect(end?.winner).not.toBeNull();
-    expect(end?.players.filter((p) => p.place === 1)).toHaveLength(1);
-    expect(end?.players.map((p) => p.place).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
-      1, 2, 3, 4, 5, 6,
-    ]);
-    if (end?.players[1]?.out?.round !== 2) expect(boards.size).toBeGreaterThan(1);
-  }, 180_000);
+      expect(room.finished).toBe(true);
+      const returned = back as RoyaleClient | null;
+      expect(returned).not.toBeNull();
+      if (returned === null) return;
+      expect(returned.desyncs).toEqual([]);
+      expect(returned.gaps).toEqual([]);
+      expect(returned.refused).toEqual([]);
+      // Moved between boards both ways while back, unless out at once.
+      const end = last(returned, 'standings');
+      expect(end?.winner).not.toBeNull();
+      expect(end?.players.filter((p) => p.place === 1)).toHaveLength(1);
+      expect(end?.players.map((p) => p.place).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
+        1, 2, 3, 4, 5, 6,
+      ]);
+      if (end?.players[1]?.out?.round !== 2) expect(boards.size).toBeGreaterThan(1);
+      expect(room.botFailures).toEqual([]);
+    },
+    180_000,
+  );
 
   it("takes a person's moves on the board they are on, as that board's player", () => {
     const room = royaleRoom();
