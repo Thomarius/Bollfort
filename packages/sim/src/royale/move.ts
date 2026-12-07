@@ -161,6 +161,11 @@ export interface BoardSeat {
   name: string;
   isBot: boolean;
   special: TowerVariant | null;
+  /**
+   * The seat's team on this board, counted from 0 in the order teams first sit; absent, a team of
+   * its own (Solo, where the seat's index is its team).
+   */
+  team?: number;
 }
 
 export interface BoardOptions {
@@ -177,6 +182,8 @@ export interface BoardOptions {
   phase: Phase;
   pendingPhase: Phase | null;
   phaseEndTick: number;
+  /** Duos' grids, a team's islands side by side (BATTLE_ROYALE §8.2). */
+  duos?: boolean;
 }
 
 /**
@@ -191,6 +198,7 @@ export function buildBoard(options: BoardOptions): MatchState {
     options.royale,
     options.island,
     options.seats.map((s) => s.orientation),
+    options.duos === true,
   );
   const state = createMatch({
     seed: options.seed,
@@ -199,7 +207,7 @@ export function buildBoard(options: BoardOptions): MatchState {
     players: options.seats.map((seat, i) => ({
       name: seat.carry?.name ?? seat.name,
       isBot: seat.carry?.isBot ?? seat.isBot,
-      team: i,
+      team: seat.team ?? i,
       special: seat.carry?.special ?? seat.special,
     })),
     terrain,

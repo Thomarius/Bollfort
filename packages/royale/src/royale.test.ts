@@ -1,9 +1,9 @@
 import { Bot, PlanningSlots, takeBotTurns } from '@bollfort/ai';
-import { defaultConfigBundle, defaultRoyale } from '@bollfort/config';
+import { BALANCED, defaultConfigBundle, defaultRoyale } from '@bollfort/config';
 import { streamFor } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
-import { Royale, type Board } from './royale.js';
+import { Royale, type Board, type RoyaleEntrant } from './royale.js';
 import { battlefieldSizes, cutTarget, group, rank } from './rules.js';
 
 describe('the cut', () => {
@@ -83,18 +83,22 @@ describe('the grouping', () => {
   });
 });
 
-/** A whole game of bots, every move checked. */
-function playGame(seed: number): Royale {
-  const players = 6;
+/**
+ * A whole game of bots, every move checked; `watch` sees each step. Solo, six on battlefields of
+ * three; Duos, four teams on battlefields of up to three, the team labels given out of order.
+ */
+function playGame(seed: number, duos = false, watch?: (royale: Royale) => void): Royale {
+  const players = duos ? 8 : 6;
   const royale = new Royale({
     seed,
     ruleset: defaultConfigBundle.ruleset,
     terrainConfig: defaultConfigBundle.terrain,
-    royale: { ...defaultRoyale, battlefieldMax: 3, graceRounds: 1 },
+    royale: { ...defaultRoyale, battlefieldMax: duos ? 6 : 3, graceRounds: 1 },
     entrants: Array.from({ length: players }, (_, i) => ({
       name: `b${i}`,
       isBot: true,
       special: null,
+      ...(duos ? { team: [7, 3, 7, 5, 3, 9, 5, 9][i] as number } : {}),
     })),
     checkMoves: true,
   });
@@ -103,7 +107,19 @@ function playGame(seed: number): Royale {
     const slots = new PlanningSlots();
     tables.set(
       board.id,
-      board.members.map((_, p) => new Bot(p, undefined, undefined, slots, { plansAhead: false })),
+      board.members.map(
+        (id, p) =>
+          // In Duos a team's second a Level 1, so that partners go out alone.
+          new Bot(
+            p,
+            duos && id % 2 === 1 ? { level: 1, personality: BALANCED } : undefined,
+            undefined,
+            slots,
+            {
+              plansAhead: false,
+            },
+          ),
+      ),
     );
   };
   royale.boards.forEach(seat);
@@ -120,6 +136,7 @@ function playGame(seed: number): Royale {
     if (fields.length > 0) expect(fields.map((b) => b.members)).toEqual(planned);
     result.removed.forEach((id) => tables.delete(id));
     result.added.forEach(seat);
+    watch?.(royale);
   }
   return royale;
 }
@@ -136,4 +153,88 @@ describe('a battle royale of bots', () => {
     expect(royale.round).toBeGreaterThan(1);
     expect(playGame(3).hash).toBe(royale.hash);
   }, 120_000);
+});
+
+describe('a battle royale of duos', () => {
+  it('needs every entrant in a team of two, or none', () => {
+    const entrant = (team?: number): RoyaleEntrant => ({
+      name: 'b',
+      isBot: true,
+      special: null,
+      ...(team === undefined ? {} : { team }),
+    });
+    const game = (entrants: RoyaleEntrant[]): Royale =>
+      new Royale({
+        seed: 1,
+        ruleset: defaultConfigBundle.ruleset,
+        terrainConfig: defaultConfigBundle.terrain,
+        royale: defaultRoyale,
+        entrants,
+      });
+    expect(() => game([entrant(0), entrant(0), entrant(1), entrant()])).toThrow();
+    expect(() => game([entrant(0), entrant(0), entrant(1)])).toThrow();
+    expect(() => game([entrant(0), entrant(0)])).toThrow();
+    const two = game([entrant(4), entrant(2), entrant(2), entrant(4)]);
+    expect(two.teams.map((t) => t.members)).toEqual([
+      [0, 3],
+      [1, 2],
+    ]);
+    // Each team's own board, the pair on it.
+    expect(two.boards.map((b) => b.members)).toEqual([
+      [0, 3],
+      [1, 2],
+    ]);
+  });
+
+  it('plays to one winning team, pairs together on every board, out partners carried along', () => {
+    let loneSeen = false;
+    const royale = playGame(2, true, (game) => {
+      for (const board of game.boards) {
+        // Every board holds whole teams, side by side, in the team's order.
+        for (let seat = 0; seat < board.members.length; seat += 2) {
+          const team = game.teams[game.players[board.members[seat] as number]?.team as number];
+          expect(board.members.slice(seat, seat + 2)).toEqual(team?.members);
+          expect(board.state.players[seat]?.team).toBe(board.state.players[seat + 1]?.team);
+        }
+        if (board.kind === 'home') {
+          expect(board.members).toHaveLength(2);
+        } else {
+          expect(new Set(board.state.players.map((p) => p.team)).size).toBe(
+            board.members.length / 2,
+          );
+        }
+      }
+      // A team is on a board while it is in, both members; never once it is out.
+      for (const team of game.teams) {
+        const seated = team.members.map((id) => game.seatOf(id)?.board.id ?? null);
+        if (game.finished) continue;
+        if (team.out === null) {
+          expect(seated[0]).not.toBeNull();
+          expect(seated[1]).toBe(seated[0]);
+        } else {
+          expect(seated).toEqual([null, null]);
+        }
+        const outAlone = team.out === null && team.members.some((id) => game.players[id]?.out);
+        if (outAlone) {
+          loneSeen = true;
+          const id = team.members.find((m) => game.players[m]?.out) as number;
+          const at = game.seatOf(id) as { board: Board; seat: number };
+          expect(at.board.state.players[at.seat]?.eliminated).toBe(true);
+          expect(game.players[id]?.place).toBeNull();
+        }
+      }
+    });
+    expect(royale.finished).toBe(true);
+    // Places by team: both members a team's, the teams 1 to 4.
+    for (const team of royale.teams) {
+      expect(team.members.map((id) => royale.players[id]?.place)).toEqual([team.place, team.place]);
+    }
+    expect(royale.teams.map((t) => t.place).sort()).toEqual([1, 2, 3, 4]);
+    expect(royale.teams[royale.winningTeam as number]?.place).toBe(1);
+    expect(royale.teams[royale.winningTeam as number]?.members).toContain(royale.winner);
+    expect(royale.boards).toEqual([]);
+    expect(playGame(2, true).hash).toBe(royale.hash);
+    // The seed has a partner out alone, a Level 1, and the team playing on.
+    expect(loneSeen).toBe(true);
+  }, 180_000);
 });

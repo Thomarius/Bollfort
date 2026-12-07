@@ -16,8 +16,8 @@ a deliberate change.
 ## 1. The rules
 
 - **Players**: 16 and more, free for all; people and bots, empty seats filled by bots (§6.3). The
-  upper limit is set by the bots' load on the host (§5), first 32, then measured further. Teams are
-  later (§8).
+  upper limit is set by the bots' load on the host (§5), first 32, then measured further. Teams
+  of two, Duos, are §8.
 - **Sudden Death, no lives** (the user's, 2026-12-05): `elimination.continues` 0. A player who fails
   to seal a castle at a build phase's resolution is out.
 - **The cut**: after the opening rounds without one (`graceRounds`, 3 at first: in six Sudden Death
@@ -617,8 +617,110 @@ No islands are animated apart.
     the pause before a battle showed the end card over the strip until the standings next
     changed: it is given whom one watches too.
 
-## 8. Left for later
+## 8. Duos
 
-- **Teams**: teammates on the same battlefield, building together; pairs fit the grids of eight.
+Teams of two, designed with the user on 2026-12-07 and **approved**; being built, BRT1–BRT4 below.
+Teams of three or four would leave a battlefield of eight one team against another; pairs still
+put four teams together in many ways. Solo stays as it is, hash for hash.
+
+### 8.1 The rules
+
+- **Solo or Duos**, chosen as the game is set up and fixed for the room's whole life (§8.3).
+- **A team is two players**; a person without a person beside them is given a bot at the top of
+  the level range, the archnemesis a bot partner at the top of the range as in a tournament.
+- **A partner who fails to seal is out alone**, as a versus team member with the pool empty
+  (`teamOutTogether` false, protocol 55); the other plays on. **Out is out**: an out partner only
+  watches, as in every other mode (the user's) — never builds for the other.
+- **The out partner's island goes with the team**, its rubble on every board the team is laid on
+  — the duo's board and each battlefield — until both are out; then the team is laid nowhere, as a
+  player out in Solo.
+- **Team points, whole teams cut** (the user's, 2026-12-07): a team ranks by the sum of its
+  members' points over the game, **the out partner's banked points kept**, as a versus team's score
+  is counted; then the last round's, then a draw. So losing a partner costs half the income from
+  then on, not the team at once. Individual points would cut one of a healthy pair and turn duos
+  into a free-for-all with partners; living members' points only would cut a team as its partner
+  falls; an average would make a partner's loss free. **The cut counts teams**: `cutTarget` of the
+  teams who began the round, lowest teams out whole. Sudden Death takes a team only when both
+  have failed, so the cut does more of the work than in Solo.
+- **Winning**: the last team with anyone in; everyone out in the same round, the best of the teams
+  who began it. Both members take the team's place.
+
+### 8.2 The boards
+
+- **The duo's board in place of one's own**: the build and cannon phases on a board of the two
+  islands side by side (the user's: to see one's partner and help them build), the build still
+  isolated, a team at a time. A person may build wall on their partner's island
+  (`crossIslandBuild`, as versus); bots build on their own.
+- **The pair keeps its shape on every board**: the swap is unseen only because the camera holds
+  what the own board showed, so the partners sit side by side, at the same spacing, on every
+  battlefield too. Duos have grids of their own of horizontal pairs, `royale.duos.grids`: 2 across
+  for the duo's board; 4 as 2 × 2, a team a row; 6 as 4 across and 2 centred below; 8 as 4 × 2.
+  Islands are spaced evenly along a row, so a pair's offset is the same everywhere.
+- **Battlefields are dealt in teams**: at most `battlefieldMax / 2` teams, at least two, the
+  counts differing by one at most; `avoidRepeats` keeps apart the teams that met; the slots are
+  drawn a team at a time, a team's members in their order.
+
+### 8.3 The game's setup
+
+- **One menu button, then a small panel** (the user's): Battle Royale asks Solo or Duos — two large
+  choices, each a line saying what it is, and Back — and the lobby opens in that mode, fixed for
+  the room's life; to change it, leave and set up again. The last choice is marked next time. A
+  guest joining by a code or Find a game never sees the panel, so Find a game's list and the
+  lobby's head name the mode ("Battle Royale · Duos"). The host's remembered table is kept per mode.
+  `?royale=menu&duos=1` and `?royale=1&duos=1&players=16` skip the panel.
+- **The lobby in Duos**: players in steps of two, 4 to 64. Teams formed freely: each team with a
+  person in it a row of two slots; a click on a free slot moves one there, joining that team, a
+  click on an empty row leaves one's team. Teams of bots alone are not listed, a line counting
+  them. Naming bot partners may come later.
+
+### 8.4 The client
+
+The duo's board fitted to both islands, the veil's hole round both, the camera holding the pair
+through a swap; colours by `teamFamilies`, one's own team's family first; the standings, island
+banners and end screen by team ("3rd of 16 teams"). An out partner stays on the team's boards, so
+they watch their partner's side without spectating until both are out; spectating then as Solo.
+
+### 8.5 Work packages
+
+- **BRT1 — headless**: teams in the coordinator and its rules — the duo's boards, grouping in
+  teams, team points and the cut, places and the winner — the duo grids, and the harness's
+  `--duos`. Measured: a game's length, how often a lone survivor's team wins, every move checked;
+  versus and Solo hashes the same before and after.
+  **Done** (2026-12-07). `Royale` plays teams (`RoyaleEntrant.team`, `RoyaleTeam`, `winningTeam`):
+  a home board a team's, its two seats a board's team; battlefields dealt by `group` over teams,
+  `battlefieldMax / 2` a battlefield, `met` by team; `resolve` reads every seat, a partner who
+  failed out alone (`playerOut`), a team out whole and placed (`teamOut`), the cut and the end by
+  `standings`, the members' points summed. In `sim`, `buildBoard` takes each seat's team and the
+  duo grids (`royale.duos.grids`, validated: a grid for every even count, even columns, and
+  `battlefieldMax` 6 or more, as two teams a battlefield deal three as two and one, a battlefield
+  of one team that never begins); and a royale board holds before combat while it is **one
+  team's**, not one player's — the same for Solo. **Solo is unchanged**: Solo is a team a player,
+  and five bot games (16 of Levels 3–6, 12 of 4–7 with towers, every move checked) gave the same
+  hashes before and after. Tests: the duo grids' pairs at their own board's spacing at every count
+  (`battlefield.test.ts`), and a game of four duos, one of each a Level 1 so a partner goes out
+  alone, every move checked — pairs side by side on every board, an out partner seated with the
+  team and unplaced until it is out, places by team (`royale.test.ts`). **Measured**, 32 bots of
+  Levels 3–8 in duos (`--duos`):
+
+  | Games              | Rounds | Minutes | Out by failing / cut | Team level against place | Points a round |
+  | ------------------ | ------ | ------- | -------------------- | ------------------------ | -------------- |
+  | 6                  | 10.5   | 10.0    | 15.5 / 15.7          | −0.56                    | 169            |
+  | 3, towers, checked | 10.7   | 10.1    | 11.3 / 19.7          | −0.80                    | 192            |
+
+  As long as Solo's game of 32 (§1: 10.4–10.9 rounds). **Every winning team, nine of nine, had
+  lost a member**, and 4–8 teams a game played on alone: in three of the six the partner fell in
+  the last round or two, among the last teams, every one of them short by then; in the other three
+  the winners played alone from round 6 or 7 among six to nine teams and outlasted whole ones. A
+  partner's banked points carry the survivor a long way — half the income from then on, as
+  intended, not the team at once; whether it should cost more is for the users' play.
+
+- **BRT2 — the room and protocol**: the mode and teams in the lobby's messages and the standings,
+  forming teams in the room, bot partners and the archnemesis's.
+- **BRT3 — the client**: the menu's panel, the lobby's team rows, the duo's board fitted, the
+  camera and veil round the pair, colours, tags, standings and end by team.
+- **BRT4 — the users' play.**
+
+## 9. Left for later
+
 - **Mutators**: left out entirely (the user's, 2026-12-06).
 - **Achievements and rich presence** for the mode.

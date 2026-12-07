@@ -310,7 +310,10 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) puts it in the menu, on for
   the users' play since 2026-12-07 (off before), whether the next release keeps it to be decided
-  then, a config test holding it so; nothing of it may change versus rules or hashes.
+  then, a config test holding it so; nothing of it may change versus rules or hashes. **Duos**
+  (BATTLE_ROYALE §8, approved 2026-12-07): teams of two, chosen in a panel behind the menu's one
+  button, partners side by side on every board, team points and whole teams cut; BRT1 (the
+  coordinator, `--duos` in the harness) done, BRT2 the room next; Solo must stay hash for hash.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

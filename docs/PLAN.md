@@ -2140,6 +2140,10 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     Open for later, with budget: a dedicated server running the matches, or at least the battle
     royales — the server already runs on its own (the image, `npm start`); a battle royale's bots
     make its processor the cost. Whether the Steam build can reach such a server is unverified.
+    **Duos** (the user's, 2026-12-07; BATTLE_ROYALE §8, approved): teams of two, chosen with
+    Solo in a small panel behind the menu's one button and fixed for the room; partners side by
+    side on every board, building together, an out partner's rubble going with the team; team
+    points, whole teams cut. BRT1–BRT4, BRT1 (the coordinator, headless) done; BRT2 next.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the

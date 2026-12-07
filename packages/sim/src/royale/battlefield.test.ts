@@ -132,6 +132,49 @@ describe('a battle royale board', () => {
     }
   });
 
+  it('lays duos side by side, each pair as on its own board, the short row centred', () => {
+    const island = islandOf(['###', '#..']);
+    const plain = { flipX: false, flipY: false };
+    const map = boardTerrain(ONE_TILE_GAP, defaultRoyale, island, new Array(6).fill(plain), true);
+    // Six as four across and two below: three teams, each a pair in a row.
+    expect(picture(map)).toBe(
+      [
+        '...................',
+        '...................',
+        '..111.222.333.444..',
+        '..1...2...3...4....',
+        '...................',
+        '......555.666......',
+        '......5...6........',
+        '...................',
+        '...................',
+      ].join('\n'),
+    );
+    expect(() => boardTerrain(ONE_TILE_GAP, defaultRoyale, island, [plain], true)).toThrow();
+  });
+
+  it("keeps every duo's islands at its own board's spacing, at every count", () => {
+    const island = generateIsland(defaultTerrainConfig, 4);
+    const offset = (count: number, team: number): { dx: number; dy: number } => {
+      const map = boardTerrain(
+        defaultTerrainConfig,
+        defaultRoyale,
+        island,
+        dealOrientations(4, count),
+        true,
+      );
+      const a = map.layout.placements[2 * team] as { x: number; y: number };
+      const b = map.layout.placements[2 * team + 1] as { x: number; y: number };
+      return { dx: b.x - a.x, dy: b.y - a.y };
+    };
+    const home = offset(2, 0);
+    expect(home.dy).toBe(0);
+    expect(home.dx).toBeGreaterThan(island.width);
+    for (let count = 4; count <= defaultRoyale.battlefieldMax; count += 2) {
+      for (let team = 0; team < count / 2; team++) expect(offset(count, team)).toEqual(home);
+    }
+  });
+
   it('is the same island versus play makes, at every count', () => {
     for (const seed of [1, 2, 3]) {
       const island = generateIsland(defaultTerrainConfig, seed);

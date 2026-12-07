@@ -969,10 +969,11 @@ function advancePhase(state: MatchState): void {
       // A campaign's fleet beaten: won the moment the battle's last shot is down.
       const won = state.pendingPhase === 'game_over';
       if (!won && state.tick < state.phaseEndTick) return;
-      // A battle royale's player on their own island waits here for the battle: their coordinator
-      // moves them onto a battlefield, which begins it (docs/BATTLE_ROYALE.md §3).
+      // A battle royale's player on their own island — a duo on theirs (§8.2), a board of one
+      // team, as a battlefield never is — waits here for the battle: their coordinator moves them
+      // onto a battlefield, which begins it (docs/BATTLE_ROYALE.md §3).
       if (state.ruleset.royale !== undefined && state.pendingPhase === 'combat') {
-        if (state.players.length === 1) return;
+        if (state.players.every((p) => p.team === state.players[0]?.team)) return;
       }
       // Or the level's round limit reached, as the intermission ends: everyone still in has
       // survived it (CAMPAIGN §8.3).

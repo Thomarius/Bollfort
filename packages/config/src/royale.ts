@@ -45,6 +45,13 @@ export const RoyaleConfigSchema = z.strictObject({
    */
   grids: z.array(GridSchema).min(1),
   /**
+   * Duos (BATTLE_ROYALE §8): a team's two islands side by side on every board — the duo's own
+   * between battles, each battlefield — so the camera holds the pair through a swap. A grid for
+   * every even count of islands from 2 to `battlefieldMax`, its columns even: a row holds whole
+   * pairs, and a short last row, centred, keeps the pairs' spacing.
+   */
+  duos: z.strictObject({ grids: z.array(GridSchema).min(1) }),
+  /**
    * The rounds played before the first cut (BATTLE_ROYALE §1): in six Sudden Death matches of
    * eight Level 5 bots nobody went out before round 4 (2026-12-05), so three.
    */
@@ -140,6 +147,28 @@ export function validateRoyale(royale: RoyaleConfig): string[] {
       problems.push(`royale: the grid for ${grid.players} islands has more columns than islands.`);
     }
   }
+  // Two teams a battlefield would deal three as two and one, a battlefield of one team; from
+  // three, `battlefieldSizes` never leaves one alone.
+  if (royale.battlefieldMax < 6) {
+    problems.push('royale: battlefieldMax below 6 leaves duos a battlefield of one team.');
+  }
+  for (let count = 2; count <= royale.battlefieldMax; count += 2) {
+    const grids = royale.duos.grids.filter((g) => g.players === count);
+    if (grids.length !== 1) {
+      problems.push(`royale: ${grids.length} duo grids for ${count} islands, where one is needed.`);
+    }
+  }
+  for (const grid of royale.duos.grids) {
+    if (grid.players % 2 !== 0) {
+      problems.push(`royale: a duo grid for ${grid.players} islands, not a count of pairs.`);
+    }
+    if (grid.players > royale.battlefieldMax) {
+      problems.push(`royale: a duo grid for ${grid.players} islands, above battlefieldMax.`);
+    }
+    if (grid.cols % 2 !== 0 || grid.cols > grid.players) {
+      problems.push(`royale: the duo grid for ${grid.players} islands splits a pair across rows.`);
+    }
+  }
   const { minPlayers, maxPlayers, players, levels } = royale.room;
   if (minPlayers > maxPlayers || players < minPlayers || players > maxPlayers) {
     problems.push('royale: room.players must lie within room.minPlayers and room.maxPlayers.');
@@ -148,9 +177,11 @@ export function validateRoyale(royale: RoyaleConfig): string[] {
   return problems;
 }
 
-/** The columns of the board for this many islands. */
-export function royaleColumns(royale: RoyaleConfig, islands: number): number {
-  const grid = royale.grids.find((g) => g.players === islands);
-  if (grid === undefined) throw new Error(`royale: no grid for ${islands} islands`);
+/** The columns of the board for this many islands, on Solo's grids or the duos'. */
+export function royaleColumns(royale: RoyaleConfig, islands: number, duos = false): number {
+  const grid = (duos ? royale.duos.grids : royale.grids).find((g) => g.players === islands);
+  if (grid === undefined) {
+    throw new Error(`royale: no ${duos ? 'duo ' : ''}grid for ${islands} islands`);
+  }
   return grid.cols;
 }

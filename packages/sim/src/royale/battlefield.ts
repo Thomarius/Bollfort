@@ -44,13 +44,15 @@ export function boardTerrain(
   royale: RoyaleConfig,
   island: GeneratedIsland,
   orientations: readonly Orientation[],
+  /** Duos' grids, a team's two islands side by side (BATTLE_ROYALE §8.2). */
+  duos = false,
 ): GeneratedTerrain {
   if (orientations.length < 1 || orientations.length > royale.battlefieldMax) {
     throw new Error(
       `royale: a board holds 1 to ${royale.battlefieldMax} islands, not ${orientations.length}`,
     );
   }
-  const cols = royaleColumns(royale, orientations.length);
+  const cols = royaleColumns(royale, orientations.length, duos);
   const plan = gridLayout(terrain, cols, orientations, island.width, island.height);
   return stampIslands(terrain, island, plan);
 }

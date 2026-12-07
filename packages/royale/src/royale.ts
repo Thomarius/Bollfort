@@ -16,7 +16,7 @@ import {
   type PlayerCarry,
 } from '@bollfort/sim';
 
-import { cutTarget, group, rank, type Opponents } from './rules.js';
+import { cutTarget, group, rank, type Opponents, type Ranked } from './rules.js';
 
 /**
  * A battle royale's coordinator (docs/BATTLE_ROYALE.md §3): the boards it plays at once — each
@@ -32,6 +32,11 @@ export interface RoyaleEntrant {
   isBot: boolean;
   /** The tower this player brings, where the rules play them. */
   special: TowerVariant | null;
+  /**
+   * Duos (docs/BATTLE_ROYALE.md §8): the entrant's team, any label, two entrants to each. Given
+   * for every entrant or for none; none is Solo, each player a team of their own.
+   */
+  team?: number;
 }
 
 export interface RoyaleOptions {
@@ -61,12 +66,29 @@ export interface RoyalePlayer {
   id: number;
   name: string;
   isBot: boolean;
+  /** Their team's id; in Solo their own id. */
+  team: number;
   orientation: Orientation;
   /** Points over the whole game, as of the last resolution. */
   score: number;
   lastPoints: number;
   out: { round: number; by: OutBy } | null;
-  /** Place at the end, 1 the winner; set as a player goes out and at the end. */
+  /**
+   * Place at the end, 1 the winner; set as a player's team goes out and at the end — so in Duos
+   * a partner out alone has none until the other is out too, and then the team's.
+   */
+  place: number | null;
+}
+
+/**
+ * A team: in Solo each player alone, in Duos a pair (§8). It is in while a member is; it ranks by
+ * the sum of its members' points, an out partner's kept, and it goes out, is cut and places whole.
+ */
+export interface RoyaleTeam {
+  id: number;
+  /** Its players, by id, in the order they sit on every board. */
+  members: number[];
+  out: { round: number; by: OutBy } | null;
   place: number | null;
 }
 
@@ -93,12 +115,19 @@ export interface RoyaleStep {
   resolved: number | null;
 }
 
-/** A game's rules made a board's: one life, no round cap, no end of its own, one player or more. */
-export function boardRuleset(ruleset: Ruleset): Ruleset {
+/**
+ * A game's rules made a board's: one life, no round cap, no end of its own, one player or more;
+ * in Duos a partner who fails goes out alone, the other playing on (§8.1).
+ */
+export function boardRuleset(ruleset: Ruleset, duos = false): Ruleset {
   return {
     ...ruleset,
     players: { min: 1, max: 8 },
-    elimination: { ...ruleset.elimination, continues: 0 },
+    elimination: {
+      ...ruleset.elimination,
+      continues: 0,
+      ...(duos ? { teamOutTogether: false } : {}),
+    },
     scoring: { ...ruleset.scoring, maxRounds: null },
     royale: true,
   };
@@ -118,14 +147,22 @@ export class Royale {
   readonly seed: number;
   readonly ruleset: Ruleset;
   readonly players: RoyalePlayer[];
+  readonly teams: RoyaleTeam[];
+  /** Teams of two (§8), else Solo. */
+  readonly duos: boolean;
   boards: Board[] = [];
-  /** The players who won, once the game is over; more than one never. */
+  /**
+   * The player who won, once the game is over: in Duos the winning team's first member still in,
+   * or its first, every member placed first (`winningTeam`).
+   */
   winner: number | null = null;
+  winningTeam: number | null = null;
   finished = false;
   /** The round whose resolutions are awaited on the home boards, or null between. */
   private resolving: number | null = null;
-  /** Who began the round being resolved. */
+  /** The teams who began the round being resolved. */
   private began: number[] = [];
+  /** Who met whom in the last battle, by team. */
   private met: Opponents = new Map();
   /** The next battle's battlefields, decided at the resolution before it; null once over. */
   private next: number[][] | null = null;
@@ -135,23 +172,53 @@ export class Royale {
 
   constructor(private readonly options: RoyaleOptions) {
     this.seed = options.seed;
-    this.ruleset = boardRuleset(options.ruleset);
+    const labels = options.entrants.map((e) => e.team);
+    this.duos = labels.some((label) => label !== undefined);
+    if (this.duos && labels.some((label) => label === undefined)) {
+      throw new Error('royale: every entrant has a team, or none');
+    }
+    this.ruleset = boardRuleset(options.ruleset, this.duos);
     this.island = generateIsland(options.terrainConfig, options.seed);
     const orientations = dealOrientations(options.seed, options.entrants.length);
+    // Teams by their labels in the order they first come; Solo's a player each, their id.
+    const teamOf = new Map<number, number>();
+    const teamIds = labels.map((label, id) => {
+      if (label === undefined) return id;
+      if (!teamOf.has(label)) teamOf.set(label, teamOf.size);
+      return teamOf.get(label) as number;
+    });
     this.players = options.entrants.map((entrant, id) => ({
       id,
       name: entrant.name,
       isBot: entrant.isBot,
+      team: teamIds[id] as number,
       orientation: orientations[id] as Orientation,
       score: 0,
       lastPoints: 0,
       out: null,
       place: null,
     }));
-    if (this.players.length < 2) throw new Error('royale: a game needs two players or more');
-    // The opening: each player chooses a castle and places the opening guns on their own board.
-    this.boards = this.players.map((player) =>
-      this.board('home', [player.id], [null], { tick: 0, round: 0, phase: 'intermission' }),
+    this.teams = Array.from({ length: Math.max(0, ...teamIds) + 1 }, (_, id) => ({
+      id,
+      members: this.players.filter((p) => p.team === id).map((p) => p.id),
+      out: null,
+      place: null,
+    }));
+    if (this.duos && this.teams.some((t) => t.members.length !== 2)) {
+      throw new Error('royale: a duo is two players');
+    }
+    if (this.teams.length < 2) throw new Error('royale: a game needs two teams or more');
+    if (this.duos && options.royale.battlefieldMax < 6) {
+      throw new Error('royale: duos need three teams a battlefield, never one left alone');
+    }
+    // The opening: each team chooses its castles and places the opening guns on its own board.
+    this.boards = this.teams.map((team) =>
+      this.board(
+        'home',
+        [...team.members],
+        team.members.map(() => null),
+        { tick: 0, round: 0, phase: 'intermission' },
+      ),
     );
     this.planNext(0);
   }
@@ -171,18 +238,21 @@ export class Royale {
    * for a page to make the next board's looks before it exists. Touches nothing of the game.
    */
   preview(members: readonly number[]): MatchState {
+    const teams = this.boardTeams(members);
     return buildBoard({
       seed: this.seed,
       ruleset: this.ruleset,
       terrainConfig: this.options.terrainConfig,
       royale: this.options.royale,
       island: this.island,
-      seats: members.map((id) => ({
+      duos: this.duos,
+      seats: members.map((id, i) => ({
         orientation: (this.players[id] as RoyalePlayer).orientation,
         carry: null,
         name: (this.options.entrants[id] as RoyaleEntrant).name,
         isBot: (this.options.entrants[id] as RoyaleEntrant).isBot,
         special: null,
+        team: teams[i] as number,
       })),
       tick: 0,
       round: 0,
@@ -192,17 +262,46 @@ export class Royale {
     });
   }
 
-  /** The next battle's battlefields, from the standings after `round`'s resolution. */
+  /**
+   * The next battle's battlefields, from the standings after `round`'s resolution: dealt in
+   * teams, a team's members side by side in their order (§8.2).
+   */
   private planNext(round: number): void {
-    const ranked = rank(this.seed, round, this.alive).map((p) => p.id);
-    this.next = group(
+    const ranked = rank(this.seed, round, this.standings(this.aliveTeams)).map((t) => t.id);
+    const size = this.duos ? 2 : 1;
+    const groups = group(
       this.seed,
       round + 1,
       this.options.royale.grouping,
-      this.options.royale.battlefieldMax,
+      Math.floor(this.options.royale.battlefieldMax / size),
       ranked,
       this.met,
     );
+    this.next = groups.map((g) => g.flatMap((team) => (this.teams[team] as RoyaleTeam).members));
+  }
+
+  /** Teams as the ranking reads them: their members' points summed, an out partner's kept. */
+  private standings(teams: readonly RoyaleTeam[]): (Ranked & { team: RoyaleTeam })[] {
+    return teams.map((team) => {
+      let score = 0;
+      let lastPoints = 0;
+      for (const id of team.members) {
+        const player = this.players[id] as RoyalePlayer;
+        score += player.score;
+        lastPoints += player.lastPoints;
+      }
+      return { id: team.id, score, lastPoints, team };
+    });
+  }
+
+  /** Each seat's team on a board of these players, counted from 0 as the teams first sit. */
+  private boardTeams(members: readonly number[]): number[] {
+    const order: number[] = [];
+    return members.map((id) => {
+      const team = (this.players[id] as RoyalePlayer).team;
+      if (!order.includes(team)) order.push(team);
+      return order.indexOf(team);
+    });
   }
 
   /** The game's clock: its boards', or where it stood as the game ended. */
@@ -226,6 +325,11 @@ export class Royale {
   /** The players still in. */
   get alive(): RoyalePlayer[] {
     return this.players.filter((p) => p.out === null);
+  }
+
+  /** The teams still in: a member still in. */
+  get aliveTeams(): RoyaleTeam[] {
+    return this.teams.filter((t) => t.out === null);
   }
 
   /** A fingerprint of the game so far: every board taken down, and the standings. */
@@ -258,6 +362,7 @@ export class Royale {
     },
   ): Board {
     const options = this.options;
+    const teams = this.boardTeams(members);
     const seats: BoardSeat[] = members.map((id, i) => {
       const entrant = options.entrants[id] as RoyaleEntrant;
       return {
@@ -266,6 +371,7 @@ export class Royale {
         name: entrant.name,
         isBot: entrant.isBot,
         special: entrant.special,
+        team: teams[i] as number,
       };
     });
     const build = (from: BoardSeat[]): MatchState =>
@@ -275,6 +381,7 @@ export class Royale {
         terrainConfig: options.terrainConfig,
         royale: options.royale,
         island: this.island,
+        duos: this.duos,
         seats: from,
         tick: clock.tick,
         round: clock.round,
@@ -329,39 +436,56 @@ export class Royale {
     result.removed.push(board.id);
   }
 
-  /** A battlefield whose battle is over and its last shot down: each player home to their island. */
+  /**
+   * A battlefield whose battle is over and its last shot down: each team home to its islands, a
+   * player to theirs in Solo.
+   */
   private splitBattlefields(result: RoyaleStep): void {
     for (const board of [...this.boards]) {
       const s = board.state;
       if (board.kind !== 'battlefield') continue;
       if (s.phase !== 'intermission' || s.pendingPhase !== 'build' || inFlight(s)) continue;
+      const here: number[] = [];
+      for (const id of board.members) {
+        const team = (this.players[id] as RoyalePlayer).team;
+        if (!here.includes(team)) here.push(team);
+      }
       const opponents = new Map<number, Set<number>>(this.met as Map<number, Set<number>>);
-      for (const id of board.members)
-        opponents.set(id, new Set(board.members.filter((m) => m !== id)));
+      for (const team of here) opponents.set(team, new Set(here.filter((t) => t !== team)));
       this.met = opponents;
       if (this.resolving === null) {
         this.resolving = s.round;
-        this.began = this.alive.map((p) => p.id);
+        this.began = this.aliveTeams.map((t) => t.id);
       }
-      board.members.forEach((id, seat) => {
-        const home = this.board('home', [id], [carryOut(s, seat)], {
-          tick: s.tick,
-          round: s.round,
-          phase: 'intermission',
-          pendingPhase: 'build',
-          // The build phase after the preparation pause.
-          phaseEndTick: s.phaseEndTick + this.ticks(this.options.royale.homePauseMs),
-        });
+      for (const team of here) {
+        const seats = board.members.flatMap((id, seat) =>
+          (this.players[id] as RoyalePlayer).team === team ? [seat] : [],
+        );
+        const home = this.board(
+          'home',
+          seats.map((seat) => board.members[seat] as number),
+          seats.map((seat) => carryOut(s, seat)),
+          {
+            tick: s.tick,
+            round: s.round,
+            phase: 'intermission',
+            pendingPhase: 'build',
+            // The build phase after the preparation pause.
+            phaseEndTick: s.phaseEndTick + this.ticks(this.options.royale.homePauseMs),
+          },
+        );
         this.boards.push(home);
         result.added.push(home);
-      });
+      }
       this.take(result, board);
     }
   }
 
   /**
    * Once every home board has resolved the round's build phase: who failed to seal is out, then
-   * the cut leaves at most its target, lowest points first; one left, or none, ends the game.
+   * the cut leaves at most its target, lowest points first; one left, or none, ends the game. In
+   * Duos a partner who failed is out alone, the team out once both are, and the cut and the end
+   * count teams (§8.1).
    */
   private resolve(result: RoyaleStep): void {
     const round = this.resolving;
@@ -377,62 +501,90 @@ export class Royale {
     this.resolving = null;
     result.resolved = round;
 
-    const failed: number[] = [];
+    const failed = new Set<number>();
     for (const board of [...this.boards]) {
-      const id = board.members[0] as number;
-      const seat = board.state.players[0];
-      const player = this.players[id] as RoyalePlayer;
-      if (seat === undefined) continue;
-      player.lastPoints = seat.score - player.score;
-      player.score = seat.score;
-      if (seat.eliminated) failed.push(id);
+      board.members.forEach((id, seatId) => {
+        const seat = board.state.players[seatId];
+        const player = this.players[id] as RoyalePlayer;
+        if (seat === undefined) return;
+        // A partner out before, their island along with the team's: nothing more to count.
+        if (player.out !== null) {
+          player.lastPoints = 0;
+          return;
+        }
+        player.lastPoints = seat.score - player.score;
+        player.score = seat.score;
+        if (seat.eliminated) failed.add(id);
+      });
+    }
+    const teamOf = (id: number): RoyaleTeam =>
+      this.teams[(this.players[id] as RoyalePlayer).team] as RoyaleTeam;
+    // Teams with nobody left in: every member failed now or out before.
+    const failing = this.aliveTeams.filter((team) =>
+      team.members.every((id) => failed.has(id) || (this.players[id] as RoyalePlayer).out !== null),
+    );
+    // A partner out alone, the other playing on (Duos).
+    for (const id of failed) {
+      if (!failing.includes(teamOf(id))) this.playerOut(result, id, round, 'failed');
     }
     // Worst first, so the places they take run down from the last.
-    const failing = rank(
-      this.seed,
-      round,
-      failed.map((id) => this.players[id] as RoyalePlayer),
-    ).reverse();
-    for (const player of failing) this.out(result, player.id, round, 'failed');
-
-    const target = cutTarget(this.options.royale, round, this.began.length);
-    const survivors = rank(this.seed, round, this.alive);
-    for (const player of survivors.slice(Math.max(1, target)).reverse()) {
-      this.out(result, player.id, round, 'cut');
+    for (const { team } of rank(this.seed, round, this.standings(failing)).reverse()) {
+      this.teamOut(result, team, round, 'failed');
     }
 
-    const left = this.alive;
+    const target = cutTarget(this.options.royale, round, this.began.length);
+    const survivors = rank(this.seed, round, this.standings(this.aliveTeams));
+    for (const { team } of survivors.slice(Math.max(1, target)).reverse()) {
+      this.teamOut(result, team, round, 'cut');
+    }
+
+    const left = this.aliveTeams;
     if (left.length <= 1) {
       // One left wins; none left, the best of those who began the round.
       const winner =
         left[0] ??
-        (rank(
-          this.seed,
-          round,
-          this.began.map((id) => this.players[id] as RoyalePlayer),
-        )[0] as RoyalePlayer);
-      this.finish(result, winner.id);
+        (
+          rank(
+            this.seed,
+            round,
+            this.standings(this.began.map((id) => this.teams[id] as RoyaleTeam)),
+          )[0] as { team: RoyaleTeam }
+        ).team;
+      this.finish(result, winner);
       return;
     }
     this.planNext(round);
   }
 
-  private out(result: RoyaleStep, id: number, round: number, by: OutBy): void {
+  /** A player out while their partner plays on: placed only when the team goes out. */
+  private playerOut(result: RoyaleStep, id: number, round: number, by: OutBy): void {
     const player = this.players[id] as RoyalePlayer;
     if (player.out !== null) return;
     player.out = { round, by };
-    player.place = this.alive.length + 1;
     result.out.push(id);
-    const seat = this.seatOf(id);
+  }
+
+  /** A team out: its members still in with it, all of them placed, its board taken down. */
+  private teamOut(result: RoyaleStep, team: RoyaleTeam, round: number, by: OutBy): void {
+    if (team.out !== null) return;
+    team.out = { round, by };
+    team.place = this.aliveTeams.length + 1;
+    for (const id of team.members) {
+      this.playerOut(result, id, round, by);
+      (this.players[id] as RoyalePlayer).place = team.place;
+    }
+    const seat = this.seatOf(team.members[0] as number);
     if (seat !== null) this.take(result, seat.board);
   }
 
-  private finish(result: RoyaleStep, winner: number): void {
-    const player = this.players[winner] as RoyalePlayer;
-    player.place = 1;
+  private finish(result: RoyaleStep, team: RoyaleTeam): void {
     // A winner who went out with the rest in the same round is still the winner.
+    team.place = 1;
+    for (const id of team.members) (this.players[id] as RoyalePlayer).place = 1;
     for (const board of [...this.boards]) this.take(result, board);
-    this.winner = winner;
+    const first = team.members.find((id) => (this.players[id] as RoyalePlayer).out === null);
+    this.winner = first ?? (team.members[0] as number);
+    this.winningTeam = team.id;
     this.finished = true;
     this.next = null;
   }
@@ -463,7 +615,9 @@ export class Royale {
     const groups = this.next ?? [];
     const homes = [...this.boards];
     const carries = new Map<number, PlayerCarry>();
-    for (const home of homes) carries.set(home.members[0] as number, carryOut(home.state, 0));
+    for (const home of homes) {
+      home.members.forEach((id, seat) => carries.set(id, carryOut(home.state, seat)));
+    }
     for (const home of homes) this.take(result, home);
     for (const members of groups) {
       const field = this.board(

@@ -578,6 +578,22 @@ describe('battle royale config', () => {
     expect(validateRoyale({ ...defaultRoyale, battlefieldMax: 6 })).toEqual([
       'royale: a grid for 7 islands, above battlefieldMax.',
       'royale: a grid for 8 islands, above battlefieldMax.',
+      'royale: a duo grid for 8 islands, above battlefieldMax.',
     ]);
+  });
+
+  it('asks the duos a grid for every count of pairs, never splitting one across rows', () => {
+    const grids = defaultRoyale.duos.grids.filter((g) => g.players !== 6);
+    expect(validateRoyale({ ...defaultRoyale, duos: { grids } })).toEqual([
+      'royale: 0 duo grids for 6 islands, where one is needed.',
+    ]);
+    const odd = [...grids, { players: 6, cols: 3 }, { players: 5, cols: 2 }];
+    expect(validateRoyale({ ...defaultRoyale, duos: { grids: odd } })).toEqual([
+      'royale: the duo grid for 6 islands splits a pair across rows.',
+      'royale: a duo grid for 5 islands, not a count of pairs.',
+    ]);
+    expect(validateRoyale({ ...defaultRoyale, battlefieldMax: 4 })).toContain(
+      'royale: battlefieldMax below 6 leaves duos a battlefield of one team.',
+    );
   });
 });

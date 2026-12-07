@@ -6,7 +6,7 @@
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
  *     [--slots board|room|workers:K|threads:K] [--plans N] [--steps N] [--home-pause MS]
- *     [--out players.csv]
+ *     [--duos] [--out players.csv]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
@@ -15,6 +15,10 @@
  * share of a tick — the busiest's is what a tick waits for on the room; `--slots threads:K` plays
  * the same on K real worker threads, the room's pool (`PooledBots`, BR7 W3), and times the room's
  * own thread and its waits for them: the same games, hash for hash, as `workers:K`.
+ *
+ * `--duos` plays teams of two (§8), players 2t and 2t + 1 a team: the cut and the places count
+ * teams, and the summary says how often a team played on with one member out and how often such a
+ * team won.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -44,12 +48,16 @@ const { values } = parseArgs({
     plans: { type: 'string' },
     steps: { type: 'string' },
     'home-pause': { type: 'string' },
+    duos: { type: 'boolean', default: false },
     out: { type: 'string' },
   },
 });
 
 const games = wholeNumber('games', values.games, 1);
 const playerCount = wholeNumber('players', values.players, 2);
+const duos = values.duos;
+if (duos && (playerCount % 2 !== 0 || playerCount < 4))
+  usageError('--duos needs an even --players, 4 or more');
 const firstSeed = wholeNumber('seed', values.seed, 0);
 const range = /^(\d+)-(\d+)$/.exec(values.levels) ?? /^(\d+)$/.exec(values.levels);
 if (range === null) usageError('--levels is a level or a range, 3-8');
@@ -89,11 +97,11 @@ const ruleset = {
   specials: { ...bundle.ruleset.specials, enabled: values.specials === 'on' },
 };
 if (values.out !== undefined) {
-  writeFileSync(values.out, 'game,seed,grouping,player,level,place,outRound,outBy,score\n');
+  writeFileSync(values.out, 'game,seed,grouping,player,team,level,place,outRound,outBy,score\n');
 }
 
 console.log(
-  `${games} battle royale(s) of ${playerCount} bots, levels ${minLevel}-${maxLevel}, ` +
+  `${games} battle royale(s) of ${playerCount} bots${duos ? ' in duos' : ''}, levels ${minLevel}-${maxLevel}, ` +
     `towers ${values.specials}, grouping ${royaleConfig.grouping}` +
     `${values['check-moves'] ? ', every move checked' : ''}` +
     `, planning ${
@@ -120,7 +128,12 @@ interface GameResult {
   workerMs: number[];
   /** Points gained at each resolution by each player who resolved it, Sudden Death's out at 0. */
   gains: number[];
+  /** Duos: teams that played a round on with one member out, and whether the winners had. */
+  loneTeams: number;
+  loneWinner: boolean;
 }
+
+const mean = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 
 /** Spearman's rank correlation of two equal-length lists, ties given their mean rank. */
 function spearman(a: readonly number[], b: readonly number[]): number {
@@ -164,6 +177,7 @@ async function play(game: number, seed: number): Promise<GameResult> {
     name: `L${level} ${p}`,
     isBot: true,
     special: ruleset.specials.enabled ? drawnSpecial(seed, p, ruleset.specials) : null,
+    ...(duos ? { team: Math.floor(p / 2) } : {}),
   }));
   const royale = new Royale({
     seed,
@@ -302,27 +316,47 @@ async function play(game: number, seed: number): Promise<GameResult> {
 
   const places = royale.players.map((p) => p.place ?? playerCount);
   const winner = royale.winner as number;
+  // A team that played on alone: a member out before the team.
+  const lone = royale.teams.filter((t) =>
+    t.members.some((id) => {
+      const out = royale.players[id]?.out ?? null;
+      return out !== null && (t.out === null || out.round < t.out.round);
+    }),
+  );
+  const winningTeam = royale.teams[royale.winningTeam as number];
+  // In Duos skill is read by team: the pair's mean level against the team's place.
+  const ranked = duos
+    ? {
+        levels: royale.teams.map((t) => mean(t.members.map((id) => levels[id] as number))),
+        places: royale.teams.map((t) => t.place ?? royale.teams.length),
+      }
+    : { levels, places };
   if (values.out !== undefined) {
     for (const p of royale.players) {
       appendFileSync(
         values.out,
-        `${game},${seed},${royaleConfig.grouping},${p.id},${levels[p.id]},${p.place},` +
+        `${game},${seed},${royaleConfig.grouping},${p.id},${p.team},${levels[p.id]},${p.place},` +
           `${p.out?.round ?? ''},${p.out?.by ?? ''},${p.score}\n`,
       );
     }
   }
   console.log(
     `  seed ${String(seed).padStart(4)}  ${String(royale.round).padStart(2)} rounds  ` +
-      `${(royale.tick / 30 / 60).toFixed(1).padStart(5)} min  winner L${levels[winner]} ` +
-      `(${royale.players[winner]?.score} points)  failed ${failed}, cut ${cut}  hash ${royale.hash}`,
+      `${(royale.tick / 30 / 60).toFixed(1).padStart(5)} min  winner ` +
+      `${(winningTeam?.members ?? [winner]).map((id) => `L${levels[id]}`).join('+')} ` +
+      `(${(winningTeam?.members ?? [winner]).reduce((n, id) => n + (royale.players[id]?.score ?? 0), 0)} points)` +
+      `${duos && winningTeam !== undefined && lone.includes(winningTeam) ? ', one out' : ''}` +
+      `  failed ${failed}, cut ${cut}  hash ${royale.hash}`,
   );
   return {
     rounds: royale.round,
     ticks: royale.tick,
     aliveByRound,
-    winnerLevel: levels[winner] as number,
+    winnerLevel: Math.max(...(winningTeam?.members ?? [winner]).map((id) => levels[id] as number)),
     topLevel: Math.max(...levels),
-    rho: spearman(levels, places),
+    rho: spearman(ranked.levels, ranked.places),
+    loneTeams: lone.length,
+    loneWinner: winningTeam !== undefined && lone.includes(winningTeam),
     failed,
     cut,
     botMs,
@@ -335,7 +369,6 @@ const started = Date.now();
 const results: GameResult[] = [];
 for (let g = 0; g < games; g++) results.push(await play(g, firstSeed + g));
 
-const mean = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 const quantiles = (xs: number[]): string => {
   const sorted = [...xs].sort((a, b) => a - b);
   const at = (q: number): string =>
@@ -358,9 +391,13 @@ console.log(
     `\nsurvivors after each round from 1 (mean): ${survivors.join(', ')}` +
     `\nout by failing to seal ${mean(results.map((r) => r.failed)).toFixed(1)}, ` +
     `by the cut ${mean(results.map((r) => r.cut)).toFixed(1)} a game` +
-    `\nwinner at the field's top level: ${results.filter((r) => r.winnerLevel === r.topLevel).length} of ${games}; ` +
+    `\nwinner${duos ? 's with' : ''} at the field's top level: ${results.filter((r) => r.winnerLevel === r.topLevel).length} of ${games}; ` +
     `winners' levels ${results.map((r) => r.winnerLevel).join(', ')}` +
-    `\nlevel against place, Spearman (−1 the strongest always placed best): ` +
+    (duos
+      ? `\nteams that played on with one member out: ${mean(results.map((r) => r.loneTeams)).toFixed(1)} a game; ` +
+        `such a team won ${results.filter((r) => r.loneWinner).length} of ${games}`
+      : '') +
+    `\nlevel against place, Spearman (−1 the strongest always placed best${duos ? ', by team' : ''}): ` +
     `mean ${mean(results.map((r) => r.rho)).toFixed(2)}` +
     `\nbots' play: ${mean(results.flatMap((r) => r.gains)).toFixed(0)} points a player a round, ` +
     `${((100 * results.reduce((n, r) => n + r.failed, 0)) / results.reduce((n, r) => n + r.gains.length, 0)).toFixed(1)}% of player-rounds failed to seal` +

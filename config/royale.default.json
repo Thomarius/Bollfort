@@ -11,6 +11,14 @@
     { "players": 7, "cols": 4 },
     { "players": 8, "cols": 4 }
   ],
+  "duos": {
+    "grids": [
+      { "players": 2, "cols": 2 },
+      { "players": 4, "cols": 2 },
+      { "players": 6, "cols": 4 },
+      { "players": 8, "cols": 4 }
+    ]
+  },
   "graceRounds": 3,
   "cutShare": 0.25,
   "grouping": "avoidRepeats",
