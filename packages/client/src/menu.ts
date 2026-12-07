@@ -104,14 +104,39 @@ function lookCard(look: ArtLook): string {
  * above all — has no browser to close (2026-11-09, the user's); and in the GitHub build Hosting,
  * the server's panel, which no longer opens first (PLAN §11 item 11, PG2). None in a browser.
  */
-function quitRow(): string {
+function quitButtons(): string[] {
   const host = windowHost();
-  if (host === null) return '';
+  if (host === null) return [];
   const hosting =
     host.hosting === undefined
-      ? ''
-      : `<button id="hosting" class="quiet" data-tip="${escape(t('menu.hostingTip'))}">${withIcon('globe', t('menu.hosting'))}</button>`;
-  return `<div class="split quit-row">${hosting}<button id="quit" class="quiet">${withIcon('power', t('menu.quit'))}</button></div>`;
+      ? []
+      : [
+          `<button id="hosting" class="quiet" data-tip="${escape(t('menu.hostingTip'))}">${withIcon('globe', t('menu.hosting'))}</button>`,
+        ];
+  return [
+    ...hosting,
+    `<button id="quit" class="quiet">${withIcon('power', t('menu.quit'))}</button>`,
+  ];
+}
+
+/**
+ * The quiet buttons under the ways into a game, in rows as even as their number allows (the
+ * user's, 2026-12-07: Options had stood alone between two pairs): three in a browser, one row;
+ * four under Steam, which has no server to host, two and two; five in the desktop app, three and
+ * two.
+ */
+function quietRows(): string {
+  const buttons = [
+    `<button id="tutorial" class="quiet${tutorialDone() ? '' : ' fresh'}">${withIcon('flag', t('menu.tutorial'))}</button>`,
+    `<button id="how-to-play" class="quiet${howToPlaySeen() ? '' : ' fresh'}">${withIcon('help', t('menu.howToPlay'))}</button>`,
+    `<button id="options" class="quiet">${withIcon('gear', t('menu.options'))}</button>`,
+    ...quitButtons(),
+  ];
+  const first = buttons.length === 4 ? 2 : Math.min(3, buttons.length);
+  return [buttons.slice(0, first), buttons.slice(first)]
+    .filter((row) => row.length > 0)
+    .map((row) => `<div class="split quiet-row">${row.join('')}</div>`)
+    .join('');
 }
 
 export function readCommon(): Common {
@@ -213,12 +238,15 @@ function wireSteamRows(): void {
 }
 
 /**
- * The tournaments' and the campaign's buttons, as one grid so they line up (the user's,
+ * The tournaments', the campaign's and the battle royale's buttons, as one grid so they line up (the user's,
  * 2026-12-02): New in the first column, Resume in the second, each column as wide as its longest
  * words; the campaign's leaderboards on a podium in a narrow third, which the tournament's Resume
  * stretches across, so both rows end at the panel's edge. Each Resume only while there is one to
  * go on with. The campaign's, while the config shows it (`campaign.menuButton`, 2026-11-25); its
  * rules are How to play's Campaign tab, and its "?" here was dropped (the user's, 2026-12-02).
+ * The battle royale across the whole grid, as Find a game is across the panel: in the first column
+ * it left the rest of its row empty, and beside Find a game it read as what Find a game is for
+ * (the user's, 2026-12-07).
  */
 function modeGrid(): string {
   const tournaments =
@@ -226,7 +254,7 @@ function modeGrid(): string {
     `<button id="resume-tournament" class="wide"${savedTournaments().length === 0 ? ' disabled' : ''}>${withIcon('resume', t('menu.resumeTournament'))}</button>`;
   // The battle royale (docs/BATTLE_ROYALE.md), behind `royale.menuButton` until it is ready.
   const royale = defaultConfigBundle.royale.menuButton
-    ? `<button id="battle-royale">${withIcon('crown', t('royale.title'))}</button>`
+    ? `<button id="battle-royale" class="full">${withIcon('crown', t('royale.title'))}</button>`
     : '';
   if (!defaultConfigBundle.campaign.menuButton) {
     return `<div class="mode-grid">${tournaments}${royale}</div>`;
@@ -281,14 +309,7 @@ export function showMenu(notice: string | null = null, findGame = false): void {
         <button id="find-game">${withIcon('search', t('menu.findGame'))}</button>
       </div>
       ${modeGrid()}
-      <div class="split">
-        <button id="tutorial" class="quiet${tutorialDone() ? '' : ' fresh'}">${withIcon('flag', t('menu.tutorial'))}</button>
-        <button id="how-to-play" class="quiet${howToPlaySeen() ? '' : ' fresh'}">${withIcon('help', t('menu.howToPlay'))}</button>
-      </div>
-      <div class="split">
-        <button id="options" class="quiet">${withIcon('gear', t('menu.options'))}</button>
-      </div>
-      ${quitRow()}
+      ${quietRows()}
       ${notice === null || findGame ? '' : `<p class="notice menu-notice">${escape(notice)}</p>`}
       <footer class="home-foot">
         <button id="credits" class="link">${t('menu.credits')}</button>

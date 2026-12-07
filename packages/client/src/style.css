@@ -12336,6 +12336,10 @@ body.reduced-motion .menu button.choice-card:hover {
   grid-column: span 2;
 }
 
+.menu .mode-grid > .full {
+  grid-column: 1 / -1;
+}
+
 /* On one line wherever the panel has its full width; narrower, they wrap rather than spill. */
 @media (min-width: 1040px) {
   .menu .mode-grid > button {
