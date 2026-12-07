@@ -349,12 +349,7 @@ function towerControl(
   if (!view.settings.specials) return '';
   // Small, after the seat's number and before its name, so a seat keeps to one line at eight
   // players (the user's, 2026-10-28); its name and what it does on hover.
-  const named = (shown: TowerVariant | null): string =>
-    shown === null ? towerName(null) : towerName(variantKind(shown));
-  const badge = (shown: TowerVariant | null, mark = ''): string => {
-    const what = shown === null ? t('towerMenu.noneWhat') : towerWhat(shown);
-    return `<span class="tower-mini tower-badge" data-tip="${escape(`${named(shown)}: ${what}`)}">${towerFace(shown)}${mark}</span>`;
-  };
+  const badge = towerBadge;
   if (special === 'bot') {
     const choice = botTowerOf(view.botTowers, index);
     const shown =
@@ -364,16 +359,33 @@ function towerControl(
         ? `<span class="drawn-mark" data-tip="${escape(t('towerMenu.random'))}">${dieSvg('currentColor')}</span>`
         : '';
     if (!isHost) return badge(shown, mark);
-    const label = escape(`${named(shown)} · ${t('towerMenu.openBot', { n: index + 1 })}`);
+    const label = escape(`${towerNamed(shown)} · ${t('towerMenu.openBot', { n: index + 1 })}`);
     return (
       `<button type="button" class="tower-mini tower-button bot-tower" data-seat="${index}" data-choice="${choice ?? 'none'}" ` +
       `data-tip="${label}" aria-label="${label}">${towerFace(shown)}${mark}</button>`
     );
   }
   if (index !== view.humanPlayer) return badge(special);
-  // A button showing the choice, opening the tower menu (`towerMenu.ts`): the list of every
-  // variant had stopped scaling (the user's, 2026-10-16). What it does is told in the menu.
-  const label = escape(`${named(special)} · ${t('towerMenu.open')}`);
+  return ownTowerButton(special);
+}
+
+function towerNamed(shown: TowerVariant | null): string {
+  return shown === null ? towerName(null) : towerName(variantKind(shown));
+}
+
+/** Someone else's tower at a seat: shown as the button is, its name and use on hover. */
+export function towerBadge(shown: TowerVariant | null, mark = ''): string {
+  const what = shown === null ? t('towerMenu.noneWhat') : towerWhat(shown);
+  return `<span class="tower-mini tower-badge" data-tip="${escape(`${towerNamed(shown)}: ${what}`)}">${towerFace(shown)}${mark}</span>`;
+}
+
+/**
+ * The person's own tower at their seat: a button showing the choice, opening the tower menu
+ * (`towerMenu.ts`) — the list of every variant had stopped scaling (the user's, 2026-10-16).
+ * What it does is told in the menu.
+ */
+export function ownTowerButton(special: TowerVariant | null): string {
+  const label = escape(`${towerNamed(special)} · ${t('towerMenu.open')}`);
   return (
     `<button type="button" id="my-special" class="tower-mini tower-button" data-variant="${special ?? ''}" ` +
     `data-tip="${label}" aria-label="${label}">${towerFace(special)}</button>`

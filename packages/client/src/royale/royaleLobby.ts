@@ -1,4 +1,4 @@
-import { MAX_LEVEL, MIN_LEVEL, defaultConfigBundle } from '@bollfort/config';
+import { MAX_LEVEL, MIN_LEVEL, defaultConfigBundle, type TowerVariant } from '@bollfort/config';
 import { PROTOCOL_VERSION, type ServerMessage } from '@bollfort/protocol';
 
 import { app, audio, showError } from '../app.js';
@@ -7,7 +7,7 @@ import { enhanceChoices } from '../choices.js';
 import { escape } from '../html.js';
 import { t } from '../i18n.js';
 import { withIcon } from '../icons.js';
-import { specialsSwitch } from '../lobby.js';
+import { ownTowerButton, specialsSwitch, towerBadge } from '../lobby.js';
 import { runSession } from '../matchScreen.js';
 import type { Common } from '../menu.js';
 import { showMenu } from '../menu.js';
@@ -15,7 +15,8 @@ import { ServerConnection } from '../net/connection.js';
 import type { NetworkReading } from '../network.js';
 import { DEFAULT_SETTINGS } from '../session.js';
 import { store, stored } from '../storage.js';
-import { preferredTower } from '../towers.js';
+import { preferredTower, saveTower } from '../towers.js';
+import { openTowerMenu } from '../towerMenu.js';
 import { choice, rangeRow, tipped } from '../tournamentSetup.js';
 import { RoyaleClient } from './royaleClient.js';
 import { royaleSession } from './royaleSession.js';
@@ -88,10 +89,18 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
   const host = view.you === room.hostId;
   const arch = room.archnemesis !== null;
   const top = arch ? MAX_LEVEL - 1 : MAX_LEVEL;
+  // Each person's tower where towers are played, as a versus lobby's seats show it (the users'
+  // test, 2026-12-07): their own a button opening the tower menu, everyone else's shown.
+  const tower = (seat: RoyaleRoom['seats'][number]): string =>
+    !room.specials
+      ? ''
+      : seat.playerId === view.you
+        ? ownTowerButton(seat.special)
+        : towerBadge(seat.special);
   const seats = room.seats
     .map(
       (seat) =>
-        `<li class="seat${seat.playerId === view.you ? ' you' : ''}"><span class="who">${escape(seat.name)}</span>` +
+        `<li class="seat${seat.playerId === view.you ? ' you' : ''}">${tower(seat)}<span class="who">${escape(seat.name)}</span>` +
         `${seat.playerId === room.hostId ? `<span class="tag">${t('royale.host')}</span>` : seat.ready ? `<span class="tag">${t('royale.ready')}</span>` : ''}</li>`,
     )
     .join('');
@@ -312,6 +321,21 @@ export function royaleLobby(
       audio.play('select');
       const me = room?.seats.find((s) => s.playerId === you);
       connection.send({ type: 'ready', ready: me?.ready !== true });
+    } else if (button.id === 'my-special') {
+      audio.play('select');
+      const current = button.dataset['variant'];
+      openTowerMenu({
+        chosen: current === '' || current === undefined ? null : (current as TowerVariant),
+        onChoose: (special) => {
+          // A person's menu offers no Random.
+          if (special === 'drawn') return;
+          saveTower(special);
+          connection.send({ type: 'special', special });
+        },
+        click: () => audio.play('select'),
+        // Gone with the lobby, a game begun, or the host turning towers off.
+        alive: () => !playing && !left && document.querySelector('#my-special') !== null,
+      });
     } else if (button.id === 'back') {
       audio.play('select');
       leave();
@@ -336,11 +360,12 @@ export function royaleLobby(
     }
   }, 250);
 
-  // The host's table as they last set it, and their tower where towers are played; from the
-  // address, begun at once.
+  // Everyone's tower as they last chose it, for where the host plays towers — a guest's too,
+  // which had never been sent (the users' test, 2026-12-07). The host's table as they last set
+  // it; from the address, begun at once.
+  connection.send({ type: 'special', special: preferredTower() });
   if (made) {
     send({});
-    connection.send({ type: 'special', special: preferredTower() });
     if (start !== null) connection.send({ type: 'start' });
   }
   draw();

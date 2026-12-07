@@ -554,7 +554,20 @@ No islands are animated apart.
   the median and 11–18 frames over 50 ms, the swaps' stalls of before. The Pixi warnings of
   textures destroyed while bound (18 in each run) come with or without them.
 
-- **BR8 — the users' play.**
+- **BR8 — the users' play.** **The first test** (2026-12-07, `npm start`, `?royale=menu`), its
+  three findings built: **each person's tower in the lobby** — the seats show it where the host
+  plays towers, as a versus lobby's do, one's own a button opening the tower menu, and every page
+  sends its tower as it joins (a guest's had never been sent, so a guest played without one).
+  **The looks and their music under Random** — a look made for the next board was made in the
+  styles of the moment, the rotation's own next look thrown away at every swap, and the music
+  chosen by the board being left: now the round's looks are chosen as a versus match's are, at
+  each resolution (the user's choice of the two ways: at the banners, as the other modes, rather
+  than at every swap), and each board made with them — a battlefield with the build look shown
+  until "Fire!" and the combat look it brings, home with the battle's and the next build look —
+  the music asking the style a look will have as it next comes; the own board's looks kept through
+  a battle only while nothing is random. Watched over seven rounds: every battle's music and every
+  build's its look's. **The music from the first pause**: a battle royale's own boards open in a
+  pause naming no phase, so the music waited for castle selection; it starts with the board now.
 
 ## 8. Left for later
 

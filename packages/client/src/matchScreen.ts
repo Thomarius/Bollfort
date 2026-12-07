@@ -325,10 +325,20 @@ export async function runSession(
     };
   };
   await scene.init(canvas, await looksFor(opening), art);
+  /**
+   * A battle royale's looks for the round (the users' test, 2026-12-07): the combat look "Fire!"
+   * brings and the build look the "Rebuild" after it does, chosen as a versus match's are — at
+   * each resolution, the first round's as the game opens — but made with the boards they come on
+   * (`lookStyles`), since a look made for one board is thrown away as the next is swapped in.
+   */
+  let plan: Record<Look, ArtStyle> = {
+    build: rotation.isRandom('build') ? rotation.next('build', opening.combat) : opening.build,
+    combat: opening.combat,
+  };
   // The build look the first "Rebuild" brings, made now behind "Preparing the board", since
   // the first round has no resolution before it to make it in.
-  if (rotation.isRandom('build')) {
-    await scene.prepare('build', await lookFor(rotation.next('build', opening.combat)), false);
+  if (royale === null && rotation.isRandom('build')) {
+    await scene.prepare('build', await lookFor(plan.build), false);
   }
   /**
    * The next round's random looks, made a step a frame after a resolution, where nothing is
@@ -352,6 +362,37 @@ export async function runSession(
       await scene.prepare('build', await lookFor(turn.next('build', combat)));
     }
   };
+
+  /** A battle royale's next round's looks chosen, as `prepareNextLooks` chooses them. */
+  const planNextLooks = (): void => {
+    const combat = rotation.isRandom('combat')
+      ? rotation.next('combat', scene.styles.build)
+      : scene.styles.combat;
+    const build = rotation.isRandom('build') ? rotation.next('build', combat) : scene.styles.build;
+    plan = { build, combat };
+  };
+  /**
+   * The looks a battle royale's next board comes with: on a battlefield the build look shown
+   * until "Fire!" and the combat look it brings; home, the battle's combat look shown until
+   * "Rebuild" and the build look it brings.
+   */
+  const lookStyles = (kind: 'home' | 'battlefield'): Record<Look, ArtStyle> =>
+    kind === 'battlefield'
+      ? { build: scene.styles.build, combat: plan.combat }
+      : { build: plan.build, combat: scene.styles.combat };
+  /**
+   * The style a look has as it next comes on screen, which its music is chosen by as the pause
+   * before it begins: on a battle royale's board, the look the next board brings is the plan's,
+   * not the one this board holds.
+   */
+  const styleComing = (look: Look): ArtStyle => {
+    if (royale === null) return scene.styles[look];
+    const native: Look = royale.kind === 'home' ? 'build' : 'combat';
+    return look === native ? scene.styles[look] : plan[look];
+  };
+  /** A board's looks by its players and their styles: looks made for other styles never fit. */
+  const lookKey = (board: string, styles: Record<Look, ArtStyle>): string =>
+    `${board}|${styles.build}/${styles.combat}`;
 
   const hud = new Hud(hudRoot, bannerRoot);
   const campaignCallouts = new CampaignCallouts();
@@ -381,7 +422,7 @@ export async function runSession(
             },
             hasTrack: (style) => sounds.styleMusic[style] !== undefined,
           },
-          styleOf: (look) => scene.styles[look],
+          styleOf: (look) => styleComing(look),
         },
         // The board is seen whole, so a column's place across it is its place on screen.
         { width: session.state.width, spread: sounds.panWidth },
@@ -402,6 +443,28 @@ export async function runSession(
         round: opening.round,
         phaseEndTick: opening.phaseEndTick,
         pendingPhase: opening.pendingPhase,
+      },
+    ]);
+  }
+  if (royale !== null) {
+    // The music of the phase the board is in, or is about to begin, at once: a battle royale's
+    // own boards open in a pause that names no phase, where a versus match's names castle
+    // selection, so the music waited for castle selection itself, under the menu's or none
+    // through "Choose your castle" (the users' test, 2026-12-07). A board joined mid-game plays
+    // its phase's.
+    const opening = session.state;
+    const pendingPhase =
+      opening.phase === 'intermission' && opening.pendingPhase === null && opening.round === 0
+        ? 'castle_select'
+        : opening.pendingPhase;
+    matchAudio?.handle([
+      {
+        kind: 'phase_changed',
+        tick: opening.tick,
+        phase: opening.phase,
+        round: opening.round,
+        phaseEndTick: opening.phaseEndTick,
+        pendingPhase,
       },
     ]);
   }
@@ -689,7 +752,10 @@ export async function runSession(
               lookChoices = chosen;
               rotation = new LookRotation(chosen);
               saveStyles(chosen);
-              void looksFor(rotation.opening())
+              const now = rotation.opening();
+              // A battle royale's boards to come in these looks until the next resolution.
+              plan = { ...now };
+              void looksFor(now)
                 .then((looks) => scene.replaceLooks(looks))
                 .then(() => matchAudio?.restyled());
             },
@@ -1279,7 +1345,8 @@ export async function runSession(
           break;
         }
         case 'round_resolved': {
-          if (rotation.rotates) void prepareNextLooks();
+          if (royale !== null) planNextLooks();
+          else if (rotation.rotates) void prepareNextLooks();
           const hold = Math.ceil(
             (pointsHoldMs(session.state.ruleset) * session.state.ruleset.tickRateHz) / 1000,
           );
@@ -1788,14 +1855,20 @@ export async function runSession(
     // The board as it stands held over the swap, the work done under the picture.
     await freeze?.capture();
     const from = homeRect();
-    const key = royale.pendingKey;
+    const styles = lookStyles(royale.pendingKind);
+    const board = royale.pendingKey;
+    const key = board === null ? null : lookKey(board, styles);
     palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
     if (key !== null && !scene.spareReady(key)) await makeNextLooks();
     // The looks made for this board; should the board not be the one foreseen, made the old way.
-    // The own board's looks set aside through the battle, to be taken back as it ends (BR7).
-    const park = royale.kind === 'home' ? (terrainBoard ?? royale.members.join(',')) : undefined;
+    // The own board's looks set aside through the battle, to be taken back as it ends where they
+    // are still the ones wanted (BR7) — never under Random's build look.
+    const park =
+      royale.kind === 'home' && !rotation.rotates
+        ? lookKey(royale.members.join(','), scene.styles)
+        : undefined;
     if (key === null || !scene.useSpare(key, park)) {
-      await scene.replaceLooks(await looksFor(scene.styles));
+      await scene.replaceLooks(await looksFor(styles));
     }
     spareWanted = null;
     spareMaking = null;
@@ -1819,12 +1892,13 @@ export async function runSession(
       royaleCamera?.enteredHome(performance.now());
       hud.callout(t('royale.home'));
     }
+    // The music of the looks the new board brought: the phase's track was chosen as the pause
+    // began, by the old board's looks (the users' test, 2026-12-07).
+    matchAudio?.restyled();
     // The new board drawn once under the picture, its first render's cost hidden too; then shown.
     await freeze?.nextRender();
     freeze?.release();
     swapping = false;
-    // The banners' random looks being made were the old board's colours, and went with it.
-    void prepareNextLooks();
   }
   /** What the next board's looks are being made for: its players, the fit and the styles. */
   let spareWanted: string | null = null;
@@ -1835,20 +1909,19 @@ export async function runSession(
    */
   function makeNextLooks(): Promise<void> {
     const next = royale?.next() ?? null;
-    if (next === null) return Promise.resolve();
+    if (royale === null || next === null) return Promise.resolve();
+    const styles = lookStyles(royale.kind === 'home' ? 'battlefield' : 'home');
+    const key = lookKey(next.key, styles);
     const view = {
       ...fitBoard(next.state, globalThis.innerWidth, globalThis.innerHeight, barPx),
       top: barPx,
     };
-    const styles = scene.styles;
-    const want = `${next.key}@${view.tile},${view.originX},${view.originY}|${styles.build}/${styles.combat}`;
+    const want = `${key}@${view.tile},${view.originX},${view.originY}`;
     if (want === spareWanted && spareMaking !== null) return spareMaking;
     spareWanted = want;
     const frame = boardFrame(next.state, next.key.split(',').map(Number));
     spareMaking = looksFor(styles, next.colours).then((looks) =>
-      scene.prepareSpare(next.key, looks, next.state, view, false, (draw) =>
-        withHashFrame(frame, draw),
-      ),
+      scene.prepareSpare(key, looks, next.state, view, false, (draw) => withHashFrame(frame, draw)),
     );
     return spareMaking;
   }
