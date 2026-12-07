@@ -27,6 +27,11 @@ interface Played {
   hash: { tick: number; hash: string } | null;
   /** A waiting board's events, kept for when it is shown. */
   events: MatchEvent[];
+  /**
+   * Brought by a change of whom a spectator watches (protocol 61): swapped in at once, the camera
+   * cut to it, rather than at a move's moment.
+   */
+  cut: boolean;
 }
 
 /**
@@ -45,6 +50,10 @@ export class RoyaleClient {
   version = 0;
   /** Out of step with the room more often than a rejoin mends. */
   desynced = false;
+  /** Out, the player of the game watched (BATTLE_ROYALE §8); null while in, or none chosen. */
+  following: number | null = null;
+  /** A change of whom is watched asked, its board not yet come. */
+  private switching = false;
   private shown: Played | null = null;
   private pending: Played | null = null;
   private events: MatchEvent[] = [];
@@ -78,8 +87,13 @@ export class RoyaleClient {
     return this.shown?.members ?? [];
   }
 
+  /** Whose side the board is seen from: the person's, or out, the player they watch. */
+  get viewer(): number {
+    return this.following ?? this.you;
+  }
+
   get humanPlayer(): number {
-    return Math.max(0, this.members.indexOf(this.you));
+    return Math.max(0, this.members.indexOf(this.viewer));
   }
 
   get pendingBoard(): Played | null {
@@ -88,9 +102,18 @@ export class RoyaleClient {
 
   /** Out, or the game over: nothing more for the person to play. */
   get finished(): boolean {
-    const s = this.standings;
-    if (s === null) return false;
-    return s.winner !== null || (s.players[this.you]?.out ?? null) !== null;
+    return this.over || this.out;
+  }
+
+  /** The person out of the game, spectating while it goes on. */
+  get out(): boolean {
+    return (this.standings?.players[this.you]?.out ?? null) !== null;
+  }
+
+  /** The game over: nobody left to watch. */
+  get over(): boolean {
+    const winner = this.standings?.winner;
+    return winner !== null && winner !== undefined;
   }
 
   get tickFraction(): number {
@@ -119,10 +142,17 @@ export class RoyaleClient {
           buffered: new Map(),
           hash: null,
           events: [],
+          cut: this.switching,
         };
+        if (this.following !== null && message.members.includes(this.following)) {
+          this.switching = false;
+        }
         // The board shown sent again, or whichever board a rejoin brings: it replaces the one
         // shown. Any other is the next one.
-        if (this.shown === null || this.resyncing || this.shown.id === played.id) {
+        // A spectator's switch always waits to be swapped in, even onto the board shown: the
+        // screen measures it again from the new player's side, colours and sound.
+        const same = this.shown?.id === played.id && !played.cut;
+        if (this.shown === null || this.resyncing || same) {
           this.shown = played;
           this.resyncing = false;
           this.accumulatorMs = 0;
@@ -149,6 +179,17 @@ export class RoyaleClient {
   /** The page ready for its next battlefield in this round, its looks made (protocol 60). */
   sayReady(round: number): void {
     this.connection.send({ type: 'royaleReady', round });
+  }
+
+  /**
+   * Out, watch this player still in (protocol 61): the room sends their board as it stands, which
+   * waits as a move's board does, to be cut to at once. Nobody else is sent anything.
+   */
+  follow(player: number): void {
+    if (!this.out || this.over || player === this.following) return;
+    this.following = player;
+    this.switching = true;
+    this.connection.send({ type: 'follow', player });
   }
 
   /** The person's move, on the board they are on; none while being moved. */

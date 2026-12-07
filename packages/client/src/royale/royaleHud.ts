@@ -1,5 +1,16 @@
 import { onLanguageChange, t } from '../i18n.js';
 import type { Standings } from './standings.js';
+import { stepFollowing } from './spectating.js';
+
+/** A spectator's side of the HUD, as the session knows it (BATTLE_ROYALE §8). */
+export interface Spectating {
+  /** The player watched, or null before one is. */
+  following: number | null;
+  /** This page's person is the room's host. */
+  host: boolean;
+  /** Other people still in the game: what a host leaving is warned of. */
+  people: number;
+}
 
 /**
  * A battle royale's own HUD (docs/BATTLE_ROYALE.md §6.3): the standings — the rank among those
@@ -12,61 +23,162 @@ import type { Standings } from './standings.js';
  * battle, of whom it brings and the standings' details, which was hard to take in as the players
  * changed (the users' tests, 2026-12-07): who is met is now a banner over each island as the
  * battlefield comes in (`royaleTags.ts`).
+ *
+ * Out while the game goes on, a strip at the bottom as versus's watching strip (§8, the user's,
+ * 2026-12-07): one's place and points, whom one watches with the players before and after a click
+ * away and every one still in on a list, and the way back to the menu — the host warned first
+ * while other people are still in, the game being theirs to keep running.
  */
 export class RoyaleHud {
   private readonly end = document.createElement('div');
+  private readonly watch = document.createElement('div');
   private shown = '';
   private standings: Standings | null = null;
+  private spectating: Spectating | null = null;
+  private listOpen = false;
+  private confirming = false;
   private readonly stopListening: () => void;
 
-  constructor(leave: () => void) {
+  constructor(
+    private readonly leave: () => void,
+    private readonly follow: (player: number) => void = () => {},
+  ) {
     this.end.className = 'royale-end';
     this.end.hidden = true;
     this.end.innerHTML =
       '<h2></h2><p class="royale-place"></p><p class="royale-score"></p>' +
-      `<button class="royale-leave">${t('watching.back')}</button>`;
+      '<button class="royale-leave"></button>';
     this.end.querySelector('button')?.addEventListener('click', leave);
+    this.watch.className = 'watching royale-watch';
+    this.watch.hidden = true;
+    this.watch.addEventListener('click', (event) => this.clicked(event));
     this.stopListening = onLanguageChange(() => {
-      const button = this.end.querySelector('button');
-      if (button !== null) button.textContent = t('watching.back');
       this.shown = '';
+      this.draw();
     });
-    document.body.append(this.end);
+    document.body.append(this.end, this.watch);
   }
 
   /**
    * The bar's line: rank among those left (only how many are left before any points, when a rank
-   * is only the draw that breaks ties) and how many go out this round, red below the line. Empty
-   * once out, the end card saying the rest.
+   * is only the draw that breaks ties) and how many go out this round, red below the line. Out and
+   * watching, how many are left and the cut; empty once the game is over, the end card saying it.
    */
   barLine(): string {
     const standings = this.standings;
-    if (standings === null || standings.final !== null) return '';
+    if (standings === null) return '';
+    const cut = standings.cut > 0 ? t('royale.barCut', { n: standings.cut }) : t('royale.barNoCut');
+    if (standings.final !== null) {
+      if (this.spectating === null || standings.alive <= 1) return '';
+      return `<span class="royale-line">${escapeText(t('royale.alive', { alive: standings.alive }))} · ${escapeText(cut)}</span>`;
+    }
     const rank = standings.scored
       ? t('royale.rank', { rank: standings.rank, alive: standings.alive })
       : t('royale.alive', { alive: standings.alive });
-    const cut = standings.cut > 0 ? t('royale.barCut', { n: standings.cut }) : t('royale.barNoCut');
     return (
       `<span class="royale-line${standings.danger ? ' royale-danger' : ''}">` +
       `${escapeText(rank)} · ${escapeText(cut)}</span>`
     );
   }
 
-  update(standings: Standings): void {
+  /** The standings, and out with the game going on, whom one watches; null once it is over. */
+  update(standings: Standings, spectating: Spectating | null = null): void {
     this.standings = standings;
-    const key = JSON.stringify(standings);
+    this.spectating = standings.final === null ? null : spectating;
+    this.draw();
+  }
+
+  private draw(): void {
+    const standings = this.standings;
+    if (standings === null) return;
+    const key = JSON.stringify([standings, this.spectating, this.listOpen, this.confirming]);
     if (key === this.shown) return;
     this.shown = key;
     const { final } = standings;
-    this.end.hidden = final === null;
-    if (final !== null) {
+    const watching = final !== null && this.spectating !== null;
+    this.end.hidden = final === null || watching;
+    this.watch.hidden = !watching;
+    if (final === null) return;
+    if (!watching) {
       this.setText('h2', final.won ? t('royale.won') : t('royale.out'));
       this.setText(
         '.royale-place',
         t('end.yourPlace', { place: final.place, of: standings.total }),
       );
       this.setText('.royale-score', t('royale.points', { n: final.score }));
+      this.setText('.royale-leave', t('watching.back'));
+      return;
     }
+    this.watch.innerHTML = this.watchMarkup(standings, this.spectating as Spectating);
+  }
+
+  private watchMarkup(standings: Standings, spectating: Spectating): string {
+    const final = standings.final as NonNullable<Standings['final']>;
+    const out =
+      `${t('royale.out')} · ${t('end.yourPlace', { place: final.place, of: standings.total })}` +
+      ` · ${t('royale.points', { n: final.score })}`;
+    const at = standings.ranking.findIndex((r) => r.id === spectating.following);
+    const watched = standings.ranking[at];
+    const who =
+      watched === undefined
+        ? ''
+        : `${escapeText(t('royale.watching'))} <b>${escapeText(watched.name)}</b> ` +
+          `${escapeText(t('royale.rankShort', { rank: at + 1 }))}`;
+    const list = this.listOpen
+      ? `<ol class="royale-watch-list">${standings.ranking
+          .map(
+            (r, i) =>
+              `<li><button data-follow="${r.id}"${r.id === spectating.following ? ' class="on"' : ''}>` +
+              `<span>${escapeText(t('royale.rankShort', { rank: i + 1 }))}</span> ` +
+              `${escapeText(r.name)} <span>${escapeText(t('royale.points', { n: r.score }))}</span>` +
+              '</button></li>',
+          )
+          .join('')}</ol>`
+      : '';
+    const warned = spectating.host && spectating.people > 0;
+    const hosting = warned
+      ? `<p class="royale-hosting">${escapeText(t('royale.hosting', { n: spectating.people }))}</p>`
+      : '';
+    const leave = this.confirming
+      ? `<span class="royale-confirm">${escapeText(t('royale.leaveWarning', { n: spectating.people }))}` +
+        `<button data-leave="yes">${escapeText(t('royale.leaveAnyway'))}</button>` +
+        `<button data-leave="no">${escapeText(t('royale.stay'))}</button></span>`
+      : `<button data-leave="ask">${escapeText(t('watching.back'))}</button>`;
+    const steps =
+      standings.ranking.length > 1
+        ? `<button data-step="-1" title="${escapeText(t('royale.watchPrev'))}">‹</button>` +
+          `<button class="royale-who" data-list title="${escapeText(t('royale.watchList'))}">${who}</button>` +
+          `<button data-step="1" title="${escapeText(t('royale.watchNext'))}">›</button>`
+        : `<span class="royale-who">${who}</span>`;
+    return (
+      `${list}<span class="royale-watch-out">${escapeText(out)}</span>` +
+      `<span class="royale-watch-steps">${steps}</span>${hosting}${leave}`
+    );
+  }
+
+  private clicked(event: Event): void {
+    const button = (event.target as HTMLElement).closest('button');
+    if (button === null || this.standings === null || this.spectating === null) return;
+    const { follow, step, leave } = button.dataset;
+    if (follow !== undefined) {
+      this.listOpen = false;
+      this.follow(Number(follow));
+    } else if (step !== undefined) {
+      const next = stepFollowing(this.standings.ranking, this.spectating.following, Number(step));
+      if (next !== null) this.follow(next);
+    } else if (button.dataset.list !== undefined) {
+      this.listOpen = !this.listOpen;
+    } else if (leave === 'ask') {
+      // The host warned while other people are still in (the user's, 2026-12-07); anyone else,
+      // or the host with nobody left but bots, goes at once.
+      if (this.spectating.host && this.spectating.people > 0) this.confirming = true;
+      else this.leave();
+    } else if (leave === 'yes') {
+      this.leave();
+    } else if (leave === 'no') {
+      this.confirming = false;
+    }
+    this.draw();
   }
 
   private setText(selector: string, text: string): void {
@@ -77,6 +189,7 @@ export class RoyaleHud {
   destroy(): void {
     this.stopListening();
     this.end.remove();
+    this.watch.remove();
   }
 }
 

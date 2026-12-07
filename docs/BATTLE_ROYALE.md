@@ -164,7 +164,8 @@ whole (§7):
   terrain left out as every snapshot leaves it: 16 KB a battlefield, 6 KB a home board.
 - **A person who drops** is played by a bot after the grace, as today, at a level from the host's
   range.
-- **A message per subscriber, not per seat**, so spectating (§8) can be added without rework.
+- **A message per subscriber, not per seat**, so spectating can be added without rework (built
+  in BR8, protocol 61).
 
 ## 5. The bots' load
 
@@ -574,12 +575,50 @@ No islands are animated apart.
   a battle only while nothing is random. Watched over seven rounds: every battle's music and every
   build's its look's. **The music from the first pause**: a battle royale's own boards open in a
   pause naming no phase, so the music waited for castle selection; it starts with the board now.
+  **Spectating** (the user's, 2026-12-07; protocol 61), designed and built in one go:
+  - **From a player's side.** A person who is out watches a player still in exactly as that
+    player sees the game: their island while building, their battlefield in battle, the same
+    camera moves between them, the board's sounds, the watched island in the first colour. The
+    room sends the watched player's board as it stands at once (`follow`), then its commits and
+    every board that player is moved onto, as though the spectator were one of its members
+    (`RoyaleRoom.sendTo`); nobody else is sent anything, and nobody waits for a spectator's page
+    before a battle (`mayRegroup` already left out those out). A rejoin brings the watched board.
+  - **Changed at any time.** A change of whom is watched is swapped in at once, in any phase,
+    under the held picture, the camera cut rather than moved (`pendingCut`, `RoyaleCamera.cutTo`);
+    a change made while the looks are being made is swapped next frame, for the board that waits.
+  - **Whom first** (the user's): the leading person still in, then the archnemesis, then the
+    leader (`firstToFollow`, `royale/spectating.ts`); the same as the one watched goes out. With
+    teams, a teammate still in first, people before bots.
+  - **The strip** in place of the end card while the game goes on (`RoyaleHud`), versus's watching
+    strip's place and skin: one's place and points, whom one watches with the players before and
+    after (‹ ›) and, on a click of the name, every one still in to choose from, and Back to menu.
+    The controls are let go (nothing for the mouse or a pad to do on another's board), and the
+    pause menu was already hidden once out, so the strip is the way out. The end card comes back
+    as the game ends.
+  - **Leaving.** Anyone but the host goes at once. The host, while other people are still in,
+    is told so on the strip, and Back to menu asks first: the game runs on while Bollfort is open,
+    and closing it ends it for them. Only people still in count (the user's): those out and
+    watching lose only their view. Once nobody else is in, the host leaves without a word. The
+    room keeps running after the host leaves to the menu, as it did (the user's), until the host's
+    app quits — and the app's own warning on quitting counts the same people (`playing`, which
+    counted every connected seat before).
+  - Tested: the room's spectator replays every board of the watched player exactly through the
+    moves, and nothing reaches anyone else (`royaleRoom.test.ts`); a page out, switched every 200
+    frames and as the watched go out, hash for hash with the room to the game's end
+    (`royaleClient.test.ts`); the order of whom first (`spectating.test.ts`).
+  - **Its first play** (the user's, 2026-12-07): a crash while spectating, Pixi reading the
+    `alphaMode` of a destroyed texture, came from the Chess supporter style, not the spectating:
+    it made its wood patterns again at every change of tile size, destroying the old, and a swap
+    draws a look at two sizes — the next board's terrain ahead, the islands at the size still
+    shown — so the terrain was left filled with destroyed textures. Reproduced once in two offline
+    games under Chess, before anyone was out; Chess and the four styles that did the same
+    (Skyislands, Steampunk, Volcano, Manuscript) and Subway keep their patterns by size now
+    (`SizedPatterns`), and passed some 120 switches each, every other style too without it. And
+    the pause before a battle showed the end card over the strip until the standings next
+    changed: it is given whom one watches too.
 
 ## 8. Left for later
 
-- **Spectating** a battlefield after going out: a connection with no seat subscribed to a
-  battlefield's commits, drawn by the client's watch mode, following one player (the leader, or one
-  chosen) at each regrouping with its snapshot. Not in the first version.
 - **Teams**: teammates on the same battlefield, building together; pairs fit the grids of eight.
 - **Mutators**: left out entirely (the user's, 2026-12-06).
 - **Achievements and rich presence** for the mode.

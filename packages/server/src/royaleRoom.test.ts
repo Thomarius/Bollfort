@@ -397,3 +397,71 @@ describe("a battle royale's battles, begun as every page is ready", () => {
     expect(waited - ready).toBe(wait);
   });
 });
+
+describe("a battle royale's spectating (protocol 61)", () => {
+  it('sends a person who is out the board of the player they follow, and nobody else anything', () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    const bo = new RoyaleClient('b');
+    room.join(ada, 'Ada');
+    room.join(bo, 'Bo');
+    room.handle(bo, { type: 'ready', ready: true });
+    room.handle(ada, { type: 'start' });
+    // Still in: following is refused, nothing sent.
+    const before = bo.received.length;
+    room.handle(bo, { type: 'follow', player: 2 });
+    expect(bo.received.length).toBe(before);
+    // Ada plays on through her bot; Bo, idle at his page, goes out first.
+    room.leave(ada);
+    const game = room.royale;
+    if (game === null) throw new Error('no game');
+    while (game.players[1]?.out === null && !game.finished) room.update(1000 / 30);
+    expect(game.finished).toBe(false);
+    // Ada's bot, or failing her the leader: whoever is still in.
+    const followed = game.players.find((p) => p.out === null && p.id !== 1)?.id ?? -1;
+    const adaSent = ada.received.length;
+    room.handle(bo, { type: 'follow', player: followed });
+    const board = last(bo, 'board');
+    expect(board?.members).toContain(followed);
+    expect(bo.board).toBe(game.seatOf(followed)?.board.id);
+    // Through the moves that follow, the followed player's every board, replayed exactly.
+    const boards = new Set<number>([bo.board]);
+    for (let i = 0; i < 3000 && game.players[followed]?.out === null && !game.finished; i++) {
+      room.update(1000 / 30);
+      boards.add(bo.board);
+      const where = game.seatOf(followed);
+      if (where !== null) expect(bo.board).toBe(where.board.id);
+    }
+    expect(boards.size).toBeGreaterThan(1);
+    expect(bo.desyncs).toEqual([]);
+    expect(bo.gaps).toEqual([]);
+    expect(bo.refused).toEqual([]);
+    // Nothing of it went to anyone else.
+    expect(ada.received.length).toBe(adaSent);
+    // A player out may not be followed.
+    const gone = game.players.find((p) => p.out !== null && p.id !== 1);
+    if (gone !== undefined) {
+      const sent = bo.received.length;
+      room.handle(bo, { type: 'follow', player: gone.id });
+      expect(bo.received.slice(sent).some((m) => m.type === 'board')).toBe(false);
+    }
+  }, 180_000);
+
+  it('counts only the people still in as playing, for the host quitting', () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    const bo = new RoyaleClient('b');
+    room.join(ada, 'Ada');
+    room.join(bo, 'Bo');
+    room.handle(bo, { type: 'ready', ready: true });
+    room.handle(ada, { type: 'start' });
+    expect(room.playing).toBe(2);
+    const game = room.royale;
+    if (game === null) throw new Error('no game');
+    while (game.players[0]?.out === null && game.players[1]?.out === null) room.update(1000 / 30);
+    // Both idle, they may well go out at the same resolution.
+    const still = [0, 1].filter((id) => game.players[id]?.out === null).length;
+    expect(room.playing).toBe(game.finished ? 0 : still);
+    expect(still).toBeLessThan(2);
+  }, 180_000);
+});

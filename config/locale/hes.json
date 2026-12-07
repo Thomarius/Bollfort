@@ -1397,6 +1397,20 @@
     "other": "{n} fliehe raus"
   },
   "royale.barNoCut": "kaaner fliescht raus",
+  "royale.watching": "Du guckst zu:",
+  "royale.watchPrev": "Der Spieler devor",
+  "royale.watchNext": "Der Spieler dehinner",
+  "royale.watchList": "Such der aus, wem de zuguckst",
+  "royale.hosting": {
+    "one": "Du bist de Gastgeber vun dem Battle Royale: 1 Mensch spielt noch mit.",
+    "other": "Du bist de Gastgeber vun dem Battle Royale: {n} Leut spiele noch mit."
+  },
+  "royale.leaveWarning": {
+    "one": "Gehe? Es läuft weiter, solang Bollfort uff is; machste Bollfort zu, is es aus fer den 1 Mensch, der noch spielt.",
+    "other": "Gehe? Es läuft weiter, solang Bollfort uff is; machste Bollfort zu, is es aus fer die {n} Leut, die noch spiele."
+  },
+  "royale.leaveAnyway": "Trotzdem gehe",
+  "royale.stay": "Dableibe",
   "quit.royaleTitle": "Uff dem Rechner läuft noch e Battle Royale",
   "quit.royaleRunning": {
     "one": "Aaner spielt do noch drin. Machste es Spiel zu, isses aach für den vorbei.",

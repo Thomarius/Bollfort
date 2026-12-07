@@ -78,4 +78,81 @@ describe('a battle royale played by a page', () => {
     expect(kinds).toContain('home');
     expect(page.standings?.players[page.you]?.place).not.toBeNull();
   }, 180_000);
+
+  it('watches the player it follows once out, switched at once at any time', () => {
+    const rooms = new RoomManager(bundle, 7);
+    const room = rooms.createRoyale(false);
+    if (room === null) throw new Error('no room');
+    let client: RoyaleClient | null = null;
+    const link = {
+      id: 'page',
+      send: (message: Parameters<RoyaleClient['receive']>[0]) => {
+        const heard = decodeServerMessage(encode(message));
+        if (heard === null) throw new Error(`refused: ${message.type}`);
+        client?.receive(heard);
+      },
+      close: () => {},
+    };
+    const connection = {
+      send: (message: ClientMessage) => room.handle(link, message),
+      rejoin: () => {
+        throw new Error('a rejoin: the page fell out of step');
+      },
+    } as unknown as ServerConnection;
+    client = new RoyaleClient(connection);
+    room.join(link, 'Ada');
+    room.handle(link, { type: 'royaleConfigure', players: 6, levels: { min: 4, max: 6 } });
+    room.handle(link, { type: 'start' });
+    const page = client;
+    const game = room.royale;
+    if (game === null) throw new Error('no game');
+    // Idle, the person soon goes out; following is refused until then.
+    page.follow(1);
+    expect(page.following).toBe(null);
+    for (let frame = 0; frame < 100_000 && !page.out; frame++) {
+      if (page.pendingBoard !== null) page.takeBoard();
+      room.update(1000 / 30);
+      page.advance(1000 / 30);
+    }
+    expect(page.out).toBe(true);
+    expect(page.over).toBe(false);
+
+    const alive = () => game.players.filter((p) => p.out === null).map((p) => p.id);
+    let switched = 0;
+    let cuts = 0;
+    let compared = 0;
+    for (let frame = 0; frame < 100_000 && !page.over; frame++) {
+      // A new player every 200 frames, and whenever the one watched has gone out.
+      const left = alive();
+      if (page.following === null || !left.includes(page.following) || frame % 200 === 199) {
+        const next = left.find((id) => id !== page.following) ?? left[0];
+        if (next !== undefined && next !== page.following) {
+          page.follow(next);
+          switched++;
+        }
+      }
+      if (page.pendingBoard !== null) {
+        if (page.pendingBoard.cut) cuts++;
+        page.takeBoard();
+      }
+      room.update(1000 / 30);
+      page.advance(1000 / 30);
+      const where = page.following === null ? null : game.seatOf(page.following);
+      if (
+        where !== null &&
+        page.pendingBoard === null &&
+        where.board.id === game.boards.find((b) => b.members.join() === page.members.join())?.id &&
+        where.board.state.tick === page.state.tick
+      ) {
+        expect(page.members[page.humanPlayer]).toBe(page.following);
+        expect(hashMatchState(page.state)).toBe(hashMatchState(where.board.state));
+        compared++;
+      }
+    }
+    expect(compared).toBeGreaterThan(100);
+    expect(page.over).toBe(true);
+    expect(page.desynced).toBe(false);
+    expect(switched).toBeGreaterThan(2);
+    expect(cuts).toBeGreaterThan(0);
+  }, 180_000);
 });

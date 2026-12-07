@@ -84,6 +84,20 @@ export class RoyaleCamera {
   }
 
   /**
+   * A spectator's change of whom is watched (BATTLE_ROYALE §8): the new board seen whole at once,
+   * no move to make; a home board's veil lifted off its sea as after any swap.
+   */
+  cutTo(now: number, kind: 'home' | 'battlefield'): void {
+    if (kind === 'home') {
+      this.enteredHome(now);
+      return;
+    }
+    this.out = null;
+    this.closeAt = null;
+    this.homeAt = null;
+  }
+
+  /**
    * The camera for this frame, or null for the board seen whole; whether it stands where the own
    * board will show the island, so that the own board may be swapped in; and how much of the veil
    * lies over everything but the island, 0 to 1 — the neighbours faded out as the camera closes

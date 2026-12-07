@@ -63,9 +63,10 @@ import { SnapshotSchema } from './snapshot.js';
  * lobby — its archnemesis, set by the host and named in the game's `royale`, and its rooms in the
  * games browser's listing, more than eight players (BR6, 2026-12-07). 60: a battle royale's page
  * saying it is ready for its next battlefield, `royaleReady`, the battle begun once all are (BR7,
- * 2026-12-07).
+ * 2026-12-07). 61: a battle royale's spectating, `follow` — a person who is out sent the board of
+ * a player still in, and that board's commits (BATTLE_ROYALE §8, 2026-12-07).
  */
-export const PROTOCOL_VERSION = 60;
+export const PROTOCOL_VERSION = 61;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -313,6 +314,14 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('royaleReady'),
     round: z.number().int().nonnegative(),
+  }),
+  /**
+   * A battle royale's person who is out, spectating (protocol 61): sent the board of this player of
+   * the game, still in, as it stands, then its commits and every board the player is moved onto.
+   */
+  z.strictObject({
+    type: z.literal('follow'),
+    player: z.number().int().nonnegative(),
   }),
   z.strictObject({ type: z.literal('start') }),
   /**

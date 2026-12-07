@@ -42,6 +42,11 @@ interface RoyaleSeat {
   steamId: string | null;
   /** Ticks left before a bot plays a person who dropped, as in a versus match. */
   graceTicks: number;
+  /**
+   * Out, the player of the game this person spectates (protocol 61): sent that player's board and
+   * its commits as though one of its members, no more. Null while in, or before choosing.
+   */
+  following: number | null;
 }
 
 export interface RoyaleRoomOptions {
@@ -118,10 +123,16 @@ export class RoyaleRoom {
     return this.game?.finished === true;
   }
 
-  /** People still connected to a game under way: what a quitting host's app warns of. */
+  /**
+   * People still in a game under way, and connected: what a quitting host's app warns of. Those
+   * out and spectating are not counted (the user's, 2026-12-07): they lose only their view.
+   */
   get playing(): number {
-    if (this.game === null || this.finished || this.over) return 0;
-    return this.seats.filter((seat) => seat.connection !== null).length;
+    const game = this.game;
+    if (game === null || this.finished || this.over) return 0;
+    return this.seats.filter(
+      (seat) => seat.connection !== null && game.players[seat.playerId]?.out === null,
+    ).length;
   }
 
   get ended(): boolean {
@@ -235,6 +246,7 @@ export class RoyaleRoom {
       browserId: browserId ?? null,
       steamId: steamId ?? null,
       graceTicks: 0,
+      following: null,
     };
     this.seats.push(seat);
     if (this.seats.length === 1) this.hostId = seat.playerId;
@@ -329,6 +341,9 @@ export class RoyaleRoom {
       }
       case 'royaleReady':
         if (this.game !== null) this.readyFor.set(seat.playerId, message.round);
+        return;
+      case 'follow':
+        this.follow(seat, message.player);
         return;
       case 'ping':
         connection.send({ type: 'pong', t: message.t, serverTick: this.game?.tick ?? 0 });
@@ -536,6 +551,21 @@ export class RoyaleRoom {
     if (result.resolved !== null || game.finished) this.broadcast(this.standings());
   }
 
+  /**
+   * A person who is out spectating a player still in (BATTLE_ROYALE §8, protocol 61): sent that
+   * player's board as it stands at once, then its commits with its members. Nobody else is sent
+   * anything, so a spectator's choosing never touches the game. Refused while still in.
+   */
+  private follow(seat: RoyaleSeat, player: number): void {
+    const game = this.game;
+    if (game === null || game.finished || seat.connection === null) return;
+    if (game.players[seat.playerId]?.out === null) return;
+    if (game.players[player]?.out !== null) return;
+    seat.following = player;
+    const where = game.seatOf(player);
+    if (where !== null) seat.connection.send(this.boardMessage(where.board));
+  }
+
   // ------------------------------------------------------------------ plumbing
 
   private boardMessage(board: Board): ServerMessage {
@@ -571,7 +601,8 @@ export class RoyaleRoom {
     if (game === null || connection === null || this.gameMessage === null) return;
     connection.send({ ...this.gameMessage, you: seat.playerId });
     connection.send(this.standings());
-    const where = game.seatOf(seat.playerId);
+    // Out and spectating, the board of the player followed.
+    const where = game.seatOf(seat.following ?? seat.playerId);
     if (where !== null) connection.send(this.boardMessage(where.board));
   }
 
@@ -614,9 +645,17 @@ export class RoyaleRoom {
     });
   }
 
-  /** One message to the people among these players: encoded once, however many (`Gateway`). */
+  /**
+   * One message to the people among these players, and to whoever spectates one of them: encoded
+   * once, however many (`Gateway`). A player is on one board, so a spectator is sent one board's.
+   */
   private sendTo(players: readonly number[], message: ServerMessage): void {
     for (const id of players) this.seats[id]?.connection?.send(message);
+    for (const seat of this.seats) {
+      if (seat.following !== null && players.includes(seat.following)) {
+        seat.connection?.send(message);
+      }
+    }
   }
 
   private broadcast(message: ServerMessage): void {

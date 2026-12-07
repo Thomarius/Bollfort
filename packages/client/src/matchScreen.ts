@@ -792,7 +792,14 @@ export async function runSession(
   // Out, and watching, with the way back to the menu (PLAN 11.18 Y3).
   const watching = new WatchingStrip(leaveMatch);
   // A battle royale's standings, and its own end in place of a match's summary (§6.3).
-  const royaleHud = royale === null ? null : new RoyaleHud(leaveMatch);
+  // Out with the game going on, the strip to watch others by (§8), each change of whom heard.
+  const royaleHud =
+    royale === null
+      ? null
+      : new RoyaleHud(leaveMatch, (player) => {
+          audio.play('select');
+          royale.follow(player);
+        });
   /** The board held as a picture over a battle royale's heavy moments (BR7, `freezeFrame.ts`). */
   const freeze = royale === null ? null : new FreezeFrame(stageCanvas);
   if (royale !== null) hud.endScreen.disable();
@@ -1845,8 +1852,10 @@ export async function runSession(
     if (royale === null || swapping || royale.pendingKind === null) return;
     const pending = royale.pendingState;
     if (pending === null) return;
-    if (royale.pendingKind === 'home' && !royaleClosed) return;
-    if (royale.pendingKind === 'battlefield') {
+    // A spectator's change of whom is watched is taken at once, in any phase (§8).
+    const cut = royale.pendingCut;
+    if (!cut && royale.pendingKind === 'home' && !royaleClosed) return;
+    if (!cut && royale.pendingKind === 'battlefield') {
       const ticks = (ms: number): number => Math.ceil((ms * pending.ruleset.tickRateHz) / 1000);
       const art = defaultConfigBundle.art.camera;
       const swapAt =
@@ -1863,12 +1872,13 @@ export async function runSession(
     const board = royale.pendingKey;
     const key = board === null ? null : lookKey(board, styles);
     palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
-    if (key !== null && !scene.spareReady(key)) await makeNextLooks();
+    // A cut's board is nobody's next: its looks are made as it comes.
+    if (!cut && key !== null && !scene.spareReady(key)) await makeNextLooks();
     // The looks made for this board; should the board not be the one foreseen, made the old way.
     // The own board's looks set aside through the battle, to be taken back as it ends where they
     // are still the ones wanted (BR7) — never under Random's build look.
     const park =
-      royale.kind === 'home' && !rotation.rotates
+      !cut && royale.kind === 'home' && !rotation.rotates
         ? lookKey(royale.members.join(','), scene.styles)
         : undefined;
     if (key === null || !scene.useSpare(key, park)) {
@@ -1877,6 +1887,13 @@ export async function runSession(
     spareWanted = null;
     spareMaking = null;
     if (cleaned) return;
+    // Another change of whom is watched while the looks were made: the board they were made for
+    // is no longer the one waiting; swapped next frame, made for the one that is, the picture
+    // held meanwhile (`capture` keeps one already held).
+    if (royale.pendingKey !== board) {
+      swapping = false;
+      return;
+    }
     // Every gun's aim as it is now, kept by its place: none is turned by the swap.
     if (hashFrame !== null) {
       for (const cannon of session.state.cannons) {
@@ -1888,7 +1905,9 @@ export async function runSession(
     terrainBoard = key;
     usePalette();
     rebindBoard();
-    if (royale.kind === 'battlefield' && from !== null) {
+    if (cut) {
+      royaleCamera?.cutTo(performance.now(), royale.kind);
+    } else if (royale.kind === 'battlefield' && from !== null) {
       royaleCamera?.enteredBattlefield(performance.now(), from);
       // The pull out onto the battlefield, heard as a rising sweep.
       if (!motionReduced()) audio.sweep('out', defaultConfigBundle.art.camera.royaleZoomMs);
@@ -1970,7 +1989,7 @@ export async function runSession(
     const next = royale.next();
     if (next === null) return;
     pausedForRound = state.round;
-    royaleHud?.update(royale.standings());
+    royaleHud?.update(royale.standings(), royale.spectating());
     // The looks made under the board held still, and the board shown again once drawn.
     // Then the room told this page is ready for its battlefield: the battle begins once every
     // person's is (BR7), rather than after a pause set for the slowest machine.
@@ -1988,6 +2007,8 @@ export async function runSession(
       .finally(() => royale.ready(round));
   }
   let standingsKey = '';
+  /** Out and watching: the controls let go of the board. */
+  let spectatorSeated = false;
 
   perf.attach(scene.app.stage, scene.app.renderer, () => ({
     url: globalThis.location.search,
@@ -2113,10 +2134,18 @@ export async function runSession(
     hud.endScreen.held =
       cleared && now - (overAt ?? now) < defaultConfigBundle.art.campaign.retreatMs;
     if (royale !== null && royaleHud !== null) {
-      const key = `${royale.version}:${session.state.round}:${session.finished}`;
+      // Out, whom is watched kept up as they go out, and the board seen from their side.
+      const spectating = royale.spectating();
+      if (spectating !== null && !spectatorSeated) {
+        spectatorSeated = true;
+        // Nothing for the mouse or a pad to do on someone else's board.
+        controls.detach();
+        controls.hoverTile = null;
+      }
+      const key = `${royale.version}:${session.state.round}:${session.finished}:${JSON.stringify(spectating)}`;
       if (key !== standingsKey) {
         standingsKey = key;
-        royaleHud.update(royale.standings());
+        royaleHud.update(royale.standings(), spectating);
       }
       // Each frame, so a change of language reaches it; the HUD rewrites only on a change.
       hud.royaleLine = royaleHud.barLine();
@@ -2130,7 +2159,7 @@ export async function runSession(
       session.away?.(),
       session.avatars?.(),
     );
-    // A battle royale's out is its end card (`RoyaleHud`): nobody watches on (§8).
+    // A battle royale's out is its own strip, and its end its card (`RoyaleHud`, §8).
     if (royale === null) watching.update(session.state, session.humanPlayer);
     if (tutorial !== null) {
       hideClocks(!tutorial.clockShown());

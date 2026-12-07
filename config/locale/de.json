@@ -1397,6 +1397,20 @@
     "other": "{n} fliegen raus"
   },
   "royale.barNoCut": "keiner fliegt raus",
+  "royale.watching": "Du schaust zu:",
+  "royale.watchPrev": "Der Spieler davor",
+  "royale.watchNext": "Der Spieler danach",
+  "royale.watchList": "Wähle, wem du zuschaust",
+  "royale.hosting": {
+    "one": "Du bist Gastgeber dieses Battle Royale: 1 Person spielt noch mit.",
+    "other": "Du bist Gastgeber dieses Battle Royale: {n} Personen spielen noch mit."
+  },
+  "royale.leaveWarning": {
+    "one": "Gehen? Es läuft weiter, solange Bollfort offen ist; schließt du Bollfort, endet es für die 1 Person, die noch spielt.",
+    "other": "Gehen? Es läuft weiter, solange Bollfort offen ist; schließt du Bollfort, endet es für die {n} Personen, die noch spielen."
+  },
+  "royale.leaveAnyway": "Trotzdem gehen",
+  "royale.stay": "Bleiben",
   "quit.royaleTitle": "Auf diesem Computer läuft noch ein Battle Royale",
   "quit.royaleRunning": {
     "one": "1 Person spielt noch darin. Beendest du das Spiel, ist es auch für sie vorbei.",

@@ -1400,6 +1400,20 @@
     "other": "{n} go out"
   },
   "royale.barNoCut": "nobody goes out",
+  "royale.watching": "Watching",
+  "royale.watchPrev": "The player before",
+  "royale.watchNext": "The player after",
+  "royale.watchList": "Choose whom to watch",
+  "royale.hosting": {
+    "one": "You're hosting this battle royale: 1 person is still playing in it.",
+    "other": "You're hosting this battle royale: {n} people are still playing in it."
+  },
+  "royale.leaveWarning": {
+    "one": "Leave? It runs on while Bollfort is open; closing Bollfort ends it for the 1 person still playing.",
+    "other": "Leave? It runs on while Bollfort is open; closing Bollfort ends it for the {n} people still playing."
+  },
+  "royale.leaveAnyway": "Leave anyway",
+  "royale.stay": "Stay",
   "quit.royaleTitle": "A battle royale is still running on this computer",
   "quit.royaleRunning": {
     "one": "1 person is still playing in it. Quitting the game ends it for them.",

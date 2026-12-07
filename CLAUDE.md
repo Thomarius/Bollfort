@@ -219,7 +219,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
 at protocol 48 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59, a page's ready for its battle 60) — a test session
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59, a page's ready for its battle 60, a battle royale's spectating 61) — a test session
 needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
 were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
 history was rewritten without AI attribution lines before v0.10.0, the old hashes in
@@ -305,7 +305,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   setup's controls with an archnemesis, `?royale=menu`, `?royale=1&players=16&levels=3-6` begun at
   once; BR7 the swaps' hiccups hidden, and Level 8's strength back by bots' workers, threads on the
   server and nested Web Workers offline, one per sixteen players, `server/src/royaleBots/`; BR8
-  next, the users' play) — 16 and more players, Sudden Death plus a cut each
+  the users' play, under way, spectating built in it — a person out watches a player still in from
+  their side, changed at any time) — 16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) puts it in the menu, on for
   the users' play since 2026-12-07 (off before), whether the next release keeps it to be decided
@@ -528,6 +529,11 @@ its header but the simulation does not — so the server stamps each header with
   `HTMLText`, `TilingSprite` and `NineSliceSprite` as the class is first imported, and a renderer
   made before has none: a style bringing one of them must have its `pixi.js/…` registration
   imported up front, as `pixi.js/text` is, or its first drawing throws in `updateRenderable`.
+- **A battle royale draws one look at two tile sizes around a swap**: the next board's terrain
+  ahead at its size, the islands meanwhile at the size still shown. A style that makes its fill
+  patterns again at a change of size and destroys the old leaves the other size's drawing filled
+  with destroyed textures, and Pixi throws reading `alphaMode` — Chess did, intermittently
+  (2026-12-07). Keep patterns by size (`SizedPatterns`, `render/sizedPatterns.ts`).
 - **`motionReduced()` is called per particle and per point**: it once read storage and built
   a media query at every call, 48 ms a frame in Opera. It is cached in `motion.ts`; anything
   else read that often must be too.

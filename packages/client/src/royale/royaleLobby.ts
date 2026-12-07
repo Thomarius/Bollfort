@@ -259,15 +259,26 @@ export function royaleLobby(
                 : 'open',
           }
         : null;
-    void runSession(royaleSession(client, connection, network, leave), {
-      seats: [null],
-      seed: client.game?.seed ?? 0,
-      styles: common.styles,
-      name: common.name,
-      settings: DEFAULT_SETTINGS,
-    }).catch((error: unknown) => showError(t('error.failedToStart'), error));
+    void runSession(
+      royaleSession(
+        client,
+        connection,
+        network,
+        leave,
+        // The host as the room renumbered its seats at the start, as the game numbers its players.
+        () => room !== null && room.hostId === client.you,
+      ),
+      {
+        seats: [null],
+        seed: client.game?.seed ?? 0,
+        styles: common.styles,
+        name: common.name,
+        settings: DEFAULT_SETTINGS,
+      },
+    ).catch((error: unknown) => showError(t('error.failedToStart'), error));
   };
-  connection.rejoinWhile(() => client.ready && !client.finished);
+  // Out and watching too, until the game is over (BATTLE_ROYALE §8).
+  connection.rejoinWhile(() => client.ready && !client.over);
   connection.onMessage((message) => {
     if (left) return;
     client.receive(message);

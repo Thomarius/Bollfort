@@ -3843,6 +3843,83 @@ body.reduced-motion .connection-overlay .blocks i {
   color: #0a0a12;
 }
 
+/* A battle royale's spectating (royale/royaleHud.ts, BATTLE_ROYALE §8): the watching strip with
+   whom is watched between the players before and after, the list of those still in opening above
+   it, and the host's warning in it. */
+.royale-watch {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(94vw, 980px);
+}
+
+.royale-watch-steps {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.watching .royale-watch-steps button {
+  text-transform: none;
+}
+
+.royale-watch b {
+  color: var(--ink);
+}
+
+.royale-hosting {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--accent);
+  text-align: center;
+}
+
+.royale-confirm {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--ink);
+}
+
+.royale-confirm button {
+  white-space: nowrap;
+}
+
+.royale-watch-list {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.4rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--edge);
+  background: rgb(10 10 18 / 92%);
+  list-style: none;
+  transform: translateX(-50%);
+}
+
+.watching .royale-watch-list button {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+  border-color: transparent;
+  color: var(--ink);
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.watching .royale-watch-list button.on {
+  border-color: var(--accent);
+}
+
+.royale-watch-list button span {
+  color: var(--muted);
+}
+
 /* A battle royale's held board (royale/freezeFrame.ts): a picture of the canvas over it while the
    next board is made or swapped in, kept moving by a slow push-in the compositor plays through any
    stall, then dissolved into the live board. Under the HUD and the banners, which come after it. */
