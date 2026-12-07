@@ -4082,6 +4082,23 @@ body.reduced-motion .royale-tag {
   font-size: 28px;
 }
 
+/* Watch, the card's way on while the game goes on: filled, the way back beside it quiet. */
+.royale-end button.royale-watch-now {
+  background: var(--accent);
+  color: var(--hud-on-accent, #111);
+}
+
+/* Why one went out, the card's news: in the ink, not muted (the users' test, 2026-12-08). */
+.royale-end p.royale-why {
+  color: var(--ink, #fff);
+  font-size: 17px;
+}
+
+.royale-end p[hidden],
+.royale-end button[hidden] {
+  display: none;
+}
+
 .royale-end p {
   margin: 0;
   color: var(--muted);

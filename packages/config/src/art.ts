@@ -1346,6 +1346,12 @@ export const ArtConfigSchema = z
        * leave no room for the preparation pause before the next phase's banner.
        */
       royaleZoomMs: z.number().int().positive(),
+      /**
+       * A battle royale's going out (the users' test, 2026-12-08): the last board held this long
+       * under the end card, saying why, before spectating cuts to another player's — the cut had
+       * come with no word at all. Its Watch button goes at once.
+       */
+      royaleOutMs: z.number().int().positive(),
       /** The sea kept round the island's box, in tiles, so its shore is not at the screen's edge. */
       islandMarginTiles: z.number().nonnegative(),
       /** The closest it goes, the whole map being 1, however few the islands. */

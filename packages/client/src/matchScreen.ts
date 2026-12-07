@@ -72,6 +72,7 @@ import { useHashFrame, withHashFrame, type HashFrame } from './render/noise.js';
 import { carryGunAims, restingAngle } from './render/theme.js';
 import type { BoardPalette } from './royale/colours.js';
 import { teamBox } from './royale/royaleSession.js';
+import { partnerNotice } from './royale/standings.js';
 import { storedBuildZoom } from './buildZoomSetting.js';
 import { wheelZooms } from './mouseWheelSetting.js';
 import { guardLeaving, showTitle } from './pageTitle.js';
@@ -791,10 +792,17 @@ export async function runSession(
   const royaleHud =
     royale === null
       ? null
-      : new RoyaleHud(leaveMatch, (player) => {
-          audio.play('select');
-          royale.follow(player);
-        });
+      : new RoyaleHud(
+          leaveMatch,
+          (player) => {
+            audio.play('select');
+            royale.follow(player);
+          },
+          () => {
+            audio.play('select');
+            royale.watchNow();
+          },
+        );
   /** The board held as a picture over a battle royale's heavy moments (BR7, `freezeFrame.ts`). */
   const freeze = royale === null ? null : new FreezeFrame(stageCanvas);
   if (royale !== null) hud.endScreen.disable();
@@ -2004,6 +2012,8 @@ export async function runSession(
       .finally(() => royale.ready(round));
   }
   let standingsKey = '';
+  /** The players out as last heard, for a duo's partner going out alone; null before. */
+  let outKnown: Set<number> | null = null;
   /** Out and watching: the controls let go of the board. */
   let spectatorSeated = false;
 
@@ -2143,6 +2153,13 @@ export async function runSession(
       if (key !== standingsKey) {
         standingsKey = key;
         royaleHud.update(royale.standings(), spectating);
+        // A duo's partner gone out while the team plays on, said to both (the users' test).
+        const outNow = new Set(royale.outPlayers());
+        if (outKnown !== null) {
+          const notice = partnerNotice(outKnown, outNow, royale.you, royale.partners);
+          if (notice !== null) hud.callout(t(`royale.${notice}`), true);
+        }
+        outKnown = outNow;
       }
       // Each frame, so a change of language reaches it; the HUD rewrites only on a change.
       hud.royaleLine = royaleHud.barLine();

@@ -1,5 +1,5 @@
 import { onLanguageChange, t } from '../i18n.js';
-import type { Standings } from './standings.js';
+import type { Standings, WhyOut } from './standings.js';
 import { stepFollowing } from './spectating.js';
 
 /** A spectator's side of the HUD, as the session knows it (BATTLE_ROYALE §8). */
@@ -42,13 +42,17 @@ export class RoyaleHud {
   constructor(
     private readonly leave: () => void,
     private readonly follow: (player: number) => void = () => {},
+    watchNow: () => void = () => {},
   ) {
     this.end.className = 'royale-end';
     this.end.hidden = true;
+    // Going out, the card held a moment over the last board, saying why, before spectating; its
+    // Watch goes at once (the users' test, 2026-12-08). At the game's end, the way back alone.
     this.end.innerHTML =
-      '<h2></h2><p class="royale-place"></p><p class="royale-score"></p>' +
-      '<button class="royale-leave"></button>';
-    this.end.querySelector('button')?.addEventListener('click', leave);
+      '<h2></h2><p class="royale-why"></p><p class="royale-place"></p><p class="royale-score"></p>' +
+      '<button class="royale-watch-now"></button><button class="royale-leave"></button>';
+    this.end.querySelector('.royale-leave')?.addEventListener('click', leave);
+    this.end.querySelector('.royale-watch-now')?.addEventListener('click', watchNow);
     this.watch.className = 'watching royale-watch';
     this.watch.hidden = true;
     this.watch.addEventListener('click', (event) => this.clicked(event));
@@ -104,9 +108,16 @@ export class RoyaleHud {
     if (final === null) return;
     if (!watching) {
       this.setText('h2', final.won ? t('royale.won') : t('royale.out'));
+      this.setText('.royale-why', final.why === null ? '' : t(WHY[final.why]));
       this.setText('.royale-place', placeText(standings));
       this.setText('.royale-score', t('royale.points', { n: final.score }));
+      this.setText('.royale-watch-now', t('royale.watchNow'));
       this.setText('.royale-leave', t('watching.back'));
+      // Someone left to watch only while the game goes on: two teams or more still in.
+      const watch = this.end.querySelector<HTMLElement>('.royale-watch-now');
+      if (watch !== null) watch.hidden = standings.alive <= 1;
+      const why = this.end.querySelector<HTMLElement>('.royale-why');
+      if (why !== null) why.hidden = final.why === null;
       return;
     }
     this.watch.innerHTML = this.watchMarkup(standings, this.spectating as Spectating);
@@ -191,6 +202,16 @@ export class RoyaleHud {
     this.watch.remove();
   }
 }
+
+/** Each way out's line on the end card. */
+const WHY = {
+  cut: 'royale.why.cut',
+  failed: 'royale.why.failed',
+  teamCut: 'royale.why.teamCut',
+  teamFailedYou: 'royale.why.teamFailedYou',
+  teamFailedPartner: 'royale.why.teamFailedPartner',
+  teamFailedBoth: 'royale.why.teamFailedBoth',
+} as const satisfies Record<WhyOut, string>;
 
 /** One's place at the end: in duos the team's, of the teams. */
 function placeText(standings: Standings): string {

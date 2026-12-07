@@ -40,7 +40,7 @@ describe("a battle royale's standings", () => {
       { name: 'p0', by: 'cut' },
       { name: 'p2', by: 'failed' },
     ]);
-    expect(s.final).toEqual({ place: 4, score: 100, won: false });
+    expect(s.final).toEqual({ place: 4, score: 100, won: false, why: 'cut' });
     expect(s.alive).toBe(1);
   });
 });
@@ -115,7 +115,7 @@ describe("a battle royale's standings in duos", () => {
     }
     const s = standingsFor(players, 7, 5, 1, defaultRoyale, false);
     expect(s.lastOut).toEqual([{ name: 'p6 & p7', by: 'cut' }]);
-    expect(s.final).toEqual({ place: 4, score: 180, won: false });
+    expect(s.final).toEqual({ place: 4, score: 180, won: false, why: 'teamCut' });
     expect(s.alive).toBe(3);
   });
 });
@@ -131,5 +131,51 @@ describe("a battle royale's colours in duos", () => {
       0, 0, 1, 1, 2, 2, 3, 3,
     ]);
     expect(boardPalette([5, 0], 0, null).colours).toEqual([1, 0, 2, 3, 4, 5, 6, 7]);
+  });
+});
+
+describe('why a battle royale ended for the person', () => {
+  const out = (round: number, by: 'cut' | 'failed', place: number | null = null) => ({
+    out: { round, by },
+    place,
+  });
+
+  it('says how they went, alone in Solo', () => {
+    const players = field([100, 500, 300]);
+    players[0] = { ...(players[0] as StandingPlayer), ...out(4, 'cut', 3) };
+    players[2] = { ...(players[2] as StandingPlayer), ...out(2, 'failed', 4) };
+    expect(standingsFor(players, 0, 5, 1, defaultRoyale, false).final?.why).toBe('cut');
+    expect(standingsFor(players, 2, 5, 1, defaultRoyale, false).final?.why).toBe('failed');
+  });
+
+  it('says which castle fell, or that the team was cut, in duos', () => {
+    const duo = (a: Partial<StandingPlayer>, b: Partial<StandingPlayer>): StandingPlayer[] => [
+      { id: 0, name: 'Ada', score: 100, lastPoints: 0, out: null, place: null, team: 0, ...a },
+      { id: 1, name: 'Bo', score: 100, lastPoints: 0, out: null, place: null, team: 0, ...b },
+      { id: 2, name: 'Cy', score: 900, lastPoints: 0, out: null, place: null, team: 1 },
+      { id: 3, name: 'Di', score: 900, lastPoints: 0, out: null, place: null, team: 1 },
+    ];
+    const why = (players: StandingPlayer[]): string | null | undefined =>
+      standingsFor(players, 0, 6, 1, defaultRoyale, false).final?.why;
+    // Ada out before, Bo's castle fell last.
+    expect(why(duo(out(3, 'failed', 2), out(5, 'failed', 2)))).toBe('teamFailedPartner');
+    expect(why(duo(out(5, 'failed', 2), out(3, 'failed', 2)))).toBe('teamFailedYou');
+    expect(why(duo(out(5, 'failed', 2), out(5, 'failed', 2)))).toBe('teamFailedBoth');
+    expect(why(duo(out(3, 'failed', 2), out(5, 'cut', 2)))).toBe('teamCut');
+    // Out alone, the team still in: no end yet.
+    expect(standingsFor(duo(out(3, 'failed'), {}), 0, 6, 1, defaultRoyale, false).final).toBeNull();
+  });
+});
+
+describe("a duo's partner going out alone", () => {
+  it('tells the one still in to fight on, and the one out that they watch', async () => {
+    const { partnerNotice } = await import('./standings.js');
+    const none = new Set<number>();
+    expect(partnerNotice(none, new Set([1]), 0, [0, 1])).toBe('partnerOut');
+    expect(partnerNotice(none, new Set([0]), 0, [0, 1])).toBe('youOutAlone');
+    // Nothing new, the whole team out (the end card's), or Solo: nothing said.
+    expect(partnerNotice(new Set([1]), new Set([1, 5]), 0, [0, 1])).toBeNull();
+    expect(partnerNotice(new Set([1]), new Set([0, 1]), 0, [0, 1])).toBeNull();
+    expect(partnerNotice(none, new Set([0]), 0, [0])).toBeNull();
   });
 });

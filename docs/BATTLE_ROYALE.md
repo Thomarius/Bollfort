@@ -683,6 +683,14 @@ through a swap; colours by `teamFamilies`, one's own team's family first; the st
 banners and end screen by team ("3rd of 16 teams"). An out partner stays on the team's boards, so
 they watch their partner's side without spectating until both are out; spectating then as Solo.
 
+**Going out said** (the users' test, 2026-12-08: the team's going out came with no word, the view
+cutting at once to another player). Out — one's team in duos — the last board is held
+`art.camera.royaleOutMs` (4 s) under the end card before spectating begins, the card saying why:
+cut, one's castle fallen, and in duos the team cut or its last castle fallen, one's own, the
+partner's or both (`final.why`); its Watch button goes at once. A partner going out alone is
+called out to both: "Your partner is out — fight on for the team", "You're out — watching your
+partner" (`partnerNotice`). Solo's going out has the same card.
+
 ### 8.5 Work packages
 
 - **BRT1 — headless**: teams in the coordinator and its rules — the duo's boards, grouping in

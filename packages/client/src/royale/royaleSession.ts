@@ -60,6 +60,12 @@ export interface RoyaleSession {
   spectating(): Spectating | null;
   /** Out, watch this player still in instead. */
   follow(player: number): void;
+  /** Out, the end card's moment over at once: spectating begins (its Watch button). */
+  watchNow(): void;
+  /** The game's players out, by the standings. */
+  outPlayers(): number[];
+  /** The person and, in duos, their partner. */
+  readonly partners: readonly number[];
   /** The game's player in each seat of the board shown. */
   readonly members: readonly number[];
   /** The page ready for its next battlefield, its looks made, in this round (BR7). */
@@ -91,6 +97,11 @@ export function royaleSession(
   const home = { width: first.width, height: first.height, box };
   const teamOf = client.duos ? (id: number): number | undefined => client.teamOf(id) : null;
   let preview: { key: string; state: MatchState } | null = null;
+  // Going out is held for a moment under the end card before spectating cuts away (the users'
+  // test, 2026-12-08): when it began, by the page's clock, and whether Watch cut it short.
+  let outSince: number | null = null;
+  let watchNow = false;
+  const holdMs = defaultConfigBundle.art.camera.royaleOutMs;
   const royale: RoyaleSession = {
     get kind() {
       return client.kind;
@@ -147,6 +158,10 @@ export function royaleSession(
     },
     spectating: () => {
       if (!client.out || client.over) return null;
+      // The last board held under the end card a moment, saying why, before anyone is followed.
+      const now = performance.now();
+      outSince ??= now;
+      if (!watchNow && now - outSince < holdMs) return null;
       const game = client.game;
       const players = (game?.players ?? []).map((p, id) => ({
         id,
@@ -171,6 +186,14 @@ export function royaleSession(
       };
     },
     follow: (player) => client.follow(player),
+    watchNow: () => {
+      watchNow = true;
+    },
+    outPlayers: () =>
+      (client.standings?.players ?? []).flatMap((p, id) => (p.out === null ? [] : [id])),
+    get partners() {
+      return client.teammates(client.you);
+    },
     // Out, nobody waits for this page (the room's `mayRegroup`), so it says nothing.
     ready: (round) => {
       if (!client.out) client.sayReady(round);
