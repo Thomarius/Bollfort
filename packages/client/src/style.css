@@ -11712,7 +11712,9 @@ img.avatar {
   opacity: 0.85;
 }
 
-/* The duos lobby's teams: a row of two places each, a free one a button to sit in. */
+/* The duos lobby's teams: a row of two places each, a free one a button to sit in. A place is a
+   seat as Solo's rows are (`.seats .seat`, its tower button and tags theirs); the row itself is
+   only the grid, none of a seat's frame. */
 .royale-lobby .duo-teams {
   list-style: none;
   margin: 0;
@@ -11721,43 +11723,39 @@ img.avatar {
   gap: 0.35rem;
 }
 
-.royale-lobby .duo-team {
+.royale-lobby .seats li.duo-team {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .royale-lobby .duo-team .place {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 2.1rem;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--muted);
-  border-radius: 6px;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
 }
 
-/* A duos board's team letters in the bar change with every battle: the pair kept together,
-   unlettered (BATTLE_ROYALE §8.4). */
-body.royale .team-head .letter {
-  display: none;
+.royale-lobby .duo-team .place .who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* A person's tags in a team's place, as a seat's. */
-.royale-lobby .duo-team .tag {
+.royale-lobby .duo-team .place .tag {
   margin-left: auto;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: var(--surface-3);
-  font-size: 11px;
-  font-weight: 700;
-  opacity: 0.7;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .royale-lobby .duo-team .place.you {
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
 }
 
 .royale-lobby .duo-team .place.bot {
@@ -11767,7 +11765,16 @@ body.royale .team-head .letter {
 
 .royale-lobby .duo-team button.place {
   justify-content: center;
+  min-height: 0;
+  margin: 0;
   border-style: dashed;
+  font: inherit;
+}
+
+/* A duos board's team letters in the bar change with every battle: the pair kept together,
+   unlettered (BATTLE_ROYALE §8.4). */
+body.royale .team-head .letter {
+  display: none;
 }
 
 /* The campaign's screens (docs/CAMPAIGN.md §14.1, CA8): working layouts in the menus' frame,

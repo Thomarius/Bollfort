@@ -170,7 +170,8 @@ function duoTeams(
       .filter((s) => (s.team ?? 0) === team)
       .sort((a, b) => a.playerId - b.playerId);
     const places = members.map(
-      (seat) => `<span class="place${seat.playerId === you ? ' you' : ''}">${person(seat)}</span>`,
+      (seat) =>
+        `<span class="seat place${seat.playerId === you ? ' you' : ''}">${person(seat)}</span>`,
     );
     if (members.length < 2) {
       places.push(
@@ -187,7 +188,8 @@ function duoTeams(
     paired && free
       ? `<button class="quiet" data-team="own">${withIcon('people', t('royale.ownTeam'))}</button>`
       : '';
-  return `<ul class="duo-teams">${rows.join('')}</ul>${own}`;
+  // Under `.seats`, so a place's tower button and tags are a seat's, as compact as Solo's.
+  return `<ul class="seats duo-teams">${rows.join('')}</ul>${own}`;
 }
 
 /** Creates a room on this connection, and the room's welcome or null when none came in time. */
