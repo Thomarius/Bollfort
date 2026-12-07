@@ -5,11 +5,14 @@
  *
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
- *     [--slots board|room] [--plans N] [--steps N] [--home-pause MS] [--out players.csv]
+ *     [--slots board|room|workers:K] [--plans N] [--steps N] [--home-pause MS]
+ *     [--out players.csv]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
- * as BR2 measured.
+ * as BR2 measured; `--slots workers:K` splits the boards among K bots' workers as the room's pool
+ * deals them (`BoardAssignment`, BR7), each with a budget of its own, and times each worker's
+ * share of a tick — the busiest's is what a tick waits for on the room.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -17,7 +20,7 @@ import { parseArgs } from 'node:util';
 import { Bot, PlanningSlots, dealPersonalities, drawnSpecial, takeBotTurns } from '@bollfort/ai';
 import { ROYALE_GROUPINGS, type Personality, type RoyaleGrouping } from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
-import { Royale, type Board, type RoyaleEntrant } from '@bollfort/royale';
+import { BoardAssignment, Royale, type Board, type RoyaleEntrant } from '@bollfort/royale';
 import type { Rng } from '@bollfort/sim';
 import { streamFor } from '@bollfort/sim';
 
@@ -53,11 +56,15 @@ if (grouping !== undefined && !(ROYALE_GROUPINGS as readonly string[]).includes(
   usageError(`--grouping is one of ${ROYALE_GROUPINGS.join(', ')}`);
 }
 
-if (values.slots !== 'board' && values.slots !== 'room') usageError('--slots is board or room');
+const workersMatch = /^workers:(\d+)$/.exec(values.slots);
+const workerCount = workersMatch === null ? null : Number(workersMatch[1]);
+if (values.slots !== 'board' && values.slots !== 'room' && (workerCount ?? 0) < 1) {
+  usageError('--slots is board, room or workers:K');
+}
 
 const bundle = loadConfigBundle(repoRoot);
 const budget =
-  values.slots === 'room'
+  values.slots !== 'board'
     ? bundle.royale.planning
     : { plansPerTick: bundle.ai.plansPerTick, stepsPerTick: bundle.ai.planning.stepsPerTick };
 const plansPerTick =
@@ -83,7 +90,13 @@ console.log(
   `${games} battle royale(s) of ${playerCount} bots, levels ${minLevel}-${maxLevel}, ` +
     `towers ${values.specials}, grouping ${royaleConfig.grouping}` +
     `${values['check-moves'] ? ', every move checked' : ''}` +
-    `, planning ${values.slots === 'room' ? `one budget for the game, ${plansPerTick} plans and ${stepsPerTick} pieces a tick` : 'by board'}\n`,
+    `, planning ${
+      values.slots === 'room'
+        ? `one budget for the game, ${plansPerTick} plans and ${stepsPerTick} pieces a tick`
+        : workerCount !== null
+          ? `${workerCount} workers, each ${plansPerTick} plans and ${stepsPerTick} pieces a tick`
+          : 'by board'
+    }\n`,
 );
 
 interface GameResult {
@@ -97,6 +110,8 @@ interface GameResult {
   failed: number;
   cut: number;
   botMs: number[];
+  /** The busiest worker's time a tick, with `--slots workers:K`. */
+  workerMs: number[];
   /** Points gained at each resolution by each player who resolved it, Sudden Death's out at 0. */
   gains: number[];
 }
@@ -155,9 +170,18 @@ function play(game: number, seed: number): GameResult {
 
   const bots = new Map<number, { bots: Bot[]; rng: Rng }>();
   const roomSlots = new PlanningSlots(plansPerTick, stepsPerTick);
+  const assignment = workerCount === null ? null : new BoardAssignment(workerCount);
+  const workerSlots = Array.from(
+    { length: workerCount ?? 0 },
+    () => new PlanningSlots(plansPerTick, stepsPerTick),
+  );
   const seat = (board: Board): void => {
     const slots =
-      values.slots === 'room' ? roomSlots : new PlanningSlots(plansPerTick, stepsPerTick);
+      assignment !== null
+        ? (workerSlots[assignment.assign(board.id)] as PlanningSlots)
+        : values.slots === 'room'
+          ? roomSlots
+          : new PlanningSlots(plansPerTick, stepsPerTick);
     bots.set(board.id, {
       rng: streamFor(seed, `royale-bots:${board.id}`),
       bots: board.members.map(
@@ -175,20 +199,30 @@ function play(game: number, seed: number): GameResult {
   for (const board of royale.boards) seat(board);
 
   const botMs: number[] = [];
+  const workerMs: number[] = [];
+  const share = new Array<number>(workerCount ?? 0).fill(0);
   const gains: number[] = [];
   const aliveByRound: number[] = [];
   let failed = 0;
   let cut = 0;
   while (!royale.finished) {
     const thinking = performance.now();
+    share.fill(0);
     for (const board of royale.boards) {
       const table = bots.get(board.id);
       if (table === undefined) continue;
+      const started = performance.now();
       takeBotTurns(board.state, table.rng, (p) => table.bots[p]);
+      const worker = assignment?.workerOf(board.id) ?? null;
+      if (worker !== null) share[worker] = (share[worker] as number) + performance.now() - started;
     }
     botMs.push(performance.now() - thinking);
+    if (assignment !== null) workerMs.push(Math.max(...share));
     const result = royale.step();
-    for (const id of result.removed) bots.delete(id);
+    for (const id of result.removed) {
+      bots.delete(id);
+      assignment?.release(id);
+    }
     for (const board of result.added) seat(board);
     for (const id of result.out) {
       const by = royale.players[id]?.out?.by;
@@ -231,6 +265,7 @@ function play(game: number, seed: number): GameResult {
     failed,
     cut,
     botMs,
+    workerMs,
     gains,
   };
 }
@@ -240,9 +275,15 @@ const results: GameResult[] = [];
 for (let g = 0; g < games; g++) results.push(play(g, firstSeed + g));
 
 const mean = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
-const allMs = results.flatMap((r) => r.botMs).sort((a, b) => a - b);
-const at = (q: number): string =>
-  (allMs[Math.min(allMs.length - 1, Math.floor(q * allMs.length))] ?? 0).toFixed(1);
+const quantiles = (xs: number[]): string => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  const at = (q: number): string =>
+    (sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0).toFixed(1);
+  return (
+    `p50 ${at(0.5)} ms, p99 ${at(0.99)} ms, p99.9 ${at(0.999)} ms, worst ${at(1)} ms, ` +
+    `${((100 * sorted.filter((ms) => ms > 33).length) / sorted.length).toFixed(2)}% of ticks over 33 ms`
+  );
+};
 const longest = Math.max(...results.map((r) => r.aliveByRound.length));
 const survivors = Array.from({ length: longest }, (_, round) => {
   const known = results.map((r) => r.aliveByRound[round]).filter((n) => n !== undefined);
@@ -262,7 +303,8 @@ console.log(
     `mean ${mean(results.map((r) => r.rho)).toFixed(2)}` +
     `\nbots' play: ${mean(results.flatMap((r) => r.gains)).toFixed(0)} points a player a round, ` +
     `${((100 * results.reduce((n, r) => n + r.failed, 0)) / results.reduce((n, r) => n + r.gains.length, 0)).toFixed(1)}% of player-rounds failed to seal` +
-    `\nbots' time a tick, every board: p50 ${at(0.5)} ms, p99 ${at(0.99)} ms, ` +
-    `p99.9 ${at(0.999)} ms, worst ${at(1)} ms, ` +
-    `${((100 * allMs.filter((ms) => ms > 33).length) / allMs.length).toFixed(2)}% of ticks over 33 ms`,
+    `\nbots' time a tick, every board: ${quantiles(results.flatMap((r) => r.botMs))}` +
+    (workerCount === null
+      ? ''
+      : `\nthe busiest worker's time a tick: ${quantiles(results.flatMap((r) => r.workerMs))}`),
 );

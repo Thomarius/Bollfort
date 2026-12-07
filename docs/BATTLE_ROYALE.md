@@ -481,6 +481,31 @@ No islands are animated apart.
     allow less one; Web Workers from the rooms' worker offline, nested, where the browser has
     them; one thread as today otherwise.
 
+  **W1, the workers measured without threads** (2026-12-07): the harness's `--slots workers:K`
+  splits the boards among K workers as the pool will (`BoardAssignment`: a new board to the worker
+  holding fewest, kept there until taken down), each with a budget of its own, and times the
+  busiest worker's share of each tick. All bots Level 8, one at a time on this machine (4 cores):
+
+  | Bots, planning                  | Points a round | Rounds failed | Busiest p99 | Worst  |
+  | ------------------------------- | -------------- | ------------- | ----------- | ------ |
+  | 32, one budget (today), 4 games | 195            | 10.9%         | 19.5 ms     | 68 ms  |
+  | 32, 2 workers                   | 235            | 10.6%         | 21.3 ms     | 70 ms  |
+  | 32, 3 workers                   | 230            | 11.0%         | 23.5 ms     | 119 ms |
+  | 32, 4 workers                   | 233            | 11.6%         | 21.2 ms     | 76 ms  |
+  | 32, 2 workers of 32 pieces      | 233            | 11.6%         | 31.3 ms     | 113 ms |
+  | 32, a budget per board          | 233            | 11.6%         | 73.7 ms     | 297 ms |
+  | 64, one budget (today), 2 games | 185            | 11.6%         | 21.8 ms     | 86 ms  |
+  | 64, 2 workers                   | 201            | 12.4%         | 23.0 ms     | 68 ms  |
+  | 64, 4 workers                   | 237            | 10.9%         | 26.9 ms     | 143 ms |
+  | 64, a budget per board          | 241            | 11.0%         | 153.9 ms    | 431 ms |
+
+  Each worker at today's 4 plans and 16 pieces is about as busy as the room's one thread now, and
+  **Level 8's play comes back whole once there is a worker for every sixteen or so players**: at 32,
+  4 workers, 2 of twice the budget and a budget per board played the very same games, past need;
+  at 64, 2 workers are short and 4 are whole. So the pool is to have **one worker per sixteen
+  players, rounded up, as many as the host's spare cores allow** — on this machine 3 on the server,
+  2 offline beside the page and the rooms' worker, short only above 32 players.
+
 - **BR8 — the users' play.**
 
 ## 8. Left for later
