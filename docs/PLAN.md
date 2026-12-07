@@ -2132,6 +2132,14 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     battlefields of up to eight put together each round from the players' islands as blocks, the
     build and cannon phases on one's own island alone; special towers in, mutators out. Packages BR1–BR8 (BR7 smoother swaps and transitions, before the users' play), beginning with a battle
     royale of bots in the harness.
+    **The host** (the users' test, 2026-12-07): a battle royale's room never ends as its host
+    leaves it, even under the Steam build — its lobby passes on, its game plays on, the host's seat
+    to its bot — and lives as long as the host's app, which asks before quitting while people
+    play in one (`desktop/src/quitWarning.ts`). Moving the game to another player's machine when
+    the host's app closes was weighed and declined as too much work for this project (the users').
+    Open for later, with budget: a dedicated server running the matches, or at least the battle
+    royales — the server already runs on its own (the image, `npm start`); a battle royale's bots
+    make its processor the cost. Whether the Steam build can reach such a server is unverified.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the

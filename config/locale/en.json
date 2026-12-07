@@ -1406,5 +1406,17 @@
   "royale.nemesis": "{name}, your archnemesis: rank {rank}",
   "royale.nemesisOut": "{name}, your archnemesis, is out",
   "royale.rankShort": "#{rank}",
-  "royale.alive": "{alive} players in"
+  "royale.alive": "{alive} players in",
+  "royale.barCut": {
+    "one": "1 goes out",
+    "other": "{n} go out"
+  },
+  "royale.barNoCut": "nobody goes out",
+  "quit.royaleTitle": "A battle royale is still running on this computer",
+  "quit.royaleRunning": {
+    "one": "1 person is still playing in it. Quitting the game ends it for them.",
+    "other": "{n} people are still playing in it. Quitting the game ends it for them."
+  },
+  "quit.royaleQuit": "Quit anyway",
+  "quit.royaleStay": "Keep it running"
 }

@@ -59,8 +59,6 @@ export interface RoyaleRoomOptions {
   royale: RoyaleConfig;
   seed?: number;
   public?: boolean;
-  /** The room ends as its host leaves it, as a versus room under the Steam build (`Room`). */
-  endsWithHost?: boolean;
 }
 
 /**
@@ -120,6 +118,12 @@ export class RoyaleRoom {
 
   get finished(): boolean {
     return this.game?.finished === true;
+  }
+
+  /** People still connected to a game under way: what a quitting host's app warns of. */
+  get playing(): number {
+    if (this.game === null || this.finished || this.over) return 0;
+    return this.seats.filter((seat) => seat.connection !== null).length;
   }
 
   get ended(): boolean {
@@ -236,10 +240,10 @@ export class RoyaleRoom {
     const seat = this.seats.find((s) => s.connection?.id === connection.id);
     if (seat === undefined) return;
     seat.connection = null;
-    if (this.options.endsWithHost === true && seat.playerId === this.hostId) {
-      this.end();
-      return;
-    }
+    // Never ended with its host, not even under the Steam build, where a versus room is (`Room`):
+    // a host out early, or off to another game, must not end it for everyone else (the test,
+    // 2026-12-07). It lives as long as the host's app runs; quitting that asks first
+    // (`playingRoyale`).
     if (this.game === null) {
       // The lobby's seat is free at once; the host's passes to whoever sits lowest.
       this.seats.splice(this.seats.indexOf(seat), 1);

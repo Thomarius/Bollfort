@@ -99,6 +99,8 @@ export interface RunningServer {
    * host's app closes, before Steam's links go with it (STEAM.md §7.3).
    */
   endRooms(): void;
+  /** People connected to battle royales under way here, which quitting would end. */
+  playingRoyale(): number;
 }
 
 /** A start that could not bind: told as such, so a caller can say so rather than crash. */
@@ -387,6 +389,7 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
       accept: (peer, steamId) => gateway.accept(peer, steamId),
       standing: (room, steamId) => rooms.get(room)?.standing(steamId) ?? null,
       endRooms: () => rooms.endAll('host_left'),
+      playingRoyale: () => rooms.playingRoyale(),
       port: actualPort,
       host,
       // The addresses to open, not the one bound: a browser refuses http://0.0.0.0:8080.

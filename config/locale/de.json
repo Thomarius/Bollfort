@@ -1403,5 +1403,17 @@
   "royale.nemesis": "{name}, dein Erzfeind: Platz {rank}",
   "royale.nemesisOut": "{name}, dein Erzfeind, ist raus",
   "royale.rankShort": "Platz {rank}",
-  "royale.alive": "{alive} Spieler im Spiel"
+  "royale.alive": "{alive} Spieler im Spiel",
+  "royale.barCut": {
+    "one": "1 fliegt raus",
+    "other": "{n} fliegen raus"
+  },
+  "royale.barNoCut": "keiner fliegt raus",
+  "quit.royaleTitle": "Auf diesem Computer läuft noch ein Battle Royale",
+  "quit.royaleRunning": {
+    "one": "1 Person spielt noch darin. Beendest du das Spiel, ist es auch für sie vorbei.",
+    "other": "{n} Leute spielen noch darin. Beendest du das Spiel, ist es auch für sie vorbei."
+  },
+  "quit.royaleQuit": "Trotzdem beenden",
+  "quit.royaleStay": "Weiterlaufen lassen"
 }

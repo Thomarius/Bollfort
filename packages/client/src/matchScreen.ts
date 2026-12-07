@@ -1885,6 +1885,7 @@ export async function runSession(
         },
       ];
     });
+    royaleHud?.update(standings);
     royaleHud?.showOpponents(
       t('royale.toBattlefield', { n: rows.length }),
       [...rows].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
@@ -2030,6 +2031,15 @@ export async function runSession(
     }
     hud.endScreen.held =
       cleared && now - (overAt ?? now) < defaultConfigBundle.art.campaign.retreatMs;
+    if (royale !== null && royaleHud !== null) {
+      const key = `${royale.version}:${session.state.round}:${session.finished}`;
+      if (key !== standingsKey) {
+        standingsKey = key;
+        royaleHud.update(royale.standings());
+      }
+      // Each frame, so a change of language reaches it; the HUD rewrites only on a change.
+      hud.royaleLine = royaleHud.barLine();
+    }
     // A demo is its own strip (`demo.ts`), not the HUD's "Watching".
     hud.update(
       session.state,
@@ -2041,13 +2051,6 @@ export async function runSession(
     );
     // A battle royale's out is its end card (`RoyaleHud`): nobody watches on (§8).
     if (royale === null) watching.update(session.state, session.humanPlayer);
-    if (royale !== null && royaleHud !== null) {
-      const key = `${royale.version}:${session.state.round}:${session.finished}`;
-      if (key !== standingsKey) {
-        standingsKey = key;
-        royaleHud.update(royale.standings());
-      }
-    }
     if (tutorial !== null) {
       hideClocks(!tutorial.clockShown());
       tutorial.frame();

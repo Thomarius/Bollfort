@@ -9,6 +9,7 @@ import { BrowserWindow, Menu, app, clipboard, ipcMain, screen, shell } from 'ele
 import { cloudflaredBinary } from './cloudflared.js';
 import { gameStart } from './devStart.js';
 import { ServerControl, nextPort } from './control.js';
+import { confirmQuit } from './quitWarning.js';
 import { checkFirewall, type FirewallStatus } from './firewall.js';
 import { Tunnel } from './tunnel.js';
 import { placeOn, readBounds, showWhenPainted, type Bounds } from './windowPlace.js';
@@ -133,6 +134,17 @@ function quitApp(): void {
   void control.stop().finally(() => app.quit());
 }
 
+/** The windows' close and the menu's Quit: asked first while a battle royale runs here. */
+let asking = false;
+async function askThenQuit(from: BrowserWindow | null): Promise<void> {
+  if (quitting || asking) return;
+  asking = true;
+  const go = await confirmQuit(from, control.playingRoyale()).finally(() => {
+    asking = false;
+  });
+  if (go) quitApp();
+}
+
 function bringForward(window: BrowserWindow): void {
   if (window.isMinimized()) window.restore();
   window.show();
@@ -167,7 +179,7 @@ function showPanel(): void {
   made.on('close', (event) => {
     if (quitting || (game !== null && !game.isDestroyed())) return;
     event.preventDefault();
-    quitApp();
+    void askThenQuit(made);
   });
   made.on('closed', () => {
     if (panel === made) panel = null;
@@ -229,7 +241,7 @@ function openGame(): void {
     savePlace(made.getNormalBounds(), made.isFullScreen());
     if (quitting) return;
     event.preventDefault();
-    quitApp();
+    void askThenQuit(made);
   });
   made.on('closed', () => {
     if (game === made) game = null;
@@ -243,7 +255,7 @@ ipcMain.handle('app-set-fullscreen', (_event, on: boolean) => {
   game?.setFullScreen(on === true);
   return on === true;
 });
-ipcMain.handle('app-quit', () => quitApp());
+ipcMain.handle('app-quit', () => askThenQuit(game));
 ipcMain.on('app-hosting', () => showPanel());
 
 /**

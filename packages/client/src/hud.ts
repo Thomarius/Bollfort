@@ -400,6 +400,13 @@ export class Hud {
     node.classList.add('spark-hit');
   }
 
+  /**
+   * A battle royale's standings beside the round label (`RoyaleHud.barLine`), markup. In the bar
+   * rather than a panel below it, which covered the top-left island (the test, 2026-12-07); in
+   * the phase block, so the roster, sized by the room that block leaves, makes room for it.
+   */
+  royaleLine = '';
+
   /** The phase label's width as last measured, so the roster is told only of a change. */
   private phaseWidth = 0;
 
@@ -723,6 +730,7 @@ export class Hud {
       (state.ruleset.campaign === undefined
         ? `<span class="round${inFinalRound(state) ? ' final' : ''}">${roundLabel(state)}</span>`
         : '') +
+      this.royaleLine +
       mutatorMark(state.ruleset.mutators);
     this.drawThreat(frame, state);
     // Measured again when the clock loses or gains a figure, from 10.0 s to 9.9 s.

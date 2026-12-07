@@ -66,6 +66,11 @@ export class ServerControl {
     return this.current;
   }
 
+  /** People in battle royales under way on this server, which stopping it would end. */
+  playingRoyale(): number {
+    return this.server?.playingRoyale() ?? 0;
+  }
+
   onChange(listener: (state: ControlState) => void): void {
     this.listeners.push(listener);
   }

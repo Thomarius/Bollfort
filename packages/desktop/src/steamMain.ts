@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { loadConfigBundle } from '@bollfort/config/node';
 import { startServer, type RunningServer } from '@bollfort/server';
+import { confirmQuit } from './quitWarning.js';
 import { BrowserWindow, Menu, app, ipcMain, screen, shell } from 'electron';
 import type * as Steamworks from 'steamworks.js';
 import type { callback } from 'steamworks.js/client.js';
@@ -214,6 +215,16 @@ async function run(): Promise<void> {
     const flushed = new Promise<void>((resolve) => setTimeout(resolve, QUIT_FLUSH_MS));
     void flushed.then(() => server?.stop()).finally(() => app.exit(0));
   };
+  /** The window's close and the menu's Quit: asked first while a battle royale runs here. */
+  let asking = false;
+  const askThenQuit = async (): Promise<void> => {
+    if (quitting || asking) return;
+    asking = true;
+    const go = await confirmQuit(window, server?.playingRoyale() ?? 0).finally(() => {
+      asking = false;
+    });
+    if (go) quit();
+  };
 
   ipcMain.handle('host-steam', () => steam);
   ipcMain.handle('host-lobbies', () => lobbiesAsked.splice(0));
@@ -230,7 +241,7 @@ async function run(): Promise<void> {
     saveFullscreen(full);
     return full;
   });
-  ipcMain.handle('host-quit', () => quit());
+  ipcMain.handle('host-quit', () => askThenQuit());
 
   // The saves Steam Cloud carries (STEAM.md §9.4), as files in a folder of their own that
   // Auto-Cloud syncs. Read at once as the page starts, before it shows any save; each write
@@ -494,7 +505,7 @@ async function run(): Promise<void> {
   window.on('close', (event) => {
     if (quitting) return;
     event.preventDefault();
-    quit();
+    void askThenQuit();
   });
   // Steam stops a game by SIGTERM on Linux (its library's Stop): the same quick end as a
   // closed window, where the app had gone on past 30 s (2026-11-09).

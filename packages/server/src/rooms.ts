@@ -120,10 +120,16 @@ export class RoomManager {
       ai: this.config.ai,
       royale: this.config.royale,
       seed: this.rng.nextU32(),
-      endsWithHost: this.endsWithHost,
     });
     this.rooms.set(room.code, room);
     return room;
+  }
+
+  /** People connected to battle royales under way, which outlive their hosts (`RoyaleRoom`). */
+  playingRoyale(): number {
+    let people = 0;
+    for (const room of this.rooms.values()) if (room instanceof RoyaleRoom) people += room.playing;
+    return people;
   }
 
   /** Tells every lobby again, when what they show from outside the room has changed. */

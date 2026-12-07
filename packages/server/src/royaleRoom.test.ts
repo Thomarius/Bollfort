@@ -172,6 +172,41 @@ function playOut(room: RoyaleRoom, during?: (second: number) => void): void {
   }
 }
 
+describe('a battle royale outliving its host (the test, 2026-12-07)', () => {
+  // The Steam build's manager, whose versus rooms end with their host: a battle royale's do not.
+  const steamManager = (): RoomManager =>
+    new RoomManager(defaultConfigBundle, 3, undefined, () => null, true);
+
+  it('passes the lobby on as its host leaves it', () => {
+    const room = steamManager().createRoyale();
+    const ada = new RoyaleClient('a');
+    const bo = new RoyaleClient('b');
+    room?.join(ada, 'Ada');
+    room?.join(bo, 'Bo');
+    room?.leave(ada);
+    expect(room?.ended).toBe(false);
+    expect(bo.closedWith).toEqual([]);
+    expect(last(bo, 'royaleRoom')?.hostId).toBe(1);
+  });
+
+  it('plays on as its host leaves the game, counted until it is over', () => {
+    const manager = steamManager();
+    const room = manager.createRoyale();
+    const ada = new RoyaleClient('a');
+    const bo = new RoyaleClient('b');
+    room?.join(ada, 'Ada');
+    room?.join(bo, 'Bo');
+    expect(manager.playingRoyale()).toBe(0);
+    room?.handle(bo, { type: 'ready', ready: true });
+    room?.handle(ada, { type: 'start' });
+    expect(manager.playingRoyale()).toBe(2);
+    room?.leave(ada);
+    expect(room?.ended).toBe(false);
+    expect(bo.closedWith).toEqual([]);
+    expect(manager.playingRoyale()).toBe(1);
+  });
+});
+
 describe('a battle royale in a room', () => {
   it("sends each page its own board and that board's commits, and plays to a winner", () => {
     const room = royaleRoom();
