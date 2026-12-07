@@ -459,6 +459,28 @@ No islands are animated apart.
   camera's pull out. The pause before a build phase is `homePauseMs` (1.5 s), for the close in and
   the veil's lifting. Left: the bots' strength.
 
+  **The bots' strength** (2026-12-07). **The pause buys nothing measurable**: all bots Level 8,
+  three games of 32 each, 205 points a player a round with no pause before the build, 188 with
+  1.5 s, 214 with 5 s, rounds failed 9.7–11.2% — noise, no trend (`--home-pause` in the harness).
+  What Level 8 lacks is pieces searched a tick, not time (§5: 64 pieces a tick gave 227 points, a
+  budget per board's strength). So **more cores, each with a budget of its own**, as designed for
+  the next session:
+  - **Replicas in lockstep**: each bots' worker holds the whole game, a `Royale` of its own from
+    the same seed and entrants — every board stepped, as a page steps its one — and thinks only for
+    the bots of its boards, by board id among the workers. The room keeps the authoritative game.
+  - **One round trip a tick**: the room sends every worker the tick's applied actions by board —
+    the other workers' bots' and the people's — with whether it formed the battlefields that tick
+    (`mayRegroup`'s answer, which the replicas take rather than ask); each worker applies what is
+    not its own, steps, thinks for its boards on its own `PlanningSlots` (4 plans and 16 pieces
+    each) and answers with its bots' actions, applied in turn order on the replica as
+    `takeBotTurns` does, so the room applies them in the same order on its board. Four workers give
+    the 64 pieces a tick that measured Level 8's strength, at one core's time each.
+  - **Checked and fallen back**: the replicas' boards' hashes sent now and then; a worker out of
+    step, slow past a tick, or failing has its boards' bots taken back onto the room's thread.
+  - **Where the host supports it**: Node's `worker_threads` on the server, as many as its cores
+    allow less one; Web Workers from the rooms' worker offline, nested, where the browser has
+    them; one thread as today otherwise.
+
 - **BR8 — the users' play.**
 
 ## 8. Left for later

@@ -5,7 +5,7 @@
  *
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
- *     [--slots board|room] [--plans N] [--steps N] [--out players.csv]
+ *     [--slots board|room] [--plans N] [--steps N] [--home-pause MS] [--out players.csv]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
@@ -35,6 +35,7 @@ const { values } = parseArgs({
     slots: { type: 'string', default: 'room' },
     plans: { type: 'string' },
     steps: { type: 'string' },
+    'home-pause': { type: 'string' },
     out: { type: 'string' },
   },
 });
@@ -63,7 +64,13 @@ const plansPerTick =
   values.plans === undefined ? budget.plansPerTick : wholeNumber('plans', values.plans, 1);
 const stepsPerTick =
   values.steps === undefined ? budget.stepsPerTick : wholeNumber('steps', values.steps, 1);
-const royaleConfig = { ...bundle.royale, ...(grouping === undefined ? {} : { grouping }) };
+const royaleConfig = {
+  ...bundle.royale,
+  ...(grouping === undefined ? {} : { grouping }),
+  ...(values['home-pause'] === undefined
+    ? {}
+    : { homePauseMs: wholeNumber('home-pause', values['home-pause'], 0) }),
+};
 const ruleset = {
   ...bundle.ruleset,
   specials: { ...bundle.ruleset.specials, enabled: values.specials === 'on' },
