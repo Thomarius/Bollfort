@@ -2144,6 +2144,10 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     Solo in a small panel behind the menu's one button and fixed for the room; partners side by
     side on every board, building together, an out partner's rubble going with the team; team
     points, whole teams cut. BRT1–BRT4, BRT1–BRT3 done (the coordinator; the room, protocol 62; the client); the users' play (BRT4) next.
+    **The standings between build and cannon phase** (the user's, 2026-12-08; BATTLE_ROYALE §9,
+    approved, not the next session's): after every build phase every board held until all have
+    resolved, an animated leaderboard — points, gains, places changing, the cut line — and only
+    then those below it lose. BRL1–BRL4.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the

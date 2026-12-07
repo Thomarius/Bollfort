@@ -752,7 +752,114 @@ partner" (`partnerNotice`). Solo's going out has the same card.
   duo's board, a battlefield of four pairs, and home again.
 - **BRT4 — the users' play.**
 
-## 9. Left for later
+## 9. The standings between build and cannon phase
+
+Designed with the user on 2026-12-08 and **approved; not the next session's work**. Players barely
+see the standings: how many are left, who went out, how many go out this round. So after every
+build phase, the moment players lose their lives, an animated leaderboard: each player's points
+and what the round added, places changing, and the cut line — and only then do those below it, and
+those whose castle fell, lose. Timed throughout, never waiting for anyone's input.
+
+### 9.1 Why the server must change
+
+- **Resolutions are a few seconds apart today**: a home board's build phase begins as its own
+  battlefield's last shot lands, so the boards resolve one after another, and a board resolved
+  early goes on into its intermission and cannon phase alone.
+- **The cut is made as the last board resolves** (`Royale.resolve`): the failed and the cut are
+  marked out and their boards taken down in the same tick, the standings sent then, and the page
+  shows the out card at once.
+- **So no moment exists where everyone stands between the phases with the standings final.** The
+  leaderboard is that moment, after the build phase (the user's: lives are lost between build and
+  cannon phase, and that is when it must be explained — never in the pause before a battle, where
+  those cut would have placed cannons for nothing).
+
+### 9.2 The rules of the moment
+
+- **Every home board holds after its resolution** until every board has resolved, then all are
+  released together after the leaderboard's time: one moment for everyone, as a battle begins.
+- **The cut and who failed are decided at the last resolution, as now**, the standings final then
+  and the next battlefields drawn from them (`planNext`), so nothing of the draw changes. What waits
+  is their **taking effect**: the boards of those out are kept through the leaderboard and taken
+  down at the release; their end card waits for it too. Those whose castle fell are already
+  eliminated by their board's sim and see "Knocked out" on their island at the resolution, as now.
+- **Timing** (`royale.standings` in `config/royale.default.json`, values to be tried, the user's):
+  `leadMs` 1000 — after the last resolution, so one's own island's moment (the seal, the points
+  popping up, a knock-out) is seen before the board is covered; `showMs` 6500 in a cut round;
+  `graceShowMs` 3000 in the rounds before the first cut, a short version with no line ("nobody goes
+  out"). The release is `leadMs + showMs` after the last resolution. The animation's own steps are
+  the client's (`art`), checked by the bundle's validation to fit within `showMs`.
+- **The cost**: about 7.5 s a cut round and 4 s a grace round, roughly a minute on a 10-minute game of
+  32 — measured by the harness before the client is built (§9.5, BRL1).
+
+### 9.3 The server
+
+- **The hold, in the sim** (`match.ts`, beside the existing hold before combat): on a battle royale's
+  home board (one team's, `ruleset.royale`), the intermission that follows a resolution never ends
+  by itself — whether it leads to the cannon phase or, with no cannons to place, to combat. Held
+  boards carry a marker in their state, hashed and in the snapshot, so a page joining mid-hold lays
+  out the same board. A battlefield never holds there.
+- **The release, as an action**: the coordinator cannot set a board's clock behind its pages'
+  backs — pages replay a board from its actions, and would fall out of step. So a coordinator-only
+  action, `royale_release` with the tick the intermission ends, applied by the room to every home
+  board at the last resolution and sent in that tick's commit like any action. A page never sends
+  it: the room refuses it from a person (as must a versus `Room`), and the sim ignores it anywhere
+  but a held royale board. `Royale.step` returns the actions it wants applied, by board, for the
+  room to apply before the next step — the order the room already uses for bots' and people's.
+- **The deferred take-down**: `teamOut` and `playerOut` mark players out at the resolution, as
+  now, but the taking down of boards is queued for the release tick; `seatOf`, the standings and
+  spectating read the marks, a board's members stay on it until then.
+- **The standings** gain `release`: the tick the outs take effect, null between. Sent at the last
+  resolution as now, so the leaderboard begins on receipt; nothing more is sent at the release.
+- **Bots' workers and offline**: a worker mirrors what the room applied on its boards, so the release
+  goes to it among the applied actions (`PooledBots`); the rooms' worker offline is the same code.
+- **A load to measure**: today the cannon phases begin a few seconds apart; released together, every
+  bot places its first guns on the same tick (the worst of §5's spikes). The shared planning budget
+  may already spread it (a castle's choice is a plan); BRL1 measures it, and if it shows, the release
+  is staggered by a tick or two a board.
+
+### 9.4 The leaderboard
+
+- **Built from what the page already has**: the standings carry each player's points, the round's
+  gain, who is out and how, and the cut; the page keeps the previous standings for the places
+  before. A pure function, `leaderboardRows(previous, next, you, …)`, gives the rows, tested.
+- **The rows shown** (the user's: no time for scrolling, only what matters): the top 3, one's own row
+  ±2, and the rows round the cut line ±2 — the last safe and the first cut — merged where they
+  touch, "…" between the gaps. In duos a row is a team, both names, the team's points. Those whose
+  castle fell this round are one compact line below ("Fell: Ada, Bo +3"), not ranked rows.
+- **The animation, about 6–7 s** (the timings the user will try and adjust):
+  1. 0.5 s — the rows appear in last round's order, at last round's points.
+  2. 1.5 s — the totals count up, "+gain" beside each.
+  3. 1 s — the rows slide to their new places (transforms and transitions, which the compositor
+     plays; a FLIP: measured before, placed after, animated between), ▲/▼ with the places gained
+     or lost.
+  4. 1 s — the cut line drops into place; the rows below it turn red.
+  5. 1 s — the cut rows and the fallen line strike through and fade.
+  6. 1 s — held, then gone as the release comes.
+     The grace rounds' short version: steps 1–3 and "nobody goes out" in place of the line.
+- **For everyone**: spectators and players out see it too; a page joining mid-moment shows the final
+  state without the animation. Under reduced motion, no slides or counting: the final state, faded in.
+- **Then the out card** (`RoyaleHud`, the 4 s hold of 2026-12-08) for those cut or fallen, once the
+  board reaches `release`; until then the page counts its person still in (`RoyaleClient.out`
+  reads the outs as taking effect at `release`).
+- **In each style's HUD skin**, as the bar and the end card are; the bar's line stays as it is.
+- **Replaces** nothing else; the bar's "who went out last" may go once it has been played.
+
+### 9.5 Work packages
+
+- **BRL1 — the hold, the release and the deferred take-down, headless**: the sim's hold and its
+  marker, `royale_release`, `Royale.step`'s actions and queued take-downs, `standings.release`; the
+  harness applying the coordinator's actions and `--standings-ms` to measure. Measured: a game's
+  length, and the bots' load at the release. Versus hashes unchanged; Solo and duos games
+  hash for hash with every move checked.
+- **BRL2 — the room, protocol and workers**: the action through the room (refused from people, in
+  versus too), its workers and the rooms' worker offline; `standings.release`. Tested as the room's
+  tests are: pages and a spectator replaying every board exactly across the hold, a person joining
+  mid-hold.
+- **BRL3 — the client**: `leaderboardRows` and its tests, the overlay and its animation, the outs
+  taking effect at the release, the short version, reduced motion, duos, the texts in every language.
+- **BRL4 — the users' play**: the timings tried and adjusted.
+
+## 10. Left for later
 
 - **Mutators**: left out entirely (the user's, 2026-12-06).
 - **Achievements and rich presence** for the mode.
