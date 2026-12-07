@@ -8,6 +8,7 @@
     "./gateway": "./src/gateway.ts",
     "./rooms": "./src/rooms.ts",
     "./royaleBots": "./src/royaleBots/driver.ts",
+    "./royaleBots/worker": "./src/royaleBots/botWorker.ts",
     "./royaleBots/node": "./src/royaleBots/nodeTransport.ts",
     "./steamP2P": "./src/steamP2P.ts"
   },

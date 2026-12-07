@@ -11,6 +11,8 @@ import {
   type TurnsMessage,
 } from './protocol.js';
 
+export type { FromBotWorker, ToBotWorker } from './protocol.js';
+
 /**
  * Who thinks for a battle royale's bots (docs/BATTLE_ROYALE.md BR7): the room's own thread, or a
  * pool of workers each with a budget of its own. Either way a tick goes: the bots' actions taken

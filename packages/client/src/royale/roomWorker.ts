@@ -2,6 +2,7 @@ import { defaultConfigBundle } from '@bollfort/config';
 import { Gateway, type Session } from '@bollfort/server/gateway';
 import { RoomManager } from '@bollfort/server/rooms';
 
+import { webBotWorkers } from './botWorkers.js';
 import type { FromRoom, ToRoom } from './workerDial.js';
 
 /**
@@ -18,7 +19,15 @@ interface WorkerScope {
 }
 const scope = globalThis as unknown as WorkerScope;
 const bundle = defaultConfigBundle;
-const rooms = new RoomManager(bundle);
+// A battle royale's bots think in workers of their own, where this one may start them (BR7).
+const rooms = new RoomManager(
+  bundle,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  webBotWorkers(bundle.royale.workers),
+);
 const gateway = new Gateway(bundle, rooms);
 const sessions = new Map<number, Session>();
 

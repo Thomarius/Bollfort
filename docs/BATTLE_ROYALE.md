@@ -544,6 +544,16 @@ No islands are animated apart.
   tick, the threads loading their code. The bundled server, a room of 32 on it over a socket:
   two threads more while it played, no failure logged.
 
+  **W4, offline** (2026-12-07): the rooms' worker on this computer starts the bots' workers as
+  Web Workers of its own, nested (`royale/botWorkers.ts`, `royaleBotWorker.ts`), by the same rule
+  with the cores less two — the page's thread and the rooms' worker; so 2 here, Level 8 whole to
+  32 players offline; none where a worker cannot start one, every bot then in the rooms' worker
+  as before. Vite bundles the nested worker beside the rooms'. Watched from the built client,
+  32 Level 8 bots, 90 s into the first round's rebuild, twice each way on this machine: both
+  workers started and nothing failed; the page's frames alike with and without them, 16.7 ms at
+  the median and 11–18 frames over 50 ms, the swaps' stalls of before. The Pixi warnings of
+  textures destroyed while bound (18 in each run) come with or without them.
+
 - **BR8 — the users' play.**
 
 ## 8. Left for later
