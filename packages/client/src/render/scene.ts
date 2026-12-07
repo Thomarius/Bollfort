@@ -6,6 +6,7 @@ import {
 } from '@bollfort/config';
 import { firesItself, strikesOnFiring, type MatchState, type Ship, type Shot } from '@bollfort/sim';
 import {
+  BlurFilter,
   Application,
   BigPool,
   Container,
@@ -840,37 +841,40 @@ export class Scene {
    * neighbours faded out before it and in after. Null, or 0, for none.
    */
   setVeil(
-    box: { minX: number; minY: number; maxX: number; maxY: number } | null,
+    clear: { key: string; runs: readonly { x: number; y: number; w: number }[] } | null,
     alpha: number,
   ): void {
-    if (box === null || alpha <= 0) {
+    if (clear === null || alpha <= 0) {
       this.veil.visible = false;
       return;
     }
     const { tile, originX, originY, width, height } = this.view;
     const colour = hex(this.slots[this.shown.to].art.palette.waterMid);
     // Drawn again only when what it covers changes; a fade changes its alpha alone.
-    const key = `${box.minX},${box.minY},${box.maxX},${box.maxY}@${tile},${originX},${originY},${width},${height}:${colour}`;
+    const key = `${clear.key}@${tile},${originX},${originY},${width},${height}:${colour}`;
     this.veil.alpha = Math.min(1, alpha);
     this.veil.visible = true;
     if (key === this.veilKey) return;
     this.veilKey = key;
     clearDrawn(this.veil);
     const margin = this.art.generators.fx.shakePx;
-    // The window, beyond the board's edges, with the box cut out: the camera may zoom out from it.
+    // The window, beyond the board's edges, with the island cut out, run by run: the camera may
+    // zoom out from it.
     const far = Math.max(width, height) * 4;
     this.veil.rect(-far - margin, -far - margin, width + 2 * far, height + 2 * far);
     this.veil.fill({ color: colour });
-    this.veil.rect(
-      originX + box.minX * tile,
-      originY + box.minY * tile,
-      (box.maxX - box.minX + 1) * tile,
-      (box.maxY - box.minY + 1) * tile,
-    );
-    this.veil.cut();
+    for (const run of clear.runs) {
+      this.veil.rect(originX + run.x * tile, originY + run.y * tile, run.w * tile, tile);
+      this.veil.cut();
+    }
+    // Its edge feathered, so the tiles' steps along the coast do not show against the board's sea;
+    // at half resolution, and only while the veil is up.
+    this.veilBlur.strength = Math.max(2, tile * 0.9);
+    this.veil.filters = [this.veilBlur];
   }
 
   private veilKey = '';
+  private readonly veilBlur = new BlurFilter({ strength: 8, quality: 2, resolution: 0.5 });
 
   /**
    * Territory, one board per look: the build look's as the board stands, the combat

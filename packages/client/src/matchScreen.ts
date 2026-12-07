@@ -63,8 +63,9 @@ import {
   type CameraShot,
   type FittedView,
 } from './camera.js';
-import { RoyaleCamera, boxRect } from './royale/royaleCamera.js';
+import { RoyaleCamera, boxRect, islandRuns, type TileRun } from './royale/royaleCamera.js';
 import { RoyaleHud } from './royale/royaleHud.js';
+import { FreezeFrame } from './royale/freezeFrame.js';
 import { BOARD_SLOTS } from './royale/colours.js';
 import { storedBuildZoom } from './buildZoomSetting.js';
 import { wheelZooms } from './mouseWheelSetting.js';
@@ -699,6 +700,8 @@ export async function runSession(
   const watching = new WatchingStrip(leaveMatch);
   // A battle royale's standings, and its own end in place of a match's summary (§6.3).
   const royaleHud = royale === null ? null : new RoyaleHud(leaveMatch);
+  /** The board held as a picture over a battle royale's heavy moments (BR7, `freezeFrame.ts`). */
+  const freeze = royale === null ? null : new FreezeFrame(stageCanvas);
   if (royale !== null) hud.endScreen.disable();
 
   let frame = 0;
@@ -719,6 +722,7 @@ export async function runSession(
     perf.detach();
     watching.destroy();
     royaleHud?.destroy();
+    freeze?.destroy();
     hud.useSkin(null);
     hideClocks(false);
     document.body.classList.remove('in-match', 'demo', 'tutorial');
@@ -1653,6 +1657,19 @@ export async function runSession(
       ? null
       : new RoyaleCamera(() => (motionReduced() ? 0 : defaultConfigBundle.art.camera.royaleZoomMs));
   let royaleClosed = false;
+  /** Whether this battle's close in has been heard. */
+  let closingHeard = false;
+  /** The veil's clear tiles, measured once a board and island. */
+  let veilRuns: { key: string; runs: readonly TileRun[]; of: MatchState } | null = null;
+  const veilClear = (
+    state: MatchState,
+    island: number,
+  ): { key: string; runs: readonly TileRun[] } => {
+    if (veilRuns === null || veilRuns.of !== state || veilRuns.key !== String(island)) {
+      veilRuns = { key: String(island), runs: islandRuns(state, island), of: state };
+    }
+    return { key: `${terrainBoard ?? 'board'}:${island}`, runs: veilRuns.runs };
+  };
   let swapping = false;
   /** Where the own board shows the island, the window as it is. */
   const homeRect = (): Rect | null => {
@@ -1677,7 +1694,16 @@ export async function runSession(
       homeRect: home,
     });
     royaleClosed = shot.closed;
-    scene.setVeil(box, motionReduced() ? 0 : shot.veil);
+    // The close in on the island at a battle's end, heard as a falling sweep as it begins.
+    if (battleOver && !closingHeard && royale.kind === 'battlefield') {
+      closingHeard = true;
+      if (!motionReduced()) audio.sweep('in', defaultConfigBundle.art.camera.royaleZoomMs);
+    }
+    if (!battleOver) closingHeard = false;
+    scene.setVeil(
+      own === undefined ? null : veilClear(state, own.islandId),
+      motionReduced() ? 0 : shot.veil,
+    );
     return shot.placement;
   }
   /** Everything measured from a board, measured again from the one just swapped in. */
@@ -1721,6 +1747,8 @@ export async function runSession(
       if (pending.tick < swapAt) return;
     }
     swapping = true;
+    // The board as it stands held over the swap, the work done under the picture.
+    await freeze?.capture();
     const from = homeRect();
     const key = royale.pendingKey;
     palette = { state: BOARD_PLAYERS, colours: royale.colours(true) };
@@ -1738,10 +1766,15 @@ export async function runSession(
     rebindBoard();
     if (royale.kind === 'battlefield' && from !== null) {
       royaleCamera?.enteredBattlefield(performance.now(), from);
+      // The pull out onto the battlefield, heard as a rising sweep.
+      if (!motionReduced()) audio.sweep('out', defaultConfigBundle.art.camera.royaleZoomMs);
     } else {
       royaleCamera?.enteredHome(performance.now());
       hud.callout(t('royale.home'));
     }
+    // The new board drawn once under the picture, its first render's cost hidden too; then shown.
+    await freeze?.nextRender();
+    freeze?.release();
     swapping = false;
     // The banners' random looks being made were the old board's colours, and went with it.
     void prepareNextLooks();
@@ -1783,11 +1816,40 @@ export async function runSession(
     const next = royale.next();
     if (next === null) return;
     pausedForRound = state.round;
-    const opponents = next.key.split(',').length - 1;
-    hud.callout(t('royale.toBattlefield', { n: opponents }));
-    void makeNextLooks().catch((error: unknown) =>
-      console.error('royale: the next looks failed', error),
+    // The card of whom the battle brings, each in their colour there and with their rank.
+    const members = next.key.split(',').map(Number);
+    const standings = royale.standings();
+    const look = styleArt(art, scene.styles.combat);
+    const rows = members.flatMap((id, seat) => {
+      const at = standings.ranking.findIndex((p) => p.id === id);
+      const player = standings.ranking[at];
+      if (player === undefined || seat === members.indexOf(royale.you)) return [];
+      const slot = next.colours[seat] ?? seat;
+      return [
+        {
+          name: player.name,
+          // No rank before any points: it would be only the draw that breaks ties.
+          rank: standings.scored ? at + 1 : null,
+          colour: look.players[slot % look.players.length]?.base ?? '#fff',
+          nemesis: standings.nemesis?.name === player.name,
+        },
+      ];
+    });
+    royaleHud?.showOpponents(
+      t('royale.toBattlefield', { n: rows.length }),
+      [...rows].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
+      defaultConfigBundle.royale.swapPauseMs + 2500,
     );
+    // The looks made under the board held still, and the board shown again once drawn.
+    void (async () => {
+      await freeze?.capture();
+      await makeNextLooks();
+      await freeze?.nextRender();
+      if (!swapping) freeze?.release();
+    })().catch((error: unknown) => {
+      freeze?.release();
+      console.error('royale: the next looks failed', error);
+    });
   }
   let standingsKey = '';
 
@@ -1990,6 +2052,7 @@ export async function runSession(
     perf.begin('render');
     // Under a style preview, paused, the board is unseen: the preview has the frame to itself.
     if (!showcaseOpen()) scene.render();
+    freeze?.rendered();
     perf.end('render');
     perf.frameDone(now, delta);
 

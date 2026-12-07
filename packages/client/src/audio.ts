@@ -294,6 +294,47 @@ export class Audio {
     }
   }
 
+  private noise: AudioBuffer | null = null;
+
+  /**
+   * A sweep of filtered noise over `ms`, made here rather than from a file (BR7, a battle royale's
+   * moves between boards): rising as the camera pulls out onto a battlefield, falling as it closes
+   * in on the island. Scheduled on the audio thread from the start, so a stall of the page does
+   * not interrupt it — it carries the move across one. Through the sounds' volume.
+   */
+  sweep(direction: 'out' | 'in', ms: number, gain = 0.22): void {
+    const ctx = this.ctx;
+    if (ctx === null || ctx.state !== 'running' || this.master === null || ms <= 0) return;
+    if (this.noise === null) {
+      const length = Math.floor(ctx.sampleRate * 2);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      // Display only, never the simulation's: the lint rule on randomness is the sim's and ai's.
+      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      this.noise = buffer;
+    }
+    const seconds = ms / 1000;
+    const now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.4;
+    const [from, to] = direction === 'out' ? [280, 2600] : [2600, 280];
+    filter.frequency.setValueAtTime(from, now);
+    filter.frequency.exponentialRampToValueAtTime(to, now + seconds);
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(0.0001, now);
+    level.gain.exponentialRampToValueAtTime(gain, now + seconds * 0.35);
+    level.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    source
+      .connect(filter)
+      .connect(level)
+      .connect(this.buses?.sounds ?? this.master);
+    source.start(now);
+    source.stop(now + seconds + 0.05);
+  }
+
   /**
    * `pan`, -1 left to 1 right, places it across the stereo field at equal power, so it is
    * heard as loud wherever it is.

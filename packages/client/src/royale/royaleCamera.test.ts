@@ -71,3 +71,27 @@ describe("a battle royale's camera", () => {
     expect(camera.frame(600, { ...frame(false), kind: 'home' }).veil).toBe(0);
   });
 });
+
+describe("the veil's clear tiles", () => {
+  it("follow the island's land, grown by a tile, as runs along the rows", async () => {
+    const { islandRuns } = await import('./royaleCamera.js');
+    // A 6 by 4 board, island 1 an L of three tiles.
+    // prettier-ignore
+    const islandId = [
+      0, 0, 0, 0, 0, 0,
+      0, 1, 0, 0, 0, 0,
+      0, 1, 1, 0, 0, 0,
+      0, 0, 0, 0, 0, 2,
+    ];
+    expect(islandRuns({ width: 6, height: 4, islandId }, 1)).toEqual([
+      { x: 0, y: 0, w: 3 },
+      { x: 0, y: 1, w: 4 },
+      { x: 0, y: 2, w: 4 },
+      { x: 0, y: 3, w: 4 },
+    ]);
+    expect(islandRuns({ width: 6, height: 4, islandId }, 1, 0)).toEqual([
+      { x: 1, y: 1, w: 1 },
+      { x: 1, y: 2, w: 2 },
+    ]);
+  });
+});

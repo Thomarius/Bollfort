@@ -3843,6 +3843,111 @@ body.reduced-motion .connection-overlay .blocks i {
   color: #0a0a12;
 }
 
+/* A battle royale's held board (royale/freezeFrame.ts): a picture of the canvas over it while the
+   next board is made or swapped in, kept moving by a slow push-in the compositor plays through any
+   stall, then dissolved into the live board. Under the HUD and the banners, which come after it. */
+.freeze-frame {
+  position: fixed;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  transition: opacity 450ms ease-out;
+  will-change: transform, opacity;
+}
+
+.freeze-frame.holding {
+  animation: freeze-push 3s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+
+.freeze-frame.leaving {
+  opacity: 0;
+}
+
+@keyframes freeze-push {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .freeze-frame.holding {
+    animation: none;
+  }
+
+  .freeze-frame {
+    transition: none;
+  }
+}
+
+/* A battle royale's pause before a battle (royale/royaleHud.ts): whom it brings, each in their
+   colour there and with their rank, faded in and out by the compositor. */
+.royale-card {
+  position: fixed;
+  left: 0.9rem;
+  top: calc(64px + 7.2rem);
+  z-index: 6;
+  min-width: 16rem;
+  padding: 0.9rem 1.3rem 1rem;
+  border: 1px solid var(--edge);
+  background: rgb(10 10 18 / 88%);
+  color: var(--ink, #fff);
+  opacity: 0;
+  transform: translateX(-0.6rem);
+  transition:
+    opacity 380ms ease-out,
+    transform 380ms ease-out;
+  pointer-events: none;
+}
+
+.royale-card.shown {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.royale-card[hidden] {
+  display: none;
+}
+
+.royale-card h3 {
+  margin: 0 0 0.6rem;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+}
+
+.royale-card ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.royale-card li {
+  display: grid;
+  grid-template-columns: 0.8rem 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 14px;
+}
+
+.royale-card li i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+
+.royale-card li b {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.royale-card li.nemesis span {
+  color: #e0a6ff;
+}
+
 /* A battle royale's lobby (royale/royaleLobby.ts): the tournament setup's panel, its settings in a
    fieldset so a guest sees them all disabled at once, without the fieldset's own frame. */
 .royale-lobby fieldset.settings {

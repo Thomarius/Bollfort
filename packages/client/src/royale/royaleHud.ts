@@ -9,6 +9,8 @@ import type { Standings } from './standings.js';
  */
 export class RoyaleHud {
   private readonly panel = document.createElement('div');
+  private readonly card = document.createElement('div');
+  private cardTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly end = document.createElement('div');
   private shown = '';
   private readonly stopListening: () => void;
@@ -26,7 +28,40 @@ export class RoyaleHud {
       if (button !== null) button.textContent = t('watching.back');
       this.shown = '';
     });
-    document.body.append(this.panel, this.end);
+    this.card.className = 'royale-card';
+    this.card.hidden = true;
+    document.body.append(this.panel, this.end, this.card);
+  }
+
+  /**
+   * The card of the pause before a battle (BR7): who the person meets there, each in their colour
+   * on that battlefield with their rank, so they are known as the camera pulls out. Taken down
+   * after `ms`, or as the next is shown.
+   */
+  showOpponents(
+    title: string,
+    rows: readonly { name: string; rank: number | null; colour: string; nemesis: boolean }[],
+    ms: number,
+  ): void {
+    const items = rows
+      .map(
+        (row) =>
+          `<li${row.nemesis ? ' class="nemesis"' : ''}><i style="background:${row.colour}"></i>` +
+          `<span>${escapeText(row.name)}</span><b>${row.rank === null ? '' : escapeText(t('royale.rankShort', { rank: row.rank }))}</b></li>`,
+      )
+      .join('');
+    this.card.innerHTML = `<h3>${escapeText(title)}</h3><ul>${items}</ul>`;
+    this.card.hidden = false;
+    this.card.classList.remove('shown');
+    void this.card.offsetWidth;
+    this.card.classList.add('shown');
+    if (this.cardTimer !== null) clearTimeout(this.cardTimer);
+    this.cardTimer = setTimeout(() => {
+      this.card.classList.remove('shown');
+      this.cardTimer = setTimeout(() => {
+        this.card.hidden = true;
+      }, 500);
+    }, ms);
   }
 
   update(standings: Standings): void {
@@ -46,7 +81,11 @@ export class RoyaleHud {
       return;
     }
     const lines = [
-      `<strong>${t('royale.rank', { rank: standings.rank, alive: standings.alive })}</strong>`,
+      `<strong>${
+        standings.scored
+          ? t('royale.rank', { rank: standings.rank, alive: standings.alive })
+          : t('royale.alive', { alive: standings.alive })
+      }</strong>`,
       `<span class="${standings.danger ? 'royale-danger' : ''}">${
         standings.cut > 0 ? t('royale.cut', { n: standings.cut }) : t('royale.noCut')
       }${standings.danger ? ` — ${t('royale.danger')}` : ''}</span>`,
@@ -77,8 +116,10 @@ export class RoyaleHud {
 
   destroy(): void {
     this.stopListening();
+    if (this.cardTimer !== null) clearTimeout(this.cardTimer);
     this.panel.remove();
     this.end.remove();
+    this.card.remove();
   }
 }
 

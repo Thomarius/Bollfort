@@ -31,6 +31,10 @@ export interface Standings {
   final: { place: number; score: number; won: boolean } | null;
   /** The archnemesis, where the table has one: his rank among those left, or null once out. */
   nemesis: { name: string; rank: number | null } | null;
+  /** Whether anyone's points differ yet: before, a rank is only the draw that breaks ties. */
+  scored: boolean;
+  /** Those still in, best first: for the next battle's card. */
+  ranking: { id: number; name: string; score: number }[];
 }
 
 export function standingsFor(
@@ -65,6 +69,8 @@ export function standingsFor(
     lastOut,
     final,
     nemesis: nemesisOf(players, ranked, nemesis),
+    scored: alive.some((p) => p.score !== alive[0]?.score),
+    ranking: ranked.map((p) => ({ id: p.id, name: p.name, score: p.score })),
   };
 }
 

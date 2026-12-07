@@ -421,6 +421,22 @@ No islands are animated apart.
     cores — worker threads on the server, several workers offline, each with a budget of its own —
     or another way, so Level 8 plays as in versus at the counts a room allows (§5); bots will fill
     many of these games.
+
+  **Built so far** (2026-12-07): **the held board** (`royale/freezeFrame.ts`) — the canvas copied
+  right after a render into a canvas of the page's own over it, pushed in slowly by a CSS animation
+  the compositor plays, while the next board's looks are made in the pause and while a board is
+  swapped in, and dissolved into the live board once it has been drawn again under it: a stall
+  shows as a still moment moving, not the screen stopping. **The veil in the island's shape**: its
+  hole the island's land grown by a tile, in runs along the rows, and its edge feathered by a blur
+  at half resolution, only while it is up — the box's square corners of sea had stood out against
+  its plain colour. **A sweep of filtered noise** (`Audio.sweep`), made in Web Audio rather than
+  from a file and scheduled on the audio thread, so a stall does not break it: rising as the camera
+  pulls out onto a battlefield, falling as it closes in on the island. **The pause's card**: whom
+  the battle brings, each in their colour on that battlefield and with their rank, the archnemesis
+  marked, beside the standings; no ranks while everyone's points are still alike, the panel saying
+  then how many are in. Left: less work at a swap, the work in idle time, the Steam Deck's
+  measurement, and the bots' strength.
+
 - **BR8 — the users' play.**
 
 ## 8. Left for later

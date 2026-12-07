@@ -1401,5 +1401,7 @@
   "royale.lost": "De Raum vum Battle Royale is fort.",
   "royale.levels": "Bots {min}–{max}",
   "royale.nemesis": "{name}, dein Erzfeind: Platz {rank}",
-  "royale.nemesisOut": "{name}, dein Erzfeind, is raus"
+  "royale.nemesisOut": "{name}, dein Erzfeind, is raus",
+  "royale.rankShort": "Platz {rank}",
+  "royale.alive": "{alive} Spieler im Spiel"
 }

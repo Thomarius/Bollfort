@@ -37,6 +37,8 @@ export interface RoyaleSession {
   colours(pending?: boolean): number[];
   /** The person's own board as every one of them is: its size, and their island on it. */
   readonly home: { width: number; height: number; box: TileBox };
+  /** The person's number in the game. */
+  readonly you: number;
   standings(): Standings;
   /** Bumped as the standings change: every round resolved, and the end. */
   readonly version: number;
@@ -90,6 +92,9 @@ export function royaleSession(
     colours: (pending = false) =>
       seatColours((pending ? client.pendingBoard?.members : null) ?? client.members, client.you),
     home,
+    get you() {
+      return client.you;
+    },
     standings: () => {
       const game = client.game;
       const said = client.standings;

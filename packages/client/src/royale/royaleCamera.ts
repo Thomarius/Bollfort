@@ -127,3 +127,50 @@ export class RoyaleCamera {
     return { placement: null, closed: false, veil: 0 };
   }
 }
+
+/** A run of tiles along a row: from `x`, `w` long, on row `y`. */
+export interface TileRun {
+  x: number;
+  y: number;
+  w: number;
+}
+
+/**
+ * The tiles the veil leaves clear (BR7): the island's land grown by `grow` tiles every way, so its
+ * shore and foam stay inside, as runs along the rows. In the island's own shape rather than its
+ * box, whose square corners of sea stood out against the veil's plain colour.
+ */
+export function islandRuns(
+  state: { width: number; height: number; islandId: ArrayLike<number> },
+  island: number,
+  grow = 1,
+): TileRun[] {
+  const { width, height, islandId } = state;
+  const clear = new Uint8Array(width * height);
+  for (let i = 0; i < islandId.length; i++) {
+    if (islandId[i] !== island) continue;
+    const x = i % width;
+    const y = (i - x) / width;
+    for (let dy = -grow; dy <= grow; dy++) {
+      for (let dx = -grow; dx <= grow; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < width && ny < height) clear[ny * width + nx] = 1;
+      }
+    }
+  }
+  const runs: TileRun[] = [];
+  for (let y = 0; y < height; y++) {
+    let x = 0;
+    while (x < width) {
+      if (clear[y * width + x] === 0) {
+        x++;
+        continue;
+      }
+      const from = x;
+      while (x < width && clear[y * width + x] === 1) x++;
+      runs.push({ x: from, y, w: x - from });
+    }
+  }
+  return runs;
+}

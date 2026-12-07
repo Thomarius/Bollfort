@@ -1404,5 +1404,7 @@
   "royale.lost": "The battle royale's room was lost.",
   "royale.levels": "bots {min}–{max}",
   "royale.nemesis": "{name}, your archnemesis: rank {rank}",
-  "royale.nemesisOut": "{name}, your archnemesis, is out"
+  "royale.nemesisOut": "{name}, your archnemesis, is out",
+  "royale.rankShort": "#{rank}",
+  "royale.alive": "{alive} players in"
 }
