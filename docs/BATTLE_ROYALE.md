@@ -671,7 +671,10 @@ put four teams together in many ways. Solo stays as it is, hash for hash.
 - **The lobby in Duos**: players in steps of two, 4 to 64. Teams formed freely: each team with a
   person in it a row of two slots; a click on a free slot moves one there, joining that team, a
   click on an empty row leaves one's team. Teams of bots alone are not listed, a line counting
-  them. Naming bot partners may come later.
+  them. **Bot partners named and their towers chosen** (the user's, 2026-12-08; protocol 63), as a
+  tournament's teammates: the place beside a person alone is their partner's name, a name from
+  the tournament's pool at first, and where towers are played its tower button, Random until
+  chosen (`royalePartner`); kept for their next game. Its level stays the range's top.
 
 ### 8.4 The client
 

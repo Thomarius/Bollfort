@@ -66,9 +66,11 @@ import { SnapshotSchema } from './snapshot.js';
  * 2026-12-07). 61: a battle royale's spectating, `follow` — a person who is out sent the board of
  * a player still in, and that board's commits (BATTLE_ROYALE §8, 2026-12-07). 62: a battle
  * royale's duos (BATTLE_ROYALE §8) — `create`'s `duos`, a lobby seat's `team`, `royaleTeam`, and
- * the mode in the room, its listing and the game's players' teams (BRT2, 2026-12-07).
+ * the mode in the room, its listing and the game's players' teams (BRT2, 2026-12-07). 63: a duos
+ * person's bot partner, named and its tower chosen by them — `royalePartner`, a lobby seat's
+ * `partner` (the users' test, 2026-12-08).
  */
-export const PROTOCOL_VERSION = 62;
+export const PROTOCOL_VERSION = 63;
 
 /**
  * A player's intent. The server overwrites `player` with the sender's own seat before
@@ -140,6 +142,11 @@ export const SeatSchema = z.strictObject({
    * half the players less one; a team with one person in it is given a bot. Absent elsewhere.
    */
   team: z.number().int().nonnegative().optional(),
+  /**
+   * In a battle royale's duos lobby (protocol 63): the bot partner this person brings while alone
+   * in their team, named by them, its tower theirs to choose — Random, `drawn`, until chosen.
+   */
+  partner: z.strictObject({ name: z.string(), tower: BotTowerSchema }).optional(),
   /**
    * The Steam ID of the person in this seat under the Steam build, for their avatar: the
    * server's, taken from the link they came by (STEAM.md §7.3), never what a page claims.
@@ -327,6 +334,15 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
    * A person in a battle royale's duos lobby choosing their team (protocol 62): this one, with a
    * place free beside them, or null for a team of their own. Refused once begun.
    */
+  /**
+   * A person in a battle royale's duos lobby naming the bot partner they bring while alone, and
+   * choosing its tower (protocol 63), as a tournament's host sets a teammate. Refused once begun.
+   */
+  z.strictObject({
+    type: z.literal('royalePartner'),
+    name: z.string().trim().min(1).max(16),
+    tower: BotTowerSchema,
+  }),
   z.strictObject({
     type: z.literal('royaleTeam'),
     team: z.number().int().nonnegative().max(ROYALE_MAX_PLAYERS).nullable(),

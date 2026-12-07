@@ -1,4 +1,11 @@
-import { MAX_LEVEL, MIN_LEVEL, defaultConfigBundle, type TowerVariant } from '@bollfort/config';
+import {
+  BotTowerSchema,
+  MAX_LEVEL,
+  MIN_LEVEL,
+  defaultConfigBundle,
+  type BotTower,
+  type TowerVariant,
+} from '@bollfort/config';
 import { PROTOCOL_VERSION, type ServerMessage } from '@bollfort/protocol';
 
 import { app, audio, showError } from '../app.js';
@@ -7,7 +14,8 @@ import { enhanceChoices } from '../choices.js';
 import { escape } from '../html.js';
 import { t } from '../i18n.js';
 import { withIcon } from '../icons.js';
-import { ownTowerButton, specialsSwitch, towerBadge } from '../lobby.js';
+import { ownTowerButton, specialsSwitch, towerBadge, towerFace } from '../lobby.js';
+import { dieSvg } from '../towerIcons.js';
 import { runSession } from '../matchScreen.js';
 import type { Common } from '../menu.js';
 import { showMenu } from '../menu.js';
@@ -17,7 +25,7 @@ import { DEFAULT_SETTINGS } from '../session.js';
 import { store, stored } from '../storage.js';
 import { preferredTower, saveTower } from '../towers.js';
 import { openTowerMenu } from '../towerMenu.js';
-import { choice, rangeRow, tipped } from '../tournamentSetup.js';
+import { choice, randomNames, rangeRow, tipped } from '../tournamentSetup.js';
 import { RoyaleClient } from './royaleClient.js';
 import { royaleSession } from './royaleSession.js';
 import { dialRooms, stopRooms } from './workerDial.js';
@@ -45,6 +53,42 @@ const TABLE_KEY = 'bollfort.royaleTable';
 /** Each mode's table kept apart: their counts differ, and Duos' are even (§8.3). */
 const tableKey = (duos: boolean): string => (duos ? `${TABLE_KEY}.duos` : TABLE_KEY);
 const SERVER_WAIT_MS = 2000;
+/** The bot partner a person brings to duos while alone, kept for their next game (protocol 63). */
+const PARTNER_KEY = 'bollfort.royalePartner';
+
+export interface Partner {
+  name: string;
+  tower: BotTower;
+}
+
+/** The partner as last set, or a name from the tournament's pool and its tower left to the draw. */
+function rememberedPartner(): Partner {
+  try {
+    const raw = JSON.parse(stored(PARTNER_KEY) ?? 'null') as Partial<Partner> | null;
+    const name = typeof raw?.name === 'string' ? raw.name.trim().slice(0, 16) : '';
+    const tower = BotTowerSchema.safeParse(raw?.tower);
+    if (name !== '') return { name, tower: tower.success ? tower.data : 'drawn' };
+  } catch {
+    // A partner never kept, or kept by an older page: a fresh one.
+  }
+  return { name: randomNames().player(), tower: 'drawn' };
+}
+
+/**
+ * A partner's tower where the room plays them: a small icon before their name, as a tournament's
+ * teammate's (`mateTower`), opening the tower menu — Random, a die, until chosen.
+ */
+function partnerTower(partner: Partner): string {
+  const face =
+    partner.tower === 'drawn'
+      ? `${dieSvg('currentColor')}<span class="pips"></span>`
+      : towerFace(partner.tower);
+  const label = escape(t('tournament.mateTower', { name: partner.name }));
+  return (
+    `<button type="button" id="partner-tower" class="tower-mini tower-button" ` +
+    `data-tip="${label}" aria-label="${label}">${face}</button>`
+  );
+}
 /** One try for the rooms' worker: it is on this computer, and there is nothing to wait out. */
 const ONCE = { delaysMs: [0], tries: 1 };
 
@@ -83,6 +127,8 @@ export interface RoyaleLobbyView {
   online: boolean;
   /** The archnemesis's name as typed, the room told once it is left. */
   archName: string;
+  /** In duos, the bot partner this person brings while alone, as last set here. */
+  partner?: Partner;
 }
 
 /** The lobby's markup, from the room's word: the host's controls, or the same shown to a guest. */
@@ -103,7 +149,7 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
     `${tower(seat)}<span class="who">${escape(seat.name)}</span>` +
     `${seat.playerId === room.hostId ? `<span class="tag">${t('royale.host')}</span>` : seat.ready ? `<span class="tag">${t('royale.ready')}</span>` : ''}`;
   const seats = room.duos
-    ? duoTeams(room, view.you, person)
+    ? duoTeams(room, view.you, person, view.partner ?? null)
     : `<ul class="seats">${room.seats
         .map(
           (seat) =>
@@ -163,8 +209,18 @@ function duoTeams(
   room: RoyaleRoom,
   you: number,
   person: (seat: RoyaleRoom['seats'][number]) => string,
+  partner: Partner | null,
 ): string {
-  const mine = room.seats.find((s) => s.playerId === you)?.team ?? null;
+  const me = room.seats.find((s) => s.playerId === you);
+  const mine = me?.team ?? null;
+  // One's own bot partner, named and its tower chosen here, as a tournament's teammate is.
+  const own = me?.partner ?? partner;
+  const bot =
+    own === null
+      ? `<span class="seat place bot">${t('royale.botPartner')}</span>`
+      : `<span class="seat place bot">${room.specials ? partnerTower(own) : ''}` +
+        `<input id="partner-name" class="who" type="text" maxlength="16" value="${escape(own.name)}" ` +
+        `aria-label="${escape(t('royale.partnerAria'))}" /></span>`;
   const rows = lobbyTeams(room).map((team) => {
     const members = room.seats
       .filter((s) => (s.team ?? 0) === team)
@@ -176,7 +232,7 @@ function duoTeams(
     if (members.length < 2) {
       places.push(
         team === mine
-          ? `<span class="place bot">${t('royale.botPartner')}</span>`
+          ? bot
           : `<button class="place quiet" data-team="${team}">${withIcon('join', t('royale.joinTeam'))}</button>`,
       );
     }
@@ -184,12 +240,12 @@ function duoTeams(
   });
   const paired = mine !== null && room.seats.filter((s) => s.team === mine).length > 1;
   const free = lobbyTeams(room).length < room.players / 2;
-  const own =
+  const alone =
     paired && free
       ? `<button class="quiet" data-team="own">${withIcon('people', t('royale.ownTeam'))}</button>`
       : '';
   // Under `.seats`, so a place's tower button and tags are a seat's, as compact as Solo's.
-  return `<ul class="seats duo-teams">${rows.join('')}</ul>${own}`;
+  return `<ul class="seats duo-teams">${rows.join('')}</ul>${alone}`;
 }
 
 /** Creates a room on this connection, and the room's welcome or null when none came in time. */
@@ -277,6 +333,11 @@ export function royaleLobby(
   // The mode is the room's, fixed as it was made; a guest learns it from the room's first word.
   const duos = (): boolean => room?.duos === true;
   let table = { ...rememberedTable(first?.duos === true), ...(start ?? {}) };
+  let partner = rememberedPartner();
+  const sendPartner = (): void => {
+    store(PARTNER_KEY, JSON.stringify(partner));
+    connection.send({ type: 'royalePartner', name: partner.name, tower: partner.tower });
+  };
   const you = welcome.playerId;
   const leave = (): void => {
     if (left) return;
@@ -297,7 +358,7 @@ export function royaleLobby(
   };
   const draw = (): void => {
     if (room === null || playing || left) return;
-    app!.innerHTML = royaleLobbyMarkup({ room, you, online, archName: table.archName });
+    app!.innerHTML = royaleLobbyMarkup({ room, you, online, archName: table.archName, partner });
     enhanceChoices(app!);
   };
   const beginGame = (): void => {
@@ -379,12 +440,22 @@ export function royaleLobby(
   };
   const onInput = (event: Event): void => {
     const target = event.target as HTMLInputElement;
+    // The partner's name kept as typed, told the room once the field is left.
+    if (target.id === 'partner-name') {
+      partner = { ...partner, name: target.value };
+      return;
+    }
     if (target.id !== 'royale-arch-name') return;
     table = { ...table, archName: target.value };
     store(tableKey(duos()), JSON.stringify(table));
   };
   const onCommit = (event: Event): void => {
-    if ((event.target as HTMLElement).id === 'royale-arch-name') send({});
+    const id = (event.target as HTMLElement).id;
+    if (id === 'royale-arch-name') send({});
+    if (id === 'partner-name') {
+      partner = { ...partner, name: partner.name.trim().slice(0, 16) || randomNames().player() };
+      sendPartner();
+    }
   };
   const onClick = (event: Event): void => {
     const button = (event.target as HTMLElement).closest('button');
@@ -392,6 +463,20 @@ export function royaleLobby(
     if (button.id === 'royale-start') {
       audio.play('select');
       connection.send({ type: 'start' });
+    } else if (button.id === 'partner-tower') {
+      // One's bot partner's tower: Random until chosen, drawn from the seed at the start.
+      audio.play('select');
+      openTowerMenu({
+        chosen: partner.tower,
+        random: true,
+        title: t('tournament.mateTower', { name: partner.name }),
+        onChoose: (tower) => {
+          partner = { ...partner, tower };
+          sendPartner();
+        },
+        click: () => audio.play('select'),
+        alive: () => !playing && !left && document.querySelector('#partner-tower') !== null,
+      });
     } else if (button.dataset['team'] !== undefined) {
       audio.play('select');
       const team = button.dataset['team'];
@@ -443,5 +528,7 @@ export function royaleLobby(
   // which had never been sent (the users' test, 2026-12-07). The host's table as they last set
   // it; from the address, begun at once.
   connection.send({ type: 'special', special: preferredTower() });
+  // One's bot partner as last set, for a duos room; a Solo room takes no notice.
+  sendPartner();
   draw();
 }

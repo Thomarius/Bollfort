@@ -1,4 +1,9 @@
-import { defaultConfigBundle, type RoyaleConfig } from '@bollfort/config';
+import {
+  defaultConfigBundle,
+  offeredVariants,
+  type RoyaleConfig,
+  type TowerVariant,
+} from '@bollfort/config';
 import { RoyaleBoards, decodeServerMessage, encode, type ServerMessage } from '@bollfort/protocol';
 import { applyAction, hashMatchState, step, type MatchState } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
@@ -544,6 +549,14 @@ describe("a battle royale's duos lobby (protocol 62)", () => {
     expect(manager.listOpen()).toMatchObject([
       { host: 'Ada', people: 3, playerCount: 8, teamSize: 2, royale: { duos: true } },
     ]);
+    // Bo, alone, names his bot partner and chooses its tower; the lobby shows it.
+    room.handle(ada as RoyaleClient, { type: 'royaleConfigure', specials: true });
+    const tower = offeredVariants(defaultConfigBundle.ruleset.specials)[0] as TowerVariant;
+    room.handle(bo as RoyaleClient, { type: 'royalePartner', name: 'Sidekick', tower });
+    expect(last(ada as RoyaleClient, 'royaleRoom')?.seats[1]?.partner).toEqual({
+      name: 'Sidekick',
+      tower,
+    });
     room.handle(ada as RoyaleClient, { type: 'royaleConfigure', archnemesis: 'Nemesis' });
     room.handle(bo as RoyaleClient, { type: 'ready', ready: true });
     room.handle(cy as RoyaleClient, { type: 'ready', ready: true });
@@ -555,6 +568,9 @@ describe("a battle royale's duos lobby (protocol 62)", () => {
     expect(team(0)).toBe(team(2));
     expect(team(1)).toBe(team(3));
     expect(game?.players[3]?.isBot).toBe(true);
+    expect(game?.players[3]?.name).toBe('Sidekick');
+    const partnerBoard = room.royale?.seatOf(3);
+    expect(partnerBoard?.board.state.players[partnerBoard.seat]?.special).toBe(tower);
     expect(team(4)).toBe(team(5));
     expect(game?.nemesis).toBe(7);
     expect(team(6)).toBe(team(7));

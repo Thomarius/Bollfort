@@ -1,5 +1,6 @@
 import {
   type AiConfig,
+  type BotTower,
   type Personality,
   type RoyaleConfig,
   type Ruleset,
@@ -52,6 +53,11 @@ interface RoyaleSeat {
    * the people's teams numbered from 0 in order (`compactTeams`). 0 in Solo, never read.
    */
   team: number;
+  /**
+   * In duos, the bot partner this person brings while alone (protocol 63): its name, or null for
+   * one drawn as any bot's, and its tower — `drawn` from the seed until chosen, null for none.
+   */
+  partner: { name: string | null; tower: BotTower };
 }
 
 export interface RoyaleRoomOptions {
@@ -265,6 +271,7 @@ export class RoyaleRoom {
       graceTicks: 0,
       following: null,
       team: this.duos ? this.teamFor() : 0,
+      partner: { name: null, tower: 'drawn' },
     };
     this.seats.push(seat);
     if (this.seats.length === 1) this.hostId = seat.playerId;
@@ -373,6 +380,20 @@ export class RoyaleRoom {
             : null;
         this.broadcastLobby();
         return;
+      case 'royalePartner':
+        if (!this.duos || this.game !== null) return;
+        seat.partner = {
+          name: message.name,
+          // A tower the table does not offer is left to the draw.
+          tower:
+            message.tower === null ||
+            message.tower === 'drawn' ||
+            offeredVariants(this.options.ruleset.specials).includes(message.tower)
+              ? message.tower
+              : 'drawn',
+        };
+        this.broadcastLobby();
+        return;
       case 'royaleTeam':
         if (!this.duos || this.game !== null) return;
         this.chooseTeam(seat, message.team);
@@ -475,19 +496,27 @@ export class RoyaleRoom {
             : this.levels.min + levelRng.nextInt(span),
       personality: personalities[id] as Personality,
     }));
+    // In duos, the bot each person alone brings: named and its tower chosen by them (protocol 63).
+    const lonePartners = this.duos ? this.loneSeats().map((s) => s.partner) : [];
     const entrants = isBot.map((bot, id) => {
       const seat = this.seats[id];
+      const partner = lonePartners[id - this.seats.length];
+      const tower = partner?.tower ?? 'drawn';
       return {
         name:
           id === nemesis
             ? (this.archnemesis as string)
-            : (seat?.name ?? botName(seed, id - this.seats.length, this.options.ai.names, people)),
+            : (seat?.name ??
+              partner?.name ??
+              botName(seed, id - this.seats.length, this.options.ai.names, people)),
         isBot: bot,
         special: !ruleset.specials.enabled
           ? null
           : seat !== undefined
             ? seat.special
-            : drawnSpecial(seed, id, ruleset.specials),
+            : tower === 'drawn'
+              ? drawnSpecial(seed, id, ruleset.specials)
+              : tower,
         ...(teams === null ? {} : { team: teams[id] as number }),
       };
     });
@@ -745,7 +774,14 @@ export class RoyaleRoom {
       ready: seat.ready,
       special: seat.special,
       steamId: seat.steamId,
-      ...(this.duos ? { team: seat.team } : {}),
+      ...(this.duos
+        ? {
+            team: seat.team,
+            ...(seat.partner.name === null
+              ? {}
+              : { partner: { name: seat.partner.name, tower: seat.partner.tower } }),
+          }
+        : {}),
     }));
   }
 

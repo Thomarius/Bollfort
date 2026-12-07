@@ -1422,6 +1422,7 @@
     "other": "und {n} Teams aus Bots"
   },
   "royale.botPartner": "ein Bot",
+  "royale.partnerAria": "Name deines Bot-Partners",
   "royale.joinTeam": "Beitreten",
   "royale.ownTeam": "Ein eigenes Team",
   "royale.aliveTeams": "{alive} Teams im Spiel",

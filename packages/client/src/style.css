@@ -11763,6 +11763,17 @@ img.avatar {
   font-style: italic;
 }
 
+/* One's bot partner's name, typed in its place as a tournament's teammate's. */
+.royale-lobby .duo-team .place input.who {
+  flex: 1;
+  min-width: 0;
+  /* As tall as the tower button beside it, so the row is a seat's height. */
+  height: 2.1rem;
+  min-height: 0;
+  padding: 0 0.5rem;
+  font-style: normal;
+}
+
 .royale-lobby .duo-team button.place {
   justify-content: center;
   min-height: 0;
