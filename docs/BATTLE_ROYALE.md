@@ -521,6 +521,29 @@ No islands are animated apart.
   two rounds of eight bots that the room's thread does on the same split — boards formed, split
   and taken down — and the room's whole game, people dropping and coming back, plays with them.
 
+  **W3, the threads on the server** (2026-12-07): Node `worker_threads` (`royaleBots/nodeWorker.ts`,
+  bundled beside `main.js` as `royaleBotWorker.js` by the server's and the desktop app's builds,
+  kept out of the app's archive, `asarUnpack`), given to every battle royale room by the server
+  (`nodeBotWorkers`): `royale.workers.playersPerWorker` (16) players a worker, rounded up, at most
+  `max` (4) and the cores less two — the room's thread and the host's page, who mostly plays on
+  the same machine; so 2 on this machine. A worker not answering in `waitMs` (500 ms), or
+  `startWaitMs` (10 s) for its first answer while it loads, has its boards taken onto the room's
+  thread, logged; an abandoned room retired by the server ends its threads. The harness's
+  `--slots threads:K` plays through the real pool, all bots Level 8, one at a time on this
+  machine:
+
+  | Bots, threads | Points a round | Room's own thread p99 | Its worst | Wait for workers p99 |
+  | ------------- | -------------- | --------------------- | --------- | -------------------- |
+  | 32, 2         | 235            | 0.7 ms                | 20 ms     | 26 ms                |
+  | 64, 3         | 220            | 1.4 ms                | 23 ms     | 35 ms                |
+  | 64, 4         | 237            | 1.6 ms                | 25 ms     | 41 ms                |
+
+  The same games as W1's `workers:K`, hash for hash (32 on 2, 64 on 4); no worker failed; the
+  room's own thread, the new boards' snapshots among it, is nearly idle. The waits are a worker's
+  thinking, which in a room falls between its ticks; the worst, about 1.2 s, is each game's first
+  tick, the threads loading their code. The bundled server, a room of 32 on it over a socket:
+  two threads more while it played, no failure logged.
+
 - **BR8 — the users' play.**
 
 ## 8. Left for later

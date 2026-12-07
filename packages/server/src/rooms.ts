@@ -4,6 +4,7 @@ import { Rng } from '@bollfort/sim';
 import type { ClientMessage, RecordingLine, RoomListing } from '@bollfort/protocol';
 
 import { Room, type Connection, type RoomEnd, type RoomStanding } from './room.js';
+import type { BotTransport } from './royaleBots/driver.js';
 import { RoyaleRoom } from './royaleRoom.js';
 
 /**
@@ -52,6 +53,8 @@ export class RoomManager {
     private readonly publicUrl: () => string | null = () => null,
     /** Every room ends as its host leaves it: the Steam build's, the host's own app (`Room`). */
     private readonly endsWithHost = false,
+    /** A battle royale's bots' workers for a game of so many players, where the host has any. */
+    private readonly royaleBotWorkers?: (players: number) => BotTransport[],
   ) {
     this.rng = new Rng(seed);
   }
@@ -120,6 +123,7 @@ export class RoomManager {
       ai: this.config.ai,
       royale: this.config.royale,
       seed: this.rng.nextU32(),
+      ...(this.royaleBotWorkers === undefined ? {} : { botWorkers: this.royaleBotWorkers }),
     });
     this.rooms.set(room.code, room);
     return room;
@@ -148,7 +152,11 @@ export class RoomManager {
       const ttl = room.started
         ? this.config.server.rooms.abandonedMatchTtlMs
         : this.config.server.rooms.emptyRoomTtlMs;
-      if (room.empty && room.idleMs > ttl) this.rooms.delete(code);
+      if (room.empty && room.idleMs > ttl) {
+        // A battle royale's bots' threads would otherwise run on for a room nobody holds.
+        if (room instanceof RoyaleRoom) room.release();
+        this.rooms.delete(code);
+      }
     }
   }
 

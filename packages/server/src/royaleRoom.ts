@@ -440,14 +440,15 @@ export class RoyaleRoom {
     const budget = this.options.royale.planning;
     const transports = this.options.botWorkers?.(game.players.length) ?? [];
     if (transports.length > 0) {
-      return new PooledBots(
-        game,
-        message,
+      return new PooledBots(game, {
+        gameMessage: message,
         botsGame,
-        { worker: budget, room: budget },
+        budget: { worker: budget, room: budget },
         transports,
-        this.botPlayed(),
-      );
+        botPlayed: this.botPlayed(),
+        waits: this.options.royale.workers,
+        log: (line) => console.warn(`room ${this.code}: ${line}`),
+      });
     }
     const bots = new LocalBots(botsGame, budget, this.botPlayed());
     for (const board of game.boards) bots.hold(board);
@@ -483,6 +484,11 @@ export class RoyaleRoom {
       this.tick(game);
     }
     if (game.finished) this.disposeBots();
+  }
+
+  /** Let go by the server, abandoned: its bots' workers ended, as an ended room's are. */
+  release(): void {
+    this.disposeBots();
   }
 
   private disposeBots(): void {

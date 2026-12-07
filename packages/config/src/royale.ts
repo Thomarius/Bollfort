@@ -66,6 +66,26 @@ export const RoyaleConfigSchema = z.strictObject({
     stepsPerTick: z.number().int().positive(),
   }),
   /**
+   * The bots' workers (BATTLE_ROYALE BR7): threads beside the room's, each thinking for the bots
+   * of the boards dealt to it on a `planning` budget of its own. Level 8 played as unbudgeted with
+   * a worker for every sixteen players (W1: 32 players, 2 workers 235 points a round against 195
+   * on one budget and 233 unbudgeted; 64, 4 workers 237 against 241), each as busy as the room's
+   * one thread had been. So `playersPerWorker` players a worker, rounded up, at most `max` and
+   * at most the host's cores less those the room and the page need; none leaves every bot on the
+   * room's thread on its one budget, as before.
+   */
+  workers: z.strictObject({
+    playersPerWorker: z.number().int().positive(),
+    max: z.number().int().nonnegative(),
+    /**
+     * How long a tick waits for a worker's answer before its boards are taken onto the room's
+     * thread: a worker's own longest ticks were 70–140 ms (W1), so past that it is stuck, not
+     * slow; and for the first, as the workers load the game's code.
+     */
+    waitMs: z.number().int().positive(),
+    startWaitMs: z.number().int().positive(),
+  }),
+  /**
    * The pause added to the intermission before each build phase, on the own board after a battle
    * (BATTLE_ROYALE §6.2): the camera's close in on the island and the veil's lifting before the
    * "Rebuild" banner. The own board's looks are kept through the battle (BR7), so there is little

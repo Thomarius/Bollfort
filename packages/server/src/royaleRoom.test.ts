@@ -221,6 +221,45 @@ const twoWorkers = (): BotTransport[] =>
     return inProcessTransport((m) => worker.handle(m));
   });
 
+describe("a battle royale's bots' workers", () => {
+  it('are ended with a room the server retires as abandoned', () => {
+    let ended = 0;
+    // Abandoned after three seconds, rather than half an hour.
+    const { server } = defaultConfigBundle;
+    const bundle = {
+      ...defaultConfigBundle,
+      server: { ...server, rooms: { ...server.rooms, abandonedMatchTtlMs: 3000 } },
+    };
+    const manager = new RoomManager(
+      bundle,
+      3,
+      undefined,
+      () => null,
+      false,
+      () =>
+        twoWorkers().map((transport) => ({
+          ...transport,
+          terminate: () => {
+            ended++;
+            transport.terminate();
+          },
+        })),
+    );
+    const room = manager.createRoyale();
+    const ada = new RoyaleClient('a');
+    room?.join(ada, 'Ada');
+    room?.handle(ada, { type: 'royaleConfigure', players: 6 });
+    room?.handle(ada, { type: 'start' });
+    manager.update(1000);
+    expect(ended).toBe(0);
+    room?.leave(ada);
+    for (let second = 0; second < 6 && manager.size > 0; second++) manager.update(1000);
+    expect(manager.size).toBe(0);
+    expect(room?.finished).toBe(false);
+    expect(ended).toBe(2);
+  });
+});
+
 describe('a battle royale in a room', () => {
   it.each([
     ['on the room’s thread', undefined],

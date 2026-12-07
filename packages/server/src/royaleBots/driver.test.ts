@@ -9,6 +9,7 @@ import { RoyaleBotWorker } from './botWorker.js';
 import {
   LocalBots,
   PooledBots,
+  botWorkerCount,
   inProcessTransport,
   type BotsGame,
   type RoyaleBots,
@@ -78,19 +79,21 @@ function pool(
     index: number,
     handle: (m: ToBotWorker) => FromBotWorker | null,
   ) => (m: ToBotWorker) => FromBotWorker | null = (_, handle) => handle,
+  clock?: () => number,
 ): PooledBots {
   const transports = Array.from({ length: count }, (_, index) => {
     const worker = new RoyaleBotWorker();
     return inProcessTransport(wrap(index, (m) => worker.handle(m)));
   });
-  return new PooledBots(
-    game,
-    message,
+  return new PooledBots(game, {
+    gameMessage: message,
     botsGame,
-    { worker: BUDGET, room: BUDGET },
+    budget: { worker: BUDGET, room: BUDGET },
     transports,
-    everyone,
-  );
+    botPlayed: everyone,
+    waits: { waitMs: 500, startWaitMs: 10_000 },
+    ...(clock === undefined ? {} : { clock }),
+  });
 }
 
 /** Ticks until `rounds` rounds are resolved: battlefields formed, split home, a cut. */
@@ -161,5 +164,72 @@ describe('PooledBots', () => {
     for (let t = 0; t < 70; t++) tick(game, workers);
     expect(workers.failures).toHaveLength(1);
     expect(workers.failures[0]).toContain('out of step');
+  });
+});
+
+describe('a pool’s waits', () => {
+  it('waits for a worker’s first answer up to the start’s wait, then for each up to its own', () => {
+    const { game, message } = makeGame();
+    let now = 0;
+    let silent = true;
+    const workers = pool(
+      game,
+      message,
+      2,
+      (index, handle) => (m) => {
+        const answer = handle(m);
+        return index === 1 && silent ? null : answer;
+      },
+      () => now,
+    );
+    // Worker 1 has not answered: the tick waits, within the start's wait.
+    now = 9_000;
+    expect(workers.ready()).toBe(false);
+    silent = false;
+    // Answering from the next turn on, it is waited for no longer than `waitMs`; this turn's
+    // answer never comes, so it is let go at 10 s.
+    now = 10_001;
+    expect(workers.ready()).toBe(true);
+    expect(workers.failures).toEqual(["bots' worker 1: no answer for tick 0 in 10000 ms"]);
+    // Its boards' bots play on the room's thread at once.
+    const taken = tick(game, workers);
+    expect(taken.size).toBe(PLAYERS);
+  });
+
+  it('lets a worker that has answered go once it is late by `waitMs`', () => {
+    const { game, message } = makeGame();
+    let now = 0;
+    let answering = true;
+    const workers = pool(
+      game,
+      message,
+      2,
+      (index, handle) => (m) => {
+        const answer = handle(m);
+        return index === 0 && !answering ? null : answer;
+      },
+      () => now,
+    );
+    for (let t = 0; t < 5; t++) tick(game, workers);
+    answering = false;
+    tick(game, workers);
+    now += 400;
+    expect(workers.ready()).toBe(false);
+    now += 101;
+    expect(workers.ready()).toBe(true);
+    expect(workers.failures).toEqual(["bots' worker 0: no answer for tick 6 in 500 ms"]);
+  });
+});
+
+describe('botWorkerCount', () => {
+  const workers = { playersPerWorker: 16, max: 4 };
+  it('gives a worker per sixteen players, rounded up, within the ceiling and the cores', () => {
+    expect(botWorkerCount(16, workers, 8)).toBe(1);
+    expect(botWorkerCount(17, workers, 8)).toBe(2);
+    expect(botWorkerCount(32, workers, 8)).toBe(2);
+    expect(botWorkerCount(64, workers, 8)).toBe(4);
+    expect(botWorkerCount(64, workers, 3)).toBe(3);
+    expect(botWorkerCount(64, { ...workers, max: 0 }, 8)).toBe(0);
+    expect(botWorkerCount(32, workers, 0)).toBe(0);
   });
 });

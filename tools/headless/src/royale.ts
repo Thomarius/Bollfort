@@ -5,14 +5,16 @@
  *
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
- *     [--slots board|room|workers:K] [--plans N] [--steps N] [--home-pause MS]
+ *     [--slots board|room|workers:K|threads:K] [--plans N] [--steps N] [--home-pause MS]
  *     [--out players.csv]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
  * as BR2 measured; `--slots workers:K` splits the boards among K bots' workers as the room's pool
  * deals them (`BoardAssignment`, BR7), each with a budget of its own, and times each worker's
- * share of a tick — the busiest's is what a tick waits for on the room.
+ * share of a tick — the busiest's is what a tick waits for on the room; `--slots threads:K` plays
+ * the same on K real worker threads, the room's pool (`PooledBots`, BR7 W3), and times the room's
+ * own thread and its waits for them: the same games, hash for hash, as `workers:K`.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -23,6 +25,9 @@ import { loadConfigBundle } from '@bollfort/config/node';
 import { BoardAssignment, Royale, type Board, type RoyaleEntrant } from '@bollfort/royale';
 import type { Rng } from '@bollfort/sim';
 import { streamFor } from '@bollfort/sim';
+
+import { PooledBots } from '@bollfort/server/royaleBots';
+import { nodeWorkerTransport } from '@bollfort/server/royaleBots/node';
 
 import { repoRoot, usageError, wholeNumber } from './cli.js';
 
@@ -56,10 +61,11 @@ if (grouping !== undefined && !(ROYALE_GROUPINGS as readonly string[]).includes(
   usageError(`--grouping is one of ${ROYALE_GROUPINGS.join(', ')}`);
 }
 
-const workersMatch = /^workers:(\d+)$/.exec(values.slots);
-const workerCount = workersMatch === null ? null : Number(workersMatch[1]);
+const workersMatch = /^(workers|threads):(\d+)$/.exec(values.slots);
+const workerCount = workersMatch === null ? null : Number(workersMatch[2]);
+const threads = workersMatch?.[1] === 'threads';
 if (values.slots !== 'board' && values.slots !== 'room' && (workerCount ?? 0) < 1) {
-  usageError('--slots is board, room or workers:K');
+  usageError('--slots is board, room, workers:K or threads:K');
 }
 
 const bundle = loadConfigBundle(repoRoot);
@@ -94,7 +100,7 @@ console.log(
       values.slots === 'room'
         ? `one budget for the game, ${plansPerTick} plans and ${stepsPerTick} pieces a tick`
         : workerCount !== null
-          ? `${workerCount} workers, each ${plansPerTick} plans and ${stepsPerTick} pieces a tick`
+          ? `${workerCount} ${threads ? 'threads' : 'workers'}, each ${plansPerTick} plans and ${stepsPerTick} pieces a tick`
           : 'by board'
     }\n`,
 );
@@ -147,7 +153,7 @@ function spearman(a: readonly number[], b: readonly number[]): number {
   return da === 0 || db === 0 ? 0 : num / Math.sqrt(da * db);
 }
 
-function play(game: number, seed: number): GameResult {
+async function play(game: number, seed: number): Promise<GameResult> {
   const levelRng = streamFor(seed, 'royale-levels');
   const levels = Array.from(
     { length: playerCount },
@@ -196,7 +202,36 @@ function play(game: number, seed: number): GameResult {
       ),
     });
   };
-  for (const board of royale.boards) seat(board);
+  const everyone = new Set(levels.map((_, id) => id));
+  const pool = threads
+    ? new PooledBots(royale, {
+        gameMessage: {
+          type: 'royale',
+          seed,
+          royale: royaleConfig,
+          players: entrants.map((e) => ({ name: e.name, isBot: true })),
+          you: 0,
+          nemesis: null,
+        },
+        botsGame: {
+          seed,
+          ai: bundle.ai,
+          setups: levels.map((level, id) => ({
+            level,
+            personality: personalities[id] as Personality,
+          })),
+        },
+        budget: {
+          worker: { plansPerTick, stepsPerTick },
+          room: { plansPerTick, stepsPerTick },
+        },
+        transports: Array.from({ length: workerCount ?? 0 }, () => nodeWorkerTransport()),
+        botPlayed: everyone,
+        waits: bundle.royale.workers,
+        log: (line) => console.warn(`  ${line}`),
+      })
+    : null;
+  if (pool === null) for (const board of royale.boards) seat(board);
 
   const botMs: number[] = [];
   const workerMs: number[] = [];
@@ -205,6 +240,32 @@ function play(game: number, seed: number): GameResult {
   const aliveByRound: number[] = [];
   let failed = 0;
   let cut = 0;
+  while (pool !== null && !royale.finished) {
+    // The room's wait for its workers, then its own thread's part: their actions applied, the
+    // step, and what the workers are sent (the new boards' snapshots among it).
+    const waiting = performance.now();
+    while (!pool.ready()) await new Promise((done) => setImmediate(done));
+    workerMs.push(performance.now() - waiting);
+    const own = performance.now();
+    pool.take(royale);
+    const result = royale.step();
+    pool.stepped(royale, new Map(), result, everyone);
+    botMs.push(performance.now() - own);
+    for (const id of result.out) {
+      const by = royale.players[id]?.out?.by;
+      if (by === 'failed') failed++;
+      else cut++;
+    }
+    if (result.resolved !== null) {
+      aliveByRound[result.resolved] = royale.alive.length;
+      for (const p of royale.players) {
+        const resolvedNow = p.out === null || p.out.round === result.resolved;
+        if (resolvedNow) gains.push(p.out?.by === 'failed' ? 0 : p.lastPoints);
+      }
+    }
+    if (royale.tick > 200_000) throw new Error(`royale: game ${game} has not ended`);
+  }
+  pool?.dispose();
   while (!royale.finished) {
     const thinking = performance.now();
     share.fill(0);
@@ -272,7 +333,7 @@ function play(game: number, seed: number): GameResult {
 
 const started = Date.now();
 const results: GameResult[] = [];
-for (let g = 0; g < games; g++) results.push(play(g, firstSeed + g));
+for (let g = 0; g < games; g++) results.push(await play(g, firstSeed + g));
 
 const mean = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 const quantiles = (xs: number[]): string => {
@@ -303,8 +364,11 @@ console.log(
     `mean ${mean(results.map((r) => r.rho)).toFixed(2)}` +
     `\nbots' play: ${mean(results.flatMap((r) => r.gains)).toFixed(0)} points a player a round, ` +
     `${((100 * results.reduce((n, r) => n + r.failed, 0)) / results.reduce((n, r) => n + r.gains.length, 0)).toFixed(1)}% of player-rounds failed to seal` +
-    `\nbots' time a tick, every board: ${quantiles(results.flatMap((r) => r.botMs))}` +
-    (workerCount === null
-      ? ''
-      : `\nthe busiest worker's time a tick: ${quantiles(results.flatMap((r) => r.workerMs))}`),
+    (threads
+      ? `\nthe room's own thread a tick: ${quantiles(results.flatMap((r) => r.botMs))}` +
+        `\nthe room's wait for its workers a tick: ${quantiles(results.flatMap((r) => r.workerMs))}`
+      : `\nbots' time a tick, every board: ${quantiles(results.flatMap((r) => r.botMs))}` +
+        (workerCount === null
+          ? ''
+          : `\nthe busiest worker's time a tick: ${quantiles(results.flatMap((r) => r.workerMs))}`)),
 );

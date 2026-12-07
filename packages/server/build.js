@@ -46,3 +46,15 @@ await build({
   },
   logLevel: 'info',
 });
+
+// A battle royale's bots' worker (BR7), a thread's own code, loaded beside `main.js`
+// (`royaleBots/nodeTransport.ts`).
+await build({
+  entryPoints: [resolve(here, 'src', 'royaleBots', 'nodeWorker.ts')],
+  outfile: resolve(here, 'dist', 'royaleBotWorker.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  logLevel: 'info',
+});

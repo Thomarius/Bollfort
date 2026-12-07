@@ -14,6 +14,7 @@
     "@bollfort/config": "*",
     "@bollfort/protocol": "*",
     "@bollfort/royale": "*",
+    "@bollfort/server": "*",
     "@bollfort/sim": "*",
     "@bollfort/tournament": "*"
   }

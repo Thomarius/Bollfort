@@ -104,3 +104,13 @@ await build({
   format: 'esm',
   target: 'chrome130',
 });
+
+// A battle royale's bots' worker (BR7): a thread's own code, beside `main.js` and kept out of the
+// archive (`asarUnpack`), where the server's `nodeTransport.ts` looks for it.
+await build({
+  ...shared,
+  entryPoints: [resolve(here, '..', 'server', 'src', 'royaleBots', 'nodeWorker.ts')],
+  outfile: resolve(here, 'dist', 'royaleBotWorker.js'),
+  platform: 'node',
+  format: 'esm',
+});

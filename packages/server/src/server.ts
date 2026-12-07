@@ -12,6 +12,7 @@ import { Gateway, type Peer, type Session } from './gateway.js';
 import { openRecordingStore } from './recordings.js';
 import { codeVersion } from './version.js';
 import { RoomManager } from './rooms.js';
+import { nodeBotWorkers } from './royaleBots/nodeTransport.js';
 import type { RoomStanding } from './room.js';
 import { PortOpener, type InternetStatus } from './upnp.js';
 
@@ -190,6 +191,8 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
     () => invite ?? (internet.state === 'open' ? internet.url : null),
     // Under the Steam build the server is the host's own app, and its rooms end with them.
     options.localSteamId !== undefined,
+    // A battle royale's bots think on threads of their own, as many as the cores allow (BR7).
+    nodeBotWorkers(bundle.royale.workers),
   );
 
   /**

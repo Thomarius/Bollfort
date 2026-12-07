@@ -24,6 +24,9 @@
     "directories": {
       "output": "release"
     },
+    "asarUnpack": [
+      "dist/royaleBotWorker.js"
+    ],
     "files": [
       "dist/**/*",
       "ui/**/*",

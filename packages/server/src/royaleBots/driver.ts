@@ -156,6 +156,43 @@ interface PoolWorker {
   /** Each held board's hash at the last hashed tick, for its answer to be checked against. */
   expected: Map<number, string> | null;
   failed: string | null;
+  /** When it was last sent a turn, by the pool's clock. */
+  sentAt: number;
+  /** Whether it has answered once: until then, it may still be loading the game's code. */
+  started: boolean;
+}
+
+/** What a pool is made with. */
+export interface PooledBotsOptions {
+  /** The message every page lays its boards out by, which the workers lay theirs out by too. */
+  gameMessage: Extract<ServerMessage, { type: 'royale' }>;
+  botsGame: BotsGame;
+  /** Each worker's own, and the room's thread's for the boards of a worker that failed. */
+  budget: {
+    worker: { plansPerTick: number; stepsPerTick: number };
+    room: { plansPerTick: number; stepsPerTick: number };
+  };
+  transports: readonly BotTransport[];
+  botPlayed: ReadonlySet<number>;
+  /** How long a tick waits for a worker, and its first answer (`royale.workers`). */
+  waits: { waitMs: number; startWaitMs: number };
+  /** Milliseconds, any origin: `performance.now` unless a test sets the time. */
+  clock?: () => number;
+  /** Each worker's failure as it happens, for the server's log. */
+  log?: (line: string) => void;
+}
+
+/**
+ * How many bots' workers a battle royale of this many players is given (BR7, `royale.workers`):
+ * one per `playersPerWorker`, rounded up, at most `max` and at most the cores to spare.
+ */
+export function botWorkerCount(
+  players: number,
+  workers: { playersPerWorker: number; max: number },
+  spareCores: number,
+): number {
+  const wanted = Math.ceil(players / workers.playersPerWorker);
+  return Math.max(0, Math.min(wanted, workers.max, Math.floor(spareCores)));
 }
 
 /**
@@ -173,18 +210,14 @@ export class PooledBots implements RoyaleBots {
   private tick: number;
   /** Notes of what went wrong, for the room's log. */
   readonly failures: string[] = [];
+  private readonly clock: () => number;
 
   constructor(
     game: Royale,
-    gameMessage: Extract<ServerMessage, { type: 'royale' }>,
-    botsGame: BotsGame,
-    budget: {
-      worker: { plansPerTick: number; stepsPerTick: number };
-      room: { plansPerTick: number; stepsPerTick: number };
-    },
-    transports: readonly BotTransport[],
-    botPlayed: ReadonlySet<number>,
+    private readonly options: PooledBotsOptions,
   ) {
+    const { gameMessage, botsGame, budget, transports, botPlayed } = options;
+    this.clock = options.clock ?? (() => performance.now());
     this.assignment = new BoardAssignment(transports.length);
     this.fallback = new LocalBots(
       botsGame,
@@ -199,6 +232,8 @@ export class PooledBots implements RoyaleBots {
       answer: null,
       expected: null,
       failed: null,
+      sentAt: 0,
+      started: false,
     }));
     this.tick = game.tick;
     for (const worker of this.workers) {
@@ -218,8 +253,19 @@ export class PooledBots implements RoyaleBots {
     this.send(game, new Map(), [], game.boards, botPlayed, false);
   }
 
+  /** Every worker's answer in, or the late ones failed past their wait. */
   ready(): boolean {
-    return this.workers.every((w) => w.failed !== null || w.answer?.tick === this.tick);
+    const now = this.clock();
+    const { waitMs, startWaitMs } = this.options.waits;
+    let ready = true;
+    for (const worker of this.workers) {
+      if (worker.failed !== null || worker.answer?.tick === this.tick) continue;
+      const wait = worker.started ? waitMs : startWaitMs;
+      if (now - worker.sentAt > wait)
+        this.fail(worker, `no answer for tick ${this.tick} in ${wait} ms`);
+      else ready = false;
+    }
+    return ready;
   }
 
   take(game: Royale): Map<number, Action[]> {
@@ -292,6 +338,7 @@ export class PooledBots implements RoyaleBots {
           held.filter((b) => !fresh.has(b.id)).map((b) => [b.id, hashMatchState(b.state)]),
         );
       }
+      worker.sentAt = this.clock();
       this.post(worker, {
         type: 'turn',
         version: ROYALE_BOTS_VERSION,
@@ -349,6 +396,7 @@ export class PooledBots implements RoyaleBots {
       }
     }
     worker.answer = message;
+    worker.started = true;
   }
 
   /** A worker out of the pool: its boards' bots on the room's thread from the next tick. */
@@ -356,7 +404,9 @@ export class PooledBots implements RoyaleBots {
     if (worker.failed !== null) return;
     worker.failed = why;
     worker.answer = null;
-    this.failures.push(`bots' worker ${worker.index}: ${why}`);
+    const line = `bots' worker ${worker.index}: ${why}`;
+    this.failures.push(line);
+    this.options.log?.(line);
     worker.transport.terminate();
     this.takeBack.push(worker.index);
   }
