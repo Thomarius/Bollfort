@@ -785,9 +785,9 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   eliminated by their board's sim and see "Knocked out" on their island at the resolution, as now.
 - **Timing** (`royale.standings` in `config/royale.default.json`, values to be tried, the user's):
   `leadMs` 1000 — after the last resolution, so one's own island's moment (the seal, the points
-  popping up, a knock-out) is seen before the board is covered; `showMs` 6500 in a cut round;
-  `graceShowMs` 3000 in the rounds before the first cut, a short version with no line ("nobody goes
-  out"). The release is `leadMs + showMs` after the last resolution. The animation's own steps are
+  popping up, a knock-out) is seen before the board is covered; `showMs` 7500 in a cut round;
+  `graceShowMs` 5000 in the rounds before the first cut, a version with no cut of its own, the
+  first cut's line shown coming (6500 and 3000 until the users' first play, 2026-12-08, BRL4). The release is `leadMs + showMs` after the last resolution. The animation's own steps are
   the client's (`art`), checked by the bundle's validation to fit within `showMs`.
 - **The cost**: about 7.5 s a cut round and 4 s a grace round, roughly a minute on a 10-minute game of
   32 — measured by the harness before the client is built (§9.5, BRL1).
@@ -823,9 +823,11 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 - **Built from what the page already has**: the standings carry each player's points, the round's
   gain, who is out and how, and the cut; the page keeps the previous standings for the places
   before. A pure function, `leaderboardRows(previous, next, you, …)`, gives the rows, tested.
-- **The rows shown** (the user's: no time for scrolling, only what matters): the top 3, one's own row
-  ±2, and the rows round the cut line ±2 — the last safe and the first cut — merged where they
-  touch, "…" between the gaps. In duos a row is a team, both names, the team's points. Those whose
+- **The rows shown** (the user's: no time for scrolling, only what matters; revised in BRL4): the
+  top 3, one's own row, and round a cut line two rows above it and up to six below, then "…" and
+  the last row — merged where they touch, "…" between the gaps. Two layouts: this round's, round
+  its cut, and once the cut have folded away, the next round's, round its line among those left
+  (§9.7). In duos a row is a team, both names, the team's points. Those whose
   castle fell this round are one compact line below ("Fell: Ada, Bo +3"), not ranked rows.
 - **The animation, about 6–7 s** (the timings the user will try and adjust):
   1. 0.5 s — the rows appear in last round's order, at last round's points.
@@ -835,8 +837,11 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
      or lost.
   4. 1 s — the cut line drops into place; the rows below it turn red.
   5. 1 s — the cut rows and the fallen line strike through and fade.
-  6. 1 s — held, then gone as the release comes.
-     The grace rounds' short version: steps 1–3 and "nobody goes out" in place of the line.
+  6. 1 s — the cut rows fold away, and the next round's line drops among those left: "Next round:
+     up to the lowest 6 go out" ("up to", since those failing to seal count towards it) (BRL4).
+  7. 1 s — held, then gone as the release comes.
+     The grace rounds' version: steps 1–3, "nobody goes out", then the first cut's line drops with
+     "First cut in 3 rounds: up to the lowest 8 go out", and 1 s held (BRL4).
 - **For everyone**: spectators and players out see it too; a page joining mid-moment shows the final
   state without the animation. Under reduced motion, no slides or counting: the final state, faded in.
 - **Then the out card** (`RoyaleHud`, the 4 s hold of 2026-12-08) for those cut or fallen, once the
@@ -917,6 +922,13 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 
 - **BRL4 — the users' play**: the timings tried and adjusted.
 
+  **The first play** (2026-12-08), §9.7: the cut rounds' timing was good. Built from it: a box of
+  its own under the skin's, so Parchment's, a gradient, no longer voided the whole background
+  (every style's leaderboard screenshotted, the supporter styles' too); the gains' green and the
+  cut's red mixed towards the skin's ink, readable on the light boxes; the board a third larger,
+  scaled to the screen's height; the next cut's line always shown, in the grace rounds too, and
+  after a cut round the fold (`foldMs`); `showMs` 7500, `graceShowMs` 5000.
+
 ### 9.6 Settled before building (the user's, 2026-12-08)
 
 - **The cannon phase's banner after the leaderboard**: the leaderboard begins only once every board
@@ -936,3 +948,15 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 
 - **Mutators**: left out entirely (the user's, 2026-12-06).
 - **Achievements and rich presence** for the mode.
+
+### 9.7 The first play's changes (the user's, 2026-12-08)
+
+- **Always the coming cut**: in the rounds before the first cut the leader saw places 1–3 and
+  nothing to say more existed. Every leaderboard shows the bottom rows the next cut would take,
+  two above its line and up to six below it, then "…" and the last row, and a note of in how many
+  rounds it comes and how many it takes at most; with one's own row (alone, no longer ±2) and the
+  top three.
+- **The fold**: after a cut round's strike, the cut rows go from the list, and the next round's
+  line drops among those left — one more second, `showMs` 6500 → 7500.
+- **The grace rounds** 3 s → 5 s: the count, the slide, the first cut's line, a second held.
+- **Larger** and **never see-through**, in every style.

@@ -24,7 +24,7 @@
   "grouping": "avoidRepeats",
   "homePauseMs": 1500,
   "battle": { "readyWaitMs": 5000, "leadMs": 1500 },
-  "standings": { "leadMs": 1000, "showMs": 6500, "graceShowMs": 3000 },
+  "standings": { "leadMs": 1000, "showMs": 7500, "graceShowMs": 5000 },
   "planning": { "plansPerTick": 4, "stepsPerTick": 16 },
   "workers": { "playersPerWorker": 16, "max": 4, "waitMs": 500, "startWaitMs": 10000 },
   "room": { "minPlayers": 2, "maxPlayers": 64, "players": 32, "levels": { "min": 3, "max": 6 } }

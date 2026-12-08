@@ -1442,6 +1442,18 @@
     "one": "De Letzte fliescht raus",
     "other": "Die letzte {n} fliehe raus"
   },
+  "royale.board.nextCut": {
+    "one": "Nächst Rund fliescht de Letzte raus",
+    "other": "Nächst Rund fliehe bis zu {n} vun de Letzte raus"
+  },
+  "royale.board.firstCutNext": {
+    "one": "Erst Rauswurf nächst Rund: De Letzte fliescht raus",
+    "other": "Erst Rauswurf nächst Rund: Bis zu {n} vun de Letzte fliehe raus"
+  },
+  "royale.board.firstCut": {
+    "one": "Erst Rauswurf in {rounds} Runde: De Letzte fliescht raus",
+    "other": "Erst Rauswurf in {rounds} Runde: Bis zu {n} vun de Letzte fliehe raus"
+  },
   "royale.board.fell": "Burch umgefalle: {names}",
   "royale.board.more": "+{n}",
   "royale.board.short": "Aaner is drauße",

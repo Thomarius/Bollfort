@@ -2,7 +2,12 @@ import type { ArtConfig } from '@bollfort/config';
 
 import { onLanguageChange, t } from '../i18n.js';
 import { motionReduced } from '../motion.js';
-import { leaderboardMoment, type Leaderboard, type LeaderboardRow } from './leaderboard.js';
+import {
+  leaderboardMoment,
+  type Leaderboard,
+  type LeaderboardLayout,
+  type LeaderboardMoment,
+} from './leaderboard.js';
 
 /** What the screen hands the overlay each frame while the leaderboard is up. */
 export interface LeaderboardShown {
@@ -14,25 +19,35 @@ export interface LeaderboardShown {
   animate: boolean;
 }
 
+/** A gap's element and its slot in each layout it stands in. */
+interface Gap {
+  item: HTMLElement;
+  slid: number | null;
+  folded: number | null;
+}
+
 /**
  * A battle royale's leaderboard between build and cannon phase (docs/BATTLE_ROYALE.md §9.4), over
  * the board in the HUD's skin: the rows in last round's order at last round's points, the totals
  * counting up, the rows sliding to their new places with ▲/▼, the cut line dropping and the rows
- * below it turning red, the cut and the fallen struck through. Each row is placed by a transform,
- * so the slide is a transition the compositor plays; the rows are built once a round and only
- * their classes, places and numbers change after. Under reduced motion, the final state faded in.
+ * below it turning red, the cut struck through, then folded away as the next round's line drops
+ * among those left. Each row is placed by a transform, so the slide is a transition the compositor
+ * plays; the rows are built once a round and only their classes, places and numbers change after.
+ * Under reduced motion, the final state faded in.
  */
 export class RoyaleLeaderboard {
   private readonly root = document.createElement('div');
   private readonly title = document.createElement('h2');
   private readonly list = document.createElement('ol');
+  /** This round's cut line, and the next round's. */
   private readonly line = document.createElement('li');
+  private readonly nextLine = document.createElement('li');
   private readonly note = document.createElement('p');
   private readonly fell = document.createElement('p');
   /** The person's board resolved and held, waiting for the others (§9.6). */
   private readonly waitingLine = document.createElement('p');
-  /** The round built, and its rows' elements by side. */
-  private built: { key: string; rows: Map<number, HTMLElement>; gaps: HTMLElement[] } | null = null;
+  /** The round built, and its rows' and gaps' elements. */
+  private built: { key: string; rows: Map<number, HTMLElement>; gaps: Gap[] } | null = null;
   private shown: LeaderboardShown | null = null;
   private drawn = '';
   private readonly stopListening: () => void;
@@ -42,6 +57,7 @@ export class RoyaleLeaderboard {
     this.root.hidden = true;
     this.list.className = 'royale-board-rows';
     this.line.className = 'royale-board-line';
+    this.nextLine.className = 'royale-board-line';
     this.note.className = 'royale-board-note';
     this.fell.className = 'royale-board-fell';
     this.root.style.setProperty('--royale-slide-ms', `${steps.slideMs}ms`);
@@ -68,7 +84,7 @@ export class RoyaleLeaderboard {
     const animate = shown.animate && !reduced;
     const moment = leaderboardMoment(shown.elapsedMs, this.steps, board.grace, animate);
     const count = Math.round(moment.count * 100);
-    const drawn = `${key}:${count}:${moment.slid}:${moment.line}:${moment.struck}:${animate}`;
+    const drawn = `${key}:${count}:${moment.slid}:${moment.line}:${moment.struck}:${moment.folded}:${animate}`;
     if (drawn === this.drawn && !this.root.hidden) return;
     this.drawn = drawn;
     this.root.classList.toggle('still', !animate);
@@ -93,39 +109,56 @@ export class RoyaleLeaderboard {
   private build(key: string, board: Leaderboard, round: number): void {
     this.title.textContent = t('royale.board.title', { round });
     const rows = new Map<number, HTMLElement>();
-    const gaps: HTMLElement[] = [];
-    const items: HTMLElement[] = [];
     for (const row of board.rows) {
       const item = document.createElement('li');
-      if (row === 'gap') {
+      item.className = 'royale-board-row';
+      item.classList.toggle('you', row.you);
+      item.innerHTML =
+        '<span class="place"></span><span class="move"></span><span class="names"></span>' +
+        '<span class="gain"></span><span class="score"></span>';
+      const names = item.querySelector('.names') as HTMLElement;
+      names.textContent = row.names.join(' & ');
+      if (row.short) {
+        const mark = document.createElement('span');
+        mark.className = 'short';
+        mark.textContent = '−1';
+        mark.title = t('royale.board.short');
+        names.append(mark);
+      }
+      rows.set(row.side, item);
+    }
+    // A gap standing in the same slot of both layouts is one element, so it does not blink as the
+    // fold comes: always so in a round with no cut, whose layouts are the same.
+    const gaps: Gap[] = [];
+    const gapAt = (layout: LeaderboardLayout, which: 'slid' | 'folded'): void =>
+      layout.forEach((entry, slot) => {
+        if (entry !== 'gap') return;
+        const same = gaps.find((g) => g.slid === slot && g.folded === null && which === 'folded');
+        if (same !== undefined) {
+          same.folded = slot;
+          return;
+        }
+        const item = document.createElement('li');
         item.className = 'royale-board-gap';
         item.textContent = '…';
-        gaps.push(item);
-      } else {
-        item.className = 'royale-board-row';
-        item.classList.toggle('you', row.you);
-        item.innerHTML =
-          '<span class="place"></span><span class="move"></span><span class="names"></span>' +
-          '<span class="gain"></span><span class="score"></span>';
-        const names = item.querySelector('.names') as HTMLElement;
-        names.textContent = row.names.join(' & ');
-        if (row.short) {
-          const mark = document.createElement('span');
-          mark.className = 'short';
-          mark.textContent = '−1';
-          mark.title = t('royale.board.short');
-          names.append(mark);
-        }
-        rows.set(row.side, item);
-      }
-      items.push(item);
-    }
-    this.list.replaceChildren(...items, this.line);
-    this.list.style.setProperty('--royale-rows', String(board.rows.length));
-    const cuts = board.rows.filter((r) => r !== 'gap' && r.cut).length;
-    this.note.textContent = board.grace
-      ? t('royale.board.nobody')
-      : t('royale.board.cut', { n: cuts });
+        gaps.push({
+          item,
+          slid: which === 'slid' ? slot : null,
+          folded: which === 'folded' ? slot : null,
+        });
+      });
+    gapAt(board.slid, 'slid');
+    gapAt(board.folded, 'folded');
+    this.list.replaceChildren(
+      ...rows.values(),
+      ...gaps.map((g) => g.item),
+      this.line,
+      this.nextLine,
+    );
+    this.list.style.setProperty(
+      '--royale-rows',
+      String(Math.max(board.slid.length, board.folded.length)),
+    );
     const most = this.steps.fellNames;
     const names = board.fell.slice(0, most).join(', ');
     const more =
@@ -136,20 +169,33 @@ export class RoyaleLeaderboard {
     this.built = { key, rows, gaps };
   }
 
-  private place(board: Leaderboard, moment: ReturnType<typeof leaderboardMoment>): void {
+  private place(board: Leaderboard, moment: LeaderboardMoment): void {
     const built = this.built;
     if (built === null) return;
-    // Last round's order, packed, before the slide; this round's, its gaps in place, after.
-    const ranked = board.rows.filter((r): r is LeaderboardRow => r !== 'gap');
-    const beforeSlot = new Map(
-      [...ranked].sort((a, b) => a.before - b.before).map((r, i) => [r.side, i]),
-    );
-    board.rows.forEach((row, slot) => {
-      if (row === 'gap') return;
+    // Before the slide, the rows this round shows packed in last round's order; then this round's
+    // order, its gaps in place; after the fold, the rows round the next round's line.
+    const sides = (layout: LeaderboardLayout): number[] =>
+      layout.filter((e): e is number => e !== 'gap');
+    const byRow = new Map(board.rows.map((r) => [r.side, r]));
+    const layout: LeaderboardLayout = moment.folded
+      ? board.folded
+      : moment.slid
+        ? board.slid
+        : sides(board.slid).sort(
+            (a, b) => (byRow.get(a)?.before ?? 0) - (byRow.get(b)?.before ?? 0),
+          );
+    const slotOf = new Map(layout.flatMap((e, slot) => (e === 'gap' ? [] : [[e, slot]])));
+    const foldedSlot = new Map(board.folded.flatMap((e, slot) => (e === 'gap' ? [] : [[e, slot]])));
+    for (const row of board.rows) {
       const item = built.rows.get(row.side);
-      if (item === undefined) return;
-      const at = moment.slid ? slot : (beforeSlot.get(row.side) ?? slot);
-      item.style.transform = `translateY(calc(var(--royale-row) * ${at}))`;
+      if (item === undefined) continue;
+      const slot = slotOf.get(row.side);
+      // A row not in this layout fades where it stands, or, still to come, where it will stand.
+      if (slot !== undefined) item.style.transform = translate(slot);
+      else if (!moment.folded && item.style.transform === '') {
+        item.style.transform = translate(foldedSlot.get(row.side) ?? 0);
+      }
+      item.classList.toggle('gone', slot === undefined);
       item.classList.toggle('below', moment.line && row.cut);
       item.classList.toggle('struck', moment.struck && row.cut);
       setText(item, '.place', String(moment.slid ? row.after : row.before));
@@ -163,23 +209,23 @@ export class RoyaleLeaderboard {
       const score = Math.round(row.score - row.gain * (1 - moment.count));
       setText(item, '.score', String(score));
       setText(item, '.gain', moment.count > 0 && row.gain !== 0 ? `+${row.gain}` : '');
-    });
-    board.rows.forEach((row, slot) => {
-      if (row !== 'gap') return;
-      const gap = built.gaps[board.rows.slice(0, slot).filter((r) => r === 'gap').length];
-      if (gap === undefined) return;
-      gap.style.transform = `translateY(calc(var(--royale-row) * ${slot}))`;
-      gap.classList.toggle('shown', moment.slid);
-    });
-    // The line under the last safe row, dropping into place.
-    const lastSafe =
-      board.lineAfter === null
-        ? -1
-        : board.rows.findIndex((r) => r !== 'gap' && r.after === board.lineAfter);
+    }
+    for (const gap of built.gaps) {
+      const slot = moment.folded ? gap.folded : moment.slid ? gap.slid : null;
+      if (slot !== null) gap.item.style.transform = translate(slot);
+      gap.item.classList.toggle('shown', slot !== null);
+    }
+    // Each line under the last row it keeps, dropping into place.
+    const under = (layout: LeaderboardLayout, after: number | null): number =>
+      after === null ? -1 : layout.findIndex((e) => e !== 'gap' && byRow.get(e)?.after === after);
     this.line.hidden = board.lineAfter === null;
-    this.line.style.transform = `translateY(calc(var(--royale-row) * ${lastSafe + 1}))`;
-    this.line.classList.toggle('down', moment.line);
+    this.line.style.transform = translate(under(board.slid, board.lineAfter) + 1);
+    this.line.classList.toggle('down', moment.line && !moment.folded);
+    this.nextLine.hidden = board.next === null;
+    this.nextLine.style.transform = translate(under(board.folded, board.next?.after ?? null) + 1);
+    this.nextLine.classList.toggle('down', moment.folded);
     this.fell.classList.toggle('struck', moment.struck);
+    setText(this.root, '.royale-board-note', noteOf(board, moment.folded));
   }
 
   destroy(): void {
@@ -188,6 +234,21 @@ export class RoyaleLeaderboard {
     this.waitingLine.remove();
   }
 }
+
+/** This round's word on the cut, and after the fold the next round's. */
+function noteOf(board: Leaderboard, folded: boolean): string {
+  const next = board.next;
+  if (folded && next !== null) {
+    if (board.grace && next.inRounds > 1) {
+      return t('royale.board.firstCut', { n: next.cuts, rounds: next.inRounds });
+    }
+    return t(board.grace ? 'royale.board.firstCutNext' : 'royale.board.nextCut', { n: next.cuts });
+  }
+  if (board.grace) return t('royale.board.nobody');
+  return t('royale.board.cut', { n: board.cuts });
+}
+
+const translate = (slot: number): string => `translateY(calc(var(--royale-row) * ${slot}))`;
 
 function setText(item: HTMLElement, selector: string, text: string): void {
   const node = item.querySelector(selector);

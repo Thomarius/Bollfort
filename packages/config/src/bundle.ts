@@ -181,8 +181,11 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
   const standings = bundle.royale.standings;
   if (standings !== null) {
     const steps = bundle.art.royaleStandings;
-    const short = steps.appearMs + steps.countMs + steps.slideMs;
-    const whole = short + steps.lineMs + steps.strikeMs + steps.holdMs;
+    // After a cut: the line, the strike, the fold and the hold; before the first, the next round's
+    // line after the slide, then the hold.
+    const slid = steps.appearMs + steps.countMs + steps.slideMs;
+    const whole = slid + steps.lineMs + steps.strikeMs + steps.foldMs + steps.holdMs;
+    const short = slid + steps.lineMs + steps.holdMs;
     if (whole > standings.showMs) {
       problems.push(
         `art: royaleStandings' steps take ${whole} ms, royale.standings.showMs ${standings.showMs}.`,

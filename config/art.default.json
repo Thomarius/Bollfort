@@ -1622,6 +1622,7 @@
     "slideMs": 1000,
     "lineMs": 1000,
     "strikeMs": 1000,
+    "foldMs": 1000,
     "holdMs": 1000,
     "fellNames": 4
   },

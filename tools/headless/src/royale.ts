@@ -100,7 +100,7 @@ function standingsOption(text: string | undefined): RoyaleConfig['standings'] {
   const parts = text.split(',');
   if (parts.length > 3) usageError('--standings-ms is off or SHOW[,GRACE[,LEAD]]');
   const [show, grace, lead] = parts.map((part) => wholeNumber('standings-ms', part, 0));
-  const base = bundle.royale.standings ?? { leadMs: 1000, showMs: 6500, graceShowMs: 3000 };
+  const base = bundle.royale.standings ?? { leadMs: 1000, showMs: 7500, graceShowMs: 5000 };
   return {
     showMs: show as number,
     graceShowMs: grace ?? base.graceShowMs,

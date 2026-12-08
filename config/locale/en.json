@@ -1445,6 +1445,18 @@
     "one": "The lowest goes out",
     "other": "The lowest {n} go out"
   },
+  "royale.board.nextCut": {
+    "one": "Next round: the lowest goes out",
+    "other": "Next round: up to the lowest {n} go out"
+  },
+  "royale.board.firstCutNext": {
+    "one": "First cut next round: the lowest goes out",
+    "other": "First cut next round: up to the lowest {n} go out"
+  },
+  "royale.board.firstCut": {
+    "one": "First cut in {rounds} rounds: the lowest goes out",
+    "other": "First cut in {rounds} rounds: up to the lowest {n} go out"
+  },
   "royale.board.fell": "Castle fell: {names}",
   "royale.board.more": "+{n}",
   "royale.board.short": "A member out",

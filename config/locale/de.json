@@ -1442,6 +1442,18 @@
     "one": "Der Letzte fliegt raus",
     "other": "Die letzten {n} fliegen raus"
   },
+  "royale.board.nextCut": {
+    "one": "Nächste Runde fliegt der Letzte raus",
+    "other": "Nächste Runde fliegen bis zu {n} der Letzten raus"
+  },
+  "royale.board.firstCutNext": {
+    "one": "Erster Rauswurf nächste Runde: Der Letzte fliegt raus",
+    "other": "Erster Rauswurf nächste Runde: Bis zu {n} der Letzten fliegen raus"
+  },
+  "royale.board.firstCut": {
+    "one": "Erster Rauswurf in {rounds} Runden: Der Letzte fliegt raus",
+    "other": "Erster Rauswurf in {rounds} Runden: Bis zu {n} der Letzten fliegen raus"
+  },
   "royale.board.fell": "Burg gefallen: {names}",
   "royale.board.more": "+{n}",
   "royale.board.short": "Einer ist raus",

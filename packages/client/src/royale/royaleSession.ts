@@ -231,7 +231,7 @@ export function royaleSession(
           client.you,
           latest.round,
           game.seed,
-          game.royale.graceRounds,
+          game.royale,
         ),
         round: latest.round,
         elapsedMs: ((now - start) * 1000) / rate,

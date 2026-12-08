@@ -1371,6 +1371,8 @@ export const ArtConfigSchema = z
       slideMs: z.number().int().nonnegative(),
       lineMs: z.number().int().nonnegative(),
       strikeMs: z.number().int().nonnegative(),
+      /** The cut folding away as the next round's line drops (the users' test, 2026-12-08). */
+      foldMs: z.number().int().nonnegative(),
       holdMs: z.number().int().nonnegative(),
       /** The most names the line of those whose castle fell spells out, the rest counted. */
       fellNames: z.number().int().positive(),

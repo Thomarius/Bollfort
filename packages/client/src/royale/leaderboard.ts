@@ -1,12 +1,13 @@
-import type { ArtConfig } from '@bollfort/config';
-import { rank } from '@bollfort/royale';
+import type { ArtConfig, RoyaleConfig } from '@bollfort/config';
+import { cutTarget, rank } from '@bollfort/royale';
 
 import type { StandingPlayer } from './standings.js';
 
 /**
  * A battle royale's leaderboard between build and cannon phase (docs/BATTLE_ROYALE.md §9.4): the
  * round just resolved — each side's points and what the round added, the places changing, the cut
- * line — before those below it go out. Pure, tested; `RoyaleLeaderboard` draws it.
+ * line — before those below it go out, then the next round's line among those left. Pure, tested;
+ * `RoyaleLeaderboard` draws it.
  */
 
 /** One ranked row: a player in Solo, a team in duos. */
@@ -28,16 +29,41 @@ export interface LeaderboardRow {
   short: boolean;
 }
 
+/** Rows by side in the order shown, `gap` where ranks are left out between them. */
+export type LeaderboardLayout = (number | 'gap')[];
+
 export interface Leaderboard {
-  /** The rows shown, best first, `gap` where ranks are left out between them. */
-  rows: (LeaderboardRow | 'gap')[];
-  /** The place after which the cut line falls; null in a round with no cut (`grace`). */
+  /** Every row either layout shows, best first. */
+  rows: LeaderboardRow[];
+  /** The rows as this round ranks them, the cut among them. */
+  slid: LeaderboardLayout;
+  /**
+   * The rows once the cut are gone, round the next round's line (the users' test, 2026-12-08); the
+   * same as `slid` in a round with no cut.
+   */
+  folded: LeaderboardLayout;
+  /** The place after which this round's cut line falls; null in a round with no cut (`grace`). */
   lineAfter: number | null;
-  /** The rounds before the first cut: the short version, "nobody goes out". */
+  /** How many this round's cut takes: more than the rows shown below its line where many go. */
+  cuts: number;
+  /**
+   * The next cut among those left, as it would fall were nobody to fail before it: the place after
+   * which its line falls, how many it takes at most, and in how many rounds. Null where the game
+   * ends this round.
+   */
+  next: { after: number; cuts: number; inRounds: number } | null;
+  /** The rounds before the first cut: nobody goes out by points this round. */
   grace: boolean;
   /** Whose castle fell this round, not ranked: in duos a partner out alone among them (§9.6). */
   fell: string[];
 }
+
+/** The most rows shown below a cut line, the last row shown besides after a gap (the user's). */
+const BELOW_LINE = 6;
+/** The rows shown above a cut line. */
+const ABOVE_LINE = 2;
+/** The leaders, always shown. */
+const TOP = 3;
 
 interface Side {
   id: number;
@@ -68,8 +94,9 @@ function sides(players: readonly StandingPlayer[], keep: (p: StandingPlayer) => 
 /**
  * The leaderboard of `round`, from the standings before it (`previous`, null where the page has
  * none: then nobody moves) and after it (`next`). The rows shown are only what matters, as there is
- * no time to scroll (the user's): the top three, the person's own ±2, and round the cut line two
- * either side — the last safe and the first cut — merged where they touch.
+ * no time to scroll (the user's): the top three, the person's own row, and round each cut line two
+ * above it and up to six below, the last row after a gap beyond — this round's line before the
+ * fold, the next round's after it, always shown so the danger is seen coming (the users' test).
  */
 export function leaderboardRows(
   previous: readonly StandingPlayer[] | null,
@@ -77,7 +104,7 @@ export function leaderboardRows(
   you: number,
   round: number,
   seed: number,
-  graceRounds: number,
+  royale: RoyaleConfig,
 ): Leaderboard {
   const outNow = (p: StandingPlayer, by: 'failed' | 'cut'): boolean =>
     p.out !== null && p.out.round === round && p.out.by === by;
@@ -113,29 +140,49 @@ export function leaderboardRows(
     short: s.members.length > 1 && s.members.some((m) => m.out !== null),
   }));
 
-  const cuts = rows.filter((r) => r.cut).length;
-  const grace = round <= graceRounds;
-  const firstCut = rows.length - cuts;
-  const shown = new Set<number>();
-  const take = (from: number, to: number): void => {
-    for (let i = Math.max(0, from); i <= Math.min(rows.length - 1, to); i++) shown.add(i);
-  };
-  take(0, 2);
+  const grace = round <= royale.graceRounds;
+  // The cut rank last, so those left are the rows above them.
+  const left = rows.length - rows.filter((r) => r.cut).length;
+  // The next cut as `cutTarget` will draw it on those left, at least one of them staying.
+  const nextRound = Math.max(round + 1, royale.graceRounds + 1);
+  const keep = left <= 1 ? left : Math.max(1, cutTarget(royale, nextRound, left));
+  const nextLine =
+    left <= 1 ? null : { after: keep, cuts: left - keep, inRounds: nextRound - round };
+
   const mine = rows.findIndex((r) => r.you);
-  if (mine >= 0) take(mine - 2, mine + 2);
-  if (!grace) take(firstCut - 2, firstCut + 1);
-  const picked: (LeaderboardRow | 'gap')[] = [];
-  let last = -1;
-  for (const i of [...shown].sort((a, b) => a - b)) {
-    if (i > last + 1) picked.push('gap');
-    picked.push(rows[i] as LeaderboardRow);
-    last = i;
-  }
-  if (last < rows.length - 1) picked.push('gap');
+  /** A layout of the first `count` rows: the leaders, one's own, round the line after `line`. */
+  const layout = (count: number, line: number | null): LeaderboardLayout => {
+    const shown = new Set<number>();
+    const take = (from: number, to: number): void => {
+      for (let i = Math.max(0, from); i <= Math.min(count - 1, to); i++) shown.add(i);
+    };
+    take(0, TOP - 1);
+    if (mine >= 0) take(mine, mine);
+    if (line !== null) {
+      take(line - ABOVE_LINE, line + BELOW_LINE - 1);
+      take(count - 1, count - 1);
+    }
+    const picked: LeaderboardLayout = [];
+    let last = -1;
+    for (const i of [...shown].sort((a, b) => a - b)) {
+      if (i > last + 1) picked.push('gap');
+      picked.push((rows[i] as LeaderboardRow).side);
+      last = i;
+    }
+    if (last < count - 1) picked.push('gap');
+    return picked;
+  };
+  const folded = layout(left, nextLine?.after ?? null);
+  const slid = grace ? folded : layout(rows.length, left);
+  const used = new Set([...slid, ...folded]);
 
   return {
-    rows: picked,
-    lineAfter: grace ? null : firstCut,
+    rows: rows.filter((r) => used.has(r.side)),
+    slid,
+    folded,
+    lineAfter: grace ? null : left,
+    cuts: rows.length - left,
+    next: nextLine,
     grace,
     fell: next.filter((p) => outNow(p, 'failed')).map((p) => p.name),
   };
@@ -147,17 +194,19 @@ export interface LeaderboardMoment {
   count: number;
   /** The rows in their new places, the slide begun. */
   slid: boolean;
-  /** The cut line down, the rows below it red. */
+  /** This round's cut line down, the rows below it red. */
   line: boolean;
   /** The cut rows and the fallen line struck through and fading. */
   struck: boolean;
+  /** The cut gone, the rows round the next round's line, and that line down. */
+  folded: boolean;
 }
 
 /**
  * The animation `elapsedMs` into it (§9.4): the rows appear in last round's order, the totals
- * count up, the rows slide, the line drops, the cut are struck through, then all is held. The
- * short version stops after the slide; `animate` false (reduced motion, a page come back mid-way)
- * is the final state at once.
+ * count up, the rows slide, the line drops, the cut are struck through, then fold away as the next
+ * round's line drops, and all is held. A round with no cut drops the next line after the slide;
+ * `animate` false (reduced motion, a page come back mid-way) is the final state at once.
  */
 export function leaderboardMoment(
   elapsedMs: number,
@@ -165,11 +214,12 @@ export function leaderboardMoment(
   grace: boolean,
   animate: boolean,
 ): LeaderboardMoment {
-  if (!animate) return { count: 1, slid: true, line: !grace, struck: !grace };
+  if (!animate) return { count: 1, slid: true, line: !grace, struck: !grace, folded: true };
   const counting = elapsedMs - steps.appearMs;
   const slideAt = steps.appearMs + steps.countMs;
   const lineAt = slideAt + steps.slideMs;
   const strikeAt = lineAt + steps.lineMs;
+  const foldAt = strikeAt + steps.strikeMs;
   return {
     count:
       steps.countMs === 0
@@ -180,5 +230,6 @@ export function leaderboardMoment(
     slid: elapsedMs >= slideAt,
     line: !grace && elapsedMs >= lineAt,
     struck: !grace && elapsedMs >= strikeAt,
+    folded: elapsedMs >= (grace ? lineAt : foldAt),
   };
 }

@@ -4133,24 +4133,41 @@ body.reduced-motion .royale-tag {
 }
 
 .royale-board {
-  --royale-row: 1.9rem;
+  /* Larger than the HUD, scaled to the screen's height so sixteen rows fit at 720 lines (the
+     users' test, 2026-12-08). */
+  --royale-row: 1.75em;
+  /* Gains and losses mixed towards the skin's ink: darker on a light box, lighter on a dark one. */
+  --royale-up: color-mix(in srgb, #3fbf6a 70%, var(--hud-ink));
+  --royale-down: color-mix(in srgb, #ff5a4c 75%, var(--hud-ink));
 
   position: fixed;
   left: 50%;
   top: 50%;
   z-index: 6;
-  min-width: min(30rem, 92vw);
-  padding: 1rem 1.4rem 1.1rem;
+  isolation: isolate;
+  min-width: min(38rem, 94vw);
+  padding: 1.1rem 1.6rem 1.2rem;
   border: var(--hud-box-edge);
-  /* The skin's box over a dark base: a busy island under a skin's lighter box made the rows hard
-     to read. */
-  background: linear-gradient(var(--hud-box), var(--hud-box)), rgb(10 10 18 / 85%);
+  /* A dark base under the skin's box, which is a layer of its own: a box that is a gradient
+     (Parchment's) is no colour, and inside the base's gradient it voided the whole background,
+     leaving the rows over the island (the users' test). */
+  background: rgb(10 10 18 / 85%);
   box-shadow: var(--hud-box-shadow);
+  font-size: clamp(1rem, 2.3vh, 1.35rem);
   color: var(--hud-ink);
   font-family: var(--hud-font);
   transform: translate(-50%, -50%);
   animation: royale-board-in 300ms ease-out;
   pointer-events: none;
+}
+
+.royale-board::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--hud-box);
+  content: '';
 }
 
 @keyframes royale-board-in {
@@ -4162,7 +4179,7 @@ body.reduced-motion .royale-tag {
 .royale-board h2 {
   margin: 0 0 0.6rem;
   color: var(--hud-accent);
-  font-size: 1.15rem;
+  font-size: 1.2em;
   letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
@@ -4198,12 +4215,12 @@ body.reduced-motion .royale-tag {
 
 .royale-board-row .move {
   width: 2.4em;
-  color: #6bd88a;
+  color: var(--royale-up);
   font-size: 0.8em;
 }
 
 .royale-board-row .move.down {
-  color: #ff6b5e;
+  color: var(--royale-down);
 }
 
 .royale-board-row .names {
@@ -4218,12 +4235,12 @@ body.reduced-motion .royale-tag {
   margin-left: 0.4em;
   padding: 0 0.3em;
   border: 1px solid currentcolor;
-  color: #ff6b5e;
+  color: var(--royale-down);
   font-size: 0.75em;
 }
 
 .royale-board-row .gain {
-  color: #6bd88a;
+  color: var(--royale-up);
   font-size: 0.85em;
 }
 
@@ -4240,7 +4257,7 @@ body.reduced-motion .royale-tag {
 }
 
 .royale-board-row.below {
-  color: #ff6b5e;
+  color: var(--royale-down);
 }
 
 .royale-board-row.struck .names,
@@ -4250,6 +4267,11 @@ body.reduced-motion .royale-tag {
 
 .royale-board-row.struck {
   opacity: 0.4;
+}
+
+/* Not in the layout shown: the cut folded away, or a row still to come at the fold. */
+.royale-board-row.gone {
+  opacity: 0;
 }
 
 .royale-board-gap {
@@ -4267,7 +4289,7 @@ body.reduced-motion .royale-tag {
   position: absolute;
   inset: 0 0 auto;
   height: 0;
-  border-top: 2px dashed #ff6b5e;
+  border-top: 2px dashed var(--royale-down);
   opacity: 0;
   transition:
     opacity 400ms ease,
@@ -4284,7 +4306,7 @@ body.reduced-motion .royale-tag {
 .royale-board-fell {
   margin: 0.6rem 0 0;
   color: var(--hud-muted);
-  font-size: 0.9rem;
+  font-size: 0.85em;
   text-align: center;
 }
 
