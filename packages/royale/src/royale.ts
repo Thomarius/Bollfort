@@ -1,5 +1,6 @@
 import type { RoyaleConfig, Ruleset, TerrainConfig, TowerVariant } from '@bollfort/config';
 import {
+  applyAction,
   buildBoard,
   carryOut,
   dealOrientations,
@@ -8,6 +9,7 @@ import {
   hashMatchState,
   inFlight,
   step,
+  type Action,
   type BoardSeat,
   type GeneratedIsland,
   type MatchEvent,
@@ -113,13 +115,20 @@ export interface RoyaleStep {
   out: number[];
   /** The round whose resolutions were all made this tick, its outs among `out`; else null. */
   resolved: number | null;
+  /**
+   * The coordinator's own actions, by board id, for whoever drives the boards to apply before the
+   * next step and send in that tick's commit as any action (the standings' releases, §9.3).
+   */
+  actions: Map<number, Action[]>;
+  /** Whether the outs of the last resolution took effect this tick, the boards released (§9.3). */
+  released: boolean;
 }
 
 /**
  * A game's rules made a board's: one life, no round cap, no end of its own, one player or more;
  * in Duos a partner who fails goes out alone, the other playing on (§8.1).
  */
-export function boardRuleset(ruleset: Ruleset, duos = false): Ruleset {
+export function boardRuleset(ruleset: Ruleset, duos = false, hold = false): Ruleset {
   return {
     ...ruleset,
     players: { min: 1, max: 8 },
@@ -130,6 +139,8 @@ export function boardRuleset(ruleset: Ruleset, duos = false): Ruleset {
     },
     scoring: { ...ruleset.scoring, maxRounds: null },
     royale: true,
+    // Each own board held after its resolution for the standings (§9.3).
+    ...(hold ? { royaleHold: true as const } : {}),
   };
 }
 
@@ -177,7 +188,7 @@ export class Royale {
     if (this.duos && labels.some((label) => label === undefined)) {
       throw new Error('royale: every entrant has a team, or none');
     }
-    this.ruleset = boardRuleset(options.ruleset, this.duos);
+    this.ruleset = boardRuleset(options.ruleset, this.duos, options.royale.standings !== null);
     this.island = generateIsland(options.terrainConfig, options.seed);
     const orientations = dealOrientations(options.seed, options.entrants.length);
     // Teams by their labels in the order they first come; Solo's a player each, their id.
@@ -322,6 +333,21 @@ export class Royale {
   /** The tick every own board was through its cannon phase, waiting for its battle; else null. */
   private heldSince: number | null = null;
 
+  /**
+   * The tick the last resolution's outs take effect and the own boards are released, from that
+   * resolution until then; else null (§9.3). Always null without the standings.
+   */
+  private releaseAt: number | null = null;
+  /** The boards of those out, kept through the standings and taken down at the release. */
+  private doomed: Board[] = [];
+  /** The game decided at the last resolution, ended at the release. */
+  private finishing = false;
+
+  /** The tick the last resolution's outs take effect (`standings.release`); null between. */
+  get release(): number | null {
+    return this.releaseAt;
+  }
+
   /** The players still in. */
   get alive(): RoyalePlayer[] {
     return this.players.filter((p) => p.out === null);
@@ -415,6 +441,8 @@ export class Royale {
       added: [],
       out: [],
       resolved: null,
+      actions: new Map(),
+      released: false,
     };
     if (this.finished) return result;
     for (const board of this.boards) {
@@ -424,10 +452,54 @@ export class Royale {
     // Kept for when the last boards are taken down.
     const clock = this.boards[0]?.state;
     if (clock !== undefined) this.ended = { tick: clock.tick, round: clock.round };
+    if (this.releaseAt !== null && this.tick >= this.releaseAt) this.takeEffect(result);
+    if (this.finished) return result;
     this.splitBattlefields(result);
     this.resolve(result);
     if (!this.finished) this.regroup(result);
     return result;
+  }
+
+  /**
+   * The coordinator's own actions from a step (`RoyaleStep.actions`), applied to their boards: by
+   * whoever drives them, before the next step, as that tick's along with the people's. Never
+   * refused: one that is would leave a board held for good.
+   */
+  applyOwn(actions: ReadonlyMap<number, readonly Action[]>): void {
+    for (const [id, list] of actions) {
+      const board = this.boards.find((b) => b.id === id);
+      if (board === undefined)
+        throw new Error(`royale: an action for board ${id}, not in the game`);
+      for (const action of list) {
+        const rejection = applyAction(board.state, action);
+        if (rejection !== null) {
+          throw new Error(`royale: board ${id} refused ${action.kind}: ${rejection}`);
+        }
+      }
+    }
+  }
+
+  /**
+   * The standings shown (§9.3): the outs of the last resolution take effect, their boards taken
+   * down, and the game ends if it was decided there. The other boards were released at that
+   * resolution already, to end their hold now.
+   */
+  private takeEffect(result: RoyaleStep): void {
+    this.releaseAt = null;
+    result.released = true;
+    for (const board of this.doomed) if (this.boards.includes(board)) this.take(result, board);
+    this.doomed = [];
+    if (this.finishing) {
+      this.finishing = false;
+      for (const board of [...this.boards]) this.take(result, board);
+      this.finished = true;
+    }
+  }
+
+  /** A board of players out: taken down now, or at the release where the standings are shown. */
+  private takeDown(result: RoyaleStep, board: Board): void {
+    if (this.options.royale.standings === null) this.take(result, board);
+    else if (!this.doomed.includes(board)) this.doomed.push(board);
   }
 
   private take(result: RoyaleStep, board: Board): void {
@@ -551,9 +623,30 @@ export class Royale {
           )[0] as { team: RoyaleTeam }
         ).team;
       this.finish(result, winner);
+      this.hold(result, round);
       return;
     }
     this.planNext(round);
+    this.hold(result, round);
+  }
+
+  /**
+   * The standings after the last resolution (§9.2): `leadMs`, then the leaderboard, the short one
+   * in the rounds before the first cut; at its end the outs take effect, and every board staying
+   * is released with its intermission's banner after it (§9.6). Released at once, for every page
+   * to know the tick from the resolution's commit.
+   */
+  private hold(result: RoyaleStep, round: number): void {
+    const { standings, graceRounds } = this.options.royale;
+    if (standings === null) return;
+    const showMs = round <= graceRounds ? standings.graceShowMs : standings.showMs;
+    this.releaseAt = this.tick + Math.max(1, this.ticks(standings.leadMs + showMs));
+    if (this.finishing) return;
+    const phaseEndTick = this.releaseAt + this.ticks(this.ruleset.phases.transitionBannerMs);
+    for (const board of this.boards) {
+      if (this.doomed.includes(board) || !board.state.royaleHeld) continue;
+      result.actions.set(board.id, [{ kind: 'royale_release', player: 0, phaseEndTick }]);
+    }
   }
 
   /** A player out while their partner plays on: placed only when the team goes out. */
@@ -574,24 +667,29 @@ export class Royale {
       (this.players[id] as RoyalePlayer).place = team.place;
     }
     const seat = this.seatOf(team.members[0] as number);
-    if (seat !== null) this.take(result, seat.board);
+    if (seat !== null) this.takeDown(result, seat.board);
   }
 
   private finish(result: RoyaleStep, team: RoyaleTeam): void {
     // A winner who went out with the rest in the same round is still the winner.
     team.place = 1;
     for (const id of team.members) (this.players[id] as RoyalePlayer).place = 1;
-    for (const board of [...this.boards]) this.take(result, board);
     const first = team.members.find((id) => (this.players[id] as RoyalePlayer).out === null);
     this.winner = first ?? (team.members[0] as number);
     this.winningTeam = team.id;
-    this.finished = true;
     this.next = null;
+    // With the standings the boards are kept through them and the game ends at the release.
+    if (this.options.royale.standings !== null) {
+      this.finishing = true;
+      return;
+    }
+    for (const board of [...this.boards]) this.take(result, board);
+    this.finished = true;
   }
 
   /** Every home board through its cannon phase: the survivors dealt onto the next battlefields. */
   private regroup(result: RoyaleStep): void {
-    if (this.resolving !== null || this.boards.length === 0) return;
+    if (this.resolving !== null || this.releaseAt !== null || this.boards.length === 0) return;
     const ready = this.boards.every(
       (b) =>
         b.kind === 'home' && b.state.phase === 'intermission' && b.state.pendingPhase === 'combat',

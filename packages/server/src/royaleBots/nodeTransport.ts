@@ -8,8 +8,8 @@ import type { FromBotWorker } from './protocol.js';
 
 /**
  * The bots' worker's code: the TypeScript beside this file where the server runs from source
- * (tsx, whose loader a worker thread inherits), or the bundle the build writes beside `main.js`
- * (`build.js`), where this file is bundled into `main.js` itself.
+ * (started through `tsWorker.mjs`, which gives the thread tsx's loader), or the bundle the build
+ * writes beside `main.js` (`build.js`), where this file is bundled into `main.js` itself.
  */
 export const BOT_WORKER_URL = import.meta.url.endsWith('.ts')
   ? new URL('./nodeWorker.ts', import.meta.url)
@@ -24,11 +24,11 @@ export const BOT_WORKER_URL = import.meta.url.endsWith('.ts')
 
 /** A bots' worker on a Node worker thread. */
 export function nodeWorkerTransport(url: URL = BOT_WORKER_URL): BotTransport {
-  // From source with no TypeScript loader in this process (as under vitest), the worker is given
-  // tsx's; under tsx it inherits it.
-  const loader =
-    url.pathname.endsWith('.ts') && !process.execArgv.some((arg) => arg.includes('tsx'));
-  const worker = new Worker(url, loader ? { execArgv: ['--import', 'tsx'] } : {});
+  // From source, under tsx or not (as under vitest), the thread registers tsx's loader itself: one
+  // given or inherited by `--import tsx` resolves none of the worker's imports (`tsWorker.mjs`).
+  const worker = url.pathname.endsWith('.ts')
+    ? new Worker(new URL('./tsWorker.mjs', import.meta.url), { workerData: { entry: url.href } })
+    : new Worker(url);
   let ended = false;
   return {
     post(message) {

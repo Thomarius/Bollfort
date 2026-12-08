@@ -1,7 +1,7 @@
 import { dealPersonalities } from '@bollfort/ai';
 import { defaultConfigBundle, type BotSetup, type Personality } from '@bollfort/config';
 import type { ServerMessage } from '@bollfort/protocol';
-import { Royale } from '@bollfort/royale';
+import { Royale, type RoyaleStep } from '@bollfort/royale';
 import type { Action } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
@@ -61,12 +61,21 @@ const botsGame: BotsGame = {
 };
 const everyone = new Set(Array.from({ length: PLAYERS }, (_, id) => id));
 
-/** One tick as the room plays it: the bots' actions, no people's, the step, the bots told. */
+/** Each game's coordinator's actions from its last step, for the next tick (§9.3). */
+const own = new WeakMap<Royale, RoyaleStep['actions']>();
+
+/**
+ * One tick as the room plays it: the bots' actions, no people's but the coordinator's own after
+ * them, the step, the bots told.
+ */
 function tick(game: Royale, bots: RoyaleBots): Map<number, Action[]> {
   if (!bots.ready()) throw new Error(`the bots are not ready for tick ${game.tick}`);
   const taken = bots.take(game);
+  const after = own.get(game) ?? new Map<number, Action[]>();
+  game.applyOwn(after);
   const result = game.step();
-  bots.stepped(game, new Map(), result, everyone);
+  own.set(game, result.actions);
+  bots.stepped(game, after, result, everyone);
   return taken;
 }
 

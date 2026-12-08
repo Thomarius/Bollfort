@@ -754,7 +754,8 @@ partner" (`partnerNotice`). Solo's going out has the same card.
 
 ## 9. The standings between build and cannon phase
 
-Designed with the user on 2026-12-08 and **approved; not the next session's work**. Players barely
+Designed with the user on 2026-12-08 and **approved**; **being built** from 2026-12-08, its open
+questions settled with the user then (§9.6). Players barely
 see the standings: how many are left, who went out, how many go out this round. So after every
 build phase, the moment players lose their lives, an animated leaderboard: each player's points
 and what the round added, places changing, and the cut line — and only then do those below it, and
@@ -851,6 +852,33 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   harness applying the coordinator's actions and `--standings-ms` to measure. Measured: a game's
   length, and the bots' load at the release. Versus hashes unchanged; Solo and duos games
   hash for hash with every move checked.
+
+  **Done** (2026-12-08). The hold is a marker on the board, `royaleHeld`, set at a resolution under
+  the ruleset's `royaleHold` (the coordinator's when `royale.standings` is not null) and hashed only
+  while set; held, the intermission's end is kept a whole intermission ahead, so no banner begins.
+  `royale_release` carries the intermission's new end, the release tick plus a banner's length
+  (§9.6), and is refused anywhere but a held board (`not_held`). `Royale.step` returns it for every
+  board staying (`RoyaleStep.actions`), applied by the driver as the next tick's after the bots'
+  (`Royale.applyOwn`); the boards of those out, and a game decided, are taken down at the release
+  (`released`). Until BRL2 the room plays with `standings` null. With `--standings-ms off`, Solo and
+  duos games of 16 with every move checked are hash for hash the code before (four games).
+  **Measured** (`tools/headless/src/royale.ts`, 32 bots of Levels 3–8, every move checked, the
+  same seeds with the hold off and on, this machine):
+
+  | 32 bots             | Rounds | Minutes of play | Bots' p99 a tick | Cannon phase's first second: p99, worst | Boards opening at once |
+  | ------------------- | ------ | --------------- | ---------------- | --------------------------------------- | ---------------------- |
+  | Solo, off (3 games) | 10.3   | 9.6             | 13.7 ms          | 0.5, 4.0 ms                             | 5                      |
+  | Solo, on            | 10.3   | 10.6            | 12.6 ms          | 2.1, 10.8 ms                            | 32                     |
+  | Duos, off (2 games) | 11.5   | 10.9            | 14.4 ms          | 0.6, 5.8 ms                             | 4                      |
+  | Duos, on            | 11.5   | 11.9            | 13.8 ms          | 2.9, 15.8 ms                            | 16                     |
+
+  The play is unchanged — the same winners, points, outs and failures seed for seed — since the bots
+  plan their build phases in the intermission, which the hold only lengthens. **A minute a game**,
+  about 5.8 s a round, less than §9.2's 7.5 s as a board resolving early would have spent part of
+  it in its own intermission anyway. **The release's spike is small**: every bot placing its first
+  guns on one tick costs 11–16 ms at worst, well inside a tick, as the shared planning budget
+  spreads it; **no staggering is needed**.
+
 - **BRL2 — the room, protocol and workers**: the action through the room (refused from people, in
   versus too), its workers and the rooms' worker offline; `standings.release`. Tested as the room's
   tests are: pages and a spectator replaying every board exactly across the hold, a person joining
@@ -858,6 +886,21 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 - **BRL3 — the client**: `leaderboardRows` and its tests, the overlay and its animation, the outs
   taking effect at the release, the short version, reduced motion, duos, the texts in every language.
 - **BRL4 — the users' play**: the timings tried and adjusted.
+
+### 9.6 Settled before building (the user's, 2026-12-08)
+
+- **The cannon phase's banner after the leaderboard**: the leaderboard begins only once every board
+  has resolved its build phase, and the "Place cannons" banner only once the leaderboard has been
+  shown. A held board holds its intermission's end ahead of it, so no banner begins on a board that
+  resolved early; the release sets the intermission to end a banner's length after the release
+  tick (the action carries the end itself, so the coordinator decides where the banner falls).
+  Shortening the banner, or letting it begin under the leaderboard's last second, is for BRL4.
+- **The last round too**: the resolution that decides the winner shows the leaderboard first; the
+  boards are kept and the game ends at the release, the end screen after it.
+- **Waiting for the others**: a player whose board has resolved and is held, the leaderboard not yet
+  begun, sees a quiet generic line on their island, "Waiting for the other islands…".
+- **Duos, a partner fallen while the team plays on**: named in the "Fell" line with the rest, and
+  their team's row carries a mark that it is a member short.
 
 ## 10. Left for later
 

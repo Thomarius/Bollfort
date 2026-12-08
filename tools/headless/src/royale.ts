@@ -6,7 +6,7 @@
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
  *     [--slots board|room|workers:K|threads:K] [--plans N] [--steps N] [--home-pause MS]
- *     [--duos] [--out players.csv]
+ *     [--duos] [--standings-ms off|SHOW[,GRACE[,LEAD]]] [--out players.csv]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
@@ -19,15 +19,22 @@
  * `--duos` plays teams of two (§8), players 2t and 2t + 1 a team: the cut and the places count
  * teams, and the summary says how often a team played on with one member out and how often such a
  * team won.
+ *
+ * `--standings-ms` sets the standings between build and cannon phase (§9): the leaderboard's time
+ * in a round with a cut, in a grace round, and the lead before it, `royale.standings`'s unless
+ * given; `off` holds nothing, the games as before BRL1. The summary says how long the games took,
+ * and the bots' time a tick in the first second of each cannon phase, the spike of every bot
+ * placing its first guns at once, with how many boards opened theirs on one tick.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
+import type { RoyaleConfig } from '@bollfort/config';
 import { Bot, PlanningSlots, dealPersonalities, drawnSpecial, takeBotTurns } from '@bollfort/ai';
 import { ROYALE_GROUPINGS, type Personality, type RoyaleGrouping } from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
 import { BoardAssignment, Royale, type Board, type RoyaleEntrant } from '@bollfort/royale';
-import type { Rng } from '@bollfort/sim';
+import type { Action, Rng } from '@bollfort/sim';
 import { streamFor } from '@bollfort/sim';
 
 import { PooledBots } from '@bollfort/server/royaleBots';
@@ -49,6 +56,7 @@ const { values } = parseArgs({
     steps: { type: 'string' },
     'home-pause': { type: 'string' },
     duos: { type: 'boolean', default: false },
+    'standings-ms': { type: 'string' },
     out: { type: 'string' },
   },
 });
@@ -85,8 +93,23 @@ const plansPerTick =
   values.plans === undefined ? budget.plansPerTick : wholeNumber('plans', values.plans, 1);
 const stepsPerTick =
   values.steps === undefined ? budget.stepsPerTick : wholeNumber('steps', values.steps, 1);
-const royaleConfig = {
+/** `--standings-ms`: off, or the leaderboard's time and optionally its grace round's and lead. */
+function standingsOption(text: string | undefined): RoyaleConfig['standings'] {
+  if (text === undefined) return bundle.royale.standings;
+  if (text === 'off') return null;
+  const parts = text.split(',');
+  if (parts.length > 3) usageError('--standings-ms is off or SHOW[,GRACE[,LEAD]]');
+  const [show, grace, lead] = parts.map((part) => wholeNumber('standings-ms', part, 0));
+  const base = bundle.royale.standings ?? { leadMs: 1000, showMs: 6500, graceShowMs: 3000 };
+  return {
+    showMs: show as number,
+    graceShowMs: grace ?? base.graceShowMs,
+    leadMs: lead ?? base.leadMs,
+  };
+}
+const royaleConfig: RoyaleConfig = {
   ...bundle.royale,
+  standings: standingsOption(values['standings-ms']),
   ...(grouping === undefined ? {} : { grouping }),
   ...(values['home-pause'] === undefined
     ? {}
@@ -103,6 +126,11 @@ if (values.out !== undefined) {
 console.log(
   `${games} battle royale(s) of ${playerCount} bots${duos ? ' in duos' : ''}, levels ${minLevel}-${maxLevel}, ` +
     `towers ${values.specials}, grouping ${royaleConfig.grouping}` +
+    `, standings ${
+      royaleConfig.standings === null
+        ? 'off'
+        : `${royaleConfig.standings.leadMs} + ${royaleConfig.standings.showMs} ms (grace ${royaleConfig.standings.graceShowMs})`
+    }` +
     `${values['check-moves'] ? ', every move checked' : ''}` +
     `, planning ${
       values.slots === 'room'
@@ -124,6 +152,10 @@ interface GameResult {
   failed: number;
   cut: number;
   botMs: number[];
+  /** The bots' time a tick in each cannon phase's first second, every board's. */
+  openingMs: number[];
+  /** The most own boards that opened their cannon phase on one tick. */
+  openedTogether: number;
   /** The busiest worker's time a tick, with `--slots workers:K`. */
   workerMs: number[];
   /** Points gained at each resolution by each player who resolved it, Sudden Death's out at 0. */
@@ -254,6 +286,34 @@ async function play(game: number, seed: number): Promise<GameResult> {
   const aliveByRound: number[] = [];
   let failed = 0;
   let cut = 0;
+  const openingMs: number[] = [];
+  let openedTogether = 0;
+  /** The ticks left of the latest cannon phase's first second. */
+  let opening = 0;
+  /** The coordinator's actions from the last step, applied as the next tick's after the bots'. */
+  let coordinator = new Map<number, Action[]>();
+  const applyCoordinator = (): Map<number, Action[]> => {
+    const applied = coordinator;
+    royale.applyOwn(applied);
+    coordinator = new Map();
+    return applied;
+  };
+  /** After a step: its actions kept, and the ticks of a cannon phase's first second timed. */
+  const noted = (result: ReturnType<Royale['step']>, ms: number): void => {
+    coordinator = result.actions;
+    if (opening > 0) {
+      openingMs.push(ms);
+      opening--;
+    }
+    let opened = 0;
+    for (const events of result.events.values()) {
+      if (events.some((e) => e.kind === 'phase_changed' && e.phase === 'cannon_place')) opened++;
+    }
+    if (opened > 0) {
+      opening = 30;
+      openedTogether = Math.max(openedTogether, opened);
+    }
+  };
   while (pool !== null && !royale.finished) {
     // The room's wait for its workers, then its own thread's part: their actions applied, the
     // step, and what the workers are sent (the new boards' snapshots among it).
@@ -262,9 +322,11 @@ async function play(game: number, seed: number): Promise<GameResult> {
     workerMs.push(performance.now() - waiting);
     const own = performance.now();
     pool.take(royale);
+    const applied = applyCoordinator();
     const result = royale.step();
-    pool.stepped(royale, new Map(), result, everyone);
+    pool.stepped(royale, applied, result, everyone);
     botMs.push(performance.now() - own);
+    noted(result, botMs[botMs.length - 1] as number);
     for (const id of result.out) {
       const by = royale.players[id]?.out?.by;
       if (by === 'failed') failed++;
@@ -293,7 +355,9 @@ async function play(game: number, seed: number): Promise<GameResult> {
     }
     botMs.push(performance.now() - thinking);
     if (assignment !== null) workerMs.push(Math.max(...share));
+    applyCoordinator();
     const result = royale.step();
+    noted(result, botMs[botMs.length - 1] as number);
     for (const id of result.removed) {
       bots.delete(id);
       assignment?.release(id);
@@ -360,6 +424,8 @@ async function play(game: number, seed: number): Promise<GameResult> {
     failed,
     cut,
     botMs,
+    openingMs,
+    openedTogether,
     workerMs,
     gains,
   };
@@ -407,5 +473,8 @@ console.log(
       : `\nbots' time a tick, every board: ${quantiles(results.flatMap((r) => r.botMs))}` +
         (workerCount === null
           ? ''
-          : `\nthe busiest worker's time a tick: ${quantiles(results.flatMap((r) => r.workerMs))}`)),
+          : `\nthe busiest worker's time a tick: ${quantiles(results.flatMap((r) => r.workerMs))}`)) +
+    `\nin each cannon phase's first second, ${threads ? "the room's own thread" : 'the bots'}: ` +
+    `${quantiles(results.flatMap((r) => r.openingMs))}; ` +
+    `at most ${Math.max(...results.map((r) => r.openedTogether))} boards opened theirs on one tick`,
 );

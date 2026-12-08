@@ -192,6 +192,7 @@ export function createMatch(options: MatchOptions): MatchState {
     campaign: null,
     raid: null,
     hazardsRound: 0,
+    royaleHeld: false,
     nextCannonId: 0,
     nextShotId: 0,
     winners: [],
@@ -718,6 +719,9 @@ function resolveRound(state: MatchState): void {
 
   const anyToPlace = state.players.some((p) => !p.eliminated && p.cannonsToPlace > 0);
   enterIntermission(state, anyToPlace ? 'cannon_place' : 'combat');
+  // A battle royale's own board waits here for every other to resolve, and for the standings
+  // after (docs/BATTLE_ROYALE.md §9.3); a battlefield never resolves a build phase.
+  if (state.ruleset.royaleHold === true) state.royaleHeld = true;
 
   // A life lost or a player knocked out gets the board to itself for a moment. One
   // pause however many it was: the banners sit over their own islands and cannot
@@ -960,6 +964,12 @@ function advancePhase(state: MatchState): void {
         state.phaseEndTick = state.tick + intermissionTicks(state.ruleset);
         return;
       }
+      // A battle royale's own board held for the standings, its end kept a whole intermission
+      // ahead so that no banner begins, until its coordinator releases it (BATTLE_ROYALE §9.3).
+      if (state.royaleHeld) {
+        state.phaseEndTick = state.tick + intermissionTicks(state.ruleset);
+        return;
+      }
       // The barrage is over and its last shot down: the Architects rebuild what it took,
       // before the banner, so the player sees it and a bot plans its build phase on the
       // board it will build on (docs/SPECIAL_TOWERS.md §2.3).
@@ -1095,6 +1105,14 @@ export function applyAction(state: MatchState, action: Action): Rejection | null
       if (player.cannonsToPlace === 0) return 'no_cannons_left';
       player.cannonsToPlace = 0;
       advancePhase(state); // may end the phase, as the last placement would
+      return null;
+    }
+    case 'royale_release': {
+      // Anywhere but a held board it means nothing (BATTLE_ROYALE §9.3).
+      if (!state.royaleHeld) return 'not_held';
+      if (action.phaseEndTick <= state.tick) return 'wrong_phase';
+      state.royaleHeld = false;
+      state.phaseEndTick = action.phaseEndTick;
       return null;
     }
   }
@@ -1343,5 +1361,8 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
   if (state.raid !== null) hashRaid(h, state.raid);
   // Whether this round's hazards are dealt, only under one, likewise.
   if (hasHazards(state.ruleset)) h.i32(state.hazardsRound);
+  // A battle royale's board held for the standings, only while it is: everything else hashes as
+  // it always did (BATTLE_ROYALE §9.3).
+  if (state.royaleHeld) h.u32(0x48454c44);
   return h.hex;
 }

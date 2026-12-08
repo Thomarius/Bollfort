@@ -112,6 +112,22 @@ export const RoyaleConfigSchema = z.strictObject({
     leadMs: z.number().int().nonnegative(),
   }),
   /**
+   * The standings between build and cannon phase (BATTLE_ROYALE §9, the user's, 2026-12-08): every
+   * own board held after its resolution until all have resolved, then the leaderboard, then all
+   * released together and the outs taking effect. `leadMs` after the last resolution, for one's own
+   * island's moment before the board is covered; `showMs` the leaderboard in a round with a cut,
+   * `graceShowMs` its short version in the rounds before the first. Values to be tried in the
+   * users' play (BRL4). Null holds nothing, the boards going on as each resolves and the outs at
+   * once, as before BRL1: kept to measure against.
+   */
+  standings: z
+    .strictObject({
+      leadMs: z.number().int().nonnegative(),
+      showMs: z.number().int().nonnegative(),
+      graceShowMs: z.number().int().nonnegative(),
+    })
+    .nullable(),
+  /**
    * A room's table as it opens (BATTLE_ROYALE §6.3, BR4): its players, people and bots, which the
    * host may set within `minPlayers` and `maxPlayers`, and the range each bot's level is drawn
    * from, uniformly, as in a new tournament. The mode is meant for 16 and more; a smaller table is

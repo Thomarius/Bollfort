@@ -239,7 +239,13 @@ export type Action =
   /** `special` places the player's tower instead of an ordinary cannon. */
   | { kind: 'place_cannon'; player: number; x: number; y: number; special?: true | undefined }
   /** The cannons left this phase given up (`cannons.skipAfterMisses`, an experiment). */
-  | { kind: 'skip_cannons'; player: number };
+  | { kind: 'skip_cannons'; player: number }
+  /**
+   * A battle royale's coordinator ending a held board's hold (docs/BATTLE_ROYALE.md §9.3): the
+   * intermission then ends at `phaseEndTick`, its banner before it. Never a player's: a room
+   * refuses it from a page, and `player` is whatever the room stamps.
+   */
+  | { kind: 'royale_release'; player: number; phaseEndTick: number };
 
 export type ActionKind = Action['kind'];
 
@@ -579,6 +585,12 @@ export interface MatchState {
    * is down; 0 before any. Hashed only under a hazard, so every other match hashes as it did.
    */
   hazardsRound: number;
+  /**
+   * A battle royale's own board held after its resolution (`ruleset.royaleHold`,
+   * docs/BATTLE_ROYALE.md §9.3): its intermission does not end, nor its banner begin, until the
+   * coordinator's `royale_release`. Hashed only while true, so every other match hashes as it did.
+   */
+  royaleHeld: boolean;
 
   nextCannonId: number;
   nextShotId: number;

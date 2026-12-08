@@ -30,6 +30,8 @@ import { footprintOf, placedBarrels, specialRefusal, towerPrice } from './specia
  */
 export type Rejection =
   | 'wrong_phase'
+  /** A battle royale's release sent to a board not held (BATTLE_ROYALE §9.3). */
+  | 'not_held'
   | 'unknown_player'
   | 'eliminated'
   | 'out_of_bounds'

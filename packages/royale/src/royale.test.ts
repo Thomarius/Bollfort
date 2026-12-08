@@ -1,9 +1,9 @@
 import { Bot, PlanningSlots, takeBotTurns } from '@bollfort/ai';
-import { BALANCED, defaultConfigBundle, defaultRoyale } from '@bollfort/config';
+import { BALANCED, defaultConfigBundle, defaultRoyale, type RoyaleConfig } from '@bollfort/config';
 import { streamFor } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
-import { Royale, type Board, type RoyaleEntrant } from './royale.js';
+import { Royale, type Board, type RoyaleEntrant, type RoyaleStep } from './royale.js';
 import { battlefieldSizes, cutTarget, group, rank } from './rules.js';
 
 describe('the cut', () => {
@@ -85,15 +85,21 @@ describe('the grouping', () => {
 
 /**
  * A whole game of bots, every move checked; `watch` sees each step. Solo, six on battlefields of
- * three; Duos, four teams on battlefields of up to three, the team labels given out of order.
+ * three; Duos, four teams on battlefields of up to three, the team labels given out of order. The
+ * standings' hold as configured, or `standings` (null for none, §9).
  */
-function playGame(seed: number, duos = false, watch?: (royale: Royale) => void): Royale {
+function playGame(
+  seed: number,
+  duos = false,
+  watch?: (royale: Royale, result: RoyaleStep) => void,
+  standings: RoyaleConfig['standings'] = defaultRoyale.standings,
+): Royale {
   const players = duos ? 8 : 6;
   const royale = new Royale({
     seed,
     ruleset: defaultConfigBundle.ruleset,
     terrainConfig: defaultConfigBundle.terrain,
-    royale: { ...defaultRoyale, battlefieldMax: duos ? 6 : 3, graceRounds: 1 },
+    royale: { ...defaultRoyale, battlefieldMax: duos ? 6 : 3, graceRounds: 1, standings },
     entrants: Array.from({ length: players }, (_, i) => ({
       name: `b${i}`,
       isBot: true,
@@ -124,11 +130,14 @@ function playGame(seed: number, duos = false, watch?: (royale: Royale) => void):
   };
   royale.boards.forEach(seat);
   const rng = streamFor(seed, 'bots');
+  let own: RoyaleStep['actions'] = new Map();
   while (!royale.finished && royale.tick < 60_000) {
     for (const board of royale.boards) {
       const bots = tables.get(board.id) as Bot[];
       takeBotTurns(board.state, rng, (p) => bots[p]);
     }
+    // The coordinator's own, after the bots' as a room applies them.
+    royale.applyOwn(own);
     // The battlefields decided at the resolution before are the ones the next battle is on.
     const planned = royale.nextBattlefields?.map((g) => [...g]) ?? null;
     const result = royale.step();
@@ -136,7 +145,8 @@ function playGame(seed: number, duos = false, watch?: (royale: Royale) => void):
     if (fields.length > 0) expect(fields.map((b) => b.members)).toEqual(planned);
     result.removed.forEach((id) => tables.delete(id));
     result.added.forEach(seat);
-    watch?.(royale);
+    own = result.actions;
+    watch?.(royale, result);
   }
   return royale;
 }
@@ -152,6 +162,88 @@ describe('a battle royale of bots', () => {
     // Battlefields of three for six: the cut from round 2 ends it in a few rounds.
     expect(royale.round).toBeGreaterThan(1);
     expect(playGame(3).hash).toBe(royale.hash);
+  }, 120_000);
+});
+
+describe('the standings between build and cannon phase (§9)', () => {
+  const standings = defaultRoyale.standings as NonNullable<RoyaleConfig['standings']>;
+  const ticks = (ms: number): number => Math.ceil((ms * 30) / 1000);
+  const banner = ticks(defaultConfigBundle.ruleset.phases.transitionBannerMs);
+
+  it('holds every own board until all have resolved, then releases them together', () => {
+    let rounds = 0;
+    let release: number | null = null;
+    let doomed: number[] = [];
+    let lastRound = false;
+    /** Each round's own boards opening their cannon phase, by tick. */
+    const opened = new Map<number, Set<number>>();
+    const royale = playGame(3, false, (game, result) => {
+      for (const [id, events] of result.events) {
+        for (const e of events) {
+          if (e.kind !== 'phase_changed' || e.phase !== 'cannon_place' || e.round === 0) continue;
+          opened.set(game.tick, (opened.get(game.tick) ?? new Set()).add(id));
+        }
+      }
+      if (result.resolved !== null) {
+        rounds++;
+        // The leaderboard's time from the last resolution: the short one before the first cut.
+        const show = result.resolved <= 1 ? standings.graceShowMs : standings.showMs;
+        expect(game.release).toBe(game.tick + ticks(standings.leadMs + show));
+        release = game.release;
+        // Nobody's board taken down yet, though some are out.
+        expect(result.removed).toEqual([]);
+        doomed = game.boards
+          .filter((b) => b.members.every((id) => game.players[id]?.out !== null))
+          .map((b) => b.id);
+        lastRound = game.winner !== null;
+        expect(game.finished).toBe(false);
+        // Every board staying released at once, its banner after the leaderboard (§9.6).
+        const staying = game.boards.filter((b) => !doomed.includes(b.id));
+        expect([...result.actions.keys()].sort()).toEqual(
+          lastRound ? [] : staying.map((b) => b.id).sort(),
+        );
+        for (const board of staying) {
+          expect(board.state.royaleHeld).toBe(true);
+          if (lastRound) continue;
+          expect(result.actions.get(board.id)).toEqual([
+            { kind: 'royale_release', player: 0, phaseEndTick: (release as number) + banner },
+          ]);
+        }
+        return;
+      }
+      if (release !== null && game.tick < release) {
+        expect(result.removed).toEqual([]);
+        expect(game.finished).toBe(false);
+      }
+      if (release !== null && game.tick === release) {
+        expect(result.released).toBe(true);
+        expect(game.release).toBeNull();
+        expect([...result.removed].sort()).toEqual(
+          lastRound ? result.removed.slice().sort() : [...doomed].sort(),
+        );
+        expect(game.finished).toBe(lastRound);
+        release = null;
+      }
+    });
+    expect(royale.finished).toBe(true);
+    expect(rounds).toBeGreaterThan(1);
+    // Each round's cannon phases opened on one tick, the banner's length after the release.
+    for (const boards of opened.values()) expect(boards.size).toBeGreaterThan(0);
+    expect(opened.size).toBe(rounds - 1);
+  }, 120_000);
+
+  it('holds nothing without them, the boards going on as each resolves', () => {
+    const royale = playGame(
+      3,
+      false,
+      (game, result) => {
+        expect(result.actions.size).toBe(0);
+        expect(game.release).toBeNull();
+        for (const board of game.boards) expect(board.state.royaleHeld).toBe(false);
+      },
+      null,
+    );
+    expect(royale.finished).toBe(true);
   }, 120_000);
 });
 
@@ -208,7 +300,8 @@ describe('a battle royale of duos', () => {
       for (const team of game.teams) {
         const seated = team.members.map((id) => game.seatOf(id)?.board.id ?? null);
         if (game.finished) continue;
-        if (team.out === null) {
+        // Kept through the standings, out from the release (§9.3).
+        if (team.out === null || (game.release !== null && team.out.round === game.round)) {
           expect(seated[0]).not.toBeNull();
           expect(seated[1]).toBe(seated[0]);
         } else {

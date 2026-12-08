@@ -134,3 +134,73 @@ function renumbered(state: MatchState): MatchState {
     .map((c, id) => ({ ...c, id }));
   return { ...state, cannons };
 }
+
+describe("a battle royale's own board held for the standings (BATTLE_ROYALE §9.3)", () => {
+  const HOLD: Ruleset = { ...RULES, royaleHold: true };
+  const intermission = Math.ceil(
+    ((HOLD.phases.endOfPhasePauseMs + HOLD.phases.transitionBannerMs) * HOLD.tickRateHz) / 1000,
+  );
+
+  /** A player's own board after a battle, as the coordinator lays it, stepped to its resolution. */
+  function resolved(ruleset: Ruleset): MatchState {
+    const before = fresh([seat(0)]);
+    toTheBattle(before);
+    const home = buildBoard({
+      seed: SEED,
+      ruleset,
+      terrainConfig: defaultTerrainConfig,
+      royale: defaultRoyale,
+      island,
+      seats: [seat(0, carryOut(before, 0))],
+      tick: before.tick,
+      round: 1,
+      phase: 'intermission',
+      pendingPhase: 'build',
+      phaseEndTick: before.tick + 30,
+    });
+    for (let i = 0; i < 5000; i++) {
+      step(home);
+      if (home.phase === 'intermission' && home.pendingPhase !== 'build') return home;
+    }
+    throw new Error('the board never resolved its build phase');
+  }
+
+  it('holds after its resolution, no banner begun, until released', () => {
+    const home = resolved(HOLD);
+    expect(home.pendingPhase).toBe('cannon_place');
+    expect(home.royaleHeld).toBe(true);
+    for (let i = 0; i < 1000; i++) step(home);
+    expect(home.phase).toBe('intermission');
+    expect(home.royaleHeld).toBe(true);
+    // Its end a whole intermission ahead: the banner, its last seconds, never begins.
+    expect(home.phaseEndTick - home.tick).toBe(intermission);
+
+    // Released for a tick gone, refused; for one to come, the intermission ends there.
+    expect(applyAction(home, { kind: 'royale_release', player: 0, phaseEndTick: home.tick })).toBe(
+      'wrong_phase',
+    );
+    const held = hashMatchState(home);
+    const end = home.tick + 200;
+    expect(applyAction(home, { kind: 'royale_release', player: 0, phaseEndTick: end })).toBeNull();
+    expect(home.royaleHeld).toBe(false);
+    expect(home.phaseEndTick).toBe(end);
+    expect(hashMatchState(home)).not.toBe(held);
+    // Once only.
+    expect(applyAction(home, { kind: 'royale_release', player: 0, phaseEndTick: end })).toBe(
+      'not_held',
+    );
+    while (home.phase === 'intermission') step(home);
+    expect(home.phase).toBe('cannon_place');
+    expect(home.tick).toBe(end);
+  });
+
+  it('holds nothing without the rule, and a release means nothing there', () => {
+    const home = resolved(RULES);
+    expect(home.royaleHeld).toBe(false);
+    expect(
+      applyAction(home, { kind: 'royale_release', player: 0, phaseEndTick: home.tick + 9 }),
+    ).toBe('not_held');
+    while (home.phase === 'intermission') step(home);
+    expect(home.phase).toBe('cannon_place');
+  });
+});

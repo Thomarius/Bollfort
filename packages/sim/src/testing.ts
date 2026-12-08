@@ -278,6 +278,7 @@ export function stateFromAscii(
         ? { grunts: [], nextGruntId: 0, landings: [] }
         : null,
     hazardsRound: 0,
+    royaleHeld: false,
     winners: [],
     draw: false,
     endedBy: null,

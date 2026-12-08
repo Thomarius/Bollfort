@@ -107,6 +107,12 @@ export const ActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('skip_cannons'),
     player: z.number().int().nonnegative(),
   }),
+  /** A battle royale's coordinator's, in a commit only (docs/BATTLE_ROYALE.md §9.3). */
+  z.strictObject({
+    kind: z.literal('royale_release'),
+    player: z.number().int().nonnegative(),
+    phaseEndTick: z.number().int().nonnegative(),
+  }),
 ]);
 
 /**

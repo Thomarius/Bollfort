@@ -530,7 +530,8 @@ export class RoyaleRoom {
       seed,
       ruleset,
       terrainConfig: this.options.terrain,
-      royale: this.options.royale,
+      // Without the standings' hold until the room applies the coordinator's releases (BRL2).
+      royale: { ...this.options.royale, standings: null },
       entrants,
       mayRegroup: (round, waitedTicks) => this.mayRegroup(round, waitedTicks),
     });

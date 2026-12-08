@@ -988,6 +988,14 @@ export const RulesetSchema = z
     royale: z.literal(true).optional(),
 
     /**
+     * A battle royale's own board holds after each resolution until its coordinator releases it
+     * (`royale_release`), so that every board stands between the phases at once for the standings
+     * (docs/BATTLE_ROYALE.md §9.3). Absent everywhere else, and on a royale game played without
+     * the standings (`royale.standings` null).
+     */
+    royaleHold: z.literal(true).optional(),
+
+    /**
      * The mutators these rules were made with (docs/MUTATORS.md), by id in the config's order:
      * only their names, for the screens and the recording's header — what each changes is
      * already in the values above, which are all the simulation reads. None by default, so
@@ -998,6 +1006,10 @@ export const RulesetSchema = z
   .refine((r) => r.players.min >= 2 || r.campaign !== undefined || r.royale !== undefined, {
     message: "players.min may be 1 only in a campaign or on a battle royale's board",
     path: ['players', 'min'],
+  })
+  .refine((r) => r.royaleHold === undefined || r.royale !== undefined, {
+    message: "royaleHold is only a battle royale's board's",
+    path: ['royaleHold'],
   })
   .refine((r) => r.players.max >= r.players.min, {
     message: 'players.max must be >= players.min',
