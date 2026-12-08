@@ -316,7 +316,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   (BATTLE_ROYALE §8, approved 2026-12-07): teams of two, chosen in a panel behind the menu's one
   button, partners side by side on every board, team points and whole teams cut; BRT1–BRT3 done
   (the coordinator, `--duos` in the harness; the room, protocol 62; the client,
-  `?royale=1&duos=1`, `?royale=menu&duos=1`), the users' play next; Solo must stay hash for hash.
+  `?royale=1&duos=1`, `?royale=menu&duos=1`), the users' play next; Solo must stay hash for hash. **The host** (BATTLE_ROYALE §11, approved 2026-12-08): BRH1 keeps the
+  host's app open, BRH2–BRH5 hand the room over in the Steam build as the host goes out; to be built.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

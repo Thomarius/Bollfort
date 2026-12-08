@@ -2137,6 +2137,12 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     to its bot — and lives as long as the host's app, which asks before quitting while people
     play in one (`desktop/src/quitWarning.ts`). Moving the game to another player's machine when
     the host's app closes was weighed and declined as too much work for this project (the users').
+    **Revised 2026-12-08** (the user's; BATTLE_ROYALE §11, approved): the host's app made easy to
+    keep open (BRH1: the quit warning's Minimise, the menu's reminder, the lobby's line), then, in
+    the Steam build, the room handed to the highest-placed person still in at the standings' hold
+    after the host goes out — the one moment every board is held — frozen, saved, restored on the
+    successor's app and the pages moved there (BRH2–BRH5). A crash, or a host quitting while still
+    in, still ends the game.
     Open for later, with budget: a dedicated server running the matches, or at least the battle
     royales — the server already runs on its own (the image, `npm start`); a battle royale's bots
     make its processor the cost. Whether the Steam build can reach such a server is unverified.

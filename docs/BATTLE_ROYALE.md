@@ -965,3 +965,136 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 - **Larger** and **never see-through**, in every style.
 - **Through the banner**: the leaderboard stays up through the cannon phase's banner, fading from
   its middle to its end; the cannon phase begins when it did.
+
+## 11. The host
+
+Designed with the user on 2026-12-08 and **approved**; to be built, BRH1–BRH5 below. It reverses
+part of the users' decision of 2026-12-07 (PLAN §11 item 18), which declined moving the game to
+another machine as too much work: the moment chosen here makes it a bounded piece of work.
+
+### 11.1 The problem
+
+A battle royale runs in its host's app (the server in the desktop app's main process,
+`desktop/src/main.ts`, `steamMain.ts`), and in a game of 16 and more the host is likely to go out
+long before the end. The room already outlives the host leaving to the menu, the host's seat to
+its bot, and the app asks before quitting while people are still in (`desktop/src/quitWarning.ts`).
+But a host out and done with the game closes the app, and the game ends for everyone. Versus,
+campaign and tournaments keep their rule, the room ending with its host (ARCHIVE 15zw): small
+tables, or a host who stays to the end anyway.
+
+### 11.2 Two steps
+
+1. **Keeping the host's app open is made easy** (BRH1): the quit warning offers to minimise, the
+   menu says the game runs on, the lobby tells the host so before it starts.
+2. **The room is handed over as the host goes out** (BRH2–BRH5), Steam build only. A host out is
+   no longer the host, and may close the app at any time.
+
+**Not covered, accepted** (the user's): a crash, or a host closing the app while still in. Both
+end the game as today. A host still in is playing, and has no reason to close it.
+
+### 11.3 When: the hold after the host's out
+
+- **Players go out at one moment only**: `Royale.resolve`, once every board is back on its home
+  island and past its build phase, no battlefield left: failing to seal, or the cut. Then the
+  standings' hold (§9): every board held in its intermission until the release, for `leadMs +
+showMs`. Nothing moves on any board but its clock — no piece placed, no shot in flight — and the
+  game's whole state is one held home board per team still in, plus the coordinator's fields.
+- **So the hand-over is made in that hold, at the resolution that puts the host out** — failed or
+  cut, in Duos out alone with the partner playing on too. Not deferred until the host leaves: made
+  at once, it always comes at a safe moment, and the host may then watch as an ordinary guest of
+  the new host, or quit.
+- **None when** the game is decided at that resolution, when no other person is still in and
+  connected (those out and watching lose only their view, as the quit warning counts them), in the
+  GitHub build (a guest's machine cannot be counted on to be reachable: UPnP, the tunnel) and
+  offline (nobody else to hand to). Then the host stays, as today.
+
+### 11.4 Who takes over
+
+- **A person still in and connected, the highest placed in the standings just made**: the least
+  likely to go out next, so a game is handed on as rarely as possible. A dropped seat, played by
+  its bot, is never chosen.
+- **A second hand-over** is the same: the new host going out hands the room on again, at its hold.
+- **The successor runs every bot.** The original host's machine was no better qualified, so
+  nothing is chosen by machine for now; if the users' play shows the bots weaker after a
+  hand-over (fewer cores, BR7's workers), the core count joins the choice, as a tie-break first.
+
+### 11.5 How: frozen, saved, moved
+
+1. **Freeze**: at the first tick after the resolution — its `royale_release` actions applied and
+   sent, so every staying board carries the release's tick — the room stops stepping and sends no
+   more commits.
+2. **Save**: the game as a `RoyaleSave` — the coordinator's options (seed, ruleset, entrants,
+   royale and terrain config; the island regenerated from the seed), its players, teams and fields
+   (`resolving`, `began`, `met`, `next`, `nextBoardId`, `digest`, the tick, `releaseAt`, `doomed`,
+   `finishing`), each board's id, members and snapshot (`captureSnapshot`); and the room's:
+   code, duos, levels, archnemesis, specials, each seat's name, token, team, tower, partner,
+   Steam id and whom it follows, the bots' `setups`, `readyFor`.
+3. **Offer**: the save goes to the successor's page in a `royale_handover` message (chunked if
+   Steam's reliable message limit requires it), the page passes it to its app, and the app starts a
+   `RoyaleRoom` from it (`RoyaleRoom.fromSave`), paused at the frozen tick, open for connections,
+   its bots made fresh from the setups (their plans are lost, which at the hold costs nothing: what
+   they do reaches every page as actions). The successor's page answers `handover_ready`.
+4. **Move**: the old room sends every page `royale_moved` with the new host's Steam id. Each page
+   reconnects to it with its token, as a rejoin does, and is sent its board (or the board it
+   follows) as a snapshot; the successor's own page connects to its own app; the old host's page
+   joins as a spectator of the player it followed, or of the successor. The old room then ends
+   without `host_left`.
+5. **Resume**: the new room starts its clock once every person has reconnected, or after a short
+   wait (2 s, to be tried); a person still missing is a dropped seat, its grace ticks running as for
+   any drop. The release comes that much later than planned, the freeze lengthening the hold.
+6. **Fallback**: no `handover_ready` within a few seconds (3 s, to be tried), or the save refused,
+   and the old room resumes as if nothing had been tried: the host stays the host, the quit warning
+   as before. No second candidate is tried at that hold.
+
+- **The pages do not start over**: a page moving keeps its match screen, its looks and its
+  leaderboard where it is. A reconnect that counted as "a page come back" would cut the leaderboard
+  to its final state (§9.4); the move is told apart from a rejoin, and the leaderboard's time must
+  not run ahead during the freeze (to be checked: what `elapsedMs` counts).
+- **Exactness**: a restored game continues hash for hash with one never interrupted, fed the same
+  actions — the coordinator's draws are by seed and round (`streamFor(...).fork`), held in no
+  state; the pages' state hashes go on being checked against the new room's.
+- **Nothing else moves**: battle royale rooms record nothing and keep no statistics (§4), so the
+  host's `recordings/` gets nothing to finish.
+- **The Steam lobby**: whether its owner must be changed (`SetLobbyOwner`, not yet bound) or a new
+  one made depends on what the lobby is still used for once a game runs — invitations, rich
+  presence's join; settled in BRH4.
+
+### 11.6 BRH1 — keeping the host's app open
+
+- **The quit warning gains Minimise**, its default: closing the app while people are still in a
+  battle royale it serves asks "Minimise and keep it running" / "Quit anyway" / "Back"; minimised,
+  the game runs on in the background (the server is in the main process; a minimised window does
+  not slow it). Minimise rather than a tray icon: the taskbar is there on Windows and every Linux
+  desktop, a tray is not, nor on the Steam Deck's game mode. Both builds' close handlers
+  (`main.ts`, `steamMain.ts`), and Quit from the menu the same.
+- **The menu's reminder**: while the app's server runs a battle royale its person has left, the
+  menu shows "Your battle royale runs on: 9 still in, round 6", updated as the standings come, and
+  **Watch**, back into the room as a spectator by the seat's token — if the room keeps the host's
+  seat for it; if it frees it, the line alone. Gone as the game ends.
+- **The lobby's line for the host**: "Your Bollfort runs this game: keep it open until it ends",
+  under the Start button, shown to the host alone; after BRH4, in the Steam build, "… until you
+  are out".
+- Texts in English, German and Hessian. Tested: the people counted and the dialog's three answers
+  (a pure function for the choice), the reminder's line from the standings.
+
+### 11.7 Work packages
+
+- **BRH1 — keeping the host's app open** (§11.6).
+- **BRH2 — save and restore, headless**: `Royale.save()` and `Royale.restore(save)`, a plain
+  object that survives JSON; the harness's `--handover` saving and restoring the game at every
+  resolution through JSON and checking it hash for hash to the end against the same game unbroken,
+  Solo and duos, 16 and 32 players. Versus hashes untouched.
+- **BRH3 — the room and protocol** (protocol 65): `RoyaleRoom.save()` and `fromSave`, the
+  successor's choice, the freeze, `royale_handover`, `handover_ready`, `royale_moved`, the resume
+  and the fallback. Tested as the room's tests are, two rooms with fake connections: every page,
+  a spectator and the old host carried over and replaying their boards exactly to the game's end;
+  a person dropped during the move; the successor failing to answer, the old room resuming; a second
+  hand-over; no hand-over at a deciding resolution, with nobody else in, or with `endsWithHost` off.
+- **BRH4 — the Steam build**: the successor's app starting the room from the page's save (the
+  preload's bridge), the pages reconnecting over Steam's peer-to-peer links to the new host, the
+  move told apart from a rejoin on the page (the leaderboard running on), the lobby's owner, the
+  quit warning counting only while the app serves the room, the lobby's line reworded. Tested over
+  the fake Steam (`steamTransport.test.ts`'s table) with a host going out mid-game.
+- **BRH5 — the bench and the users' play**: STEAM.md §3.4's bench against the VM, a hand-over
+  each way; then a session with the users, the host going out early, closing the app, the game
+  playing on — and whether the bots kept their strength on the successor's machine.
