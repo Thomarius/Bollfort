@@ -68,15 +68,18 @@ import { SnapshotSchema } from './snapshot.js';
  * royale's duos (BATTLE_ROYALE §8) — `create`'s `duos`, a lobby seat's `team`, `royaleTeam`, and
  * the mode in the room, its listing and the game's players' teams (BRT2, 2026-12-07). 63: a duos
  * person's bot partner, named and its tower chosen by them — `royalePartner`, a lobby seat's
- * `partner` (the users' test, 2026-12-08).
+ * `partner` (the users' test, 2026-12-08). 64: a battle royale's standings between build and
+ * cannon phase (BATTLE_ROYALE §9, BRL2, 2026-12-08) — the coordinator's `royale_release` in a
+ * commit, never from a page (`PlayerActionSchema`), a held board's `royaleHeld` in the snapshot,
+ * and the standings' `release`, the tick the outs take effect.
  */
-export const PROTOCOL_VERSION = 63;
+export const PROTOCOL_VERSION = 64;
 
 /**
- * A player's intent. The server overwrites `player` with the sender's own seat before
- * doing anything with it, so a client cannot act on another's behalf.
+ * A player's intent, as a page sends it. The server overwrites `player` with the sender's own
+ * seat before doing anything with it, so a client cannot act on another's behalf.
  */
-export const ActionSchema = z.discriminatedUnion('kind', [
+const PLAYER_ACTIONS = [
   z.strictObject({
     kind: z.literal('select_castle'),
     player: z.number().int().nonnegative(),
@@ -107,7 +110,18 @@ export const ActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('skip_cannons'),
     player: z.number().int().nonnegative(),
   }),
-  /** A battle royale's coordinator's, in a commit only (docs/BATTLE_ROYALE.md §9.3). */
+] as const;
+
+/** What a page may send: never the coordinator's own, which no message from a page parses as. */
+export const PlayerActionSchema = z.discriminatedUnion('kind', PLAYER_ACTIONS);
+
+/**
+ * Every action a board may be given, as a commit and a recording carry them: a player's, or a
+ * battle royale's coordinator's release of a held board (protocol 64, docs/BATTLE_ROYALE.md §9.3),
+ * which the room applies itself and a page never sends.
+ */
+export const ActionSchema = z.discriminatedUnion('kind', [
+  ...PLAYER_ACTIONS,
   z.strictObject({
     kind: z.literal('royale_release'),
     player: z.number().int().nonnegative(),
@@ -416,7 +430,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('upgrade'), upgrade: UpgradeKindSchema }),
   /** The same for the tower a person chooses after the Special tower card (protocol 44). */
   z.strictObject({ type: z.literal('towerChoice'), tower: TowerVariantSchema }),
-  z.strictObject({ type: z.literal('action'), action: ActionSchema }),
+  z.strictObject({ type: z.literal('action'), action: PlayerActionSchema }),
   /**
    * A pause or a resume. Anyone may resume; a pause is taken from anyone while the room's
    * `pauses` is on, or while one person is at the table, and refused otherwise.
@@ -617,6 +631,12 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
      * resolution before it (protocol 58); null once the game is over.
      */
     next: z.array(z.array(z.number().int().nonnegative()).min(1).max(8)).nullable(),
+    /**
+     * The tick the last resolution's outs take effect and the boards are released, from that
+     * resolution until then; null between (protocol 64, BATTLE_ROYALE §9.3). The leaderboard is
+     * shown until it, the out card after it.
+     */
+    release: z.number().int().nonnegative().nullable(),
   }),
   /** To a guest the host has removed: back to the menu, and no rejoining this room. */
   z.strictObject({ type: z.literal('removed') }),

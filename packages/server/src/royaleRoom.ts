@@ -12,7 +12,7 @@ import {
 } from '@bollfort/config';
 import { botName, dealPersonalities, drawnSpecial } from '@bollfort/ai';
 import {
-  ActionSchema,
+  PlayerActionSchema,
   HASH_EVERY_TICKS,
   PROTOCOL_VERSION,
   captureSnapshot,
@@ -117,6 +117,11 @@ export class RoyaleRoom {
   /** Each player's bot: level and personality, the people's too, for a drop. */
   private setups: { level: number; personality: Personality }[] = [];
   private pending: { seat: RoyaleSeat; action: Action }[] = [];
+  /**
+   * The coordinator's own actions from the last step (the standings' releases, §9.3), applied on
+   * the next tick after the bots' and sent in its commits as any action.
+   */
+  private own: ReadonlyMap<number, readonly Action[]> = new Map();
   /** The round each person's page last said it was ready for its battlefield in (protocol 60). */
   private readonly readyFor = new Map<number, number>();
   private accumulatorMs = 0;
@@ -435,7 +440,7 @@ export class RoyaleRoom {
       case 'action': {
         if (this.game === null || this.game.finished) return;
         // The seat on the board is filled in at the tick, from where the player is then.
-        const action = ActionSchema.parse({ ...message.action, player: 0 });
+        const action = PlayerActionSchema.parse({ ...message.action, player: 0 });
         this.pending.push({ seat, action });
         return;
       }
@@ -530,8 +535,7 @@ export class RoyaleRoom {
       seed,
       ruleset,
       terrainConfig: this.options.terrain,
-      // Without the standings' hold until the room applies the coordinator's releases (BRL2).
-      royale: { ...this.options.royale, standings: null },
+      royale: this.options.royale,
       entrants,
       mayRegroup: (round, waitedTicks) => this.mayRegroup(round, waitedTicks),
     });
@@ -662,7 +666,11 @@ export class RoyaleRoom {
     const bots = this.bots as RoyaleBots;
     // The bots first, as they were told whom they play on this tick; then the people.
     const applied = bots.take(game);
-    const people = new Map<number, Action[]>();
+    // After the bots, what the room applies itself: the coordinator's, then the people's. The
+    // workers mirror both, in that order.
+    game.applyOwn(this.own);
+    const people = new Map<number, Action[]>([...this.own].map(([id, list]) => [id, [...list]]));
+    this.own = new Map();
     for (const { seat, action } of this.pending) {
       const where = game.seatOf(seat.playerId);
       if (where === null || seat.connection === null) continue;
@@ -678,6 +686,7 @@ export class RoyaleRoom {
     const boards = [...game.boards];
     const tick = game.tick;
     const result = game.step();
+    this.own = result.actions;
     for (const board of boards) {
       const commit: ServerMessage = {
         type: 'commit',
@@ -740,6 +749,7 @@ export class RoyaleRoom {
       })),
       winner: game.winner,
       next: game.nextBattlefields?.map((g) => [...g]) ?? null,
+      release: game.release,
     };
   }
 
@@ -808,7 +818,12 @@ export class RoyaleRoom {
    * once, however many (`Gateway`). A player is on one board, so a spectator is sent one board's.
    */
   private sendTo(players: readonly number[], message: ServerMessage): void {
-    for (const id of players) this.seats[id]?.connection?.send(message);
+    // A person watching another is sent that board alone: out, they may still sit on their own
+    // until the standings' release takes it down (§9.3), and a page follows one board.
+    for (const id of players) {
+      const seat = this.seats[id];
+      if (seat?.following === null) seat.connection?.send(message);
+    }
     for (const seat of this.seats) {
       if (seat.following !== null && players.includes(seat.following)) {
         seat.connection?.send(message);

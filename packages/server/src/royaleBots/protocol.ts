@@ -39,9 +39,10 @@ export interface DealtBoard {
 
 /**
  * The bots' turns on `tick`. When `stepped`, the tick before was played: for each board the
- * worker holds, the actions the room applied on it after its bots' (the people's), applied in
- * order, then every board stepped. Then the boards taken down are let go, the new ones dealt,
- * and the bots of `botPlayed` think on every board held, in the order they were dealt.
+ * worker holds, the actions the room applied on it after its bots' (the coordinator's and the
+ * people's), applied in order, then every board stepped. Then the boards taken down are let go,
+ * the new ones dealt, and the bots of `botPlayed` think on every board held, in the order they
+ * were dealt.
  */
 export interface TurnMessage {
   type: 'turn';

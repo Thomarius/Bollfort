@@ -4,7 +4,13 @@ import {
   type RoyaleConfig,
   type TowerVariant,
 } from '@bollfort/config';
-import { RoyaleBoards, decodeServerMessage, encode, type ServerMessage } from '@bollfort/protocol';
+import {
+  RoyaleBoards,
+  decodeClientMessage,
+  decodeServerMessage,
+  encode,
+  type ServerMessage,
+} from '@bollfort/protocol';
 import { applyAction, hashMatchState, step, type MatchState } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
@@ -372,6 +378,66 @@ describe('a battle royale in a room', () => {
     // A second's ticks, give or take the clock's rounding.
     expect(room.royale?.tick).toBeGreaterThanOrEqual(29);
   });
+});
+
+describe("a battle royale's standings between build and cannon phase (protocol 64)", () => {
+  it('refuses the coordinator’s release from a page, in any room', () => {
+    const release = { kind: 'royale_release', player: 0, phaseEndTick: 900 };
+    expect(decodeClientMessage(JSON.stringify({ type: 'action', action: release }))).toBeNull();
+    // A commit carries it.
+    const commit = { type: 'commit', tick: 10, actions: [release] };
+    expect(decodeServerMessage(JSON.stringify(commit))).toEqual(commit);
+  });
+
+  it('holds every board, releases them in their commits, and lays out a page come back mid-hold', () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    room.join(ada, 'Ada');
+    room.handle(ada, { type: 'start' });
+    room.leave(ada);
+    const game = room.royale;
+    if (game === null) throw new Error('no game');
+    // Back as the first round's standings are shown, every board held.
+    while (game.release === null && !game.finished) room.update(1000 / 30);
+    expect(game.finished).toBe(false);
+    const release = game.release as number;
+    const back = new RoyaleClient('a2');
+    expect(room.join(back, 'Ada', ada.token)).toBe(0);
+    expect(last(back, 'standings')).toMatchObject({ round: 1, release });
+    const board = last(back, 'board');
+    const where = game.seatOf(0);
+    expect(board?.board).toBe(where?.board.id);
+    expect(board?.snapshot.royaleHeld).toBe(true);
+    expect(back.state?.royaleHeld).toBe(true);
+    expect(hashMatchState(back.state as MatchState)).toBe(
+      hashMatchState(where?.board.state as MatchState),
+    );
+    const stayed = game.players[0]?.out === null;
+
+    // Through the release and into the next battle, the page's board the server's, hash for hash.
+    const boardsSeen = new Set<number>();
+    while (!game.finished && (game.round < 2 || game.release !== null)) {
+      room.update(1000 / 30);
+      const now = game.seatOf(0);
+      if (now !== null && now.board.id === back.board) {
+        boardsSeen.add(back.board);
+        expect(hashMatchState(back.state as MatchState)).toBe(hashMatchState(now.board.state));
+      }
+    }
+    const released = back.received.some(
+      (m) => m.type === 'commit' && m.actions.some((a) => a.kind === 'royale_release'),
+    );
+    expect(released).toBe(stayed);
+    if (stayed) {
+      // Released, then on into the cannon phase and a battlefield after it.
+      expect(boardsSeen.size).toBeGreaterThan(1);
+      // Nothing is sent at the release: a page reads it by its board's clock (§9.3).
+      expect(last(back, 'standings')?.release).toBe(release);
+    }
+    expect(back.desyncs).toEqual([]);
+    expect(back.gaps).toEqual([]);
+    expect(back.refused).toEqual([]);
+  }, 120_000);
 });
 
 describe("a battle royale's battles, begun as every page is ready", () => {

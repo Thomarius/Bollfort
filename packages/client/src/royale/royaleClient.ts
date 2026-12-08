@@ -218,6 +218,8 @@ export class RoyaleClient {
   /** The person's move, on the board they are on; none while being moved. */
   submit(action: Action): void {
     if (this.pending !== null || this.finished) return;
+    // The coordinator's alone, never a page's (protocol 64): the server would not parse it.
+    if (action.kind === 'royale_release') return;
     this.connection.send({ type: 'action', action });
   }
 

@@ -164,6 +164,8 @@ export class NetworkMatch {
   private pendingHash: { tick: number; hash: string } | null = null;
 
   submit(action: Action): void {
+    // The coordinator's alone, never a page's (protocol 64): the server would not parse it.
+    if (action.kind === 'royale_release') return;
     this.connection.send({ type: 'action', action });
   }
 

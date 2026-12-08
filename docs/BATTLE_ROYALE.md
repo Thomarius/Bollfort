@@ -883,6 +883,17 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   versus too), its workers and the rooms' worker offline; `standings.release`. Tested as the room's
   tests are: pages and a spectator replaying every board exactly across the hold, a person joining
   mid-hold.
+
+  **Done** (2026-12-08), protocol 64. A page's actions parse by `PlayerActionSchema`, which has no
+  `royale_release`, so no room, versus or royale, ever takes one from a page; commits and recordings
+  carry the whole `ActionSchema`. The room applies the coordinator's actions on the next tick after
+  the bots' and before the people's, sends them in that tick's commit, and hands them to its
+  workers among what it applied after the bots, which they mirror as they do the people's; offline
+  the rooms' worker is the same code. The snapshot carries `royaleHeld`, the standings `release`;
+  nothing is sent at the release itself, a page reading it by its board's clock. **Found in the
+  tests**: a person out sits on their board until the release, so one spectating another was sent
+  both boards' commits and desynced; a person following someone is now sent that board alone.
+
 - **BRL3 — the client**: `leaderboardRows` and its tests, the overlay and its animation, the outs
   taking effect at the release, the short version, reduced motion, duos, the texts in every language.
 - **BRL4 — the users' play**: the timings tried and adjusted.

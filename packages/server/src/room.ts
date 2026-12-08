@@ -22,7 +22,7 @@ import {
 import { Bot, botName, botTowerOf, dealSeats, tableSlots } from '@bollfort/ai';
 import { campaignRuleset, parseCampaignSave, recordingTag } from '@bollfort/campaign';
 import {
-  ActionSchema,
+  PlayerActionSchema,
   MatchRecorder,
   PROTOCOL_VERSION,
   recordingId,
@@ -655,7 +655,7 @@ export class Room {
         if (this.match.pausedBy !== null) return;
         // The seat decides who acted, never the message: otherwise a client could
         // move on another player's behalf simply by writing a different id.
-        const action = ActionSchema.parse({ ...message.action, player: seat.playerId });
+        const action = PlayerActionSchema.parse({ ...message.action, player: seat.playerId });
         this.match.queue(seat, action);
         return;
       }

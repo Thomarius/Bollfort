@@ -290,6 +290,8 @@ export const SnapshotSchema = z
     raid: RaidSnapshotSchema.optional(),
     /** The round whose mutators' hazards are dealt (protocol 54); absent before any. */
     hazardsRound: z.number().int().nonnegative().optional(),
+    /** A battle royale's own board held for the standings (protocol 64); absent when not. */
+    royaleHeld: z.literal(true).optional(),
   })
   .refine((s) => s.players.length >= s.ruleset.players.min, {
     message: 'fewer players than the ruleset allows',
@@ -337,6 +339,7 @@ export function captureSnapshot(state: MatchState): Snapshot {
     ...(state.campaign === null ? {} : { campaign: campaignSnapshot(state.campaign) }),
     ...(state.raid === null ? {} : { raid: copyRaid(state.raid) }),
     ...(state.hazardsRound === 0 ? {} : { hazardsRound: state.hazardsRound }),
+    ...(state.royaleHeld ? { royaleHeld: true as const } : {}),
   };
 }
 
@@ -410,5 +413,6 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
   }
   if (snapshot.raid !== undefined && state.raid !== null) state.raid = copyRaid(snapshot.raid);
   state.hazardsRound = snapshot.hazardsRound ?? 0;
+  state.royaleHeld = snapshot.royaleHeld === true;
   state.events = [];
 }
