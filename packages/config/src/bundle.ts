@@ -176,6 +176,24 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
 
   problems.push(...validateMutators(bundle.mutators, bundle.ruleset));
   problems.push(...validateRoyale(bundle.royale));
+  // The leaderboard's steps within the standings' time (BATTLE_ROYALE §9.2): all six in a cut
+  // round, the first three in a grace round's short version.
+  const standings = bundle.royale.standings;
+  if (standings !== null) {
+    const steps = bundle.art.royaleStandings;
+    const short = steps.appearMs + steps.countMs + steps.slideMs;
+    const whole = short + steps.lineMs + steps.strikeMs + steps.holdMs;
+    if (whole > standings.showMs) {
+      problems.push(
+        `art: royaleStandings' steps take ${whole} ms, royale.standings.showMs ${standings.showMs}.`,
+      );
+    }
+    if (short > standings.graceShowMs) {
+      problems.push(
+        `art: royaleStandings' short version takes ${short} ms, royale.standings.graceShowMs ${standings.graceShowMs}.`,
+      );
+    }
+  }
 
   return problems;
 }

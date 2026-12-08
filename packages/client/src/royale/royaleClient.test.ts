@@ -225,3 +225,57 @@ describe('a battle royale of duos played by a page', () => {
     expect(places?.[0]).toBe(places?.[1]);
   }, 180_000);
 });
+
+describe("a battle royale's standings on a page (§9.3)", () => {
+  it('takes the outs of the last resolution in effect at the release, not before', () => {
+    const rooms = new RoomManager(bundle, 7);
+    const room = rooms.createRoyale(false);
+    if (room === null) throw new Error('no room');
+    let client: RoyaleClient | null = null;
+    const link = {
+      id: 'page',
+      send: (message: Parameters<RoyaleClient['receive']>[0]) => {
+        const heard = decodeServerMessage(encode(message));
+        if (heard === null) throw new Error(`refused: ${message.type}`);
+        client?.receive(heard);
+      },
+      close: () => {},
+    };
+    const connection = {
+      send: (message: ClientMessage) => room.handle(link, message),
+      rejoin: () => {
+        throw new Error('a rejoin: the page fell out of step');
+      },
+    } as unknown as ServerConnection;
+    client = new RoyaleClient(connection);
+    room.join(link, 'Ada');
+    room.handle(link, { type: 'royaleConfigure', players: 6, levels: { min: 4, max: 6 } });
+    room.handle(link, { type: 'start' });
+    const page = client;
+    // The person idle: their castle falls at the first resolution.
+    let marked: { release: number } | null = null;
+    let versionAtMark = 0;
+    for (let frame = 0; frame < 100_000 && !page.out; frame++) {
+      if (page.pendingBoard !== null) page.takeBoard();
+      room.update(1000 / 30);
+      page.advance(1000 / 30);
+      const latest = page.latest;
+      const markedOut = (latest?.players[page.you]?.out ?? null) !== null;
+      if (marked === null && markedOut && latest !== null && latest.release !== null) {
+        marked = { release: latest.release };
+        versionAtMark = page.version;
+      }
+      if (marked !== null && !page.out) {
+        // Marked out in the newest, still in by the standings in effect.
+        expect(page.state.tick).toBeLessThan(marked.release);
+        expect(page.standings?.players[page.you]?.out ?? null).toBeNull();
+        expect(page.finished).toBe(false);
+      }
+    }
+    expect(marked).not.toBeNull();
+    expect(page.out).toBe(true);
+    expect(page.state.tick).toBeGreaterThanOrEqual(marked?.release ?? Infinity);
+    // The page's drawing told of it as it came into effect.
+    expect(page.version).toBeGreaterThan(versionAtMark);
+  }, 120_000);
+});

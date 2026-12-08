@@ -8,7 +8,9 @@ import type { NetworkReading } from '../network.js';
 import type { ServerConnection } from '../net/connection.js';
 import type { RoyaleClient } from './royaleClient.js';
 import { boardPalette, type BoardPalette } from './colours.js';
-import { standingsFor, type Standings } from './standings.js';
+import { standingsFor, type StandingPlayer, type Standings } from './standings.js';
+import { leaderboardRows } from './leaderboard.js';
+import type { LeaderboardShown } from './royaleLeaderboard.js';
 import type { Spectating } from './royaleHud.js';
 import { firstToFollow, peopleStillIn } from './spectating.js';
 
@@ -71,6 +73,16 @@ export interface RoyaleSession {
   /** The page ready for its next battlefield, its looks made, in this round (BR7). */
   ready(round: number): void;
   standings(): Standings;
+  /**
+   * The leaderboard between build and cannon phase (§9.4), from `leadMs` after the last
+   * resolution until the release, by the board's clock; null at any other time.
+   */
+  leaderboard(): LeaderboardShown | null;
+  /**
+   * The person's board resolved and held, the others still building, the leaderboard not yet come:
+   * "Waiting for the other islands…" (§9.6).
+   */
+  waiting(): boolean;
   /** Bumped as the standings change: every round resolved, and the end. */
   readonly version: number;
 }
@@ -198,21 +210,46 @@ export function royaleSession(
     ready: (round) => {
       if (!client.out) client.sayReady(round);
     },
+    leaderboard: () => {
+      const latest = client.latest;
+      const game = client.game;
+      const timing = game?.royale.standings ?? null;
+      if (latest === null || latest.release === null || game === null || timing === null) {
+        return null;
+      }
+      const state = client.state;
+      const rate = state.ruleset.tickRateHz;
+      const grace = latest.round <= game.royale.graceRounds;
+      const showTicks = Math.ceil(((grace ? timing.graceShowMs : timing.showMs) * rate) / 1000);
+      const start = latest.release - showTicks;
+      const now = state.tick + client.tickFraction;
+      if (now < start || state.tick >= latest.release) return null;
+      return {
+        board: leaderboardRows(
+          client.earlier === null ? null : playersOf(client.earlier.players),
+          playersOf(latest.players),
+          client.you,
+          latest.round,
+          game.seed,
+          game.royale.graceRounds,
+        ),
+        round: latest.round,
+        elapsedMs: ((now - start) * 1000) / rate,
+        // Come back after it began: the final state, not the animation from the middle.
+        animate: client.latestAt <= start,
+      };
+    },
+    waiting: () => {
+      if (client.over) return false;
+      const state = client.state;
+      if (!state.royaleHeld) return false;
+      const latest = client.latest;
+      return latest === null || latest.release === null || latest.round !== state.round;
+    },
     standings: () => {
       const game = client.game;
       const said = client.standings;
-      const players = (game?.players ?? []).map((p, id) => {
-        const s = said?.players[id];
-        return {
-          id,
-          name: p.name,
-          score: s?.score ?? 0,
-          lastPoints: s?.lastPoints ?? 0,
-          out: s?.out ?? null,
-          place: s?.place ?? null,
-          ...(p.team === undefined ? {} : { team: p.team }),
-        };
-      });
+      const players = playersOf(said?.players ?? []);
       return standingsFor(
         players,
         client.you,
@@ -227,6 +264,21 @@ export function royaleSession(
       return client.version;
     },
   };
+  /** The game's players as the standings read them, by what a standings message says of each. */
+  function playersOf(said: readonly StandingsEntry[]): StandingPlayer[] {
+    return (client.game?.players ?? []).map((p, id) => {
+      const s = said[id];
+      return {
+        id,
+        name: p.name,
+        score: s?.score ?? 0,
+        lastPoints: s?.lastPoints ?? 0,
+        out: s?.out ?? null,
+        place: s?.place ?? null,
+        ...(p.team === undefined ? {} : { team: p.team }),
+      };
+    });
+  }
   // No pause in a battle royale (the user's): its menu opens over a game that goes on.
   return {
     get state() {
@@ -257,6 +309,9 @@ export function royaleSession(
     royale,
   };
 }
+
+/** One player's line of a standings message. */
+type StandingsEntry = NonNullable<RoyaleClient['latest']>['players'][number];
 
 /** The tiles of these seats' islands together: the pair's in duos, an island alone in Solo. */
 export function teamBox(state: MatchState, seats: readonly number[]): TileBox | null {

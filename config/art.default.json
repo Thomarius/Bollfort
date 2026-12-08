@@ -1616,6 +1616,15 @@
     "islandMarginTiles": 1,
     "islandZoomMax": 4
   },
+  "royaleStandings": {
+    "appearMs": 500,
+    "countMs": 1500,
+    "slideMs": 1000,
+    "lineMs": 1000,
+    "strikeMs": 1000,
+    "holdMs": 1000,
+    "fellNames": 4
+  },
   "summary": {
     "delayMs": 4000
   },

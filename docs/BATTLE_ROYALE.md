@@ -896,6 +896,25 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 
 - **BRL3 — the client**: `leaderboardRows` and its tests, the overlay and its animation, the outs
   taking effect at the release, the short version, reduced motion, duos, the texts in every language.
+
+  **Done** (2026-12-08). The page keeps the standings before the newest (`RoyaleClient.earlier`)
+  and reads the newest as in effect only once its board's clock passes `release`
+  (`RoyaleClient.standings`; `latest` the newest, which the leaderboard and the next battlefields'
+  preview read): so the out card, spectating, the bar's rank and the end screen all come at the
+  release. `leaderboardRows` (`client/src/royale/leaderboard.ts`, tested) ranks the sides that
+  began the round as the coordinator does, the fallen apart in their line, a duo a member short
+  marked; `leaderboardMoment` times the steps by `art.royaleStandings` (500, 1500, 1000, 1000,
+  1000, 1000 ms; the bundle checks they fit `showMs`, the first three `graceShowMs`).
+  `RoyaleLeaderboard` draws it over the board in the HUD skin's box on a dark base, rows placed by
+  transforms and slid by a transition; a page come back after its start, or under reduced motion,
+  shows the final state, faded in. "Waiting for the other islands…" while the person's board is
+  held and the leaderboard not yet come. Texts in English, German and Hessian. Watched offline with
+  the autopilot at eight players, Solo to round 5 and duos: the wait, the grace rounds' short
+  version, the cut rounds' slide, line and strike, and the bar moving on at the release. **For
+  BRL4**: the short version's slide ends as the release comes (500 + 1500 + 1000 = `graceShowMs`
+  3000), so its final order is never held still; a longer `graceShowMs` or a quicker count would
+  give it a moment.
+
 - **BRL4 — the users' play**: the timings tried and adjusted.
 
 ### 9.6 Settled before building (the user's, 2026-12-08)

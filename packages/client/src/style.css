@@ -4121,6 +4121,208 @@ body.reduced-motion .royale-tag {
   color: #0a0a12;
 }
 
+/* A battle royale's leaderboard between build and cannon phase (royale/royaleLeaderboard.ts,
+   BATTLE_ROYALE §9.4), in the HUD's skin: rows placed by transforms, so the slide to their new
+   places is a transition the compositor plays; the cut line drops, the cut turn red and are struck
+   through. Under reduced motion, or for a page come back mid-way (`still`), no transitions but the
+   fade in. */
+.royale-board[hidden],
+.royale-board [hidden],
+.royale-waiting[hidden] {
+  display: none;
+}
+
+.royale-board {
+  --royale-row: 1.9rem;
+
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  min-width: min(30rem, 92vw);
+  padding: 1rem 1.4rem 1.1rem;
+  border: var(--hud-box-edge);
+  /* The skin's box over a dark base: a busy island under a skin's lighter box made the rows hard
+     to read. */
+  background: linear-gradient(var(--hud-box), var(--hud-box)), rgb(10 10 18 / 85%);
+  box-shadow: var(--hud-box-shadow);
+  color: var(--hud-ink);
+  font-family: var(--hud-font);
+  transform: translate(-50%, -50%);
+  animation: royale-board-in 300ms ease-out;
+  pointer-events: none;
+}
+
+@keyframes royale-board-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.royale-board h2 {
+  margin: 0 0 0.6rem;
+  color: var(--hud-accent);
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.royale-board-rows {
+  position: relative;
+  height: calc(var(--royale-row) * var(--royale-rows, 1));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.royale-board-row,
+.royale-board-gap {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  height: var(--royale-row);
+  transition:
+    transform var(--royale-slide-ms, 1000ms) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 600ms ease,
+    color 400ms ease;
+}
+
+.royale-board-row .place {
+  width: 2.2em;
+  color: var(--hud-muted);
+  text-align: right;
+}
+
+.royale-board-row .move {
+  width: 2.4em;
+  color: #6bd88a;
+  font-size: 0.8em;
+}
+
+.royale-board-row .move.down {
+  color: #ff6b5e;
+}
+
+.royale-board-row .names {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A duo a member short (§9.6). */
+.royale-board-row .short {
+  margin-left: 0.4em;
+  padding: 0 0.3em;
+  border: 1px solid currentcolor;
+  color: #ff6b5e;
+  font-size: 0.75em;
+}
+
+.royale-board-row .gain {
+  color: #6bd88a;
+  font-size: 0.85em;
+}
+
+.royale-board-row .score {
+  min-width: 3.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.royale-board-row.you {
+  color: var(--hud-accent);
+  font-weight: 700;
+}
+
+.royale-board-row.below {
+  color: #ff6b5e;
+}
+
+.royale-board-row.struck .names,
+.royale-board-row.struck .score {
+  text-decoration: line-through;
+}
+
+.royale-board-row.struck {
+  opacity: 0.4;
+}
+
+.royale-board-gap {
+  justify-content: center;
+  color: var(--hud-muted);
+  opacity: 0;
+}
+
+.royale-board-gap.shown {
+  opacity: 1;
+}
+
+/* The cut line, falling into place between the last safe and the first cut. */
+.royale-board-line {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  border-top: 2px dashed #ff6b5e;
+  opacity: 0;
+  transition:
+    opacity 400ms ease,
+    margin-top 600ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  margin-top: calc(var(--royale-row) * -1);
+}
+
+.royale-board-line.down {
+  opacity: 1;
+  margin-top: 0;
+}
+
+.royale-board-note,
+.royale-board-fell {
+  margin: 0.6rem 0 0;
+  color: var(--hud-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.royale-board-fell {
+  transition: opacity 600ms ease;
+}
+
+.royale-board-fell.struck {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.royale-board.still *,
+body.reduced-motion .royale-board * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royale-board * {
+    transition: none !important;
+  }
+}
+
+/* The person's board resolved, the others still building (§9.6): quiet, low on the screen. */
+.royale-waiting {
+  position: fixed;
+  left: 50%;
+  bottom: 18%;
+  z-index: 5;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  background: var(--hud-box);
+  color: var(--hud-muted);
+  font-family: var(--hud-font);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 /* The demo (demo.ts): black between the menu and its matches, over everything but taking no
    pointer, so the click that leaves is heard wherever it lands; the table's caption as a
    match starts, and the way back at the bottom, as the watching strip stands. */

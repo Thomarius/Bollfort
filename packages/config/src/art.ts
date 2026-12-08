@@ -1358,6 +1358,23 @@ export const ArtConfigSchema = z
       islandZoomMax: z.number().min(1),
     }),
     /** The end-of-match summary. */
+    /**
+     * A battle royale's leaderboard between build and cannon phase (docs/BATTLE_ROYALE.md §9.4):
+     * its steps in turn — the rows in last round's order, the totals counting up, the rows sliding
+     * to their new places, the cut line dropping, the cut struck through, then held. The grace
+     * rounds' short version plays the first three. Values the users try (BRL4); the bundle checks
+     * they fit within `royale.standings`' times.
+     */
+    royaleStandings: z.strictObject({
+      appearMs: z.number().int().nonnegative(),
+      countMs: z.number().int().nonnegative(),
+      slideMs: z.number().int().nonnegative(),
+      lineMs: z.number().int().nonnegative(),
+      strikeMs: z.number().int().nonnegative(),
+      holdMs: z.number().int().nonnegative(),
+      /** The most names the line of those whose castle fell spells out, the rest counted. */
+      fellNames: z.number().int().positive(),
+    }),
     summary: z.strictObject({
       /**
        * How long the fireworks and the push onto the winner hold the screen before the

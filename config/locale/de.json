@@ -1436,6 +1436,16 @@
   "royale.ownTeam": "Ein eigenes Team",
   "royale.aliveTeams": "{alive} Teams im Spiel",
   "royale.teamPlace": "Platz deines Teams: {place} von {of}",
+  "royale.board.title": "Stand nach Runde {round}",
+  "royale.board.nobody": "Diese Runde fliegt keiner raus",
+  "royale.board.cut": {
+    "one": "Der Letzte fliegt raus",
+    "other": "Die letzten {n} fliegen raus"
+  },
+  "royale.board.fell": "Burg gefallen: {names}",
+  "royale.board.more": "+{n}",
+  "royale.board.short": "Einer ist raus",
+  "royale.waiting": "Warten auf die anderen Inseln…",
   "quit.royaleTitle": "Auf diesem Computer läuft noch ein Battle Royale",
   "quit.royaleRunning": {
     "one": "1 Person spielt noch darin. Beendest du das Spiel, ist es auch für sie vorbei.",

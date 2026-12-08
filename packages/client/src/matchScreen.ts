@@ -65,6 +65,7 @@ import {
 } from './camera.js';
 import { RoyaleCamera, boxRect, islandRuns, type TileRun } from './royale/royaleCamera.js';
 import { RoyaleHud } from './royale/royaleHud.js';
+import { RoyaleLeaderboard } from './royale/royaleLeaderboard.js';
 import { royaleTagsFor, tagsShown } from './royale/royaleTags.js';
 import { FreezeFrame } from './royale/freezeFrame.js';
 import { boardFrame, gunKey } from './royale/hashFrame.js';
@@ -803,6 +804,9 @@ export async function runSession(
             royale.watchNow();
           },
         );
+  // The standings between build and cannon phase, and the wait for them (BATTLE_ROYALE §9).
+  const royaleBoard =
+    royale === null ? null : new RoyaleLeaderboard(defaultConfigBundle.art.royaleStandings);
   /** The board held as a picture over a battle royale's heavy moments (BR7, `freezeFrame.ts`). */
   const freeze = royale === null ? null : new FreezeFrame(stageCanvas);
   if (royale !== null) hud.endScreen.disable();
@@ -825,6 +829,7 @@ export async function runSession(
     perf.detach();
     watching.destroy();
     royaleHud?.destroy();
+    royaleBoard?.destroy();
     freeze?.destroy();
     if (royale !== null) {
       useHashFrame(null);
@@ -2163,6 +2168,11 @@ export async function runSession(
       }
       // Each frame, so a change of language reaches it; the HUD rewrites only on a change.
       hud.royaleLine = royaleHud.barLine();
+      // The leaderboard by the board's clock, and the wait before it.
+      const shown = royale.leaderboard();
+      if (shown === null) royaleBoard?.hide();
+      else royaleBoard?.show(shown);
+      royaleBoard?.waiting(shown === null && royale.waiting());
     }
     // A demo is its own strip (`demo.ts`), not the HUD's "Watching".
     hud.update(

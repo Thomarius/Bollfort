@@ -45,9 +45,20 @@ interface Played {
 export class RoyaleClient {
   game: Game | null = null;
   boards: RoyaleBoards | null = null;
-  standings: Standings | null = null;
-  /** Bumped at every word of the standings, for whoever draws them. */
+  /**
+   * The newest standings the room sent. Sent at the last resolution, their outs and the game's end
+   * take effect only at their `release` (§9.3), the leaderboard shown until then: `standings` is
+   * what is in effect.
+   */
+  latest: Standings | null = null;
+  /** The standings before the newest, in effect until the newest's release; null for none. */
+  earlier: Standings | null = null;
+  /** The tick of the board shown as the newest standings came: a page come back mid-moment. */
+  latestAt = 0;
+  /** Bumped at every word of the standings and as the newest take effect, for whoever draws them. */
   version = 0;
+  /** Whether the newest standings were in effect at the last look. */
+  private inEffectSeen = true;
   /** Out of step with the room more often than a rejoin mends. */
   desynced = false;
   /** Out, the player of the game watched (BATTLE_ROYALE §8); null while in, or none chosen. */
@@ -98,6 +109,30 @@ export class RoyaleClient {
 
   get pendingBoard(): Played | null {
     return this.pending;
+  }
+
+  /** Whether the newest standings are in effect: no release pending, or the board past it. */
+  get inEffect(): boolean {
+    const release = this.latest?.release ?? null;
+    return release === null || this.shown === null || this.shown.state.tick >= release;
+  }
+
+  /**
+   * The standings in effect (§9.3): the newest once their release is past; before it the ones
+   * they followed — or, for a page come back mid-moment with no earlier, the newest without this
+   * round's outs and winner.
+   */
+  get standings(): Standings | null {
+    const latest = this.latest;
+    if (latest === null || this.inEffect) return latest;
+    if (this.earlier !== null) return { ...this.earlier, next: latest.next };
+    return {
+      ...latest,
+      winner: null,
+      players: latest.players.map((p) =>
+        p.out !== null && p.out.round === latest.round ? { ...p, out: null, place: null } : p,
+      ),
+    };
   }
 
   /** Out, or the game over: nothing more for the person to play. */
@@ -191,7 +226,12 @@ export class RoyaleClient {
         return;
       }
       case 'standings':
-        this.standings = message;
+        // Sent again at the game's end with nothing new but the release gone: the same round's.
+        if (this.latest !== null && this.latest.round !== message.round) this.earlier = this.latest;
+        this.latest = message;
+        // Before any board (a page come back), as late as can be: nothing of it is animated.
+        this.latestAt = this.shown?.state.tick ?? Number.MAX_SAFE_INTEGER;
+        this.inEffectSeen = this.inEffect;
         this.version++;
         return;
       default:
@@ -257,6 +297,12 @@ export class RoyaleClient {
       while (pending.state.tick <= pending.confirmed) {
         if (!this.play(pending, pending.events)) break;
       }
+    }
+    // The newest standings taking effect as the board passes their release.
+    const inEffect = this.inEffect;
+    if (inEffect !== this.inEffectSeen) {
+      this.inEffectSeen = inEffect;
+      this.version++;
     }
     const events = this.events;
     this.events = [];

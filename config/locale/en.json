@@ -1439,6 +1439,16 @@
   "royale.ownTeam": "A team of my own",
   "royale.aliveTeams": "{alive} teams in",
   "royale.teamPlace": "Your team's place: {place} of {of}",
+  "royale.board.title": "Standings after round {round}",
+  "royale.board.nobody": "Nobody goes out this round",
+  "royale.board.cut": {
+    "one": "The lowest goes out",
+    "other": "The lowest {n} go out"
+  },
+  "royale.board.fell": "Castle fell: {names}",
+  "royale.board.more": "+{n}",
+  "royale.board.short": "A member out",
+  "royale.waiting": "Waiting for the other islands…",
   "quit.royaleTitle": "A battle royale is still running on this computer",
   "quit.royaleRunning": {
     "one": "1 person is still playing in it. Quitting the game ends it for them.",

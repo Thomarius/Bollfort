@@ -1436,6 +1436,16 @@
   "royale.ownTeam": "E eigenes Team",
   "royale.aliveTeams": "{alive} Teams noch drin",
   "royale.teamPlace": "Platz vun deim Team: {place} vun {of}",
+  "royale.board.title": "Stand nach de Rund {round}",
+  "royale.board.nobody": "Die Rund fliescht kaaner raus",
+  "royale.board.cut": {
+    "one": "De Letzte fliescht raus",
+    "other": "Die letzte {n} fliehe raus"
+  },
+  "royale.board.fell": "Burch umgefalle: {names}",
+  "royale.board.more": "+{n}",
+  "royale.board.short": "Aaner is drauße",
+  "royale.waiting": "Mer warde uff die annern Insele…",
   "quit.royaleTitle": "Uff dem Rechner läuft noch e Battle Royale",
   "quit.royaleRunning": {
     "one": "Aaner spielt do noch drin. Machste es Spiel zu, isses aach für den vorbei.",
