@@ -1,6 +1,6 @@
 import { defaultConfigBundle } from '@bollfort/config';
 import type { BoardKind } from '@bollfort/royale';
-import type { MatchState } from '@bollfort/sim';
+import { ticksFor, type MatchState } from '@bollfort/sim';
 
 import { islandBox, type TileBox } from '../islandZoom.js';
 import type { Session } from '../session.js';
@@ -75,7 +75,8 @@ export interface RoyaleSession {
   standings(): Standings;
   /**
    * The leaderboard between build and cannon phase (§9.4), from `leadMs` after the last
-   * resolution until the release, by the board's clock; null at any other time.
+   * resolution through the cannon phase's banner after the release, fading over its second half,
+   * by the board's clock; null at any other time.
    */
   leaderboard(): LeaderboardShown | null;
   /**
@@ -223,7 +224,15 @@ export function royaleSession(
       const showTicks = Math.ceil(((grace ? timing.graceShowMs : timing.showMs) * rate) / 1000);
       const start = latest.release - showTicks;
       const now = state.tick + client.tickFraction;
-      if (now < start || state.tick >= latest.release) return null;
+      // Kept through the cannon phase's banner, which begins at the release, fading out over its
+      // second half (the users' play, 2026-12-08); a game decided ends at the release, as its end
+      // screen follows.
+      const banner =
+        latest.winner === null ? ticksFor(state.ruleset.phases.transitionBannerMs, rate) : 0;
+      const fadeFrom = latest.release + banner / 2;
+      const end = latest.release + banner;
+      if (now < start || now >= end) return null;
+      const opacity = now < fadeFrom ? 1 : Math.max(0, (end - now) / (end - fadeFrom));
       return {
         board: leaderboardRows(
           client.earlier === null ? null : playersOf(client.earlier.players),
@@ -237,6 +246,7 @@ export function royaleSession(
         elapsedMs: ((now - start) * 1000) / rate,
         // Come back after it began: the final state, not the animation from the middle.
         animate: client.latestAt <= start,
+        opacity,
       };
     },
     waiting: () => {

@@ -17,6 +17,8 @@ export interface LeaderboardShown {
   elapsedMs: number;
   /** False for a page come back mid-moment: the final state at once (§9.4). */
   animate: boolean;
+  /** 1, falling to 0 over the second half of the cannon phase's banner. */
+  opacity: number;
 }
 
 /** A gap's element and its slot in each layout it stands in. */
@@ -77,6 +79,8 @@ export class RoyaleLeaderboard {
   /** Up, at this moment of its showing; drawn only where something changed. */
   show(shown: LeaderboardShown): void {
     this.shown = shown;
+    const opacity = shown.opacity >= 1 ? '' : shown.opacity.toFixed(3);
+    if (this.root.style.opacity !== opacity) this.root.style.opacity = opacity;
     const { board, round } = shown;
     const key = `${round}:${JSON.stringify(board)}`;
     if (this.built?.key !== key) this.build(key, board, round);
@@ -102,6 +106,7 @@ export class RoyaleLeaderboard {
     this.shown = null;
     if (this.root.hidden) return;
     this.root.hidden = true;
+    this.root.style.opacity = '';
     this.built = null;
     this.drawn = '';
   }

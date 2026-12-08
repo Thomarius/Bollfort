@@ -937,6 +937,9 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   resolved early; the release sets the intermission to end a banner's length after the release
   tick (the action carries the end itself, so the coordinator decides where the banner falls).
   Shortening the banner, or letting it begin under the leaderboard's last second, is for BRL4.
+  Decided in the first play: the banner and the cannon phase keep their times, and the leaderboard
+  stays up through the banner, fading out over its second half (a game decided ends it at the
+  release, as the end screen follows).
 - **The last round too**: the resolution that decides the winner shows the leaderboard first; the
   boards are kept and the game ends at the release, the end screen after it.
 - **Waiting for the others**: a player whose board has resolved and is held, the leaderboard not yet
@@ -960,3 +963,5 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   line drops among those left — one more second, `showMs` 6500 → 7500.
 - **The grace rounds** 3 s → 5 s: the count, the slide, the first cut's line, a second held.
 - **Larger** and **never see-through**, in every style.
+- **Through the banner**: the leaderboard stays up through the cannon phase's banner, fading from
+  its middle to its end; the cannon phase begins when it did.
