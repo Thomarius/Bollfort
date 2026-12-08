@@ -1,5 +1,6 @@
 import { chooseRoyaleMode } from './royale/modeChoice.js';
-import { openRoyaleLobby } from './royale/royaleLobby.js';
+import { hostedProgress, keptHostedRoyale, forgetHostedRoyale } from './royale/hostedRoyale.js';
+import { openRoyaleLobby, rejoinHostedRoyale } from './royale/royaleLobby.js';
 import { defaultConfigBundle, type ArtLook } from '@bollfort/config';
 import { audioManifest } from './styles/data.js';
 
@@ -213,6 +214,51 @@ function campaignRoomRow(): string {
   return `<div class="split back-row"><button id="back-to-room" class="primary" data-tip="${escape(t('menu.backToRoomTip'))}">${withIcon('resume', t('menu.backToRoom', { code }))}</button></div>`;
 }
 
+/**
+ * The battle royale this page hosted and left, running on in this computer's server for everyone
+ * still in (BATTLE_ROYALE §11.6): a line saying so and the way back in, hidden until the server has
+ * said it still runs, and gone once it no longer does.
+ */
+function hostedRoyaleRow(): string {
+  if (keptHostedRoyale() === null) return '';
+  return (
+    `<div class="hosted-royale" hidden><p class="note hosted-line"></p>` +
+    `<div class="split back-row"><button id="back-to-royale" class="primary">${withIcon('resume', t('royale.hostedBack'))}</button></div></div>`
+  );
+}
+
+/** How often the menu asks after the game left running: about a phase. */
+const HOSTED_POLL_MS = 5000;
+
+/** The row's line kept up to date while the menu shows it. */
+function watchHostedRoyale(): void {
+  const row = document.querySelector<HTMLElement>('.hosted-royale');
+  const kept = keptHostedRoyale();
+  if (row === null || kept === null) return;
+  const ask = async (): Promise<void> => {
+    const progress = await hostedProgress(kept.code);
+    if (!row.isConnected) return;
+    if (!progress.running) {
+      forgetHostedRoyale();
+      row.remove();
+      return;
+    }
+    const line = row.querySelector('.hosted-line');
+    if (line !== null) {
+      const round =
+        progress.round === 0 ? t('round.opening') : t('round.label', { round: progress.round });
+      line.textContent = t('royale.hostedLine', { n: progress.stillIn, round });
+    }
+    row.hidden = false;
+    setTimeout(() => void ask(), HOSTED_POLL_MS);
+  };
+  void ask();
+  row.querySelector('#back-to-royale')?.addEventListener('click', () => {
+    audio.play('select');
+    rejoinHostedRoyale(readCommon());
+  });
+}
+
 /** The Steam rows' controls, once the menu is drawn. */
 function wireSteamRows(): void {
   const kindSelect = document.querySelector<HTMLSelectElement>('#lobby-kind');
@@ -306,6 +352,7 @@ export function showMenu(notice: string | null = null, findGame = false): void {
       </div>
       ${steamRows()}
       ${campaignRoomRow()}
+      ${hostedRoyaleRow()}
       <div class="split find-row">
         <button id="find-game">${withIcon('search', t('menu.findGame'))}</button>
       </div>
@@ -325,6 +372,7 @@ export function showMenu(notice: string | null = null, findGame = false): void {
     </div>
   `;
   wireSteamRows();
+  watchHostedRoyale();
   document.querySelector('#back-to-room')?.addEventListener('click', () => {
     audio.play('select');
     const code = keptCampaignRoom();

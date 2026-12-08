@@ -1392,6 +1392,10 @@
   "royale.tip.archnemesis": "One bot a level above the strongest opponents, named and marked in the standings.",
   "royale.noWorker": "The game on this computer could not be started.",
   "royale.lost": "The battle royale's room was lost.",
+  "royale.keepOpen": "This game runs in your Bollfort: keep it open until it ends.",
+  "royale.hostedLine": "Your battle royale runs on: {n} still in, {round}.",
+  "royale.hostedBack": "Back to the game",
+  "royale.hostedOver": "Your battle royale is over.",
   "royale.levels": "bots {min}–{max}",
   "royale.rankShort": "#{rank}",
   "royale.alive": "{alive} players in",
@@ -1467,5 +1471,6 @@
     "other": "{n} people are still playing in it. Quitting the game ends it for them."
   },
   "quit.royaleQuit": "Quit anyway",
-  "quit.royaleStay": "Keep it running"
+  "quit.royaleMinimise": "Minimise and keep it running",
+  "quit.royaleStay": "Back to the game"
 }

@@ -139,10 +139,12 @@ let asking = false;
 async function askThenQuit(from: BrowserWindow | null): Promise<void> {
   if (quitting || asking) return;
   asking = true;
-  const go = await confirmQuit(from, control.playingRoyale()).finally(() => {
+  const choice = await confirmQuit(from, control.playingRoyale()).finally(() => {
     asking = false;
   });
-  if (go) quitApp();
+  if (choice === 'quit') quitApp();
+  // The game runs on in the main process, whatever the window does (BATTLE_ROYALE §11.6).
+  else if (choice === 'minimise' && from !== null && !from.isDestroyed()) from.minimize();
 }
 
 function bringForward(window: BrowserWindow): void {

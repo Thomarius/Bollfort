@@ -1,7 +1,7 @@
 import { CAMPAIGN_MAX_PLAYERS, type ConfigBundle } from '@bollfort/config';
 import { Rng } from '@bollfort/sim';
 
-import type { ClientMessage, RecordingLine, RoomListing } from '@bollfort/protocol';
+import type { ClientMessage, RecordingLine, RoomListing, RoyaleProgress } from '@bollfort/protocol';
 
 import { Room, type Connection, type RoomEnd, type RoomStanding } from './room.js';
 import type { BotTransport } from './royaleBots/driver.js';
@@ -135,6 +135,12 @@ export class RoomManager {
     let people = 0;
     for (const room of this.rooms.values()) if (room instanceof RoyaleRoom) people += room.playing;
     return people;
+  }
+
+  /** A battle royale's progress by its code, for its host's menu (BRH1); not running for any other. */
+  royaleProgress(code: string): RoyaleProgress {
+    const room = this.get(code);
+    return room instanceof RoyaleRoom ? room.progress : { running: false, round: 0, stillIn: 0 };
   }
 
   /** Tells every lobby again, when what they show from outside the room has changed. */

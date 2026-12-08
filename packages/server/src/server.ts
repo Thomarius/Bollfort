@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 
 import { loadConfigBundle } from '@bollfort/config/node';
-import { PROTOCOL_VERSION, type RoomList } from '@bollfort/protocol';
+import { PROTOCOL_VERSION, type RoomList, type RoyaleProgress } from '@bollfort/protocol';
 import { WebSocketServer, type WebSocket } from 'ws';
 
 import { openableUrls } from './addresses.js';
@@ -265,6 +265,15 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
     // With the protocol, so a page from an older build can tell it cannot join them.
     if (req.method === 'GET' && (req.url ?? '').split('?')[0] === '/api/rooms') {
       const body: RoomList = { protocol: PROTOCOL_VERSION, rooms: rooms.listOpen() };
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(body));
+      return;
+    }
+    // A battle royale's progress for its host's menu, which left it running (BRH1).
+    const [path, query] = (req.url ?? '').split('?');
+    if (req.method === 'GET' && path === '/api/royale') {
+      const code = new URLSearchParams(query ?? '').get('code') ?? '';
+      const body: RoyaleProgress = rooms.royaleProgress(code);
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify(body));
       return;

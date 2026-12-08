@@ -26,6 +26,12 @@ import { store, stored } from '../storage.js';
 import { preferredTower, saveTower } from '../towers.js';
 import { openTowerMenu } from '../towerMenu.js';
 import { choice, randomNames, rangeRow, tipped } from '../tournamentSetup.js';
+import {
+  forgetHostedRoyale,
+  keepHostedRoyale,
+  keptHostedRoyale,
+  serverIsHere,
+} from './hostedRoyale.js';
 import { RoyaleClient } from './royaleClient.js';
 import { royaleSession } from './royaleSession.js';
 import { dialRooms, stopRooms } from './workerDial.js';
@@ -129,6 +135,8 @@ export interface RoyaleLobbyView {
   archName: string;
   /** In duos, the bot partner this person brings while alone, as last set here. */
   partner?: Partner;
+  /** The room on this computer's server, so a host's app runs it (`serverIsHere`). */
+  serverHere?: boolean;
 }
 
 /** The lobby's markup, from the room's word: the host's controls, or the same shown to a guest. */
@@ -168,6 +176,12 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
   const action = host
     ? `<button id="royale-start" class="primary"${allReady ? '' : ' disabled'}>${withIcon('crown', t('royale.start'))}</button>`
     : `<button id="royale-ready" class="primary">${withIcon('play', me?.ready === true ? t('royale.notReady') : t('royale.imReady'))}</button>`;
+  // The host told before the start that the game runs in their app (BATTLE_ROYALE §11.6): only
+  // where it does, a room on this computer's server.
+  const keepOpen =
+    host && view.online && view.serverHere === true
+      ? `<p class="note keep-open">${t('royale.keepOpen')}</p>`
+      : '';
   const archName = `<label${arch ? '' : ' class="off"'}>${t('tournament.archName')}<input id="royale-arch-name" type="text" maxlength="16" value="${escape(room.archnemesis ?? view.archName)}"${arch && host ? '' : ' disabled'} /></label>`;
   return `
     <div class="menu lobby tournament-setup royale-lobby">
@@ -191,6 +205,7 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
         </section>
       </div>
       ${action}
+      ${keepOpen}
       <button id="back" class="quiet" data-back>${withIcon('back', t('tournament.back'))}</button>
     </div>`;
 }
@@ -313,6 +328,42 @@ export async function openRoyaleLobby(
 }
 
 /**
+ * Back into the battle royale this page hosted and left (BRH1): the room gives the seat back by its
+ * token, and the game is caught up as any rejoin is — played again by a host still in, watched by
+ * one out. Back to the menu, saying so, where the room has gone meanwhile.
+ */
+export function rejoinHostedRoyale(common: Common): void {
+  const kept = keptHostedRoyale();
+  if (kept === null) {
+    showMenu();
+    return;
+  }
+  app!.innerHTML = `<div class="menu interim"><h1>${t('royale.title')}</h1><p class="note">${t('menu.lookingForServer')}</p></div>`;
+  const connection = new ServerConnection(ServerConnection.defaultUrl());
+  connection.browserId = browserId();
+  let settled = false;
+  const fail = (): void => {
+    if (settled) return;
+    settled = true;
+    connection.close();
+    forgetHostedRoyale();
+    showMenu(t('royale.hostedOver'));
+  };
+  connection.onMessage((message) => {
+    if (settled) return;
+    if (message.type === 'welcome') {
+      settled = true;
+      royaleLobby(common, connection, message, true, false, null);
+    } else if (message.type === 'error') {
+      fail();
+    }
+  });
+  setTimeout(fail, SERVER_WAIT_MS * 2);
+  connection.connect().catch(fail);
+  connection.joinRoom(common.name, kept.code, kept.token);
+}
+
+/**
  * The lobby on a connection whose room has welcomed this page: made by it (`made`), or joined —
  * a code or Find a game, handed over by the versus lobby as the room turned out a battle
  * royale's, its first word `first`. `start`, the address's table, set and begun at once.
@@ -358,11 +409,23 @@ export function royaleLobby(
   };
   const draw = (): void => {
     if (room === null || playing || left) return;
-    app!.innerHTML = royaleLobbyMarkup({ room, you, online, archName: table.archName, partner });
+    app!.innerHTML = royaleLobbyMarkup({
+      room,
+      you,
+      online,
+      archName: table.archName,
+      partner,
+      serverHere: serverIsHere(),
+    });
     enhanceChoices(app!);
   };
+  // The host as the room renumbered its seats at the start, as the game numbers its players; a
+  // page come back into a game under way has heard no lobby, only the welcome, which says it too.
+  const isHost = (): boolean => (room?.hostId ?? welcome.hostId) === client.you;
   const beginGame = (): void => {
     playing = true;
+    // Back in the game it left, or in another: no longer one left behind.
+    if (keptHostedRoyale()?.code === welcome.code) forgetHostedRoyale();
     const network = (): NetworkReading | null =>
       online
         ? {
@@ -381,9 +444,15 @@ export function royaleLobby(
         client,
         connection,
         network,
-        leave,
-        // The host as the room renumbered its seats at the start, as the game numbers its players.
-        () => room !== null && room.hostId === client.you,
+        () => {
+          // The host's game runs on in this computer's server: the menu says so, and offers
+          // the way back in (BATTLE_ROYALE §11.6).
+          if (online && serverIsHere() && isHost() && !client.over) {
+            keepHostedRoyale({ code: welcome.code, token: welcome.token });
+          }
+          leave();
+        },
+        isHost,
       ),
       {
         seats: [null],

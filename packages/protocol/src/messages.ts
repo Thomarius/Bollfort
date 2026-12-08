@@ -686,6 +686,18 @@ export const RoomListSchema = z.strictObject({
 });
 export type RoomList = z.infer<typeof RoomListSchema>;
 
+/**
+ * A battle royale under way, as its host's menu asks after it once the host has left it
+ * (`/api/royale?code=`, BATTLE_ROYALE §11.6): its round and the players still in, bots too.
+ * `running` false once it is over, or for a room that is no battle royale under way.
+ */
+export const RoyaleProgressSchema = z.strictObject({
+  running: z.boolean(),
+  round: z.number().int().min(0),
+  stillIn: z.number().int().min(0),
+});
+export type RoyaleProgress = z.infer<typeof RoyaleProgressSchema>;
+
 export function encode(message: ServerMessage | ClientMessage): string {
   return JSON.stringify(message);
 }

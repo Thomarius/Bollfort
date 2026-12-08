@@ -1389,6 +1389,10 @@
   "royale.tip.archnemesis": "Ein Bot eine Stufe über den stärksten Gegnern, mit Namen und in der Rangliste markiert.",
   "royale.noWorker": "Das Spiel auf diesem Computer konnte nicht gestartet werden.",
   "royale.lost": "Der Raum des Battle Royale ging verloren.",
+  "royale.keepOpen": "Dieses Spiel läuft in deinem Bollfort: Lass es offen, bis es vorbei ist.",
+  "royale.hostedLine": "Dein Battle Royale läuft weiter: noch {n} im Spiel, {round}.",
+  "royale.hostedBack": "Zurück ins Spiel",
+  "royale.hostedOver": "Dein Battle Royale ist vorbei.",
   "royale.levels": "Bots {min}–{max}",
   "royale.rankShort": "Platz {rank}",
   "royale.alive": "{alive} Spieler im Spiel",
@@ -1464,5 +1468,6 @@
     "other": "{n} Leute spielen noch darin. Beendest du das Spiel, ist es auch für sie vorbei."
   },
   "quit.royaleQuit": "Trotzdem beenden",
-  "quit.royaleStay": "Weiterlaufen lassen"
+  "quit.royaleMinimise": "Minimieren und weiterlaufen lassen",
+  "quit.royaleStay": "Zurück zum Spiel"
 }

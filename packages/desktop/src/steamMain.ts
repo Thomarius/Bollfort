@@ -220,10 +220,12 @@ async function run(): Promise<void> {
   const askThenQuit = async (): Promise<void> => {
     if (quitting || asking) return;
     asking = true;
-    const go = await confirmQuit(window, server?.playingRoyale() ?? 0).finally(() => {
+    const choice = await confirmQuit(window, server?.playingRoyale() ?? 0).finally(() => {
       asking = false;
     });
-    if (go) quit();
+    if (choice === 'quit') quit();
+    // The game runs on in the main process, whatever the window does (BATTLE_ROYALE §11.6).
+    else if (choice === 'minimise' && window !== null && !window.isDestroyed()) window.minimize();
   };
 
   ipcMain.handle('host-steam', () => steam);

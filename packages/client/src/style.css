@@ -886,6 +886,12 @@ button svg.icon {
   min-height: 3.4rem;
 }
 
+/* The battle royale the host left running on this computer (menu.ts, BATTLE_ROYALE §11.6). */
+.menu .hosted-royale .hosted-line {
+  margin: 0.6rem 0 0;
+  font-size: 12px;
+}
+
 /* A notice in the menu: a guest the host removed, or a lobby lost (menu.ts). */
 .menu .menu-notice,
 .find-games .notice {
@@ -4040,6 +4046,12 @@ body.reduced-motion .royale-tag {
 .royale-lobby .room-code b {
   color: var(--accent);
   letter-spacing: 0.12em;
+}
+
+/* The host told the game runs in their app (BATTLE_ROYALE §11.6): under Start, clear of it. */
+.royale-lobby .note.keep-open {
+  margin: 0.6rem 0 0;
+  text-align: center;
 }
 
 /* A battle royale's standings (royale/royaleHud.ts): a line in the bar after the round, red

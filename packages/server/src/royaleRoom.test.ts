@@ -535,6 +535,28 @@ describe("a battle royale's spectating (protocol 61)", () => {
     expect(room.playing).toBe(game.finished ? 0 : still);
     expect(still).toBeLessThan(2);
   }, 180_000);
+
+  it("tells its host's menu its round and the players still in, and when it is over (BRH1)", () => {
+    const room = royaleRoom();
+    const ada = new RoyaleClient('a');
+    room.join(ada, 'Ada');
+    expect(room.progress).toEqual({ running: false, round: 0, stillIn: 0 });
+    room.handle(ada, { type: 'start' });
+    const game = room.royale;
+    if (game === null) throw new Error('no game');
+    expect(room.progress).toEqual({ running: true, round: 0, stillIn: game.players.length });
+    // Left by its host, it runs on, and says so.
+    room.leave(ada);
+    while (game.round < 2 && !game.finished) room.update(1000 / 30);
+    const progress = room.progress;
+    if (!game.finished) {
+      expect(progress.running).toBe(true);
+      expect(progress.round).toBe(game.round);
+      expect(progress.stillIn).toBe(game.players.filter((p) => p.out === null).length);
+    }
+    room.end('server_closed');
+    expect(room.progress.running).toBe(false);
+  }, 180_000);
 });
 
 /** Duos small enough to end soon: battlefields of three teams, the cut from round 2. */

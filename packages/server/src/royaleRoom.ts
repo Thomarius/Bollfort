@@ -18,6 +18,7 @@ import {
   captureSnapshot,
   type ClientMessage,
   type RoomListing,
+  type RoyaleProgress,
   type ServerMessage,
   type Seat as WireSeat,
 } from '@bollfort/protocol';
@@ -157,6 +158,18 @@ export class RoyaleRoom {
     return this.seats.filter(
       (seat) => seat.connection !== null && game.players[seat.playerId]?.out === null,
     ).length;
+  }
+
+  /** The game's round and players still in, bots too, for its host's menu (BRH1). */
+  get progress(): RoyaleProgress {
+    const game = this.game;
+    if (game === null || this.finished || this.over)
+      return { running: false, round: 0, stillIn: 0 };
+    return {
+      running: true,
+      round: game.round,
+      stillIn: game.players.filter((p) => p.out === null).length,
+    };
   }
 
   get ended(): boolean {

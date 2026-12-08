@@ -1080,6 +1080,19 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
 ### 11.7 Work packages
 
 - **BRH1 — keeping the host's app open** (§11.6).
+
+  **Done** (2026-12-08). The quit warning's three answers (`desktop/src/quitChoice.ts`, tested):
+  Minimise the default, then Quit anyway, then Back to the game (Escape), in both builds' close
+  handlers and the menu's Quit. The page keeps the game it hosted and left for the tab, by code
+  and token (`royale/hostedRoyale.ts`), only where the room is on this computer's server
+  (`serverIsHere`: the page's own host a loopback address); the menu asks the server after it every
+  5 s (`/api/royale?code=`, `RoyaleRoom.progress`, tested) and shows the line and **Back to the
+  game** — not Watch, since a host who left while still in plays again — which rejoins by the
+  token, the room catching the page up as any rejoin; the line goes once the game is over. The
+  lobby's line under Start for the host. Walked through in a browser against `npm start`: the
+  lobby's line, the game left from its menu, the reminder ("32 still in, opening"), back in.
+  The desktop dialog and its minimising not yet tried by hand.
+
 - **BRH2 — save and restore, headless**: `Royale.save()` and `Royale.restore(save)`, a plain
   object that survives JSON; the harness's `--handover` saving and restoring the game at every
   resolution through JSON and checking it hash for hash to the end against the same game unbroken,
