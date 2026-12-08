@@ -1097,6 +1097,23 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
   object that survives JSON; the harness's `--handover` saving and restoring the game at every
   resolution through JSON and checking it hash for hash to the end against the same game unbroken,
   Solo and duos, 16 and 32 players. Versus hashes untouched.
+
+  **Done** (2026-12-08). `Royale.save()` gives a `RoyaleSave` (`protocol/src/royaleSave.ts`, its
+  schema the wire's, so BRH3 validates what it is sent), each board a `captureSnapshot`; and
+  `Royale.restore(save, { mayRegroup, checkMoves })` makes the game again from its entrants and
+  seed, lays each board out from its members as a page does and puts its snapshot over it, then
+  the coordinator's fields — the doomed boards by id. The royale package depends on the protocol
+  now for the snapshot. Tested (`royale/src/save.test.ts`): Solo and Duos games of bots saved at
+  every hold through JSON and the schema, hash for hash every 30 ticks with the game unbroken; a
+  game saved in its second battle, its restore's save equal to it and stepping on alike; each
+  test checked to fail when a restored field (the fingerprint, who met whom) is dropped.
+  **Measured** (`royale.ts --handover --check-moves`, levels 3–8, two games each, every hold a
+  hand-over, 8 to 12 a game): Solo of 16 and 32, Duos of 16 and 32, Solo of 16 with towers, and
+  one Solo of 64 without the moves checked — **every game hash for hash** to its end. **The save's
+  size**, largest at the first hold when every player has a board: 140 KiB at 16, 267 KiB at 32,
+  493 KiB at 64 (about 8 KiB a player; Duos 95 and 182 KiB). Steam's reliable message holds
+  512 KiB at most, so **BRH3 sends it in chunks**.
+
 - **BRH3 — the room and protocol** (protocol 65): `RoyaleRoom.save()` and `fromSave`, the
   successor's choice, the freeze, `royale_handover`, `handover_ready`, `royale_moved`, the resume
   and the fallback. Tested as the room's tests are, two rooms with fake connections: every page,

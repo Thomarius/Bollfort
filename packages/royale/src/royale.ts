@@ -1,4 +1,5 @@
 import type { RoyaleConfig, Ruleset, TerrainConfig, TowerVariant } from '@bollfort/config';
+import { applySnapshot, captureSnapshot, type RoyaleSave } from '@bollfort/protocol';
 import {
   applyAction,
   buildBoard,
@@ -431,6 +432,124 @@ export class Royale {
       });
     }
     return { id: this.nextBoardId++, kind, state, members };
+  }
+
+  /**
+   * The whole game as plain data (docs/BATTLE_ROYALE.md §11.5, BRH2), for a successor's app to
+   * run on from where it stands: `Royale.restore` of it steps on exactly as this game would, fed
+   * the same actions. Taken between steps, the coordinator's own actions of the last step applied.
+   */
+  save(): RoyaleSave {
+    const options = this.options;
+    const out = (o: RoyalePlayer['out']): RoyalePlayer['out'] => (o === null ? null : { ...o });
+    return {
+      version: 1,
+      seed: this.seed,
+      ruleset: options.ruleset,
+      terrain: options.terrainConfig,
+      royale: options.royale,
+      entrants: options.entrants.map((e) => ({
+        name: e.name,
+        isBot: e.isBot,
+        special: e.special,
+        ...(e.team === undefined ? {} : { team: e.team }),
+      })),
+      players: this.players.map((p) => ({
+        score: p.score,
+        lastPoints: p.lastPoints,
+        out: out(p.out),
+        place: p.place,
+      })),
+      teams: this.teams.map((t) => ({ out: out(t.out), place: t.place })),
+      boards: this.boards.map((b) => ({
+        id: b.id,
+        kind: b.kind,
+        members: [...b.members],
+        snapshot: captureSnapshot(b.state),
+      })),
+      winner: this.winner,
+      winningTeam: this.winningTeam,
+      finished: this.finished,
+      resolving: this.resolving,
+      began: [...this.began],
+      met: [...this.met].map(([team, opponents]) => [team, [...opponents]]),
+      next: this.next?.map((g) => [...g]) ?? null,
+      nextBoardId: this.nextBoardId,
+      digest: this.digest,
+      ended: { ...this.ended },
+      heldSince: this.heldSince,
+      releaseAt: this.releaseAt,
+      doomed: this.doomed.map((b) => b.id),
+      finishing: this.finishing,
+    };
+  }
+
+  /**
+   * A game saved by `save`, as it stood (BRH2): the players, teams and island made again from the
+   * entrants and the seed as the game first made them, each board laid out from its members as a
+   * page lays one out and its snapshot put over it, then the coordinator's fields. What only the
+   * driver knows — when to regroup, whether moves are checked — is given afresh.
+   */
+  static restore(
+    save: RoyaleSave,
+    options: Pick<RoyaleOptions, 'mayRegroup' | 'checkMoves'> = {},
+  ): Royale {
+    const royale = new Royale({
+      seed: save.seed,
+      ruleset: save.ruleset,
+      terrainConfig: save.terrain,
+      royale: save.royale,
+      entrants: save.entrants.map(({ team, ...e }) => ({
+        ...e,
+        ...(team === undefined ? {} : { team }),
+      })),
+      ...options,
+    });
+    if (royale.players.length !== save.players.length) {
+      throw new Error('royale: a save whose players are not its entrants');
+    }
+    save.players.forEach((saved, id) => {
+      const player = royale.players[id] as RoyalePlayer;
+      player.score = saved.score;
+      player.lastPoints = saved.lastPoints;
+      player.out = saved.out === null ? null : { ...saved.out };
+      player.place = saved.place;
+    });
+    save.teams.forEach((saved, id) => {
+      const team = royale.teams[id];
+      if (team === undefined) throw new Error('royale: a save whose teams are not its entrants');
+      team.out = saved.out === null ? null : { ...saved.out };
+      team.place = saved.place;
+    });
+    royale.boards = save.boards.map((saved) => {
+      const board = royale.board(
+        saved.kind,
+        [...saved.members],
+        saved.members.map(() => null),
+        { tick: 0, round: 0, phase: 'intermission' },
+      );
+      applySnapshot(board.state, saved.snapshot);
+      return { ...board, id: saved.id };
+    });
+    royale.winner = save.winner;
+    royale.winningTeam = save.winningTeam;
+    royale.finished = save.finished;
+    royale.resolving = save.resolving;
+    royale.began = [...save.began];
+    royale.met = new Map(save.met.map(([team, opponents]) => [team, new Set(opponents)]));
+    royale.next = save.next?.map((g) => [...g]) ?? null;
+    royale.nextBoardId = save.nextBoardId;
+    royale.digest = save.digest;
+    royale.ended = { ...save.ended };
+    royale.heldSince = save.heldSince;
+    royale.releaseAt = save.releaseAt;
+    royale.doomed = save.doomed.map((id) => {
+      const board = royale.boards.find((b) => b.id === id);
+      if (board === undefined) throw new Error(`royale: a save dooming board ${id}, not in it`);
+      return board;
+    });
+    royale.finishing = save.finishing;
+    return royale;
   }
 
   /** Advances every board one tick, then makes whatever moves are due. */

@@ -64,7 +64,7 @@ npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels
 npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned (with --campaign, bots' campaign levels)
 npm start     -w @bollfort/headless -- --matches 4 --level 6 --record /tmp/rec   # bot matches as recordings
 npm start     -w @bollfort/headless -- --matches 4 --mutators suddenDeath,sprint   # bot matches under mutators (docs/MUTATORS.md)
-npx tsx tools/headless/src/royale.ts --players 32 --levels 3-8 [--games 4] [--grouping avoidRepeats] [--specials on] [--check-moves] [--out p.csv]   # battle royales by bots (docs/BATTLE_ROYALE.md)
+npx tsx tools/headless/src/royale.ts --players 32 --levels 3-8 [--games 4] [--grouping avoidRepeats] [--specials on] [--check-moves] [--handover] [--out p.csv]   # battle royales by bots (docs/BATTLE_ROYALE.md); --handover saves and restores at every hold, checked against the game unbroken
 npx tsx tools/headless/src/placements.ts [/tmp/rec]   # where each piece's cells ended, people or bots
 npm start     -w @bollfort/headless -- --tournament --count 400 --league --double  # tournaments by rolls
 npx tsx tools/headless/src/shotStats.ts recordings/   # every shot: accuracy, misses, guns' tempo, range
@@ -317,7 +317,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   button, partners side by side on every board, team points and whole teams cut; BRT1–BRT3 done
   (the coordinator, `--duos` in the harness; the room, protocol 62; the client,
   `?royale=1&duos=1`, `?royale=menu&duos=1`), the users' play next; Solo must stay hash for hash. **The host** (BATTLE_ROYALE §11, approved 2026-12-08): BRH1 done (the
-  quit warning's Minimise, the menu's Back to the game, the lobby's line), BRH2–BRH5 to hand the
+  quit warning's Minimise, the menu's Back to the game, the lobby's line), BRH2 done (`Royale.save`
+  and `restore`, `RoyaleSave` in the protocol, hash for hash at every hold), BRH3–BRH5 to hand the
   room over in the Steam build as the host goes out.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.

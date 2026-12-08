@@ -6,7 +6,7 @@
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
  *     [--slots board|room|workers:K|threads:K] [--plans N] [--steps N] [--home-pause MS]
- *     [--duos] [--standings-ms off|SHOW[,GRACE[,LEAD]]] [--out players.csv]
+ *     [--duos] [--standings-ms off|SHOW[,GRACE[,LEAD]]] [--handover] [--out players.csv]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
@@ -19,6 +19,11 @@
  * `--duos` plays teams of two (§8), players 2t and 2t + 1 a team: the cut and the places count
  * teams, and the summary says how often a team played on with one member out and how often such a
  * team won.
+ *
+ * `--handover` plays each game twice (BATTLE_ROYALE §11.7, BRH2): once unbroken, then saved at
+ * every resolution's hold, sent through JSON and the wire's schema and restored, the bots kept by
+ * board — and checks the second hash for hash against the first, every 30 ticks and at the end,
+ * with the largest save's size; not with `--slots threads:K`.
  *
  * `--standings-ms` sets the standings between build and cannon phase (§9): the leaderboard's time
  * in a round with a cut, in a grace round, and the lead before it, `royale.standings`'s unless
@@ -33,6 +38,7 @@ import type { RoyaleConfig } from '@bollfort/config';
 import { Bot, PlanningSlots, dealPersonalities, drawnSpecial, takeBotTurns } from '@bollfort/ai';
 import { ROYALE_GROUPINGS, type Personality, type RoyaleGrouping } from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
+import { RoyaleSaveSchema } from '@bollfort/protocol';
 import { BoardAssignment, Royale, type Board, type RoyaleEntrant } from '@bollfort/royale';
 import type { Action, Rng } from '@bollfort/sim';
 import { streamFor } from '@bollfort/sim';
@@ -57,6 +63,7 @@ const { values } = parseArgs({
     'home-pause': { type: 'string' },
     duos: { type: 'boolean', default: false },
     'standings-ms': { type: 'string' },
+    handover: { type: 'boolean', default: false },
     out: { type: 'string' },
   },
 });
@@ -83,6 +90,7 @@ const threads = workersMatch?.[1] === 'threads';
 if (values.slots !== 'board' && values.slots !== 'room' && (workerCount ?? 0) < 1) {
   usageError('--slots is board, room, workers:K or threads:K');
 }
+if (values.handover && threads) usageError('--handover keeps its bots by board: not with threads');
 
 const bundle = loadConfigBundle(repoRoot);
 const budget =
@@ -163,6 +171,11 @@ interface GameResult {
   /** Duos: teams that played a round on with one member out, and whether the winners had. */
   loneTeams: number;
   loneWinner: boolean;
+  /** The game's fingerprint every 30 ticks and at the end, for `--handover`. */
+  hashes: string[];
+  /** The hand-overs made, and the largest save as JSON, in bytes. */
+  handovers: number;
+  saveBytes: number;
 }
 
 const mean = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
@@ -198,7 +211,7 @@ function spearman(a: readonly number[], b: readonly number[]): number {
   return da === 0 || db === 0 ? 0 : num / Math.sqrt(da * db);
 }
 
-async function play(game: number, seed: number): Promise<GameResult> {
+async function play(game: number, seed: number, handOver = false): Promise<GameResult> {
   const levelRng = streamFor(seed, 'royale-levels');
   const levels = Array.from(
     { length: playerCount },
@@ -211,7 +224,7 @@ async function play(game: number, seed: number): Promise<GameResult> {
     special: ruleset.specials.enabled ? drawnSpecial(seed, p, ruleset.specials) : null,
     ...(duos ? { team: Math.floor(p / 2) } : {}),
   }));
-  const royale = new Royale({
+  let royale = new Royale({
     seed,
     ruleset,
     terrainConfig: bundle.terrain,
@@ -290,6 +303,11 @@ async function play(game: number, seed: number): Promise<GameResult> {
   let openedTogether = 0;
   /** The ticks left of the latest cannon phase's first second. */
   let opening = 0;
+  const hashes: string[] = [];
+  let handovers = 0;
+  let saveBytes = 0;
+  /** Whether the last step resolved a round: the next tick is a hand-over's (§11.5). */
+  let resolvedLast = false;
   /** The coordinator's actions from the last step, applied as the next tick's after the bots'. */
   let coordinator = new Map<number, Action[]>();
   const applyCoordinator = (): Map<number, Action[]> => {
@@ -356,7 +374,17 @@ async function play(game: number, seed: number): Promise<GameResult> {
     botMs.push(performance.now() - thinking);
     if (assignment !== null) workerMs.push(Math.max(...share));
     applyCoordinator();
+    if (handOver && resolvedLast) {
+      const wire = JSON.stringify(royale.save());
+      saveBytes = Math.max(saveBytes, wire.length);
+      royale = Royale.restore(RoyaleSaveSchema.parse(JSON.parse(wire)), {
+        checkMoves: values['check-moves'],
+      });
+      handovers++;
+    }
     const result = royale.step();
+    resolvedLast = result.resolved !== null;
+    if (royale.tick % 30 === 0) hashes.push(royale.hash);
     noted(result, botMs[botMs.length - 1] as number);
     for (const id of result.removed) {
       bots.delete(id);
@@ -378,6 +406,7 @@ async function play(game: number, seed: number): Promise<GameResult> {
     if (royale.tick > 200_000) throw new Error(`royale: game ${game} has not ended`);
   }
 
+  hashes.push(royale.hash);
   const places = royale.players.map((p) => p.place ?? playerCount);
   const winner = royale.winner as number;
   // A team that played on alone: a member out before the team.
@@ -410,7 +439,10 @@ async function play(game: number, seed: number): Promise<GameResult> {
       `${(winningTeam?.members ?? [winner]).map((id) => `L${levels[id]}`).join('+')} ` +
       `(${(winningTeam?.members ?? [winner]).reduce((n, id) => n + (royale.players[id]?.score ?? 0), 0)} points)` +
       `${duos && winningTeam !== undefined && lone.includes(winningTeam) ? ', one out' : ''}` +
-      `  failed ${failed}, cut ${cut}  hash ${royale.hash}`,
+      `  failed ${failed}, cut ${cut}  hash ${royale.hash}` +
+      (handOver
+        ? `  handed over ${handovers} times, largest save ${(saveBytes / 1024).toFixed(0)} KiB`
+        : ''),
   );
   return {
     rounds: royale.round,
@@ -428,12 +460,32 @@ async function play(game: number, seed: number): Promise<GameResult> {
     openedTogether,
     workerMs,
     gains,
+    hashes,
+    handovers,
+    saveBytes,
   };
 }
 
 const started = Date.now();
 const results: GameResult[] = [];
-for (let g = 0; g < games; g++) results.push(await play(g, firstSeed + g));
+let mismatched = 0;
+for (let g = 0; g < games; g++) {
+  if (!values.handover) {
+    results.push(await play(g, firstSeed + g));
+    continue;
+  }
+  const unbroken = await play(g, firstSeed + g);
+  const handed = await play(g, firstSeed + g, true);
+  const from = handed.hashes.findIndex((h, i) => h !== unbroken.hashes[i]);
+  const same = from < 0 && handed.hashes.length === unbroken.hashes.length;
+  if (!same) mismatched++;
+  console.log(
+    same
+      ? `    hash for hash with the game unbroken, ${handed.hashes.length} fingerprints`
+      : `    DIFFERS from the game unbroken from fingerprint ${from} of ${unbroken.hashes.length}`,
+  );
+  results.push(handed);
+}
 
 const quantiles = (xs: number[]): string => {
   const sorted = [...xs].sort((a, b) => a - b);
@@ -478,3 +530,11 @@ console.log(
     `${quantiles(results.flatMap((r) => r.openingMs))}; ` +
     `at most ${Math.max(...results.map((r) => r.openedTogether))} boards opened theirs on one tick`,
 );
+if (values.handover) {
+  console.log(
+    mismatched === 0
+      ? `every game handed over played on hash for hash`
+      : `${mismatched} of ${games} game(s) handed over came out different`,
+  );
+  if (mismatched > 0) process.exitCode = 1;
+}
