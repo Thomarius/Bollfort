@@ -63,7 +63,7 @@ describe('the opening shot', () => {
 });
 
 describe('the push onto the winner', () => {
-  const over = state({ phase: 'game_over', round: 10 });
+  const over = true;
 
   it('grows the winner where it stands, from the whole map to close, then holds', () => {
     // In place: the middle of the screen is the summary's.
@@ -128,7 +128,7 @@ describe('the push onto the winner', () => {
     const shot = winnerShot(over, 1000, [island, { x: 29, y: 14 }], art)!;
     expect([shot.focusX, shot.focusY]).toEqual([19.5, 9.5]);
     expect(winnerShot(over, 1000, [], art)).toBeNull();
-    expect(winnerShot(state({ phase: 'build' }), 1000, [island], art)).toBeNull();
+    expect(winnerShot(false, 1000, [island], art)).toBeNull();
   });
 });
 

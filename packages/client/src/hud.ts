@@ -407,6 +407,13 @@ export class Hud {
    */
   royaleLine = '';
 
+  /**
+   * A battle royale over (BATTLE_ROYALE §12): its board stands held in an intermission, never at
+   * game over, and the bar said what came next — "Next: place your cannons" — under the winners'
+   * banner. Over, it says so, with no clock.
+   */
+  royaleOver = false;
+
   /** The phase label's width as last measured, so the roster is told only of a change. */
   private phaseWidth = 0;
 
@@ -703,7 +710,7 @@ export class Hud {
 
     // The labels over the islands live in the layer above this one, and at the end of a
     // match they sat on top of the summary; it says who was out, so they step aside.
-    this.bannerRoot.classList.toggle('game-over', state.phase === 'game_over');
+    this.bannerRoot.classList.toggle('game-over', state.phase === 'game_over' || this.royaleOver);
     this.endScreen.update(state, humanPlayer, teamed, avatars);
     const seconds = t('hud.seconds', { seconds: formatNumber(secondsLeft, 1) });
     // A campaign level won: said as soon as it is, while the battle's last shots come down and
@@ -711,11 +718,13 @@ export class Hud {
     const cleared =
       state.ruleset.campaign !== undefined &&
       (state.pendingPhase === 'game_over' || state.endedBy === 'level_cleared');
-    const heading = cleared
-      ? t('campaign.levelCleared')
-      : waiting
-        ? t('hud.next', { label })
-        : label;
+    const heading = this.royaleOver
+      ? t('phase.gameOver')
+      : cleared
+        ? t('campaign.levelCleared')
+        : waiting
+          ? t('hud.next', { label })
+          : label;
     // A long label — German's run half as long again as English's — is set smaller and
     // tighter, so eight players' figures keep their pips at 1024 pixels.
     // The clock's figures change ten times a second and nothing else does, so they are set
@@ -724,7 +733,7 @@ export class Hud {
       `<strong>${heading}</strong>` +
       // Hidden rather than removed, so the round label does not jump sideways every
       // intermission; and there is no clock to show once the match is over.
-      (waiting || state.phase === 'game_over' || !showsClock(state)
+      (waiting || state.phase === 'game_over' || this.royaleOver || !showsClock(state)
         ? `<span class="timer" style="visibility:hidden"></span>`
         : `<span class="timer"></span>`) +
       (state.ruleset.campaign === undefined

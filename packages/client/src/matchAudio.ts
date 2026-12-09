@@ -121,6 +121,16 @@ export class MatchAudio {
     private stereo: { width: number; spread: number } | null = null,
   ) {}
 
+  /**
+   * A battle royale over (docs/BATTLE_ROYALE.md §12): its boards never reach game over, so its end
+   * is told here — victory's music for the winners, defeat's for everyone else, out long before
+   * or only now (the user's, 2026-12-09).
+   */
+  royaleEnded(won: boolean): void {
+    this.span = null;
+    this.audio.music(won ? 'music_victory' : 'music_defeat');
+  }
+
   /** Another board under the same screen: a battle royale's move (docs/BATTLE_ROYALE.md §6.2). */
   rebind(humanPlayer: number, width: number): void {
     this.humanPlayer = humanPlayer;

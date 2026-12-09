@@ -1,4 +1,5 @@
 import { onLanguageChange, t } from '../i18n.js';
+import type { RoyaleResults } from './results.js';
 import type { Standings, WhyOut } from './standings.js';
 import { stepFollowing } from './spectating.js';
 
@@ -32,6 +33,9 @@ export interface Spectating {
 export class RoyaleHud {
   private readonly end = document.createElement('div');
   private readonly watch = document.createElement('div');
+  /** The winners' banner over their island as the game ends (§12). */
+  private readonly won = document.createElement('div');
+  private over = false;
   private shown = '';
   private standings: Standings | null = null;
   private spectating: Spectating | null = null;
@@ -53,6 +57,9 @@ export class RoyaleHud {
       '<button class="royale-watch-now"></button><button class="royale-leave"></button>';
     this.end.querySelector('.royale-leave')?.addEventListener('click', leave);
     this.end.querySelector('.royale-watch-now')?.addEventListener('click', watchNow);
+    this.won.className = 'royale-victory';
+    this.won.hidden = true;
+    this.won.setAttribute('aria-live', 'polite');
     this.watch.className = 'watching royale-watch';
     this.watch.hidden = true;
     this.watch.addEventListener('click', (event) => this.clicked(event));
@@ -60,7 +67,7 @@ export class RoyaleHud {
       this.shown = '';
       this.draw();
     });
-    document.body.append(this.end, this.watch);
+    document.body.append(this.end, this.watch, this.won);
   }
 
   /**
@@ -88,8 +95,25 @@ export class RoyaleHud {
     );
   }
 
-  /** The standings, and out with the game going on, whom one watches; null once it is over. */
-  update(standings: Standings, spectating: Spectating | null = null): void {
+  /**
+   * The winners' banner, big over their island through the celebration, gone as the results come
+   * (§12): the person, or in duos the pair, and how many they outlasted.
+   */
+  victory(results: RoyaleResults): void {
+    const title = t(results.duos ? 'royale.victory.titleDuo' : 'royale.victory.title');
+    const line = t(results.duos ? 'royale.victory.lineDuo' : 'royale.victory.line', {
+      n: results.total,
+    });
+    this.won.innerHTML = `<strong>${escapeText(title)}</strong><small>${escapeText(line)}</small>`;
+    this.won.hidden = false;
+  }
+
+  /**
+   * The standings, and out with the game going on, whom one watches; null once it is over. Over,
+   * the end card gives way to the results (§12).
+   */
+  update(standings: Standings, spectating: Spectating | null = null, over = false): void {
+    this.over = over;
     this.standings = standings;
     this.spectating = standings.final === null ? null : spectating;
     this.draw();
@@ -98,12 +122,18 @@ export class RoyaleHud {
   private draw(): void {
     const standings = this.standings;
     if (standings === null) return;
-    const key = JSON.stringify([standings, this.spectating, this.listOpen, this.confirming]);
+    const key = JSON.stringify([
+      standings,
+      this.spectating,
+      this.listOpen,
+      this.confirming,
+      this.over,
+    ]);
     if (key === this.shown) return;
     this.shown = key;
     const { final } = standings;
     const watching = final !== null && this.spectating !== null;
-    this.end.hidden = final === null || watching;
+    this.end.hidden = final === null || watching || this.over;
     this.watch.hidden = !watching;
     if (final === null) return;
     if (!watching) {
@@ -200,11 +230,12 @@ export class RoyaleHud {
     this.stopListening();
     this.end.remove();
     this.watch.remove();
+    this.won.remove();
   }
 }
 
-/** Each way out's line on the end card. */
-const WHY = {
+/** Each way out's line on the end card, and on the results (§12). */
+export const WHY = {
   cut: 'royale.why.cut',
   failed: 'royale.why.failed',
   teamCut: 'royale.why.teamCut',

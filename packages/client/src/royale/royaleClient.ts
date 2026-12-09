@@ -53,6 +53,11 @@ export class RoyaleClient {
   latest: Standings | null = null;
   /** The standings before the newest, in effect until the newest's release; null for none. */
   earlier: Standings | null = null;
+  /**
+   * Every round's standings heard, oldest first, a round's last word kept: the results' rank chart
+   * and highlights at the end (BATTLE_ROYALE §12). A page come back mid-game has those since.
+   */
+  readonly history: Standings[] = [];
   /** The tick of the board shown as the newest standings came: a page come back mid-moment. */
   latestAt = 0;
   /** Bumped at every word of the standings and as the newest take effect, for whoever draws them. */
@@ -256,6 +261,8 @@ export class RoyaleClient {
           this.latest.round === message.round &&
           this.latest.release === message.release;
         this.latest = message;
+        if (this.history.at(-1)?.round === message.round) this.history.pop();
+        this.history.push(message);
         // Before any board (a page come back), as late as can be: nothing of it is animated.
         if (!again) this.latestAt = this.shown?.state.tick ?? Number.MAX_SAFE_INTEGER;
         this.inEffectSeen = this.inEffect;

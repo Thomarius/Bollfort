@@ -13393,3 +13393,219 @@ body.reduced-motion.training-threat .bar .threat {
     transform: translate(-50%, 0);
   }
 }
+
+/* A battle royale won (BATTLE_ROYALE §12): the winners' banner over their island, in the HUD
+   skin's lettering, through the celebration and gone as the results come. */
+.royale-victory[hidden] {
+  display: none;
+}
+
+.royale-victory {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.8rem 2rem 1rem;
+  border: var(--hud-box-edge);
+  border-radius: 0.6rem;
+  background: rgb(10 10 18 / 78%);
+  box-shadow: var(--hud-box-shadow);
+  color: var(--hud-ink);
+  font-family: var(--hud-font);
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: royale-victory 4s ease-out forwards;
+}
+
+.royale-victory strong {
+  color: var(--hud-accent);
+  font-size: clamp(1.8rem, 5vh, 3.2rem);
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--hud-accent) 60%, transparent);
+  text-transform: uppercase;
+}
+
+.royale-victory small {
+  font-size: clamp(1rem, 2.4vh, 1.4rem);
+}
+
+@keyframes royale-victory {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.6);
+  }
+
+  12% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.06);
+  }
+
+  20%,
+  88% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+body.reduced-motion .royale-victory {
+  animation-name: royale-victory-still;
+}
+
+@keyframes royale-victory-still {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+
+/* The results' podium: second, first and third side by side, the first highest and crowned. */
+.royale-results .royale-podium {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  justify-content: center;
+  margin: 0.8rem 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.royale-results .royale-podium .step {
+  display: flex;
+  flex: 0 1 11rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: center;
+  min-width: 0;
+  animation: award-in 420ms ease-out both;
+}
+
+.royale-results .royale-podium .p2 {
+  animation-delay: 300ms;
+}
+
+.royale-results .royale-podium .p1 {
+  animation-delay: 600ms;
+}
+
+.royale-results .royale-podium .p3 {
+  animation-delay: 0ms;
+}
+
+.royale-results .royale-podium .names {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.royale-results .royale-podium .you .names {
+  color: var(--accent);
+}
+
+.royale-results .royale-podium b {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.royale-results .royale-podium .block {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--heading-font);
+  font-size: 1.4rem;
+}
+
+.royale-results .royale-podium .p1 .block {
+  height: 4.2rem;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.royale-results .royale-podium .p2 .block {
+  height: 3rem;
+}
+
+.royale-results .royale-podium .p3 .block {
+  height: 2.2rem;
+}
+
+.royale-results .royale-podium .crown svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: var(--accent);
+}
+
+.royale-results .royale-end-why {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+
+.royale-results .member.you {
+  color: var(--accent);
+}
+
+/* The place each round: the person's line in the accent, the winner's dotted in the ink (the
+   accent is gold in many looks), the places below the cut shaded. */
+.end-screen .rank-chart .you-line {
+  stroke: var(--accent);
+}
+
+.end-screen .rank-chart .you-dot {
+  fill: var(--accent);
+}
+
+.end-screen .rank-chart .winner-line {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.end-screen .rank-chart .cut {
+  fill: color-mix(in srgb, #ff5a4c 16%, transparent);
+}
+
+.end-screen .rank-chart .cut-line {
+  stroke: #ff5a4c;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.end-screen table.royale-final td.how {
+  color: var(--muted);
+  font-size: 0.9em;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Everyone's row: up to 64, scrolling above the buttons. */
+.end-screen .royale-results table.royale-final td {
+  padding-top: 0.15rem;
+  padding-bottom: 0.15rem;
+}
+
+body.reduced-motion .royale-results .royale-podium .step {
+  animation: none;
+}

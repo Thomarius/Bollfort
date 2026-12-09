@@ -307,7 +307,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   server and nested Web Workers offline, one per sixteen players, `server/src/royaleBots/`; BR8
   the users' play, under way, spectating built in it — a person out watches a player still in from
   their side, changed at any time; BRL1–BRL3 the standings between build and cannon phase,
-  every board held after its resolution, an animated leaderboard, the outs at the release, §9) —
+  every board held after its resolution, an animated leaderboard, the outs at the release, §9;
+  the end, §12: the winners' celebration and everyone's results, from the standings heard) —
   16 and more players, Sudden Death plus a cut each
   round, battlefields of up to eight put together each round from the players' islands.
   **Experimental**: `royale.menuButton` (`config/royale.default.json`) puts it in the menu, on for

@@ -18,6 +18,8 @@ import { mutatorChips } from './mutators.js';
 const AWARD_TITLES = '.award strong > span';
 
 import { scoreChart, type MatchLog } from './summary.js';
+import type { ResultsSide, RoyaleResults } from './royale/results.js';
+import { WHY } from './royale/royaleHud.js';
 
 import {
   countUp,
@@ -115,7 +117,7 @@ export class EndScreen {
     this.rematch = handler;
   }
 
-  private showEndScreen(html: string): void {
+  private showEndScreen(html: string, delayMs = defaultArtConfig.summary.delayMs): void {
     if (this.endScreen === null || !this.endScreen.isConnected) {
       const screen = document.createElement('div');
       screen.className = 'end-screen';
@@ -153,8 +155,7 @@ export class EndScreen {
       this.revealed = false;
       this.endScreen.classList.remove('peeking');
     } else this.gameOverAt ??= now;
-    const held =
-      this.gameOverAt !== null && now - this.gameOverAt < defaultArtConfig.summary.delayMs;
+    const held = this.gameOverAt !== null && now - this.gameOverAt < delayMs;
     // Held before the markup is written and measured: measuring makes the browser style it, and
     // written first it was styled shown, so the hold's transition faded the whole summary out
     // again — the "You win" that flashed as a campaign level was won (the user's, 2026-11-25).
@@ -167,6 +168,8 @@ export class EndScreen {
     }
     if (html !== '' && !held && !this.revealed) {
       this.revealed = true;
+      // Written while held back, the titles may not have been measurable then; fitted as they show.
+      fitTitles(this.endScreen, AWARD_TITLES);
       this.countPoints();
     }
   }
@@ -370,6 +373,20 @@ export class EndScreen {
     );
   }
 
+  /** A battle royale's results, in place of a match's summary (BATTLE_ROYALE §12). */
+  private royale: (() => RoyaleResults | null) | null = null;
+  /** Their markup, written once for a game's results and a language. */
+  private royaleHtml: { results: RoyaleResults; lang: string; html: string } | null = null;
+
+  /**
+   * A battle royale: its results once the game is over, whatever its board's phase — a board of
+   * the game never reaches game over. The winners' after the celebration's moment, as a match's
+   * summary is held; everyone else's at once (the user's, 2026-12-09).
+   */
+  useRoyale(results: () => RoyaleResults | null): void {
+    this.royale = results;
+  }
+
   /** A demo's: no summary at all, the winners' camera shot alone (`demo.ts`). */
   private disabled = false;
   /** Kept back while a cleared campaign level's fleet is seen retreating (`retreat.ts`). */
@@ -386,8 +403,226 @@ export class EndScreen {
     teamed: boolean,
     avatars: ReadonlyMap<number, string> = new Map(),
   ): void {
+    if (this.royale !== null) {
+      const results = this.royale();
+      if (results === null) {
+        this.showEndScreen('');
+        return;
+      }
+      const lang = document.documentElement.lang;
+      if (this.royaleHtml?.results !== results || this.royaleHtml.lang !== lang) {
+        this.royaleHtml = { results, lang, html: this.royaleMarkup(results) };
+      }
+      this.showEndScreen(this.royaleHtml.html, results.won ? defaultArtConfig.summary.delayMs : 0);
+      return;
+    }
     const over = state.phase === 'game_over' && !this.disabled && !this.held;
     this.showEndScreen(over ? this.markup(state, humanPlayer, teamed, avatars) : '');
+  }
+
+  /**
+   * A battle royale's results (BATTLE_ROYALE §12): the winner named, or the person's own win; their
+   * place and why they went out; the podium of the first three; the highlights of their game as
+   * award cards; their place round by round against the cut line; and everyone's place, points and
+   * way out. Play again leads back to a battle royale's lobby.
+   */
+  private royaleMarkup(results: RoyaleResults): string {
+    const names = (side: ResultsSide): string =>
+      side.members
+        .map(
+          (m) =>
+            `<span class="member${m.you ? ' you' : ''}">${m.isBot ? botBadge() : ''}${escape(m.you ? t('hud.you') : m.name)}</span>`,
+        )
+        .join(' & ');
+    const winner = results.winner;
+    const headline = results.won
+      ? t(results.duos ? 'royale.victory.titleDuo' : 'royale.victory.title')
+      : winner === null
+        ? t('royale.end.nobody')
+        : t(results.duos ? 'royale.end.winnerDuo' : 'royale.end.winner', {
+            name: winner.members.map((m) => m.name).join(' & '),
+          });
+    const place = results.won
+      ? t(results.duos ? 'royale.victory.lineDuo' : 'royale.victory.line', { n: results.total })
+      : t(results.duos ? 'royale.teamPlace' : 'end.yourPlace', {
+          place: results.place,
+          of: results.total,
+        });
+    const why =
+      results.why === null ? '' : `<p class="royale-end-why">${escape(t(WHY[results.why]))}</p>`;
+    const facts = t(results.duos ? 'royale.end.factsDuo' : 'royale.end.facts', {
+      n: results.total,
+    });
+
+    // The podium: second, first, third, the first crowned and highest.
+    const step = (side: ResultsSide | undefined, at: number): string =>
+      side === undefined
+        ? ''
+        : `<li class="step p${at}${side.you ? ' you' : ''}">` +
+          (at === 1 ? `<span class="crown">${ICONS.crown}</span>` : '') +
+          `<span class="names">${names(side)}</span>` +
+          `<b data-count="${side.score}">${side.score}</b>` +
+          `<span class="block">${side.place}</span></li>`;
+    const [first, second, third] = results.podium;
+    const podium =
+      `<ol class="royale-podium" aria-label="${escape(t('royale.end.podium'))}">` +
+      `${step(second, 2)}${step(first, 1)}${step(third, 3)}</ol>`;
+
+    // The highlights, as award cards.
+    const card = (icon: string, title: string, value: string, detail: string): string =>
+      `<li class="award" style="--who:var(--accent)"><strong>${icon}<span>${escape(title)}</span></strong>` +
+      `<span class="who">${escape(value)}</span><small>${escape(detail)}</small></li>`;
+    const cards: string[] = [];
+    if (results.closestCall !== null) {
+      cards.push(
+        card(
+          AWARD_ICONS.steady ?? '',
+          t('royale.end.closest'),
+          t('royale.end.points', { n: results.closestCall.margin }),
+          t('royale.end.closestLine', { round: results.closestCall.round }),
+        ),
+      );
+    }
+    if (results.bestRound !== null) {
+      cards.push(
+        card(
+          AWARD_ICONS.collector ?? '',
+          t('royale.end.bestRound'),
+          t('royale.end.points', { n: results.bestRound.points }),
+          t('royale.end.inRound', { round: results.bestRound.round }),
+        ),
+      );
+    }
+    if (results.biggestClimb !== null) {
+      cards.push(
+        card(
+          AWARD_ICONS.comeback ?? '',
+          t('royale.end.climb'),
+          t('royale.end.places', { n: results.biggestClimb.places }),
+          t('royale.end.inRound', { round: results.biggestClimb.round }),
+        ),
+      );
+    }
+    cards.push(
+      card(
+        ICONS.flag,
+        t('royale.end.rounds'),
+        t('royale.end.roundsValue', { n: results.roundsPlayed, of: results.rounds }),
+        facts,
+      ),
+    );
+    const highlights = `<ul class="awards">${cards.join('')}</ul>`;
+
+    // Everyone, by place: the winner crowned, how and when each went out.
+    const outText = (side: ResultsSide): string =>
+      side.out === null
+        ? ''
+        : t(side.out.by === 'cut' ? 'royale.end.cutIn' : 'royale.end.fellIn', {
+            round: side.out.round,
+          });
+    const rows = results.ranking
+      .map((side) => {
+        const won = side.place === 1 && side.out === null;
+        const rank = won
+          ? `<td class="rank"><span class="crown" data-tip="${escape(t('end.winner'))}" data-tip-side="right">${ICONS.crown}</span></td>`
+          : `<td class="rank">${side.place}</td>`;
+        const classes = [won ? 'winner' : '', side.out === null ? '' : 'out', side.you ? 'you' : '']
+          .filter(Boolean)
+          .join(' ');
+        return (
+          `<tr class="${classes}">${rank}<td class="who"><span class="name">${names(side)}</span></td>` +
+          `<td data-count="${side.score}">${side.score}</td><td class="how">${escape(outText(side))}</td></tr>`
+        );
+      })
+      .join('');
+    const table =
+      `<table class="final royale-final"><tr class="head"><th></th><th></th>` +
+      `<th>${t('hud.colPoints')}</th><th>${t('royale.end.colOut')}</th></tr>${rows}</table>`;
+
+    return (
+      `<div class="banner summary royale-results many${results.won ? ' won' : ''}">` +
+      `<h2 class="headline">${results.won ? `<span class="winner-mark" aria-hidden="true">${ICONS.crown}</span>` : ''}${escape(headline)}</h2>` +
+      `<p class="your-place">${escape(place)}</p>${why}` +
+      `${podium}${highlights}${this.rankChart(results)}${table}` +
+      `<div class="end-buttons">${this.buttons()}</div></div>` +
+      `<div class="peek-bar"><span>${escape(headline)}</span><button class="peek">${withIcon('eye', t('end.showSummary'))}</button></div>`
+    );
+  }
+
+  /**
+   * The person's place round by round, 1 at the top, against the cut line — the places below it
+   * shaded, those who went out — and the winner's beside it, dotted; a round the person was not
+   * ranked in breaks their line.
+   */
+  private rankChart(results: RoyaleResults): string {
+    const chart = results.chart;
+    if (chart === null || chart.rounds.length < 2) return '';
+    const n = chart.rounds.length;
+    const depth = Math.max(2, chart.sides);
+    const stepX = CHART_W / n;
+    const xOf = (i: number): number => Number(((i + 0.5) * stepX).toFixed(1));
+    const yOf = (place: number): number =>
+      Number((((place - 1) / (depth - 1)) * CHART_H).toFixed(1));
+    // Below the line each round: the places that went out, shaded.
+    const shade = chart.staying
+      .map((staying, i) => {
+        const top = staying >= depth ? CHART_H : yOf(staying + 0.5);
+        return `<rect class="cut" x="${(i * stepX).toFixed(1)}" y="${top}" width="${stepX.toFixed(1)}" height="${(CHART_H - top).toFixed(1)}"/>`;
+      })
+      .join('');
+    const line = chart.staying
+      .map((staying, i) => {
+        const y = staying >= depth ? CHART_H : yOf(staying + 0.5);
+        return `${i === 0 ? 'M' : 'L'}${(i * stepX).toFixed(1)} ${y} L${((i + 1) * stepX).toFixed(1)} ${y}`;
+      })
+      .join(' ');
+    const path = (ranks: readonly (number | null)[]): string => {
+      let d = '';
+      let drawing = false;
+      ranks.forEach((rank, i) => {
+        if (rank === null) {
+          drawing = false;
+          return;
+        }
+        d += `${drawing ? 'L' : 'M'}${xOf(i)} ${yOf(rank)} `;
+        drawing = true;
+      });
+      return d.trim();
+    };
+    const dots = (ranks: readonly (number | null)[], cls: string): string =>
+      ranks
+        .map((rank, i) =>
+          rank === null ? '' : `<circle class="${cls}" cx="${xOf(i)}" cy="${yOf(rank)}" r="3.5"/>`,
+        )
+        .join('');
+    const winner =
+      results.won || results.winner === null
+        ? ''
+        : `<path class="winner-line" pathLength="1" d="${path(chart.winner)}" fill="none"/>`;
+    const every = n > 12 ? 2 : 1;
+    const ticks = chart.rounds
+      .map((round, i) =>
+        (i + 1) % every === 0 || i === n - 1
+          ? `<text x="${xOf(i)}" y="${CHART_H + 16}" class="scale" text-anchor="middle">${round}</text>`
+          : '',
+      )
+      .join('');
+    const scale = [1, Math.round((depth + 1) / 2), depth]
+      .filter((v, i, all) => all.indexOf(v) === i)
+      .map(
+        (place) =>
+          `<text x="-8" y="${yOf(place)}" class="scale" text-anchor="end" dominant-baseline="middle">${place}</text>`,
+      )
+      .join('');
+    return (
+      `<figure class="score-chart rank-chart"><figcaption>${t('royale.end.chartCaption')}</figcaption>` +
+      `<svg viewBox="-${CHART_LEFT} -${CHART_TOP} ${CHART_BOX_W} ${CHART_BOX_H}" preserveAspectRatio="xMidYMid meet" aria-label="${escape(t('royale.end.chartCaption'))}">` +
+      `${shade}<path class="cut-line" d="${line}" fill="none"/>` +
+      `<line x1="0" y1="0" x2="${CHART_W}" y2="0" class="grid"/>` +
+      `${scale}${ticks}${winner}` +
+      `<path class="line you-line" pathLength="1" d="${path(chart.you)}" fill="none" stroke-width="3" stroke-linejoin="round"/>` +
+      `${dots(chart.you, 'you-dot')}</svg></figure>`
+    );
   }
 
   private markup(

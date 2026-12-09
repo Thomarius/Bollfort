@@ -256,7 +256,8 @@ No islands are animated apart.
 - **The lobby** (the user's): the number of players and **a bot level range**, as in a new
   tournament (`levels.min`/`max`), each bot's level drawn uniformly in it; public or private. Find a
   game lists battle royale rooms.
-- **The end screen**: one's place ("7th of 32") and points.
+- **The end screen**: one's place ("7th of 32") and points; since 2026-12-09 the winners'
+  celebration and everyone's results (§12).
 - **Offline, against bots** (the user's): the coordinator and every bot on the player's machine,
   the bots in several workers (`BotTable`), with a lower player limit than a room, measured on the
   Steam Deck.
@@ -1269,3 +1270,54 @@ browsers on `npm start`. Built first, inside the BRH work (the user's):
   or rejoin. It made the Steam build log its server's news, a hand-over's steps among them, into
   `start.log` (`server: …`). Not measured there: `resumeWaitMs`, with nobody still in but the
   successor. **The users' session is next.**
+
+## 12. The end
+
+The user's, 2026-12-09, after the battle royale tests: "You won the battle royale" on a small card,
+with no music, fireworks or move, was far less than a single match's end. Designed with the user
+the same day: **a celebration for the winners alone, and results for everyone**; the statistics
+that need every board's play (walls, accuracy, awards across the game) left for later (§12.4).
+
+### 12.1 The winners' moment
+
+- **Only the winners celebrate** (the user's): the winner, or in duos the pair, on their own board
+  as the last leaderboard ends. Everyone else, out long before or only now, hears defeat's music and
+  has their results at once.
+- **The camera pushes onto their island** (`winnerShot`, a single match's, now told `over` rather
+  than reading the board's phase, which never reaches game over in a battle royale), **fireworks
+  over it** in the style's own look, and **victory's music** (`MatchAudio.royaleEnded`).
+- **A banner** over the island in the HUD skin's lettering, "You won the battle royale!" ("You two
+  won…" in duos) over "{n} started: you are the last one standing", through the four seconds a
+  single match holds its summary back (`summary.delayMs`), gone as the results come.
+
+### 12.2 The results
+
+The single match's end screen with a battle royale's content (`EndScreen.useRoyale`), worked out
+from every round's standings the page heard (`RoyaleClient.history`, `royale/results.ts`): nothing
+more is sent, and a page come back mid-game has the rounds since.
+
+- **The headline**: the person's win, or "{name} wins the battle royale"; their place ("Your place:
+  7 of 32", their team's in duos) and why they went out.
+- **A podium** of the first three, the first crowned and highest; in duos one podium of teams (the
+  user's: no best player of a duo).
+- **Highlights** as award cards: the closest call (the fewest points above those cut, and in which
+  round), the best round, the biggest climb, the rounds played of the game's, and how many took part.
+- **A chart of the person's place round by round**, the places below each round's cut shaded under
+  a dashed line, the winner's place dotted beside it.
+- **Everyone** by place, points, and when and how each went out, the winner crowned.
+- **Play again**, a new battle royale's lobby as the menu's button opens it, Solo or duos as this
+  one was; **Back to menu**; **Show the board**.
+
+### 12.3 Built (2026-12-09)
+
+Built and tested as designed: `royaleResults` (`results.test.ts`), the end screen's battle royale
+markup, the winners' banner (`RoyaleHud.victory`), the end card giving way to the results once the
+game is over. Looked at with made-up standings in English and German, Solo and duos, and played
+through offline with the autopilot.
+
+### 12.4 Left for later
+
+- **Statistics needing every board** (walls destroyed and lost, accuracy, awards across the
+  game): the server would count them as the boards play and send them with the final standings, a
+  protocol change; the person's own alone could be counted from the boards their page played.
+- **A larger crown on the winners' island** during the celebration, which every style would draw.

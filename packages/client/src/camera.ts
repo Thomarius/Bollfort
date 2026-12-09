@@ -141,9 +141,12 @@ export function openingShot(
  * The winners' middle glides from where that camera showed it to where the whole map does, as
  * the zoom goes from that camera's to `winnerZoom`: the same view at the end as ever, and from the
  * whole map, at zoom 1, the same push as ever.
+ *
+ * `over`: the match at game over, or a battle royale won (BATTLE_ROYALE §12), whose board never
+ * reaches game over — the game ends between its boards.
  */
 export function winnerShot(
-  state: MatchState,
+  over: boolean,
   sinceOverMs: number,
   winners: readonly { x: number; y: number }[],
   art: CameraArt,
@@ -151,7 +154,7 @@ export function winnerShot(
   from: CameraPlacement | null = null,
   view: FittedView | null = null,
 ): CameraShot | null {
-  if (state.phase !== 'game_over' || winners.length === 0) return null;
+  if (!over || winners.length === 0) return null;
   const x = winners.reduce((sum, w) => sum + w.x, 0) / winners.length + 0.5;
   const y = winners.reduce((sum, w) => sum + w.y, 0) / winners.length + 0.5;
   const t = sinceOverMs / art.winnerPushMs;

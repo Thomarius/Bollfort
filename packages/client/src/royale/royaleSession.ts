@@ -10,6 +10,7 @@ import type { RoyaleClient } from './royaleClient.js';
 import { boardPalette, type BoardPalette } from './colours.js';
 import { standingsFor, type StandingPlayer, type Standings } from './standings.js';
 import { leaderboardRows } from './leaderboard.js';
+import { royaleResults, type RoyaleResults } from './results.js';
 import type { LeaderboardShown } from './royaleLeaderboard.js';
 import type { Spectating } from './royaleHud.js';
 import { firstToFollow, peopleStillIn } from './spectating.js';
@@ -86,6 +87,10 @@ export interface RoyaleSession {
   waiting(): boolean;
   /** Bumped as the standings change: every round resolved, and the end. */
   readonly version: number;
+  /** The game over, its end in effect: the results, and the winner's celebration (§12). */
+  readonly over: boolean;
+  /** The results once the game is over, from every round's standings heard; null before. */
+  results(): RoyaleResults | null;
 }
 
 /**
@@ -115,6 +120,8 @@ export function royaleSession(
   let outSince: number | null = null;
   let watchNow = false;
   const holdMs = defaultConfigBundle.art.camera.royaleOutMs;
+  // Worked out once, as the game ends: the history no longer changes.
+  let results: { version: number; results: RoyaleResults | null } | null = null;
   const royale: RoyaleSession = {
     get kind() {
       return client.kind;
@@ -272,6 +279,26 @@ export function royaleSession(
     },
     get version() {
       return client.version;
+    },
+    get over() {
+      return client.over;
+    },
+    results: () => {
+      if (!client.over) return null;
+      if (results?.version !== client.version) {
+        const game = client.game;
+        results = {
+          version: client.version,
+          results: royaleResults(
+            client.history.map((h) => ({ round: h.round, players: playersOf(h.players) })),
+            new Set((game?.players ?? []).flatMap((p, id) => (p.isBot ? [id] : []))),
+            client.you,
+            game?.seed ?? 0,
+            game?.royale ?? defaultConfigBundle.royale,
+          ),
+        };
+      }
+      return results.results;
     },
   };
   /** The game's players as the standings read them, by what a standings message says of each. */

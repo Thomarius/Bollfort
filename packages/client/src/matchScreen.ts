@@ -809,7 +809,8 @@ export async function runSession(
     royale === null ? null : new RoyaleLeaderboard(defaultConfigBundle.art.royaleStandings);
   /** The board held as a picture over a battle royale's heavy moments (BR7, `freezeFrame.ts`). */
   const freeze = royale === null ? null : new FreezeFrame(stageCanvas);
-  if (royale !== null) hud.endScreen.disable();
+  // Its own results in place of a match's summary, over the winners' celebration or at once (§12).
+  if (royale !== null) hud.endScreen.useRoyale(() => royale.results());
 
   let frame = 0;
   let cleaned = false;
@@ -1616,6 +1617,12 @@ export async function runSession(
 
   /** When this client first saw the match over, for the push onto the winner. */
   let overAt: number | null = null;
+  /**
+   * A battle royale won by the person's side, its end in effect (BATTLE_ROYALE §12): its board never
+   * reaches game over, so the push, the fireworks and the music are asked for here. Only the
+   * winners celebrate; everyone else has their results at once (the user's, 2026-12-09).
+   */
+  const royaleWon = (): boolean => royale !== null && royale.over && royale.results()?.won === true;
   /** Whether a cleared level's retreat has had its banner (`retreat.ts`). */
   let retreatAnnounced = false;
   /** The camera as the match ended, where the push onto the winners starts. */
@@ -1661,7 +1668,9 @@ export async function runSession(
    */
   function pointCamera(now: number): void {
     const state = session.state;
-    if (state.phase === 'game_over') {
+    const won = royaleWon();
+    const ended = state.phase === 'game_over' || won;
+    if (ended) {
       overAt ??= now;
       // As last pointed, before the push takes the camera: the island zoom's, where it was in.
       overFrom ??= scene.cameraPlacement();
@@ -1669,7 +1678,10 @@ export async function runSession(
     const art = defaultConfigBundle.art.camera;
     peek = peekTowards(peek, hud.endScreen.peeking, now - (peekAt ?? now), art);
     peekAt = now;
-    const winners = state.winners.flatMap((id) => islandCentre.get(id) ?? []);
+    // A battle royale's winners are the person and their partner, on their own board.
+    const winners = (won && royale !== null ? royale.team : state.winners).flatMap(
+      (id) => islandCentre.get(id) ?? [],
+    );
     const moving =
       tutorialShot(now) ??
       (motionReduced()
@@ -1677,7 +1689,7 @@ export async function runSession(
         : (heldShot(now) ??
           openingShot(state, session.tickFraction, islandCentre.get(session.humanPlayer), art) ??
           winnerShot(
-            state,
+            ended,
             now - (overAt ?? now),
             winners,
             art,
@@ -2021,6 +2033,8 @@ export async function runSession(
   let outKnown: Set<number> | null = null;
   /** Out and watching: the controls let go of the board. */
   let spectatorSeated = false;
+  /** A battle royale's end heard: its music and, for the winners, their banner (§12). */
+  let royaleEndHeard = false;
 
   perf.attach(scene.app.stage, scene.app.renderer, () => ({
     url: globalThis.location.search,
@@ -2157,7 +2171,20 @@ export async function runSession(
       const key = `${royale.version}:${session.state.round}:${session.finished}:${JSON.stringify(spectating)}`;
       if (key !== standingsKey) {
         standingsKey = key;
-        royaleHud.update(royale.standings(), spectating);
+        royaleHud.update(royale.standings(), spectating, royale.over);
+        const results = royale.over ? royale.results() : null;
+        if (results !== null && !royaleEndHeard) {
+          royaleEndHeard = true;
+          hud.royaleOver = true;
+          matchAudio?.royaleEnded(results.won);
+          if (results.won) royaleHud.victory(results);
+          // Nothing more to do on the board: the results are clicked, not the board under them.
+          if (!spectatorSeated) {
+            spectatorSeated = true;
+            controls.detach();
+            controls.hoverTile = null;
+          }
+        }
         // A duo's partner gone out while the team plays on, said to both (the users' test).
         const outNow = new Set(royale.outPlayers());
         if (outKnown !== null) {
@@ -2199,8 +2226,8 @@ export async function runSession(
     perf.end('hud');
     // Once the match is over, fireworks over whoever won it.
     const celebrate =
-      session.state.phase === 'game_over' && (tutorial?.celebrating() ?? true)
-        ? session.state.winners.flatMap((id) => {
+      (session.state.phase === 'game_over' && (tutorial?.celebrating() ?? true)) || royaleWon()
+        ? (royaleWon() && royale !== null ? royale.team : session.state.winners).flatMap((id) => {
             const centre = islandCentre.get(id);
             return centre === undefined ? [] : [{ ...centre, owner: id }];
           })

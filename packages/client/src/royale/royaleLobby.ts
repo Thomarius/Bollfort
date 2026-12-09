@@ -540,6 +540,19 @@ export function royaleLobby(
         name: common.name,
         settings: DEFAULT_SETTINGS,
       },
+      {
+        // The results' way on: a new battle royale's lobby, as the menu's button opens it, Solo or
+        // duos as this one was (BATTLE_ROYALE §12).
+        next: {
+          label: 'royale.playAgain',
+          go: () => {
+            leave();
+            void openRoyaleLobby(common, null, online ? 'try' : 'never', client.duos).catch(
+              (error: unknown) => showError(t('error.failedToStart'), error),
+            );
+          },
+        },
+      },
     ).catch((error: unknown) => showError(t('error.failedToStart'), error));
   };
   // Out and watching too, until the game is over (BATTLE_ROYALE §8).
