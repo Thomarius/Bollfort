@@ -211,7 +211,7 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
       : '';
   const archName = `<label${arch ? '' : ' class="off"'}>${t('tournament.archName')}<input id="royale-arch-name" type="text" maxlength="16" value="${escape(room.archnemesis ?? view.archName)}"${arch && host ? '' : ' disabled'} /></label>`;
   return `
-    <div class="menu lobby tournament-setup royale-lobby">
+    <div class="menu lobby tournament-setup royale-lobby${view.online ? '' : ' offline'}">
       <h1>${t(room.duos ? 'royale.titleDuos' : 'royale.title')}</h1>
       <div class="lobby-body">
         <section class="setup-team">

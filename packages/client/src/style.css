@@ -4046,6 +4046,26 @@ body.reduced-motion .royale-tag {
   border: 0;
 }
 
+/* Its own size, not the tournament setup's 46.5rem, which is measured for that screen's length
+   tiles and left a third of this one empty (the user's, 2026-12-09). Measured: 499-515px offline in
+   English, German and Hessian, Solo or duos, towers or not; online the host's 502px alone, the same
+   to three people, then about 42px a person, 629px with six. Online, one size to six people, the
+   room to spare in the body under the seats, where people arrive, the buttons at the bottom;
+   growing after as the lobby's rows do. Offline nobody else comes: the lobby fits what it holds. */
+.menu.lobby.tournament-setup.royale-lobby {
+  display: flex;
+  flex-direction: column;
+  min-height: min(40rem, 94vh);
+}
+
+.royale-lobby > .lobby-body {
+  flex: 1 0 auto;
+}
+
+.menu.lobby.tournament-setup.royale-lobby.offline {
+  min-height: 0;
+}
+
 .royale-lobby .room-code b {
   color: var(--accent);
   letter-spacing: 0.12em;
