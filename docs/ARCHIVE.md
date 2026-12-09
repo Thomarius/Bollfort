@@ -14013,3 +14013,623 @@ against Level 6, both skilled, 14 % → 18 % of wins but 0.434 → 0.410 of the 
 (+4 %). Battle royale, 40 games of 16 at Levels 5–8 with half the field skilled, each half in turn:
 mean place 8.66 against 8.73 and 8.18 against 8.27 for the same ids without — even. The final code
 reproduces the measured all-skilled variant's hashes.
+
+## 17i. Modes closed, and the docs trimmed (2026-12-09)
+
+**The users' decisions** after several sessions of play: the campaign, solo and co-op, the
+mutators, the battle royale played solo, and every mode before them (single matches,
+tournaments) are tested and closed. The mutators stay; the campaign is approved as it is, its
+tuning items dropped unless play asks for them, and co-op's colours as they are (walls, ground
+and castles in the first player's colour, PLAN §11 item 14.5 as it stood). The menu is approved
+as it is, and its online-only states — the open games listed and a room's code with the real
+server, a tournament match's end and a person's Rematch — were tested in the sessions, closing
+PLAN §11 item 5. **The battle royale is kept out of the next release** until it is properly tested,
+Duos above all: `royale.menuButton` stays on for the users' tests and is switched off as the
+release is cut.
+
+**The docs trimmed**, since `CLAUDE.md` is read by every session and PLAN.md by most: `CLAUDE.md`
+from 56 KB to an orientation, its catalogue of tools and dev parameters moved to `docs/TOOLS.md`
+and its rendering gotchas with "Drawing a style cheaply" to `docs/RENDERING.md`; PLAN.md §7, the
+client as built (97 KB), moved unchanged to `docs/CLIENT.md`, PLAN keeping the rules every style
+keeps; PLAN §11's finished items moved here under their old numbers, below, unchanged, as the
+list's own rule says. The no-AI-attribution rule for commits stays in `CLAUDE.md`.
+
+### PLAN §11 as it stood before the move
+
+The list's introduction, with the release history:
+
+**Where to start (2026-11-20).** The latest release is **v0.11.2** (2026-11-20, protocol 37, recording format 4 as before: the Drone Tower in the Rapid Cannon's place and Look, no hands!, the end screen's walls, accuracy and points, the push onto the winner from the island zoom, style music on or off and resuming, a Big Bertha projectile in most styles, ARCHIVE 16n–16s), after v0.11.1 (2026-11-16: the island zoom, the settings in tabs and four new ones, the styles' own sounds and walls' shadows, faster bots, the browser's tab icon and title, ARCHIVE 16d–16m), v0.11.0 (2026-11-12: Steam achievements, ARCHIVE 15zz–16c) and v0.10.3 (2026-11-11, the first published, ARCHIVE 15zx), each with the Steam build for the test rounds on 480. Item 8's S3 is done (ARCHIVE
+15zw); S4 waits on Valve's answer to the Steamworks registration. Item 3, the performance plan, is finished, its leftovers measured and the worthwhile ones built
+(ARCHIVE 14zc–14zi, 14zo). Item 4, the UI polish, is done (ARCHIVE 14zr–14zt), and item 5, the menus reviewed (ARCHIVE 15j) and the end screen after them (15k), both in v0.9.23; item 6, the demo, in v0.9.24, its score bar taken out in v0.9.25. Item 2, the special towers, is done: the Subwoofer built, every tower evened out and play-tested (ARCHIVE 15p, 15q, 15t), the team soaks dropped (15u). Item 9, the performance scan of 2026-11-13, is closed: its two large findings built (ARCHIVE 16d), Medieval's and Night's particles as sprites (16e), the rest measured and dropped (16f). Next: the online session for item 5's online-only states. The styles' own music's chance is the player's choice in Options (ARCHIVE 14zn). Every feature up to v0.9.16 has been tested and approved by the users (2026-10-27).
+Up to **v0.8.3**: the game and online play, bots as skill levels and personalities, the styles
+with their corner pieces, random looks every round, English and German, the desktop app, UPnP,
+the balance soak and the rendering work (ARCHIVE 12h–12v), the refactoring (12w) and stronger
+bots (12x, 12y). **v0.8.4**: tournament mode (ARCHIVE 12ze–12zk, its design in 13w) with its first two rounds of feedback (12zl, 12zp), smoother wipes (12zm) and Noir
+(12zn). **v0.8.5** (13d): the shared tournament lobby (12zr), team seating for three and four
+teams of two (12zs, 13c) and the style pass, every style but Minimal finished (12zt–12zz, 13a,
+13b). **v0.8.6** (13g): Random looks no longer repeat (13e), a Sharpness setting, the music at
+once where allowed, and Chocolate's and Blueprint's frames cut (13f). **v0.8.7** (13j): the
+tournament's end shown to teammates and Noir calmed (13h), a Ready button for a room's guests
+and favourite looks for Random (13i). **v0.9.0** (13l): the bots' planning in a worker in local matches,
+measured and felt, and three rendering leads (13k). **v0.9.1** (13p): the terrain in strips (13n) and wipes cut
+by the scissor (13o). **v0.9.2** (13s): bots that miss as people do (13r). **v0.9.3** (13x): no more dead guns (13t)
+and bots building at people's pace (13v). **v0.9.4** (13za): build phases played out in advance,
+with mistakes by level (13z). **v0.9.5** (13zc): the test session's feedback — the title's sweep,
+the lobby's music, the league's tie-breaks, table and window (13zb). **v0.9.6** (13zh): scoring by
+ground and guns (13zd, 13ze), bots valuing castles for their guns. **v0.9.7** (13zq): special towers at two costs, with the bots using them, the tower menu and its
+preview, a first balance and the users' first feedback (13zk–13zo), play-tested with no issues
+found (13zp). **v0.9.8** (13zu): the Lightning Tower (13zs). **v0.9.9** (13zy): each style's own
+cannon as the placement icon (13zv), the towers' own sounds (13zx), the tower menu's cost kept
+across towers, and the towers' balance closed, off by default for good (13zw). **v0.9.10** (14a): the Biggest Bertha
+Bertha (13zz). **v0.9.11** (14c): audio loaded once behind a loading screen, cached by the browser
+and played compressed (14b). **v0.9.12** (14u): Stadium and Pirates (14d, 14q), a climax for every
+style but Minimal (14g, 14i), the Laser Tower, the Frost Cannon and the Lullaby Tower (14k–14o),
+corner gaps pinged (14r), and Graphics, Motion and the menu's Options (14s, 14t). **v0.9.13**
+(14zb): Anime, Mythos and the Wild West (14w–14y), the bots' towers chosen by the host and No tower
+back (14z), and the styles' own music (14za). **v0.9.14** (14zg): the performance plan's first
+packages — hidden looks off the stage, the HUD's cheap leads, the board's layers as render groups,
+and the three dearest styles' redrawing cut (14zc–14zf). **v0.9.15** (14zj): the performance
+plan finished — Oktoberfest's bubbles and wheel drawn once (14zh), and Halloween's candles and
+Chocolate's shine on every island, the enclosure counted once in combat (14zi). **v0.9.16**
+(14zl): the desktop app's link online by Cloudflare's tunnel, the firewall reported, and a splash
+while the portable app unpacks (14zk). **v0.9.17** (14zp): the styles' own music the player's
+choice (14zn), and the performance plan's leftovers (14zo). **v0.9.18** (14zu): How to play in sections
+(14zq) and the UI polish, in the match, the menu and the lobby (14zr–14zt). **v0.9.19** (15b): the
+menus' new look (14zv–14zz) and a crash on a resize during a wipe fixed (15a). **v0.9.20**
+(15e): a tournament's bots keep their towers (15d) and the lobby after the user's look (15c). **v0.9.21** (15g): the lobby,
+the tower menu and the new tournament keep one size; rounds and lives left to the config (15f). **v0.9.22** (15i): the online link's
+steps shown, and the link found 30 s sooner (15h). **v0.9.23** (15l): the menus reviewed (15j)
+and the end screen in their look (15k). **v0.9.24** (15n): the demo behind the menu, and a leak of
+every match's stage fixed (15m). **v0.9.25** (15o): the demo without its score bar. **v0.9.26**
+(15s): the Subwoofer, every tower evened out, and the towers' emblems by the cursor. **v0.9.27**
+(15u): Show the board pulled out to the whole map (15t). **v0.9.28** (15w): the Frost Cannon's
+and the Subwoofer's own signs on the cursor (15v). **v0.9.29** (15y): walls and the piece in
+hand readable in every look (15x). **v0.9.30** (15za): Hessian, a third language (15z). **v0.9.31** (15zg): the polish of item 7,
+its five packages (15zb–15zf). **v0.9.32** (15zk): the game renamed Bollfort (15zh), and item 8's first
+packages: no recordings in packaged builds (15zi), the host's Remove and Find a game (15zj).
+
+Tournament mode is finished: its play-testing round, T8, closed with everything working
+(ARCHIVE 13m). The bots' planning is off the page's thread in local matches, measured and felt (ARCHIVE
+13k), every style's terrain is drawn in strips of rows (ARCHIVE 13n), and a wipe renders each
+look only on its side of the line, by the scissor, so wipes between two heavy looks cost about
+what the rest of play does (ARCHIVE 13o). Bots miss as people do, tuned so the good tester
+plays at Level 5–6 in combat (ARCHIVE 13r), and bots that hold ground as people do, the old
+item 1, are done (ARCHIVE 13zj). The bot learning work closed after a first learned
+fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14; ARCHIVE
+13zg). French is not to be done
+(the user's decision, 2026-10-06). Still open:
+
+2. **Special towers — done** (the user's idea, 2026-10-11): each player may bring one special tower,
+   bought in the cannon phase for two or three cannons — Big Bertha, Architect, the Drone Tower
+   (in the Rapid Cannon's place since 2026-11-20, ARCHIVE 16r),
+   the Lightning Tower (ARCHIVE 13zs), the Biggest Bertha (13zz), the Laser Tower (14k), the Frost Cannon (14l) and the Lullaby Tower (14m),
+   each at both costs — chosen in the tower menu, with an on/off switch among the match settings
+   (off by default, for good: a wacky addition, not the base game — the user's, ARCHIVE 13zw).
+   Built, in How to play (ARCHIVE 13zr), and play-tested by the users with no issues found (13zp);
+   the balance closed, its remaining soaks dropped and the bots' buying rule kept (13zw). The next
+   tower was the user's Laser Tower (2026-10-21, ARCHIVE 14k), built, balanced at Level 5 and
+   played by the user; then the Frost Cannon (ARCHIVE 14l), a risky one on purpose, built and
+   balanced at Level 5; and the Lullaby Tower (ARCHIVE 14m), reworked as an area of effect and
+   balanced at Level 5 — both played by the user, working (2026-10-23, ARCHIVE 14n). The ninth and
+   last, the user's **Subwoofer** (2026-10-30, SPECIAL_TOWERS.md §2.9), a wave 2 or 3 walls wide
+   aimed as the Laser is, is built (ARCHIVE 15p), and every tower evened out against the others at
+   its cost, 44–56% (ARCHIVE 15q, SPECIAL_TOWERS.md §5 BS), and play-tested by the user, great, the
+   emblems by the cursor too (ARCHIVE 15t). Nothing open: the team soaks are dropped (the user's,
+   2026-10-30, ARCHIVE 15u), as is the test without the cap of three (ARCHIVE 14zm).
+   Their own sounds are in (TS, ARCHIVE 13zx). The design
+   and these packages are in
+   [`SPECIAL_TOWERS.md`](./SPECIAL_TOWERS.md).
+
+3. **UI polish** (agreed 2026-10-28, from a review of the screens): display, menus and lobby
+   only — no sim, ruleset or protocol change; mouse only; anything timed a pure function with
+   tests. Declined in the same review: a harder or easier rematch on the end screen, personal
+   records, a text size setting, and filling the lobby's empty half beside few seats. Three
+   packages, in any order:
+   - **UP1 — In the match — done** (ARCHIVE 14zr): "You are here" placed clear of every castle while choosing one;
+     the pause menu's settings in a column as the menu's Options lays them out, not one long
+     row; "Opening" in place of "round 0 / 10" while castles are chosen and the first cannons
+     placed; the corner's Sound and Pause buttons, the round label and "Watching" readable;
+     the viewer's own row marked in the end screen's table; and a local match paused as its
+     window loses focus — after measuring what a hidden page does to a local match now. Never online, where a pause stops everyone.
+   - **UP2 — The menu — done** (ARCHIVE 14zs): Single match the first and largest button, the tournaments below;
+     the Public / Private switch showing both states, the chosen one lit; a fullscreen button
+     beside Sound, in the browser and the desktop app.
+   - **UP3 — The lobby — done** (ARCHIVE 14zt): the last table remembered, local and a hosted room alike — seats,
+     teams, bot levels, rounds, lives — never the map, which stays new; and a short hover text
+     for Teams, Rounds, Lives and Special towers, as the level pips have.
+
+4. **The menus' new look — done** (agreed and built 2026-10-28, ARCHIVE 14zv–14zz, from a mockup
+   the user approved, served by the dev server until the work was done and then removed): a neutral, modern base with
+   elements of the game's looks. The user's decisions: the layout as the mockup has it, "a
+   vast improvement"; Inter for text and Rubik for headings, bundled (SIL Open Font License);
+   the style elements at **Medium** — a style's accent, its panels' edge and shadow and its
+   lettering for headings and the main button, from its HUD skin — since Full, the skin's
+   panels, ink and lettering throughout, had readability issues in many styles and changed
+   too much from window to window; and **every new window in the next look**, the build look
+   and the combat look in turn, Random drawn from the favourites as the game draws them, none
+   again until all have been shown (`LookRotation`) — to be tested for distraction in play.
+   A panel opened over a window (Options, How to play, the Credits, the look gallery) keeps that
+   window's look; in a match the pause menu, How to play from it and the end screen take the
+   new base at Medium in the match's look on screen, in place of the HUD skin's full dress.
+   Packages, in order:
+   - **MS1 — Foundations — done** (ARCHIVE 14zv): the fonts, their licence named in the Credits and the README; the
+     panel, the button tiers, icons and our own hover texts in `style.css`; applied to the
+     menu, Options, How to play and the Credits.
+   - **MS2 — Controls — done** (ARCHIVE 14zw): button rows, steppers and switches in place of every `<select>` with
+     a few choices — the lobby, Options, the pause menu, the tournament's setup.
+   - **MS3 — Layouts and motion — done** (ARCHIVE 14zx): the menu in two columns with the looks as cards, the lobby's
+     seat cards, the tournament screens in the same panels, windows fading between each other
+     (off under Reduced motion).
+   - **MS4 — The look in the menus — done** (ARCHIVE 14zy, 14zz): Medium per window by the
+     rotation, the in-match panels at Medium, and the look's corner piece in the screen's
+     corner. A new look at every window is fine, as it is (the user's, 2026-10-28).
+
+5. **The menus reviewed — done** (2026-10-28, ARCHIVE 15j): a review of every menu window from
+   screenshots, its changes approved or answered by the user and built — every room public,
+   the looks as cards to click, one settings column for Options and the pause menu with a
+   speaker on each volume, Sit here in the lobby, no seed and no level pips, the Credits folded,
+   and small motions; tested and approved by the user. **The end screen** reviewed and built
+   after it (ARCHIVE 15k), every suggestion approved by the user, the result approved from screenshots.
+   Open: the online-only states (the open games listed, a room's code) with the real server,
+   and a tournament match's end and a person's Rematch, which a scripted match could not reach.
+
+6. **The demo** (the user's design, 2026-10-29, ARCHIVE 15m): bots playing behind the menu after
+   30 s idle or from the corner's Demo button, endlessly, until a left click or Esc. Built and
+   checked in a scripted browser, its memory over an endless run measured. Tried by the user:
+   the fades and caption good; the score bar taken out (2026-10-29), so it reads as a
+   screensaver rather than a game keeping score. Nothing open.
+
+7. **Polish before the first feature-ready version** (from a review of 2026-11-01, triaged with
+   the user the same day). Declined in the triage: loading the styles' music after the menu (all
+   files are waited for, as in 14b), lowering the music under big moments, new sounds for now
+   (the Architect's sweep, the overtime, a breach), a harder shake for heavy hits, a colour-blind
+   palette for now, a wheel direction setting, and guidance in a first match. Five packages, in
+   this order, each a session:
+   - **PR1 — The server's robustness — done** (ARCHIVE 15zb): a heartbeat that terminates a connection silent for
+     about 10 s, so a half-open socket (Wi-Fi dropped, a laptop asleep) reaches the bot takeover
+     in seconds rather than when TCP gives up (`server.ts`, `room.ts`); `maxPayload` on the
+     `WebSocketServer` (now `ws`'s 100 MiB, read whole before the size check); recordings written
+     by an async stream rather than `appendFileSync` on the tick path, with a cap on a file's and
+     the folder's size; and `immutable` caching for the build's hashed `/assets/`, everything else
+     `no-cache` as now. Server only, no protocol change.
+   - **PR2 — The connection in the match — done** (ARCHIVE 15zc): a closed socket shown ("Connection lost —
+     reconnecting…", the badge red) where now the board freezes under "Online · 30 ms"; the page
+     rejoins by itself with its seat's token, which the server already honours (`room.ts` `join`)
+     but the client uses only after a reload; "Out of sync" recovered the same way, by rejoining
+     for a fresh snapshot (no protocol change, unless rejoining over a live socket proves
+     awkward); and a seat away or played by a bot marked on its score row (`SeatSchema.connected`,
+     shown now only in the lobby). New texts in all three languages. Best done just before the
+     online session, which can then check it.
+   - **PR3 — Shots heard where they land — done** (ARCHIVE 15zd), heard and approved by the user: every shot and impact panned by its x across the
+     board (a `StereoPannerNode` per voice), and a small pitch variation (about ±4%) to try, kept
+     only if it sounds right; every shot at one volume, the player's and the rivals' alike.
+   - **PR4 — Feedback in the match — done** (ARCHIVE 15ze), approved by the user: the invalid ghost's wobble, now in seven styles (Pirates,
+     Anime, Wild West, Stadium, Mythos, Cartoon, Noir), moved into the shared `GhostMotion` for
+     all 24, pixel-rounded in Pixel; a life lost marked on its pip and the timer's last seconds
+     given a pop (Reduced motion off); the life-lost banner saying why ("No castle sealed") and
+     the leak marked briefly at the round's end; the hover texts 13 px, flipped below at the top
+     edge and shown on `:focus-visible` too.
+   - **PR5 — The styles loaded when needed — done** (ARCHIVE 15zf): the client is one 1.58 MB file (468 KB gzipped)
+     because `render/scene.ts` imports all 24 styles; `createTheme` made async over a registry of
+     dynamic imports, each style fetched before its look is primed (`Scene.prime`, the warm-up,
+     the gallery, the tower preview, the icon sheet, the demo). The largest change and the least
+     felt on the desktop app, so last; measure the start before and after.
+
+8. **Steam — decided** (2026-11-02, the user's): Bollfort on Steam as a free game after item 5,
+   the whole game and every style from the start, no DLC (2026-11-03, the user's; a small paid
+   DLC of new things perhaps later, if it is received well, not planned). Lobbies of three types —
+   Public, Friends, Invite only — with the host's app still the server over Steam's peer-to-peer
+   channel; one games browser with filters in every build; the host's kick; no recordings in
+   packaged builds; native controller support for the Steam Deck; and a new name, since another
+   BOLLWERK is planned for 2027 and the word is a live mark in games' classes: **Bollfort**,
+   everywhere (2026-11-03, STEAM.md §9.1). The decisions and the packages are in
+   [`STEAM.md`](./STEAM.md): N, R, K and B done (ARCHIVE 15zh–15zj), T and C (15zl, 15zm), and
+   S4's material that needs no account — art, trailer, texts, loops, icon (15zn, 15zo,
+   [`STORE_PAGE.md`](./STORE_PAGE.md)). S1, the spike, done with the Steam bench (ARCHIVE 15zq); no fork; S2, the Steam build
+   (ARCHIVE 15zr). S3, Steam lobbies, built and passing the bench (ARCHIVE 15zs). S3's checks by hand
+   run (ARCHIVE 15zw), three findings fixed. The fixes approved on Windows and on the bench: S3
+   done. Open: the rest of S4, and S5. A supporter pack of five styles, a paid DLC for later, is
+   designed (STEAM.md §6.1), not planned: the trademark and tax questions come first. Its seam is
+   built (SP1, ARCHIVE 16g, 2026-11-14): new styles can be prepared in the private package
+   `supporter/` and kept out of every public build, free game or pack decided later; the package's
+   own files served (ARCHIVE 16h), and the first style designed, sketched and built in it, its design
+   and record kept there (`supporter/docs/`); next, the users' play of it, then the next style (SP4). **Steam
+   achievements** (2026-11-12, the user's, while Valve answers): 35, and a 36th for the Fortified
+   Tower (2026-11-22), named and their thresholds
+   from the recordings (ARCHIVE 15zz), and packages AC1–AC5 in
+   [`STEAM_ACHIEVEMENTS.md`](./STEAM_ACHIEVEMENTS.md); AC1, AC2, AC4 and AC3 done (ARCHIVE 16a–16c, AC3
+   tried on 480), AC5 waiting for the App ID. AC6 (2026-12-02, ARCHIVE 16zr): the campaign's
+   thirteen and eighteen of versus play's counting in either mode, 50 in all.
+
+9. **The dearest styles made cheaper** (agreed 2026-11-21, from a measurement of all 34 styles,
+   ARCHIVE 16v–16w): every style holds 60 fps at eight players here, but the five dearest cost
+   4.5–6.5 ms a frame of drawing (effects and render) against Minimal's 0.8 and the Wild West's
+   2.4 — Night 5.8–6.5, Pixel 4.9–5.3, Sakura, Halloween and Chocolate 4.4–4.7 — and Sakura
+   stutters 5–6 times in 30 s. For weaker machines (the Steam Deck) and those stutters. Each
+   package measured against the old code with `&perf=1` and a CPU profile, and looked at in close
+   crops. Packages, in this order (the user's):
+   - **PF1 — The readout's own cost — done** (ARCHIVE 16w): its walk of the whole stage each
+     frame, 1.1 ms of Night's, replaced by drawings gathered as they change; 0.07 ms now.
+   - **PF2 — Night and Pixel — done** (ARCHIVE 16w): six pooled layers no longer emptied and
+     refilled (`SteadyChildren`), Night 5.8–6.5 → 4.9–5.1 ms a frame, Pixel 4.9–5.3 → 4.3–5.1.
+     The rest dropped as not worth the effort for now (the user's, 2026-11-21): the water's
+     eight frames drawn whole, to end its texture swapped on every water tile every 140 ms, and
+     the surf by phase groups, which a parent's opacity changing each child in Pixi defeats.
+   - **PF3 — Later: the walls drawn again at a hit**: an island's walls whole, 26 000–42 000
+     vertices in Sakura (render 12 ms at the 99th percentile), 11 000–15 000 in Halloween,
+     10 000 in Chocolate. First an island's walls in a few parts (`IslandParts`), so a hit
+     draws one; blocks stamped by their neighbours only if that is not enough.
+   - **PF4 — Later, each switched off and measured first**: Chocolate's fall and shine and
+     Halloween's flowing terrain, drawn every frame, as stamps.
+   - **PF5 — A banner's first layout, in a match — closed: measured, not worth it**
+     (2026-11-23): found in the style preview (ARCHIVE 16y), where a banner's first layout took
+     70 ms in Minimal. Measured in a watched match in headless Chrome with the GPU on, frames and
+     Chrome's long-animation-frame reports around every banner, 75 s a run: with fixed looks —
+     the default Minimal and Pixel, Minimal alone, Electric and Cyberpunk — **no banner costs
+     anything**, the same skin swapped every phase included. Under **Random looks** a look's
+     first banner holds the frame 35–160 ms (Anime's card the worst), three to five times a
+     match, all of it forced style and layout in the frame callback (`placeAnnouncement`'s
+     `offsetHeight`). It is not the banner's own layout: every style's banner laid out unseen in
+     advance, the plan's remedy, left 122–166 ms a run against 143–290 without (noisy, as each
+     run draws other looks), Wild West, Mythology and Noir still 35–93 ms. Nor the fonts: every
+     declared font loaded ahead changed nothing (248–318 against 197–329). The cost is the page
+     restyled the first time a look's HUD skin goes on (`Hud.useSkin`, as its banner starts),
+     paid once a look. A remedy would be to warm each skin unseen in `Scene.prime`'s pause,
+     which its selectors on `body` make awkward; closed by the user (2026-11-23), to be reopened only
+     if players of Random looks notice it.
+
+10. **A professional finish — done** (agreed 2026-11-22, from a review of screenshots of the menu, the
+    lobby, the loading screen, a match at two and eight players and the end screen, while Valve
+    answers): what makes the game read as a web page rather than a game, and what makes it feel
+    alive. Display and the desktop app only — no sim, ruleset or protocol change; mouse only.
+    Left out as declined before: personal records, a text size, the lobby's empty half, island
+    hover cards, tips while loading, emotes, a next-piece preview, music ducking, new sounds, a
+    harder shake, guidance in a first match. Packages, in this order (the user's):
+    - **GL1 — The "real game" pass — built** (ARCHIVE 16za), for the user to try: the menu without text fields — the name asked once, on a
+      first visit, in a small window before the menu, and changed after in Options (the user's,
+      2026-11-22; never under Steam, whose name it is), and Join by code moved into Find a game —
+      so the menu is one column of ways in: Single match, Find a game, the tournaments, How to
+      play and Options, Quit; the Credits out from under the title into a footer of the panel with
+      the build's version (`v0.11.2`, or the commit between releases), which testers can quote;
+      the browser's tells taken away — text selected or pictures dragged in the menus, the
+      browser's own right-click menu, spellcheck under the name, and in the desktop app the zoom by
+      Ctrl and the wheel or keys and the menu bar that Alt shows (packaged only), and the window's
+      size and place remembered; in a match, the corner's Sound, Full screen and Pause as icons in
+      the HUD's skin, faint until the pointer or a controller's focus is on them; and at the end,
+      the HUD's bar faded out behind the end screen, where it showed "Game over" and half-covered
+      scores.
+    - **GL2 — Alive — built** (ARCHIVE 16zb), for the user to try: most of it was there already —
+      the points over each island at a resolution, the scores counting up and sliding, the end
+      screen's figures counting, its graph drawn in and "You win". New: the loading screen over the
+      game's sea with the title in the look the match opens in, faded off the board's first frame;
+      and the winner's shape and colour large by the end screen's headline.
+    - **GL3 — Measured, and dropped** (ARCHIVE 16zc, the user's, 2026-11-22): a who-plays-whom
+      card at the opening has no free moment, and the demo behind the menu, though it held its
+      frames, would keep a match and its bots running whenever the menu is open. The demo stays
+      as it is. Declined for now as well: groups or filters in the looks' gallery, and a "What's
+      new" window after an update. Item 10 is closed.
+
+11. **A PC game, not a browser game — done** (agreed 2026-11-22, the user's, from a second look after item
+    10): what still says "web page" in the first minute, and what PC players expect of a desktop
+    game. The browser and the GitHub builds stay relevant beside Steam's. Display and the desktop
+    app only — no sim, ruleset or protocol change. Packages, in this order:
+    - **PG1 — The start, and the last tells — done** (ARCHIVE 16zd), tried and approved by the user (2026-11-23): a title screen in place of the loading dialog — the
+      title large in the player's look, a thin bar under it, no corner buttons, faded into the
+      menu; the desktop windows shown only once painted (Electron's `ready-to-show`), so the Steam
+      build opens straight onto it; in the browser, where music waits for a first click, "Click
+      to start" on the title screen once loaded; scrollbars in the panels' colours rather than
+      the system's; a game's own arrow for the pointer in place of the browser's link hand; the
+      HUD's last native tooltips (`title`) as our own hover texts or gone; and the menu's corner
+      as icons like the match's, the Demo button gone (the demo still starts after 30 s idle).
+    - **PG2 — What PC players expect — done** (ARCHIVE 16ze), tried and approved by the user (2026-11-23): Windowed or Fullscreen as a row in Options' Display tab in
+      the desktop app; a crash or error window in the game's style with Copy report; and the
+      GitHub build opening the game itself rather than its server window first, hosting reached
+      from inside.
+
+12. **A tutorial — done** (agreed and built 2026-11-22, the user's; `docs/TUTORIAL.md`), for the
+    user to try, reworked the same day after their first look and on 2026-11-23 after their
+    play-through (plain words, no note interrupting a task, fewer cards, no button named, the
+    overtime at the end): reverses "guidance in a first
+    match", declined in items 7 and 10, since a free release on Steam stands or falls by the first
+    minutes. One scripted match on rails of two rounds, three to four minutes, Medieval for building
+    and Night for combat; a card above the board, its notes holding the match until Continue. The
+    stage set first; then two cannons, nine blocks broken while the rival breaks a gap and a corner
+    of yours, both closed with the pieces dealt for them, a second castle walled in, the round's
+    points as a sum, the rival losing a life; then Big Bertha, a larger barrage, a free repair and a
+    10-second clock, the rival knocked out and your win. Offered once on the first start, after the
+    name; a Tutorial button in the menu; the achievement Basic training (the 37th, to be entered in
+    Steamworks with AC5). One sim change, an optional `build.pieceScript`. Its texts in all three
+    languages checked by the user (2026-11-23): done.
+
+13. **The tournament screens polished — done** (agreed 2026-11-23, the user's, from a review of
+    screenshots of a demo tournament played through). **TS1 — built** for the user to try
+    (ARCHIVE 16zh): the league's and the bracket's windows in the menus' frame, the road and the
+    stakes above both tabs, the last match as a card, the table tightened with its moves, the
+    knockout in figures, the bracket's teams in its boxes and a champion's box, the summary's
+    tournament line, the resume list's progress and dates, the setup's explanations, the title
+    "Bastion Cup". The lobby still opens on the Match tab (the user's). Open, as packages of their
+    own to be looked at after it:
+    - **TS2 and TS3 — the setup's preview and presets — dropped** (the user's, 2026-11-23): not
+      needed.
+    - **TS4 — the winner's ceremony — built** (ARCHIVE 16zi), for the user to look at.
+    - **TS5 — a team's colour or emblem — not for now** (the user's, 2026-11-23: it adds little).
+      Outlined then: a shield of colour and emblem for every team, the host's chosen at the setup
+      and the rest dealt from the seed, in the menus only; an optional settings field, so no new
+      save version, but a protocol bump.
+    - **Not to be built: a trophy cabinet** of the cups won (the user's, 2026-11-23): a cup won
+      is shown once, at the tournament's end, and its save goes with it.
+
+14. **Campaign mode — being built** (the user's, 2026-11-25; `docs/CAMPAIGN.md`): one to three
+    people against an enemy fleet — raiders, transports landing grunts, frost ships leaving ice —
+    over six levels on generated maps shared in co-op, four difficulty settings, progress saved
+    between levels, co-op online through rooms, no bots in its seats. A mode of its own: nothing
+    of it reaches versus play or tournaments. Its work packages CA1–CA15 are in CAMPAIGN.md §16,
+    with what each built.
+
+    **Done**: CA1–CA11 and CA15 — the levels, the fleet, grunts and ice, the campaign's screens and
+    saves, co-op in rooms (protocol 39), every style's ships and grunts; the second playtest's
+    changes (2026-11-26, protocol 40: grunts strike once a battle and take unheld castles,
+    continues replay a lost level with more firepower, a co-op team fails together). On
+    2026-11-27: CA12's tools (the campaign's statistics and level table, bots playing levels and
+    whole campaigns headless, the first sweep), a person away from a co-op level played at once, a
+    level's own end screen, and How to play's Campaign tab (CA13's first part).
+
+    **Open**, in order:
+
+    1. **The users' online co-op session** — played 2026-12-05 (five levels, recorded in
+       `~/.config/Bollfort/recordings` by the desktop app run from the repository); its feedback
+       built (ARCHIVE 17f, and its second round 17g, the grunts' ring to be judged in play). Left: Back to the room under Steam tried on the bench (STEAM.md §3.4),
+       and the campaign sweep again with the ships' new aim (CAMPAIGN §5.5).
+    2. **CA12, the tuning**: the bots' misses at ships fitted to the user's sessions (done
+       2026-11-30: Level 6 hits about 53 % as they did; CAMPAIGN.md CA12's aim), the co-op
+       scaling (the fleet ×2 for a pair, grunts ×2; to be swept again after the next
+       adjustments, then three players), then the difficulties'
+       levers against the user's targets (CAMPAIGN.md §16) — never on bots alone. Level 2's round
+       limit (one try in eight runs out) to be looked at with them.
+    3. **The grunts' strength** (the user's, 2026-11-25), judged again in play after the second
+       playtest's changes: `grunts.allowance`, the difficulties' `gruntFactor`, `grunts.timing`,
+       `threat.perGrunt`, the transports in the pools.
+    4. **CA13's rest**: no new sound cues (dropped, the user's, 2026-12-04). The campaign's
+       achievements are built (2026-12-02, STEAM_ACHIEVEMENTS.md AC6, ARCHIVE
+       16zr); their thresholds to be checked against the users' first recorded campaign levels
+       (`--replay recordings/ --achievements`).
+    5. **Co-op's colours** (CA10–CA11): walls, ground and castles drawn in the first player's
+       colour, since every style colours them by island and the island is the team's; a design
+       question for the user first (a team colour, or each castle its holder's).
+    6. **Upgrades in place of firepower** (the user's, 2026-11-28; CAMPAIGN.md §9–§10, §16's plan):
+       continues only replay a level (Easy unlimited, Normal 2, Veteran 1, Legend none); each player
+       chooses one of two upgrades after the 1st, 3rd and 5th level on Easy, the 2nd and 4th on
+       Normal and Veteran, the 3rd on Legend, the offers rotating through the four upgrades. **CA16** the three stat upgrades, built and set by a bot sweep (40 % faster
+       shots, a first hit counting two, two cannons more at the opening and one at every later
+       placement); left: the users' play, the sweep again once the bots' misses are fitted, Easy's
+       pools made easier; **CA17** the special towers as an upgrade card, eight of them (no
+       Frost, no Lullaby), built and set by bot sweeps (2026-11-29); left: the users' play, a
+       drone's missile drawn following its ship. CA14's fronts are dropped. **CA18**, candidate
+       upgrades (the user's, 2026-11-30; CAMPAIGN.md §10.1), built and measured 2026-12-01: Sea
+       mines (a missed shell stays as a mine for the level) and the Icebreaker (pieces on ice)
+       kept and offered, the offer grown to three cards, Legend's always holding the Special tower;
+       the Crow's nest dropped, its ships' health pips kept for everyone; Crushing walls on grunts
+       and the Repair kit dropped. The mines are drawn as each style's own cannonball at rest,
+       shrunk and bobbing. The towers (+15.2 on average, re-measured) stand above the stat upgrades
+       (+6 to +10), accepted for now. Left: the users' play.
+    7. The open questions of CAMPAIGN.md §17, settled in play.
+    8. **The campaign's training — done** (the user's, 2026-12-02; `docs/CAMPAIGN_TUTORIAL.md`,
+       ARCHIVE 16zq; approved with its texts the same day): a scripted solo level of
+       two rounds teaching what the campaign adds — three ships whose shots break and freeze your
+       wall, both gaps closed in one build phase, soldiers walled in inside an old wall beside others
+       left at a castle with no wall, that castle's fall watched close, the rest beaten with guns —
+       offered on the first click of New campaign and from a Training button beside How to play on
+       its screen. Built on a fleet script in the level's ruleset (`campaign.script`), absent from
+       every real level.
+
+15. **Flourishes — done** (agreed 2026-12-01, the user's, from a survey of what already animates): new
+    animations in a match and the menus, for a more professional finish. Display only — no sim,
+    ruleset or protocol change. **Every new one is off at Graphics Low and under Reduced motion;
+    the existing effects are the core and stay at every level** (the user's). One check,
+    `flourishes()` in `graphics.ts`, cached as `motionReduced()` is. Each drawn once in a shared
+    layer in the style's colours, never once per style, and checked with `&perf=1` at eight
+    players. Declined (the user's): a slow replay of the deciding shot (there rarely is one), an
+    impact punch of zoom and flash on heavy hits (no more shake or zoom in combat: it must stay
+    clear), and the screen's edges pulsing in a build phase's last seconds (too much). Packages:
+    - **AN1 — In a match — built** (ARCHIVE 16zk), for the user to try: the points and guns a resolution banks flying from the island into
+      the HUD's score and the cannon count; a ring and the crown's pop when the person's own
+      castle seals; a cannon dropped in from above, its shadow growing, squashed as it lands (the
+      special towers heavier, a ring and their badge stamped on, ARCHIVE 16zn); and
+      an elimination as a moment — the island's guns going up one after another, the island
+      greying, smoke rising.
+    - **AN2 — The menus — built** (ARCHIVE 16zl), for the user to try: the next screen sliding in from the side of the button that opened it,
+      the menu's buttons arriving one after another on first showing; the primary button's light
+      sweeping on hover and a kick when pressed; the backdrop livelier at no cost, in CSS only — a
+      ship crossing now and then, flashes of guns far off on the horizon, gulls (the demo behind
+      the menu stays declined, 16zc).
+    - **AN3 — The lobby and the campaign's screens — built** (ARCHIVE 16zm); the countdown as a match starts dropped (the user's, 2026-12-01): the map's islands rising from the sea one by
+      one as the player count changes, a seat taken stamped;
+      the upgrade cards dealt and turned, a shine over the one chosen, a ship sailing the route to
+      the next level, a level cleared with a fanfare — after checking what those screens do already.
+
+16. **Skipping the cannons left — kept** (the user's, 2026-12-02; kept 2026-12-09, ARCHIVE 17h):
+    after `cannons.skipAfterMisses` refused cannon clicks in a row (5, in
+    `config/ruleset.default.json`; null switches it off, the schema's default so old recordings
+    replay), a person's cannon phase ends and the cannons left are lost, so ground is not filled
+    with guns only because they were earned — mostly for the campaign. A placement starts the run
+    afresh. The client counts the refusals, which never reach the match, and sends
+    `skip_cannons` (protocol 48) at the last; the match refuses it while the switch is null. A
+    pip a refusal under the gun icons by the cursor shows the run. Bots of Level 5 and up skip
+    too, every mode (`ai.cannonSkip`, ARCHIVE 17h): from eight guns firing rather than stand one
+    beside a pinned wall, and once their guns could fire more than they have clicks for, wherever
+    no spot is three tiles clear. Open: the feature is nowhere introduced or explained to players
+    yet (How to play, the tutorial).
+
+17. **Mutators — built, M1–M4** (the users' play of them next) (the user's, 2026-12-02; `docs/MUTATORS.md`): optional rule
+    variations for versus, chosen at the table, any combination but Easy patching with Purist.
+    Thirteen in three stages: eight that are only ruleset values (Sudden death, Rush hour, Loose
+    cannons, Sloppy masonry, Arsenal, Easy patching, Purist, Sprint) with the frame, then Golden
+    round, Earthquake and Stiff pieces, then Ice age (the campaign's ice) and Crazy tiles; Grunts
+    after, with a design pass of its own. Special towers keep their own switch.
+
+18. **Battle royale — built, the users' play next** (the user's, 2026-12-05; `docs/BATTLE_ROYALE.md`,
+    approved; built 2026-12-06 to 2026-12-09; experimental, in the menu by `royale.menuButton` for
+    the users' play since 2026-12-07, whether the next release keeps it to be decided then): 16 and
+    more players free for all, offline against bots too; Sudden Death plus a cut of the lowest
+    points every round until one is left; the battle on battlefields of up to eight put together
+    each round from the players' islands, the build and cannon phases on one's own island alone;
+    special towers in, mutators out. **Built**: the game (BR1–BR7), Duos (BRT1–BRT3), the
+    standings between build and cannon phase (BRL1–BRL3), the room handed over as its host goes
+    out in the Steam build and the battle royale over Steam (BRH1–BRH4, BRS, BRH5's bench), the end
+    (§12); after the review of 2026-12-09, guests coming back outside Steam, How to play's tab, and
+    a game on a player's own machine held to what its cores carry, a Steam Deck to 32 (§6.3).
+    **Open**: the users' play — BR8, Duos (BRT4), the leaderboard's timings (BRL4), the hand-over's
+    session (BRH5); the rest in BATTLE_ROYALE §13,
+    achievements among it, later (the user's). A crash, or a host quitting while still in, still
+    ends the game (accepted, §11.2).
+    Open for later, with budget: a dedicated server running the matches, or at least the battle
+    royales — the server already runs on its own (the image, `npm start`); a battle royale's bots
+    make its processor the cost. Whether the Steam build can reach such a server is unverified.
+
+### `CLAUDE.md`'s Status and release notes as they stood before the trim
+
+The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
+at protocol 65 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
+taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59, a page's ready for its battle 60, a battle royale's spectating 61, its duos 62, their bot partners 63, the standings' hold and release 64, the battle royale's hand-over 65) — a test session
+needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
+were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
+history was rewritten without AI attribution lines before v0.10.0, the old hashes in
+`recordings/commit-map.txt`. **What is built, and how each decision was reached, is in
+`docs/ARCHIVE.md`** — read its entry before reworking anything below. In brief:
+
+- **The game** (ARCHIVE 10u–12zk): its rules, online rooms, Find a game, pause, recordings, team
+  matches, bots of levels 1–10 with personalities, tournaments (`packages/tournament`, ARCHIVE
+  12ze–12zr), a demo behind the menu (15m, never recorded), a tutorial on rails (PLAN §11 item 12,
+  `docs/TUTORIAL.md`, approved by the user 2026-11-23), How to play (14zq), the end screen
+  (15k), achievements' detector (16a), the island zoom (16j: the player's own island fitted to the
+  screen in the build and cannon phases, by a magnifier on its corner or a pad's RB; a setting
+  Off / Start out / Start in, applied as each build phase opens; never in combat; the wheel may
+  zoom instead, a setting).
+- **Bots** (ARCHIVE 12x–13zi, 16d): build phases played out in advance (13zf), misses as people
+  miss (13r), people's building pace (13v), the cannons left given up from Level 5 (17h). Thomas plays at about Level 6, Mausica at 2–3 — the
+  yardstick bots are tuned against. The learning work is closed (13zg).
+- **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
+  without a very good reason**; `npm run soak` reruns it.
+- **Special towers** (ARCHIVE 13zk–15u, `docs/SPECIAL_TOWERS.md`): ten, **off by default for
+  good** — a wacky addition, not the base game. The Drone Tower, firing by itself near its owner's
+  last shot, replaced the Rapid Cannon (16r, 2026-11-20); the Rapid's rules stay for old
+  recordings, never offered (`RETIRED_KINDS`). The Fortified Tower, wall no shot clears that
+  fires, was tried and kept as the tenth (16z, 2026-11-22). A new tower is balanced at Level 5
+  only, its variants against each other and against no tower (the user's).
+- **The looks** (ARCHIVE 11zy–14y, 16g): 24 styles, each with its own corner piece, climax,
+  banner, HUD skin, title, finish, cannon icon and (all but Minimal, Medieval, Night) music
+  (14za); every style in one registry (`client/src/styles/registry.ts`), the Wild West the model
+  of a self-contained one. 58–60 fps at eight players on an integrated GPU (12n) is the bar.
+- **Languages**: English, German and Hessian (`hes`, the user's joke after Badesalz, its
+  disclaimer German; ARCHIVE 15z). A text is a key until shown (`t` in `client/src/i18n.ts`); a
+  new text goes into every locale file, or `locale.test.ts` fails.
+- **Releases and networking**: the desktop app (ARCHIVE 11zp–11zt); UPnP (12j) and a Cloudflare
+  quick tunnel (14zk) as switches in the desktop app, never in the image; Docker deployment
+  verified by CI only, since there is no Docker here.
+- **The supporter styles** (ARCHIVE 16g, 16h; STEAM.md §6.1): new styles kept out of every public
+  build in the private repository `Thomarius/bollfort-supporter`, checked out as `supporter/`
+  (git-ignored; not under `packages/`, every folder of which is a workspace). The public stub
+  `styles/supporter.ts` is answered by `client/supporterPlugin.ts` on the dev server and in
+  tests when the package is there, in a production build only with `BOLLFORT_SUPPORTER=1`, and
+  the styles are shown only with `?supporter=1`; `supporter/assets/` is served at the public
+  URLs, and `?supporter=1&page=NAME` opens a page of the package's. Each style's design and record
+  are in `supporter/docs/`, never in this repository. Free game or paid pack is decided later.
+
+**Next** — PLAN §11, towards a first feature-ready version:
+
+- **The users' play of the first supporter style** (2026-11-14), then the next styles (SP4).
+- **Campaign mode** (PLAN §11 item 14; `docs/CAMPAIGN.md`, approved 2026-11-25): one to three
+  people against an enemy fleet over six levels, co-op online, saved between levels; being built,
+  CA1–CA11 and CA15 done (a solo level on its own generated map against ships that sail,
+  fire and sink, grunts that land and smash, frost ships' ice, a level cleared by the fleet's
+  threat or its round limit; a campaign of levels with its screens and saves, the menu's Campaign
+  button behind `campaign.menuButton`; the first playtest's fixes; Medieval's and Night's fleet, the threat gauge, the callouts;
+  co-op in campaign rooms, protocol 39, CA10 and CA11 built together; the second playtest's
+  changes: grunts striking once a battle and taking unheld castles, continues that replay a lost
+  level in place of lives, a co-op team failing together; every style's own
+  ships and grunts, firing its own cannonballs, the supporter styles' in their package; CA12's
+  tools: the campaign's statistics, and bots playing levels and whole campaigns headless, solo,
+  `FleetAim` their aim; a person away from a co-op level played at once, a level's own end screen,
+  How to play's Campaign tab); **upgrades in place of firepower** (2026-11-28, CAMPAIGN §9–§10:
+  continues only replay; each player chooses one of two upgrades after certain levels; CA16 the
+  stat upgrades built and set by bot sweeps; CA17 eight special towers as an upgrade card, built
+  and set by bot sweeps, the Lullaby dropped; CA18 Sea mines and the Icebreaker
+  added, three cards an offer, the ships' health pips for everyone, CAMPAIGN §10.1); **the campaign's
+  training** (2026-12-02, `docs/CAMPAIGN_TUTORIAL.md`, ARCHIVE 16zq, approved): a scripted solo
+  level of two rounds on the fleet script `campaign.script`, offered on New campaign's first click; the users' online co-op session played (2026-12-05, its
+  feedback built, ARCHIVE 17f), its recordings to fit the bots' aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
+  hashes. Where the design lacks a number, the local reference notes it names are the fallback.
+- **Mutators** (PLAN §11 item 17; `docs/MUTATORS.md`, approved 2026-12-02): optional rule
+  variations for versus chosen at the table, each a partial ruleset in `config/mutators.default.json`
+  merged after the settings (`applySettings`), named in the ruleset's `mutators`; any combination
+  but Easy patching with Purist. All built (M1–M4: the frame, the eight values mutators, Golden
+  round, Earthquake, Stubborn pieces, Ice age, Crazy tiles with the user's shapes, Grunts landed by
+  transports at a spot drawn for every island); the users' play of them next. Special towers keep
+  their own switch.
+- **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): **built**
+  2026-12-06 to 2026-12-09, the users' play next (BR8, BRT4, BRL4, BRH5's session), what is left in
+  its §13. 16 and more players (a room takes 2 to 64), Sudden Death plus a cut each round,
+  battlefields of up to eight put together each round from the players' islands, the build and
+  cannon phases on one's own island alone. The parts: the island once and the moves between boards
+  (`sim/src/royale/`); the coordinator (`packages/royale`), saved and restored hash for hash
+  (`Royale.save`, `restore`); bots' games in the harness (`tools/headless/src/royale.ts`); one
+  planning budget for a game's bots (`royale.planning`) and a bots' worker per sixteen players,
+  threads on the server and nested Web Workers offline (`server/src/royaleBots/`); the room
+  (`server/src/royaleRoom.ts`), each page sent its own board's snapshot and commits; the client
+  (`client/src/royale/`), its boards swapped under one match screen, offline the server's own
+  rooms in a Web Worker; the lobby with an archnemesis (`?royale=menu`,
+  `?royale=1&players=16&levels=3-6` begun at once); spectating once out; the standings between
+  build and cannon phase, every board held for an animated leaderboard (§9); the winners'
+  celebration and everyone's results (§12); How to play's own tab; on a player's own machine, offline
+  or the desktop app's server, 16 to 64 players by its cores and a Steam Deck 32 (`hostPlayerLimit`,
+  §6.3), a dedicated server the config's 64. **Duos** (§8; `?royale=1&duos=1`,
+  `?royale=menu&duos=1`): teams of two, team points, whole teams cut; Solo must stay hash for hash.
+  **The host** (§11): the quit warning's Minimise and the menu's Back to the game (a guest's too
+  outside Steam, 2026-12-09); in the Steam build the room frozen, saved and handed over to the
+  highest placed person still in as the host goes out (protocol 65, `royale/handover.ts`), passed
+  on the Steam bench (STEAM.md §3.4). **Experimental**: `royale.menuButton`
+  (`config/royale.default.json`) puts it in the menu and How to play, on for the users' play since
+  2026-12-07, whether the next release keeps it to be decided then, a config test holding it so;
+  nothing of it may change versus rules or hashes.
+- **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
+  listed and a room's code with the real server, a tournament match's end and a person's Rematch.
+- **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,
+  no DLC (the user's, 2026-11-03). Done: N, R, K, B, T, C, S1–S3.6 (ARCHIVE 15zh–15zw), the store's
+  material (15zn, 15zo, `docs/STORE_PAGE.md`), and achievements AC1–AC4 (15zz–16c,
+  `docs/STEAM_ACHIEVEMENTS.md`), AC6 the campaign's (16zr: 50, either mode's where they read
+  alike). **Waiting on Valve's answer to the Steamworks registration**
+  (2026-11-11) for S4 — the fee, the App ID, the release job's Steam upload switched on (STEAM.md
+  §9.2), the store page typed in — and AC5. Until then everything runs on App ID 480:
+  `BOLLFORT_STEAM=1` builds the Steam app (`steamMain.ts`, into `release/steam/`);
+  `BOLLFORT_ACHIEVEMENTS=spacewar` tries the achievements (an `autostart=1` match never counts:
+  drive the menu); the Steam bench (STEAM.md §3.4, `tools/steambench`) plays this machine
+  against the VM `bollfort-guest` and its second account. Under Steam on Linux the app must
+  start without Chromium's sandbox.
+
+Closed for good: the bot learning work (ARCHIVE 13zg) and French (the user's decisions). Signing
+the Windows app was explained (PLAN §12) and is not pursued for now.
+
+**Declined for budget** (PLAN §12): macOS builds (Apple's paid signing) and a hosted public
+server. This is a fan project with no budget: propose nothing that costs money to run.
+
+**Working with the user**: every match they play is recorded in `recordings/`; they send
+compiled feedback, which is triaged with them before anything is built, and design
+questions are asked before coding. Commits and pushes are theirs to approve, each time.
+**Mouse, or a controller through the same actions** (their rule, amended 2026-11-02 for
+the Steam Deck, STEAM.md §8): everything is played with the two mouse buttons and the
+wheel — the right button or the wheel turns the piece — and every other action has
+something on screen to click (the island zoom its magnifier; the wheel may zoom instead of
+turning, a setting, the right button still turning); a controller only ever does what the mouse already can. No
+keyboard shortcuts; Esc for pause is the one agreed exception, beside its button.
+
+The desktop app (`packages/desktop`, ARCHIVE 11zp–11zt) is built for major versions only,
+never for every change.
+`.github/workflows/release.yml` builds the Windows portable `.exe` and the Linux `.AppImage`
+on their own systems: run it by hand from the Actions tab with a version to get the two
+files as the run's artifacts, to try first; push a tag `v1.2.3` to build them and publish
+a GitHub release of that version. Locally, `npm run build` then
+`npm run package -w @bollfort/desktop` makes the file for this machine. Both are unsigned:
+Windows warns of an unknown publisher on first start, and an AppImage must be marked
+executable. Electron's own binary, for `npm start -w @bollfort/desktop`, is fetched by
+`node node_modules/electron/install.js` when `npm install` has not; CI and the image skip
+it (`ELECTRON_SKIP_BINARY_DOWNLOAD`).

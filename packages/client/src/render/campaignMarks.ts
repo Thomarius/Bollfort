@@ -402,7 +402,7 @@ export class CampaignMarks {
  * or its mask, cuts the ships and grunts at the banner's line with the rest of the look, and each
  * changes style only as the banner passes over it. Stamped — a ship is drawn once per kind and
  * tile size, then only placed and turned — so a fleet of twenty costs no triangulation a frame
- * (CLAUDE.md, Drawing a style cheaply). A render group of its own, so its stamps coming and going
+ * (docs/RENDERING.md, Drawing a style cheaply). A render group of its own, so its stamps coming and going
  * every frame rebuild only its own short draw list, not the whole look's.
  */
 export class FleetLayer {

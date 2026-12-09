@@ -32,7 +32,7 @@ import { drawShotTarget, playerColour, tileX, tileY, type ViewTransform } from '
  *
  * Everything moves with the match's clock, not the frame's, so a paused match holds still and a
  * missile leaves from exactly where its drone was. Stamped: each pose of a drone is drawn once a
- * tile size and only placed, the smoke and shadows are discs (CLAUDE.md, drawing a style cheaply).
+ * tile size and only placed, the smoke and shadows are discs (docs/RENDERING.md, drawing a style cheaply).
  */
 
 /** One turn of a drone round its tower, in seconds of the match. */

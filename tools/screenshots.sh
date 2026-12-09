@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Screenshots of the client in fixed states, for checking layout by eye.
 #
-# Headless Chrome cannot verify anything that depends on the clock (CLAUDE.md), but it
+# Headless Chrome cannot verify anything that depends on the clock (docs/RENDERING.md), but it
 # renders in real time well enough to be *looked at*: ?autostart with &snapshot jumps to a
 # phase, &round=N to a phase deep in a match, and waiting lets the clock carry a state
 # into the moment worth seeing — an announcement is on screen for four seconds, about

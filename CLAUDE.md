@@ -14,27 +14,34 @@ disclaimer (`credits.disclaimer` in `config/locale/`) and the README's. Not in t
 desktop window, the release notes, `CREDITS.md`, anything on Steam nor new docs — write "the
 original". Nothing of the original is used — no code, graphics or sound.
 
-**Every audio file must be credited** in `config/audio.manifest.json` (`credits`, by path:
-title where known, author, licence, source, changes), or by its folder's credit — a key
-ending in `/`, which is how the sound effects, all CC0, are one line (`sfx/`). `npm run
-credits` writes `CREDITS.md` from it, and a test fails when that file is stale or any file
-is uncredited. Every sound is from OpenGameArt.org, but three music tracks and the styles' 21 from
-Pixabay (Pixabay Content License, credited to their authors as they ask). **Every npm package a
-build ships has its licence** in `THIRD_PARTY_LICENSES.md`, written by `npm run licences`
-(`tools/licences`) from what the builds actually bundle and carried beside the desktop app; a
-test fails when it is stale, so run it after adding or updating a dependency.
+**Every audio file must be credited** in `config/audio.manifest.json` (`credits`, by path, or a
+folder's key ending in `/`); `npm run credits` writes `CREDITS.md` from it, and a test fails when
+that file is stale or any file is uncredited. Sounds are from OpenGameArt.org, some music from
+Pixabay (credited to their authors as they ask). **Every npm package a build ships has its
+licence** in `THIRD_PARTY_LICENSES.md`, written by `npm run licences`; a test fails when it is
+stale, so run it after adding or updating a dependency. **Who made it** is credited in
+`config/src/credits.ts` (`GAME_AUTHOR`, `PLAY_TESTERS` by their chosen nicknames,
+`COPYRIGHT_YEAR`); a new tester goes there and into the README's first line. The code is MIT,
+© 2026 Thomas Arnold, in `LICENSE`.
 
-**Who made it** is credited in one place, `config/src/credits.ts` (`GAME_AUTHOR`, `PLAY_TESTERS`
-by the nicknames they chose, `COPYRIGHT_YEAR`), read by the in-game Credits and `CREDITS.md`; a new
-tester goes there and into the README's first line. The code is MIT, © 2026 Thomas Arnold, in
-`LICENSE`, which the desktop app carries beside it.
+## Where things are written
 
-**`docs/PLAN.md` is the design and the open work** — read it before changing rules,
-terrain or bots; a design of its own lives beside it until built, then is retired into the
-ARCHIVE — except **`docs/SPECIAL_TOWERS.md`**, finished but kept as the towers' reference (the
-user's, 2026-11-09): their rules, costs and balance, which the code cites by section. **`docs/ARCHIVE.md`** records how each decision
-was reached, with the measurements and the reverted attempts; consult it before re-trying
-something. This file is the orientation.
+- **`docs/PLAN.md`** — the design and the open work (§11). Read it before changing rules,
+  terrain or bots. A design of its own lives beside it until built, then is retired into the
+  ARCHIVE — except **`docs/SPECIAL_TOWERS.md`**, kept as the towers' reference, which the code
+  cites by section. The modes' designs: `CAMPAIGN.md`, `MUTATORS.md`, `BATTLE_ROYALE.md`,
+  `TUTORIAL.md`, `CAMPAIGN_TUTORIAL.md`; Steam: `STEAM.md`, `STEAM_ACHIEVEMENTS.md`,
+  `STORE_PAGE.md`, `TRAILER.md`.
+- **`docs/ARCHIVE.md`** — how each decision was reached, with the measurements and the reverted
+  attempts. Consult it (search it; it is long) before re-trying or reworking anything.
+- **`docs/TOOLS.md`** — every command, the client's dev query parameters (`?autostart=1`,
+  `&snapshot=`, `?campaign=`, `?royale=`, `&style=`, …), and how bots and recorded play are
+  measured. Look there before writing a tool or a test page.
+- **`docs/CLIENT.md`** — the client as built: every style, the HUD, menus, lobby, presentation.
+- **`docs/RENDERING.md`** — **read before touching a style, the renderer, the HUD, audio or the
+  client's bots driver**: the client's hard-won gotchas (Pixi's pitfalls, the style registry,
+  warming, workers) and how to draw a style cheaply (60 fps at eight players on an integrated
+  GPU is the bar; check with `&perf=1`).
 
 ## Commands
 
@@ -44,75 +51,18 @@ npm start                           # build, then serve the game at http://local
 npm run check                       # format, lint, typecheck, test — must pass before committing
 npm run credits                     # CREDITS.md, from the audio manifest's credits
 npm run licences                    # THIRD_PARTY_LICENSES.md, from what the builds bundle
-npm run texts [-- --suggestions FILE]   # every text in every language side by side, edited and saved, at http://localhost:8090; suggested edits to review (ARCHIVE 16zw)
-npm run supporter:check             # the private supporter package, where checked out (npm run check runs it)
-npx tsx tools/steamworks/src/write.ts presence   # rich presence's files for Steamworks, from config/locale/
-npx tsx tools/steamworks/src/write.ts achievements   # the achievements' entry sheet for Steamworks (assets/steam/achievements.md)
-npm run soak                        # the weekend soak again (ARCHIVE 12h), resumable; --list, --trial, --summary
-npm run build                       # client + server bundles, both needed by the image
+npm run texts                       # every text in every language side by side, at :8090
+npm run build                       # client + server bundles
 npm run dev   -w @bollfort/client   # play offline at http://localhost:5173
-npm start     -w @bollfort/server   # serves the built client at http://localhost:8080
 npm start     -w @bollfort/headless -- --matches 8 --players 3 --level 5 --stats out.csv
-npm start     -w @bollfort/headless -- --map --players 3 --seed 2   # print a map as ASCII
-npm start     -w @bollfort/headless -- --map --campaign 6 --players 1 --seed 2   # a campaign level's map
-npm start     -w @bollfort/headless -- --campaign all --difficulty normal --level 5,7 --matches 10   # whole campaigns by bots, solo (--players 2|3 a co-op team of bots, planning as one)
-npm start     -w @bollfort/headless -- --campaign 4 --level 7 --upgrades shotSpeed+firstHit --level-table l.csv   # one campaign level by bots
-npx tsx tools/headless/src/campaignSweep.ts --out soaks/x [--bots 2,4,6,8,10] [--levels 4,5,6] [--upgrades none,shotSpeed,...] [--matches 20] [--players 2]   # every level, difficulty and set of upgrades by bots, resumable; --summary, --html for the page
-npx tsx tools/headless/src/seaAim.ts recordings/<id>.jsonl ... [--bots 2,6,10 --matches 3] [--set ai.aim.fleetAccuracyAtLevel1=0.1]   # shells at the fleet: hits, misses behind or ahead, people against bots on the same levels
 npm start     -w @bollfort/headless -- --replay recordings/ --stats human.csv   # recorded human play
-npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels.csv   # campaign levels played, a row each
-npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned (with --campaign, bots' campaign levels)
-npm start     -w @bollfort/headless -- --matches 4 --level 6 --record /tmp/rec   # bot matches as recordings
-npm start     -w @bollfort/headless -- --matches 4 --mutators suddenDeath,sprint   # bot matches under mutators (docs/MUTATORS.md)
-npx tsx tools/headless/src/royale.ts --players 32 --levels 3-8 [--games 4] [--grouping avoidRepeats] [--specials on] [--check-moves] [--handover] [--out p.csv]   # battle royales by bots (docs/BATTLE_ROYALE.md); --handover saves and restores at every hold, checked against the game unbroken
-npx tsx tools/headless/src/placements.ts [/tmp/rec]   # where each piece's cells ended, people or bots
-npm start     -w @bollfort/headless -- --tournament --count 400 --league --double  # tournaments by rolls
-npx tsx tools/headless/src/shotStats.ts recordings/   # every shot: accuracy, misses, guns' tempo, range
-npx tsx tools/headless/src/shotStats.ts --bots 1,5,10 --matches 4 --players 4  # the same for bot tables
-npx tsx tools/headless/src/towerSoak.ts --out soaks/x --pairs architect3:none --levels 3,5,8  # tower balance, resumable
-npx tsx tools/headless/src/buildStats.ts recordings/ --alias You=Thomas  # castles, ground, guns firing, pieces, by round
-npx tsx tools/headless/src/botReplay.ts recordings/<id>.jsonl --watch 2 --rounds 4-7  # a local match again, live bots
 tools/screenshots.sh /tmp/shots [scene...]   # client in fixed states, against the dev server
-tools/climax.sh /tmp/climax [style...]   # every style's climax held on a campaign map, and a sheet; SUPPORTER=1, MODE=versus
-npm start     -w @bollfort/storeart -- /tmp/art [asset...]   # Steam's store art candidates and a contact sheet; `final` the chosen set
-npm run shots -w @bollfort/storeart -- /tmp/shots [shot...]   # Steam's screenshot candidates, a player's view, and a contact sheet
-npm run trailer -w @bollfort/storeart -- calibrate|record [clip...]|captions|assemble   # the trailer, rendered frame by frame at 1440p (docs/TRAILER.md; TRAILER_FILM=live films the screen); TRAILER_SHAKE=0.5 is Steam's
-TRAILER_SET=loops npm run trailer -w @bollfort/storeart -- record   # the store description's scenes (TRAILER_LANG=de for the banners')
-sh tools/storeart/loops.sh          # the store description's loops, cut from those scenes into assets/store/description/
-npm run wallpapers -w @bollfort/storeart -- /tmp/wp [design...] [--all-splits --supporter]   # desktop wallpapers, 2560x1440 (ARCHIVE 16zg)
-npm run icons -w @bollfort/storeart -- /tmp/icons [castle|ring|letter|keep|bare...]   # app icon candidates in every style, at 184 and 32 px
-npx tsx tools/storeart/src/sysreq.ts NAME [--fullscreen] [--affinity 0x5] [--round 8]   # the packaged app's memory, processor and frames, eight bots (Windows, Linux)
-npx tsx tools/steambench/src/bench.ts [join public private match lag outage reversed restart]   # multiplayer over Steam against the VM (STEAM.md 3.4)
 npm start     -w @bollfort/desktop  # the desktop app, after npm run build
-npm run package -w @bollfort/desktop # its portable file for this system, into packages/desktop/release/
 ```
 
-`npm run check` takes a few minutes, mostly bot matches. Run it in the background and
-wait rather than assuming it hung.
-
-Client dev query parameters: `?autostart=1&players=3&seed=7` (a random seed without it),
-`&snapshot=build` to jump to a phase (`&round=N` for one deep in a match, `&idle=1` to
-leave your seat undriven on the way, so you are soon knocked out), `&speed=10`,
-`&perf=1` for the frame-time readout (ARCHIVE 12n: a fixed 30 s window, Copy for the figures),
-`&bots=thread` to keep a local match's bots off their worker (ARCHIVE 13k),
-`&style=flat|pixel|night|cyberpunk|blueprint|parchment|bricks|glass|chocolate|halloween|sakura|oktoberfest|opera|office|undersea|electric|cartoon|christmas|noir|sports|pirates|anime|mythology|wildwest` for both looks (a one-look style sets only its own)
-(`&buildStyle=`, `&combatStyle=` for one), `&watch=1&level=8` to observe a bot match (`&personality=offensive` fixes every bot's),
-`?campaign=menu` a new campaign's screen (`&snapshot=game_over` plays each level out at once; `=resume` the running ones, `=board` the leaderboards), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once, `?campaignTraining=1` the campaign's training (`&campaignTrainingOffer=1` its offer again on New campaign, `docs/CAMPAIGN_TUTORIAL.md`)
-(`?tutorialOffer=1` the first start's offer of it again, `docs/TUTORIAL.md`),
-`&climax=1` every style's climax held at its height,
-`&rounds=12` for the round cap, `&mutators=suddenDeath,sprint` for mutators (`docs/MUTATORS.md`), `&specials=1` for special towers (`&tower=bertha3`, a tower at its cost, the person's),
-`&teams=2` for teams of two in seat order, `&storeArt=scene` the board alone with the title over it (`&title=`, `&titleWidth=`, `&shade=1|band`, `&split=0.5` a change of look held still; `?storeArt=logo` the title alone, transparent), `&autopilot=1` a bot plays the person's seat, shown as a person plays it (the ghost, the reticle), `&clean=1` without the corner's buttons, `&labels=0` no words on the screen but a phase banner's (`&timer=0` without the big countdown too), `&reticle=0` no aiming cursor nor towers' emblems, `&shake=0.5` the screen's shake at a strength (`0` none), `&cameraZoom=1.9&cameraOn=you|duel` the camera held close in play, `?icons=sheet` every style's cannon icon side by side, `?icons=mutators` the mutators' marks, `?icons=app&kind=castle|ring|letter|keep|bare` the app's icon candidates
-(`?icons=boards` each style's board, for checking a refactor pixel for pixel), `?gaps=preview`
-the corner gaps' ping in every style, `?shots=preview` every style's cannon and Bertha shots in flight, `?drones=preview` every style's Drone Tower drones, enlarged and on its board, parked and in orbit, `?fleet=preview` every style's campaign ships and grunts, enlarged and on its board, `&lang=de` (or `hes`) for a
-language (not saved), `?askName=1` the first visit's name window again, `?supporter=1` the supporter styles where the private package is checked out
-(not saved). `?tournament=new` and `?tournament=resume` open the tournament screens,
-`?tournament=demo&seed=N` a tournament of teams of two between matches (saved as `t-demo`), and
-`&snapshot=game_over` plays a tournament's match out at once, its result counted. `?host=8` opens
-the lobby at eight seats — a room if a server answers, a local table if not —
-`?join=CODE` joins one, `&name=Bo` sets the name, `&seed=N` the map, `&private=1` keeps
-the room unlisted (every room is public otherwise). The menu's Play, its Find a game window
-and Join reach the same lobby, which sets the map, players, teams and bot levels; the
-rounds and lives are the config's, no longer offered in a lobby or a new tournament (2026-10-28).
+The rest — campaign and battle royale harnesses, soaks, shot and build statistics, store art,
+the trailer, the Steam bench — is in `docs/TOOLS.md`. `npm run check` takes a few minutes,
+mostly bot matches: run it in the background and wait rather than assuming it hung.
 
 ## Layout
 
@@ -217,184 +167,55 @@ Full detail in PLAN.md §1. The parts that surprise people:
 
 ## Status
 
-The latest release is **v0.11.2** (2026-11-20): protocol 37, recording format 4; the code since is
-at protocol 65 (the Fortified Tower's 38, the campaign's rooms' 39, the campaign's continues and
-taken castles 40, a campaign level's fleet by its own rounds 41, a ship's rest between runs 42, each player's upgrades 43, the campaign's towers 44, a campaign seat's colour 45, a campaign fleet's waves scaled for a team 46, CA18's upgrades 47, `skip_cannons` 48, mutators 49, their mechanics 50 and 51, Grunts and fire at any island 52, a match everyone went out of decided on points 53, the mutators' hazards dealt before the build phase 54, a team member out alone 55, the pause switch 56, battle royale rooms 57, their next battlefields 58, their lobby 59, a page's ready for its battle 60, a battle royale's spectating 61, its duos 62, their bot partners 63, the standings' hold and release 64, the battle royale's hand-over 65) — a test session
-needs the server rebuilt and every page reloaded after either changes. Releases before v0.10.3
-were deleted with their tags, since their notes and menu named the original (ARCHIVE 15zx); the
-history was rewritten without AI attribution lines before v0.10.0, the old hashes in
-`recordings/commit-map.txt`. **What is built, and how each decision was reached, is in
-`docs/ARCHIVE.md`** — read its entry before reworking anything below. In brief:
+The latest release is **v0.11.2** (2026-11-20, protocol 37, recording format 4); the code since
+is at **protocol 65** — a test session needs the server rebuilt and every page reloaded after
+either changes. Releases before v0.10.3 were deleted with their tags, since they named the
+original (ARCHIVE 15zx); the history before v0.10.0 was rewritten without AI attribution lines,
+the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in brief:
 
-- **The game** (ARCHIVE 10u–12zk): its rules, online rooms, Find a game, pause, recordings, team
-  matches, bots of levels 1–10 with personalities, tournaments (`packages/tournament`, ARCHIVE
-  12ze–12zr), a demo behind the menu (15m, never recorded), a tutorial on rails (PLAN §11 item 12,
-  `docs/TUTORIAL.md`, approved by the user 2026-11-23), How to play (14zq), the end screen
-  (15k), achievements' detector (16a), the island zoom (16j: the player's own island fitted to the
-  screen in the build and cannon phases, by a magnifier on its corner or a pad's RB; a setting
-  Off / Start out / Start in, applied as each build phase opens; never in combat; the wheel may
-  zoom instead, a setting).
-- **Bots** (ARCHIVE 12x–13zi, 16d): build phases played out in advance (13zf), misses as people
-  miss (13r), people's building pace (13v), the cannons left given up from Level 5 (17h). Thomas plays at about Level 6, Mausica at 2–3 — the
-  yardstick bots are tuned against. The learning work is closed (13zg).
+- **Built and closed** (the users' decision, 2026-12-09, ARCHIVE 17i): versus matches, bots of
+  levels 1–10 with personalities, tournaments, the demo, the tutorial, the campaign (solo and
+  co-op, approved as it is, co-op's colours included), the mutators, 24 styles, three languages
+  (English, German, Hessian — the user's joke; a new text goes into every locale file or
+  `locale.test.ts` fails), the desktop app, achievements' detector. The menu is approved as it is.
+- **Special towers**: ten, **off by default for good** — a wacky addition, not the base game. A
+  new tower is balanced at Level 5 only, against its variants and no tower (the user's).
 - **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
-  without a very good reason**; `npm run soak` reruns it.
-- **Special towers** (ARCHIVE 13zk–15u, `docs/SPECIAL_TOWERS.md`): ten, **off by default for
-  good** — a wacky addition, not the base game. The Drone Tower, firing by itself near its owner's
-  last shot, replaced the Rapid Cannon (16r, 2026-11-20); the Rapid's rules stay for old
-  recordings, never offered (`RETIRED_KINDS`). The Fortified Tower, wall no shot clears that
-  fires, was tried and kept as the tenth (16z, 2026-11-22). A new tower is balanced at Level 5
-  only, its variants against each other and against no tower (the user's).
-- **The looks** (ARCHIVE 11zy–14y, 16g): 24 styles, each with its own corner piece, climax,
-  banner, HUD skin, title, finish, cannon icon and (all but Minimal, Medieval, Night) music
-  (14za); every style in one registry (`client/src/styles/registry.ts`), the Wild West the model
-  of a self-contained one. 58–60 fps at eight players on an integrated GPU (12n) is the bar.
-- **Languages**: English, German and Hessian (`hes`, the user's joke after Badesalz, its
-  disclaimer German; ARCHIVE 15z). A text is a key until shown (`t` in `client/src/i18n.ts`); a
-  new text goes into every locale file, or `locale.test.ts` fails.
-- **Releases and networking**: the desktop app (ARCHIVE 11zp–11zt); UPnP (12j) and a Cloudflare
-  quick tunnel (14zk) as switches in the desktop app, never in the image; Docker deployment
-  verified by CI only, since there is no Docker here.
-- **The supporter styles** (ARCHIVE 16g, 16h; STEAM.md §6.1): new styles kept out of every public
-  build in the private repository `Thomarius/bollfort-supporter`, checked out as `supporter/`
-  (git-ignored; not under `packages/`, every folder of which is a workspace). The public stub
-  `styles/supporter.ts` is answered by `client/supporterPlugin.ts` on the dev server and in
-  tests when the package is there, in a production build only with `BOLLFORT_SUPPORTER=1`, and
-  the styles are shown only with `?supporter=1`; `supporter/assets/` is served at the public
-  URLs, and `?supporter=1&page=NAME` opens a page of the package's. Each style's design and record
-  are in `supporter/docs/`, never in this repository. Free game or paid pack is decided later.
+  without a very good reason**; `npm run soak` reruns it. Thomas plays at about bot Level 6,
+  Mausica at 2–3 — the yardstick bots are tuned against.
+- **Battle royale** (`docs/BATTLE_ROYALE.md`): built, solo tested; **kept out of the next
+  release** until properly tested, Duos above all (`royale.menuButton` off as the release is
+  cut). Nothing of it, nor of the campaign or the mutators, may change versus rules or hashes.
+- **Steam** (`docs/STEAM.md`): a free release, the whole game, no DLC. **Waiting on Valve's
+  answer to the Steamworks registration** (2026-11-11) for S4 and AC5; until then App ID 480
+  (`BOLLFORT_STEAM=1` builds the Steam app; the Steam bench plays against the VM
+  `bollfort-guest`). Under Steam on Linux the app must start without Chromium's sandbox.
+- **The supporter styles** (STEAM.md §6.1): kept out of public builds in the private repository
+  `Thomarius/bollfort-supporter`, checked out as `supporter/` (git-ignored, not a workspace),
+  shown only with `?supporter=1`; its designs live in `supporter/docs/`, never in this
+  repository.
 
-**Next** — PLAN §11, towards a first feature-ready version:
+**Closed for good**: the bot learning work (ARCHIVE 13zg), French. **Declined for budget** (PLAN
+§12): macOS builds and a hosted public server — a fan project with no budget: propose nothing
+that costs money to run. Signing the Windows app was explained and is not pursued.
 
-- **The users' play of the first supporter style** (2026-11-14), then the next styles (SP4).
-- **Campaign mode** (PLAN §11 item 14; `docs/CAMPAIGN.md`, approved 2026-11-25): one to three
-  people against an enemy fleet over six levels, co-op online, saved between levels; being built,
-  CA1–CA11 and CA15 done (a solo level on its own generated map against ships that sail,
-  fire and sink, grunts that land and smash, frost ships' ice, a level cleared by the fleet's
-  threat or its round limit; a campaign of levels with its screens and saves, the menu's Campaign
-  button behind `campaign.menuButton`; the first playtest's fixes; Medieval's and Night's fleet, the threat gauge, the callouts;
-  co-op in campaign rooms, protocol 39, CA10 and CA11 built together; the second playtest's
-  changes: grunts striking once a battle and taking unheld castles, continues that replay a lost
-  level in place of lives, a co-op team failing together; every style's own
-  ships and grunts, firing its own cannonballs, the supporter styles' in their package; CA12's
-  tools: the campaign's statistics, and bots playing levels and whole campaigns headless, solo,
-  `FleetAim` their aim; a person away from a co-op level played at once, a level's own end screen,
-  How to play's Campaign tab); **upgrades in place of firepower** (2026-11-28, CAMPAIGN §9–§10:
-  continues only replay; each player chooses one of two upgrades after certain levels; CA16 the
-  stat upgrades built and set by bot sweeps; CA17 eight special towers as an upgrade card, built
-  and set by bot sweeps, the Lullaby dropped; CA18 Sea mines and the Icebreaker
-  added, three cards an offer, the ships' health pips for everyone, CAMPAIGN §10.1); **the campaign's
-  training** (2026-12-02, `docs/CAMPAIGN_TUTORIAL.md`, ARCHIVE 16zq, approved): a scripted solo
-  level of two rounds on the fleet script `campaign.script`, offered on New campaign's first click; the users' online co-op session played (2026-12-05, its
-  feedback built, ARCHIVE 17f), its recordings to fit the bots' aim at ships before CA12's numbers are read; the open work in order in PLAN §11 item 14. A mode of its own: never a change to versus rules or
-  hashes. Where the design lacks a number, the local reference notes it names are the fallback.
-- **Mutators** (PLAN §11 item 17; `docs/MUTATORS.md`, approved 2026-12-02): optional rule
-  variations for versus chosen at the table, each a partial ruleset in `config/mutators.default.json`
-  merged after the settings (`applySettings`), named in the ruleset's `mutators`; any combination
-  but Easy patching with Purist. All built (M1–M4: the frame, the eight values mutators, Golden
-  round, Earthquake, Stubborn pieces, Ice age, Crazy tiles with the user's shapes, Grunts landed by
-  transports at a spot drawn for every island); the users' play of them next. Special towers keep
-  their own switch.
-- **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): **built**
-  2026-12-06 to 2026-12-09, the users' play next (BR8, BRT4, BRL4, BRH5's session), what is left in
-  its §13. 16 and more players (a room takes 2 to 64), Sudden Death plus a cut each round,
-  battlefields of up to eight put together each round from the players' islands, the build and
-  cannon phases on one's own island alone. The parts: the island once and the moves between boards
-  (`sim/src/royale/`); the coordinator (`packages/royale`), saved and restored hash for hash
-  (`Royale.save`, `restore`); bots' games in the harness (`tools/headless/src/royale.ts`); one
-  planning budget for a game's bots (`royale.planning`) and a bots' worker per sixteen players,
-  threads on the server and nested Web Workers offline (`server/src/royaleBots/`); the room
-  (`server/src/royaleRoom.ts`), each page sent its own board's snapshot and commits; the client
-  (`client/src/royale/`), its boards swapped under one match screen, offline the server's own
-  rooms in a Web Worker; the lobby with an archnemesis (`?royale=menu`,
-  `?royale=1&players=16&levels=3-6` begun at once); spectating once out; the standings between
-  build and cannon phase, every board held for an animated leaderboard (§9); the winners'
-  celebration and everyone's results (§12); How to play's own tab; on a player's own machine, offline
-  or the desktop app's server, 16 to 64 players by its cores and a Steam Deck 32 (`hostPlayerLimit`,
-  §6.3), a dedicated server the config's 64. **Duos** (§8; `?royale=1&duos=1`,
-  `?royale=menu&duos=1`): teams of two, team points, whole teams cut; Solo must stay hash for hash.
-  **The host** (§11): the quit warning's Minimise and the menu's Back to the game (a guest's too
-  outside Steam, 2026-12-09); in the Steam build the room frozen, saved and handed over to the
-  highest placed person still in as the host goes out (protocol 65, `royale/handover.ts`), passed
-  on the Steam bench (STEAM.md §3.4). **Experimental**: `royale.menuButton`
-  (`config/royale.default.json`) puts it in the menu and How to play, on for the users' play since
-  2026-12-07, whether the next release keeps it to be decided then, a config test holding it so;
-  nothing of it may change versus rules or hashes.
-- **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
-  listed and a room's code with the real server, a tournament match's end and a person's Rematch.
-- **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,
-  no DLC (the user's, 2026-11-03). Done: N, R, K, B, T, C, S1–S3.6 (ARCHIVE 15zh–15zw), the store's
-  material (15zn, 15zo, `docs/STORE_PAGE.md`), and achievements AC1–AC4 (15zz–16c,
-  `docs/STEAM_ACHIEVEMENTS.md`), AC6 the campaign's (16zr: 50, either mode's where they read
-  alike). **Waiting on Valve's answer to the Steamworks registration**
-  (2026-11-11) for S4 — the fee, the App ID, the release job's Steam upload switched on (STEAM.md
-  §9.2), the store page typed in — and AC5. Until then everything runs on App ID 480:
-  `BOLLFORT_STEAM=1` builds the Steam app (`steamMain.ts`, into `release/steam/`);
-  `BOLLFORT_ACHIEVEMENTS=spacewar` tries the achievements (an `autostart=1` match never counts:
-  drive the menu); the Steam bench (STEAM.md §3.4, `tools/steambench`) plays this machine
-  against the VM `bollfort-guest` and its second account. Under Steam on Linux the app must
-  start without Chromium's sandbox.
-
-Closed for good: the bot learning work (ARCHIVE 13zg) and French (the user's decisions). Signing
-the Windows app was explained (PLAN §12) and is not pursued for now.
-
-**Declined for budget** (PLAN §12): macOS builds (Apple's paid signing) and a hosted public
-server. This is a fan project with no budget: propose nothing that costs money to run.
-
-**Working with the user**: every match they play is recorded in `recordings/`; they send
-compiled feedback, which is triaged with them before anything is built, and design
-questions are asked before coding. Commits and pushes are theirs to approve, each time.
-**Mouse, or a controller through the same actions** (their rule, amended 2026-11-02 for
-the Steam Deck, STEAM.md §8): everything is played with the two mouse buttons and the
-wheel — the right button or the wheel turns the piece — and every other action has
-something on screen to click (the island zoom its magnifier; the wheel may zoom instead of
-turning, a setting, the right button still turning); a controller only ever does what the mouse already can. No
-keyboard shortcuts; Esc for pause is the one agreed exception, beside its button.
+**Working with the user**: every match they play is recorded in `recordings/` (their tuning
+data — never delete from it what is theirs); they send compiled feedback, triaged with them
+before anything is built, and design questions are asked before coding. **Commits and pushes
+are theirs to approve, each time.** **Mouse, or a controller through the same actions** (amended
+2026-11-02 for the Steam Deck): everything is played with the two mouse buttons and the wheel,
+every other action has something on screen to click, and a controller only ever does what the
+mouse can. No keyboard shortcuts; Esc for pause is the one agreed exception, beside its button.
 
 ## Making a release
 
-The desktop app (`packages/desktop`, ARCHIVE 11zp–11zt) is built for major versions only,
-never for every change.
-`.github/workflows/release.yml` builds the Windows portable `.exe` and the Linux `.AppImage`
-on their own systems: run it by hand from the Actions tab with a version to get the two
-files as the run's artifacts, to try first; push a tag `v1.2.3` to build them and publish
-a GitHub release of that version. Locally, `npm run build` then
-`npm run package -w @bollfort/desktop` makes the file for this machine. Both are unsigned:
-Windows warns of an unknown publisher on first start, and an AppImage must be marked
-executable. Electron's own binary, for `npm start -w @bollfort/desktop`, is fetched by
-`node node_modules/electron/install.js` when `npm install` has not; CI and the image skip
-it (`ELECTRON_SKIP_BINARY_DOWNLOAD`).
-
-## Measuring the bots
-
-`npm start -w @bollfort/headless -- --stats FILE` writes a row per player per round,
-sampled at the resolution that ends each build phase — castles sealed, cannons owned and
-active, cannon room, pockets, wall tiles, pieces placed against the pieces the level had
-time for; each row names the seat's `level` and `personality`.
-A summary goes to the console. `--level 8,5,2` sets each seat
-separately (old tiers: recruit 2, gunner 5, marshal 8, baron 8 offensive),
-`--personality offensive` (trait values joined by `-`, one per seat by comma) fixes
-personalities and `dealt` deals them from the seed as a match does — soaks are balanced
-unless asked, so they measure what they say — and `--max-rounds N|none` overrides the cap. Rows also carry points banked and,
-for diagnosing failed rounds, `repairAtBuild`, `repairLeft` and `repairStuck`: what the
-tightest seal needed as the phase opened, what was still missing at its end, and how much
-of that no piece in the bag could fill. Prefer this to watching; watching is for forming
-the hypothesis.
-
-**Human play is recorded** into `recordings/` (git-ignored): every match the server runs,
-and every local match a page served by it plays, one `<id>.jsonl` each — header, the
-actions of each tick, end (`protocol/src/recording.ts`). A dev-server page has nowhere to
-send them and records nothing, as does `&snapshot=`. When a match ends the server writes
-its statistics beside it, `<id>.stats.csv`, the same table a bot soak's `--stats` writes,
-a person's seat labelled `human`. `--replay` does the same for any recordings by hand — an
-abandoned match, or new columns over old sessions — and says whether each replay was
-exact. One switch turns all of it off: `recordings.enabled` in `config/server.default.json`.
-**A packaged desktop app never records** (`record: !app.isPackaged`, STEAM.md package R), the
-GitHub builds and the Steam build alike: test sessions are recorded on `npm start`.
-The statistics code is `packages/analysis`, shared by the server and the harness. A
-recording replays exactly only against the code that made it, since the rules travel in
-its header but the simulation does not — so the server stamps each header with its commit
-(`-dirty` if the tree had changes), and `--replay` names it.
+The desktop app is built for major versions only. `.github/workflows/release.yml` builds the
+Windows portable `.exe` and the Linux `.AppImage`: run it by hand from the Actions tab to get
+them as artifacts; push a tag `v1.2.3` to publish a GitHub release. Locally, `npm run build`
+then `npm run package -w @bollfort/desktop`. Both are unsigned. Electron's binary is fetched by
+`node node_modules/electron/install.js` when `npm install` has not. **A packaged app never
+records**: test sessions are recorded on `npm start`. A recording replays exactly only against
+the code that made it; the server stamps its header with the commit.
 
 ## What has already been tried, so it is not tried again
 
@@ -433,6 +254,8 @@ its header but the simulation does not — so the server stamps each header with
 
 ## Hard-won gotchas
 
+The client's own (Pixi, styles, audio, the HUD, its bots' worker) are in `docs/RENDERING.md`.
+
 - **A minimum cut is the _tightest_ wall that works** — exactly the wall with nowhere to
   put a gun, and the most fragile one. Nearly every bot problem traces back to this.
 - **`cannonsToPlace` is zero for the whole build phase**; it is set at the resolution that
@@ -460,15 +283,6 @@ its header but the simulation does not — so the server stamps each header with
 - **A bot's build may read only its own island.** Anything it reads from elsewhere, such as
   another island's wall in a search across the map, makes its phase depend on its
   neighbours, and a rollout can no longer predict it. `rollout.test.ts` catches it.
-- **Headless Chrome cannot verify anything time-dependent in the client** by virtual time: a
-  watched match is still on round 0 after 120s of it at 10x speed. Pull the logic into a pure
-  function and test that, as `banners.ts`, `lobby.ts` and `scores.ts` do. It can still be
-  _looked at_: in real time, Playwright's screenshot command renders fine, and
-  `tools/screenshots.sh` uses `&snapshot=PHASE&round=N` plus a wait to reach a state —
-  an announcement, the final round, game over. And it can be _watched_: launched with
-  `--enable-gpu --use-angle=gl --ignore-gpu-blocklist`, a watched match at `&speed=4` plays out
-  in real time, and temporary `console.log`s read through Playwright's `console` event are how
-  the Random looks' lost styles were found (ARCHIVE 13e) — removed before committing.
 - **A test asserting "failing to seal ends your match" needs `withoutContinues`**, and so
   does anything measuring the piece-size ramp: a continue rewinds the schedule, so the
   build rate climbs back instead of falling.
@@ -477,8 +291,6 @@ its header but the simulation does not — so the server stamps each header with
 - **A one-tile gap between a cannon and water cannot be filled** once one-cell pieces stop
   being dealt. That is why `placeCannon` weighs clearance from wall and shore ahead of
   range.
-- **Anything visual scaled by flight time breaks when the reload is tuned.** The shot arc
-  went off-screen when flight tripled; it follows range now (`shotLift` in `theme.ts`).
 - **`Int32Array.fill(Number.MAX_SAFE_INTEGER)` truncates to -1**, which silently disabled
   target selection for an entire tuning session.
 - **Measure both seats.** Position carries a real advantage; a 19-1 record looked like a
@@ -487,21 +299,10 @@ its header but the simulation does not — so the server stamps each header with
   generates fine and produces the _same map for every seed_.
 - **Prettier reflows code, so string-replace patches silently miss.** Assert on every
   replacement.
-- **The static handler answers an unknown path with `index.html` and a 200.** A missing
-  asset is not a 404 — audio decides a sound is absent by its failure to decode, a track by its
-  first bytes (`isAudioData`).
-- **Music is never decoded whole** (ARCHIVE 14b): every audio file is fetched once behind the
-  loading screen, the sounds decoded, each track kept compressed and played by an `<audio>`
-  element through the music bus. Decoded, the thirteen minutes of shared music took 277 MB of the
-  page's memory; with the styles' tracks there are 57. The server's `ETag` and 304s let the browser keep every file between visits.
 - **Check nothing stale is answering.** A git worktree sharing the main checkout's
   `node_modules` resolves `@bollfort/*` back into the working tree and measures the new
   code twice; a server left running on 8080 answers instead of the one you just built.
   Identical state hashes either side of a change mean the code did not load.
-- **The HUD's banner layer holds more than the announcement**: island banners, team tags,
-  the big timer, the cursor count. Replacing its children for each announcement detached
-  the rest, which went on updating nodes no longer on the page. Screenshots taken with
-  `&snapshot=` skip the announcements and could not catch it; watch a phase change.
 - Removing a rectangle's **corner** does not breach it under 4-connectivity; use a
   mid-edge tile in tests.
 - **`weakestWall` only aims at sealed castles** (`castle.enclosed`), so an ASCII test board
@@ -516,64 +317,6 @@ its header but the simulation does not — so the server stamps each header with
 - **Stopping a background `npm start` leaves its node child serving the port.** Find it by
   port and check its command line before killing it; remove any recording a test match
   left in `recordings/` — that folder is the user's tuning data.
-- **`destroy({ children: true })` keeps every `Graphics`' own drawing**: Pixi hands the
-  options down, and a `Graphics` destroyed with any keeps its context, registered with the
-  renderer for good. Use `release` (`render/release.ts`); a look thrown away also empties
-  Pixi's `BigPool`, whose free batches hold old buffers (`Scene.drop`, ARCHIVE 12q).
-- **A bloomed layer blurs everything in it**, and each `BlurFilter` costs a screen-sized
-  texture and its passes whatever it holds. Sharp cores go in an added layer never bloomed
-  (Cyberpunk's `effectCore`), and blurs run at half resolution (ARCHIVE 12r).
-- **A `StampBook` retires its shapes when the tile size changes**, and a stamp not placed again
-  in that frame — a layer of a look readied out of sight, not yet drawn at the new size — would
-  show a destroyed context, which Pixi throws on (ARCHIVE 15a). `retire` empties and hides such
-  stamps first; a book's shape is only ever shown through `Stamps.place`, which is what lets it.
-- **A style is in the registry** (`client/src/styles/registry.ts`, ARCHIVE 16g): a new one is a
-  folder of its own beside `wildwest/`, its data (`StyleData`: colours, track and credit, texts)
-  apart from its drawing, and one line in `STYLES`. Its stylesheet comes as text (`?inline`), which
-  the registry appends after `style.css`: imported as plain CSS it went into whichever chunk the
-  registry fell into, linked before `style.css` in production only, and ties with the shared rules
-  turned. Its tunables have a strict schema of their own in its folder, not in `config/`.
-- **Each style is a module fetched when first asked for** (`STYLE_MODULES` in `scene.ts`,
-  ARCHIVE 15zf), so `createTheme` is async. Pixi registers the pipes of `Text`, `BitmapText`,
-  `HTMLText`, `TilingSprite` and `NineSliceSprite` as the class is first imported, and a renderer
-  made before has none: a style bringing one of them must have its `pixi.js/…` registration
-  imported up front, as `pixi.js/text` is, or its first drawing throws in `updateRenderable`.
-- **A battle royale draws one look at two tile sizes around a swap**: the next board's terrain
-  ahead at its size, the islands meanwhile at the size still shown. A style that makes its fill
-  patterns again at a change of size and destroys the old leaves the other size's drawing filled
-  with destroyed textures, and Pixi throws reading `alphaMode` — Chess did, intermittently
-  (2026-12-07). Keep patterns by size (`SizedPatterns`, `render/sizedPatterns.ts`).
-- **`motionReduced()` is called per particle and per point**: it once read storage and built
-  a media query at every call, 48 ms a frame in Opera. It is cached in `motion.ts`; anything
-  else read that often must be too.
-- **A new look's first render is warmed a piece at a time** (`Scene.warmChains`): a container's
-  drawings one by one, its sprites together. One chain a sprite made Pixel's and Night's six
-  thousand tiles six thousand chains, a minute and a half of warming, and their random looks never
-  arrived in time (ARCHIVE 13e).
-- **A mask in Pixi v8 is a stencil**: it stops pixels being coloured, not the drawing of what it
-  covers, so a look masked off half the screen still costs it whole on the GPU. Wipes are cut by
-  the GL scissor instead (`Scene.render`), which Pixi never touches. And measure the GPU at a load
-  where it is the limit, several runs alternating: the same 2560×1440 run gave 16.8 dropped frames
-  a second one hour and 0.4 the next (ARCHIVE 13o).
-- **Pixi rebuilds a render group's whole draw list when any `Graphics` in it changes shape**:
-  500 stamps each changing shape on their own beat cost Chocolate 3 ms a frame until they were
-  put in render groups of their own (ARCHIVE 13f).
-- **`cannonsToPlace` keeps its count when no cannon fits**: the sim ends the cannon phase early
-  for that player but zeroes the count only as combat begins (it is hashed). The client shows
-  `placeableCannons`, never the raw count.
-- **One frame's events can span a phase change**: the overtime's last piece ends the round in
-  the same step, so a check of `state.phase` after the frame reads the intermission — and a
-  local match's bots in their worker step it between frames, so the frame may begin there too.
-  The seal's fanfare asks the phase as of the events it has handled (`matchAudio.sealed`,
-  ARCHIVE 14f).
-- **A local match's bots think in a Web Worker, in lockstep** (ARCHIVE 13k): one bot
-  planning its walls takes 15 to 50 ms. The page holds the match and sends each tick's turn
-  with the person's moves on it; the worker's `BotTable` (`client/src/bots/`) plays them on a
-  mirror, runs the bots and answers with their actions, and only then does the page step — so
-  bots play action for action as on the page's thread. A move made while a turn is out lands on
-  the next tick. `&bots=thread`, a dev fast-forward and every fallback put them on the page's
-  thread (`ThreadDriver`, a tick's turns spread over frames at 8 ms); a worker that fails or goes
-  quiet is replaced with a warning, mid-match by new bots, the recording still exact.
 - **Bots share a few plans a tick** (`PlanningSlots`, `ai.plansPerTick`): every player is dealt
   the same pieces, so bots of one level fall due to plan on the same ticks. Every driver —
   room, `LocalMatch`, harness — gives a table's bots one `PlanningSlots` and calls them in
@@ -584,72 +327,18 @@ its header but the simulation does not — so the server stamps each header with
   calls** (ARCHIVE 12w): nothing they return is one of them, and they are not re-entrant.
   A cache of a bot's plan lasts one turn (`Look`, `SealPlanner`), never a tick: bots act
   in turn, and each one's action changes the board the next one plans on.
-- **Never `app.destroy(true)` while another Pixi renderer runs**: `true` releases what every
-  renderer on the page shares, including pooled batches the other is using, and its next
-  frame fails in the batcher. The style pictures destroy theirs without it (ARCHIVE 12b).
-- **Playwright clicks on the canvas need a move, a pause, then down and up**, and clicks
-  inside one tick claim one gun between them.
 - **Line endings are LF everywhere, by `.gitattributes`**: a git that converts to CRLF —
   this machine's, a Windows runner's — fails every file against prettier's `endOfLine: lf`
   and `CREDITS.md` against its staleness test, which is what stopped the first v0.5.0
   Windows build.
 
-## Drawing a style cheaply
-
-Pixi cuts every changed `Graphics` into triangles on the CPU inside `render`; a good graphics
-card does not help with that (ARCHIVE 12n). So a style **never redraws what has not changed**:
-
-- **Walls and sealed ground by island**: `IslandParts` (`render/islandParts.ts`) gives the
-  style's drawing one island's board and redraws only the island that changed. Walls dear to
-  draw go in parts of their own, `'walls'`, the keeps and guns in `'pieces'`, so a hit does not
-  draw the island's keeps again (Sakura, ARCHIVE 14zo).
-- **The terrain in strips of rows**: `TerrainStrips` (`render/terrainStrips.ts`), a pass for
-  each fill or stroke, each drawn over eight strips of rows, every strip of a pass before the
-  next pass, so the order is as when whole; a hidden look draws and first renders it a strip
-  at a time (ARCHIVE 13n). A new style's terrain is a plan (what is worked out across the
-  board) and its passes.
-- **Many small shapes each frame** (smoke, chunks, embers): `Particles` (`render/particles.ts`),
-  sprites of a white disc or square, four vertices each; stamped, Pixi still copies every
-  vertex of every stamp into its batch each frame (ARCHIVE 16e).
-- **Sprites in a layer emptied every frame**: from a `SpritePool` (`render/stamps.ts`), not
-  `new Sprite`; Medieval made two hundred a frame and left them to the collector (ARCHIVE 12w).
-- **Many alike, moving**: `Stamps` and `StampBook` (`render/stamps.ts`) — a shape drawn once
-  for the tile size, then only placed, turned, scaled, tinted and faded. A shape whose
-  look changes with its motion is stamped per step (Chocolate's swirls by turn, Sakura's
-  crests by rise), never stretched where a line would thin.
-- **Still most of the time**: `Memos` — a `Graphics` per thing redrawn when its key changes;
-  the guns' barrels, which move only when firing. The key must name everything drawn.
-- **Changing at a hit or a round**: its own `Graphics` behind a key (blots, stains, the Maß).
-- **The crowns**: `MainCastles` (`theme.ts`), keyed, in its own `Graphics` at the place they are
-  drawn, what came after them in a `Graphics` above (ARCHIVE 13k).
-- **Cleared every frame**: `clearDrawn`, never `clear()` — an empty `Graphics` cleared still marks
-  its render group's draw list to be rebuilt.
-- **Thousands of sprites** beside something redrawn each frame: a render group of their own
-  (Medieval's `tileLayer`), or Pixi gathers and packs every one of them again each frame.
-
-- **Hatching, textures, anything repeating**: a `FillPattern` drawn once on a small canvas and
-  laid into shapes as a fill, in screen space (Noir's hatching and cobbles, ARCHIVE 12zn) — a
-  few vertices a shape, where strokes would be thousands.
-
-A hidden look is rendered once offscreen at the start (`Scene.warmUp`) and primed in the pause
-before the banner that brings it (`Scene.prime`): its stale layers drawn and rendered unseen a
-frame's share at a time, so the wipe's first frame has nothing left to do (ARCHIVE 12zm). A new
-random look is made the same way, `IslandParts` drawing under a budget (`withDrawBudget`). Each
-style's terrain is drawn in strips of rows (`TerrainStrips`, ARCHIVE 13n), a few a frame.
-
-Check with `&perf=1` at eight players: the readout names the `Graphics` rebuilt most, every
-frame and at worst. Keep the draw order where it shows; what came after a stamped thing goes
-in a second `Graphics` above it. Before building, measure what a routine costs by switching it
-off and timing the render's real triangulation: a routine triangulated alone overstates small
-shapes several times over, and the sea life it put at 0.1 ms a frame gave 0.08 at most (ARCHIVE
-14zo).
-
 ## Conventions
 
 Comments explain _why_, not _what_, and record measurements where a number was chosen by
-experiment. Commit messages are prose explaining the reasoning and what was measured. They carry
-no Co-Authored-By or other AI attribution line (the user's, 2026-11-11): the README says
-once that the game was developed with the help of AI coding tools.
-Tests state expectations as ASCII pictures where the subject is geometric
-(`stateFromAscii` in `sim/testing.ts`). Findings that are deferred go into `docs/PLAN.md`
-rather than being left in chat; completed work is summarised into `docs/ARCHIVE.md`.
+experiment. Commit messages are prose explaining the reasoning and what was measured. **They
+carry no Co-Authored-By or other AI attribution line** (the user's, 2026-11-11): the README says
+once that the game was developed with the help of AI coding tools. Tests state expectations as
+ASCII pictures where the subject is geometric (`stateFromAscii` in `sim/testing.ts`). Findings
+that are deferred go into `docs/PLAN.md` rather than being left in chat; completed work is
+summarised into `docs/ARCHIVE.md`. Keep this file an orientation: detail goes into the docs it
+points to.

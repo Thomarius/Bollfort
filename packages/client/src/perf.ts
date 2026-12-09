@@ -5,7 +5,7 @@ import { Graphics, type Container, type Renderer } from 'pixi.js';
  * split into the sim, the HUD, each layer's drawing and Pixi's render, and how much
  * geometry Pixi had to cut into triangles again. A dev tool, so its texts are English only.
  *
- * Headless Chrome cannot time anything (CLAUDE.md), so the figures are taken on a real
+ * Headless Chrome cannot time anything (docs/RENDERING.md), so the figures are taken on a real
  * machine: the readout measures a fixed window — from `SETTLE_MS` after the match's first
  * frame, for `WINDOW_MS` — so the same link gives comparable figures before and after a
  * change, and Copy puts them on the clipboard to be sent.

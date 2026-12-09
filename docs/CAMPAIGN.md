@@ -1051,7 +1051,7 @@ const CampaignSaveSchema = z.strictObject({
   the theme's optional `fleet`, as `drone` is), drawn by the shared layer (`render/campaignMarks.ts`)
   with its sinking, hits and wakes; the layer's plain drawing only for a style without one. The
   fleet's shots are every style's own cannonballs (`withFleetShots` in `scene.ts`).
-- Cheap drawing (CLAUDE.md, Drawing a style cheaply): stamps for ships and grunts, particles for
+- Cheap drawing (docs/RENDERING.md, Drawing a style cheaply): stamps for ships and grunts, particles for
   smoke, foam and embers, nothing redrawn that has not changed. Measure with `&perf=1` at three
   players on the largest map.
 
