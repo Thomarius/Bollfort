@@ -359,6 +359,17 @@ export class Royale {
     return this.teams.filter((t) => t.out === null);
   }
 
+  /**
+   * The players still in, best first, as the leaderboard of `round` orders them: their teams
+   * ranked as the cut ranks them, a team's members together in its order. For a room choosing who
+   * takes it over (BATTLE_ROYALE §11.4): anyone out at that round's resolution is not among them.
+   */
+  ranking(round: number): number[] {
+    return rank(this.seed, round, this.standings(this.aliveTeams)).flatMap(({ team }) =>
+      team.members.filter((id) => (this.players[id] as RoyalePlayer).out === null),
+    );
+  }
+
   /** A fingerprint of the game so far: every board taken down, and the standings. */
   get hash(): string {
     let h = this.digest;

@@ -71,9 +71,11 @@ import { SnapshotSchema } from './snapshot.js';
  * `partner` (the users' test, 2026-12-08). 64: a battle royale's standings between build and
  * cannon phase (BATTLE_ROYALE §9, BRL2, 2026-12-08) — the coordinator's `royale_release` in a
  * commit, never from a page (`PlayerActionSchema`), a held board's `royaleHeld` in the snapshot,
- * and the standings' `release`, the tick the outs take effect.
+ * and the standings' `release`, the tick the outs take effect. 65: a battle royale's room handed
+ * over to a successor's app as its host goes out (BATTLE_ROYALE §11.5, BRH3) — the save to the
+ * successor's page in `royaleHandover`'s parts, its `handoverReady`, and `royaleMoved` to every page.
  */
-export const PROTOCOL_VERSION = 64;
+export const PROTOCOL_VERSION = 65;
 
 /**
  * A player's intent, as a page sends it. The server overwrites `player` with the sender's own
@@ -379,6 +381,12 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('follow'),
     player: z.number().int().nonnegative(),
   }),
+  /**
+   * A battle royale's successor's page (protocol 65, BATTLE_ROYALE §11.5): its app runs the game
+   * from the save it was sent (`royaleHandover`), or `ok` false, it could not — the old room then
+   * resumes at once rather than after `royale.handover.answerMs`.
+   */
+  z.strictObject({ type: z.literal('handoverReady'), ok: z.boolean() }),
   z.strictObject({ type: z.literal('start') }),
   /**
    * Host only, in the lobby: the person in `seat` is sent back to the menu, their seat a bot's
@@ -638,6 +646,23 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
      */
     release: z.number().int().nonnegative().nullable(),
   }),
+  /**
+   * A battle royale's room handed over (protocol 65, BATTLE_ROYALE §11.5): to the successor's page,
+   * the game as a `RoyaleRoomSave`'s JSON in `parts` pieces, sent in order, `part` counted from 0 —
+   * whole, the page passes it to its app, which runs the game from it and answers `handoverReady`.
+   */
+  z.strictObject({
+    type: z.literal('royaleHandover'),
+    part: z.number().int().nonnegative(),
+    parts: z.number().int().positive(),
+    data: z.string(),
+  }),
+  /**
+   * A battle royale's room moved to its new host (protocol 65, §11.5): every page reconnects to the
+   * app of this Steam ID, joining the same code with its token as a rejoin does — told apart from
+   * one by having been told this. Also the answer of a moved room to anyone joining it after.
+   */
+  z.strictObject({ type: z.literal('royaleMoved'), code: z.string(), host: SteamIdSchema }),
   /** To a guest the host has removed: back to the menu, and no rejoining this room. */
   z.strictObject({ type: z.literal('removed') }),
   z.strictObject({ type: z.literal('error'), code: z.string(), message: z.string() }),

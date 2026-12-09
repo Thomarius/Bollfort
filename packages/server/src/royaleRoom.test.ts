@@ -4,85 +4,15 @@ import {
   type RoyaleConfig,
   type TowerVariant,
 } from '@bollfort/config';
-import {
-  RoyaleBoards,
-  decodeClientMessage,
-  decodeServerMessage,
-  encode,
-  type ServerMessage,
-} from '@bollfort/protocol';
-import { applyAction, hashMatchState, step, type MatchState } from '@bollfort/sim';
+import { decodeClientMessage, decodeServerMessage, type ServerMessage } from '@bollfort/protocol';
+import { hashMatchState, type MatchState } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 
-import type { Connection } from './room.js';
 import { RoomManager } from './rooms.js';
 import { RoyaleBotWorker } from './royaleBots/botWorker.js';
 import { inProcessTransport, type BotTransport } from './royaleBots/driver.js';
 import { RoyaleRoom } from './royaleRoom.js';
-
-/**
- * A page of a battle royale with no socket: it lays out each board it is moved onto from the
- * `royale` and `board` messages, and replays that board's commits, as the browser will.
- */
-class RoyaleClient implements Connection {
-  readonly received: ServerMessage[] = [];
-  boards: RoyaleBoards | null = null;
-  state: MatchState | null = null;
-  board = -1;
-  playerId = -1;
-  token = '';
-  desyncs: number[] = [];
-  /** Commits that did not follow on from the board's clock. */
-  gaps: number[] = [];
-  /** Every message the wire's schema refused. */
-  refused: string[] = [];
-  closedWith: string[] = [];
-
-  constructor(readonly id: string) {}
-
-  send(sent: ServerMessage): void {
-    // As it comes over the wire: everything the room sends must pass the schema a page reads it
-    // by, and nothing of it may be the server's own (a snapshot's guns share their shots' lists).
-    const message = decodeServerMessage(encode(sent));
-    if (message === null) {
-      this.refused.push(sent.type);
-      return;
-    }
-    this.received.push(message);
-    switch (message.type) {
-      case 'welcome':
-        this.playerId = message.playerId;
-        this.token = message.token;
-        return;
-      case 'royale':
-        this.boards = new RoyaleBoards(message);
-        return;
-      case 'board': {
-        if (this.boards === null) throw new Error('a board before the game');
-        this.state = this.boards.board(message);
-        this.board = message.board;
-        return;
-      }
-      case 'commit': {
-        const state = this.state;
-        if (state === null) return;
-        if (state.tick !== message.tick) this.gaps.push(message.tick);
-        for (const action of message.actions) applyAction(state, action);
-        step(state);
-        if (message.hash !== undefined && hashMatchState(state) !== message.hash) {
-          this.desyncs.push(message.tick);
-        }
-        return;
-      }
-      default:
-        return;
-    }
-  }
-
-  close(reason: string): void {
-    this.closedWith.push(reason);
-  }
-}
+import { RoyaleClient, last } from './royaleRoom.testing.js';
 
 /** A small game: battlefields of three, the cut from round 2, so a table of six ends soon. */
 const SMALL: RoyaleConfig = {
@@ -107,13 +37,6 @@ function royaleRoom(
     royale,
     seed,
   });
-}
-
-function last<T extends ServerMessage['type']>(
-  client: RoyaleClient,
-  type: T,
-): Extract<ServerMessage, { type: T }> | undefined {
-  return client.received.findLast((m): m is Extract<ServerMessage, { type: T }> => m.type === type);
 }
 
 describe("a battle royale's lobby", () => {

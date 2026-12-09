@@ -1029,12 +1029,12 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
    `finishing`), each board's id, members and snapshot (`captureSnapshot`); and the room's:
    code, duos, levels, archnemesis, specials, each seat's name, token, team, tower, partner,
    Steam id and whom it follows, the bots' `setups`, `readyFor`.
-3. **Offer**: the save goes to the successor's page in a `royale_handover` message (chunked if
-   Steam's reliable message limit requires it), the page passes it to its app, and the app starts a
+3. **Offer**: the save goes to the successor's page in `royaleHandover` messages (in parts, under
+   Steam's reliable message limit), the page passes it to its app, and the app starts a
    `RoyaleRoom` from it (`RoyaleRoom.fromSave`), paused at the frozen tick, open for connections,
    its bots made fresh from the setups (their plans are lost, which at the hold costs nothing: what
-   they do reaches every page as actions). The successor's page answers `handover_ready`.
-4. **Move**: the old room sends every page `royale_moved` with the new host's Steam id. Each page
+   they do reaches every page as actions). The successor's page answers `handoverReady`.
+4. **Move**: the old room sends every page `royaleMoved` with the new host's Steam id. Each page
    reconnects to it with its token, as a rejoin does, and is sent its board (or the board it
    follows) as a snapshot; the successor's own page connects to its own app; the old host's page
    joins as a spectator of the player it followed, or of the successor. The old room then ends
@@ -1058,6 +1058,29 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
 - **The Steam lobby**: whether its owner must be changed (`SetLobbyOwner`, not yet bound) or a new
   one made depends on what the lobby is still used for once a game runs — invitations, rich
   presence's join; settled in BRH4.
+
+### 11.5.1 Settled before building BRH3 (the user's, 2026-12-09)
+
+- **The successor is the first in the leaderboard's order** of the players still in (the
+  coordinator's ranking, a team's members together), a person connected and reachable by Steam
+  ID; the host's duo partner is not preferred. **Never one out at the same resolution as the
+  host**: only players still in after it are ranked.
+- **The new room waits only for the people still in** who were connected as the old room froze;
+  those out and watching come back whenever they do, never holding the clock. The wait is 5 s
+  rather than the design's 2, for a new Steam link through a relay, to be measured in BRH5.
+- **A failed hand-over is tried again at each later hold** while the host is out, with whoever
+  then stands highest; never twice at one hold.
+- **The old room stays as a forwarder**: once moved, it answers any of its people joining with
+  `royaleMoved` for as long as its app runs (until the server retires it as abandoned), so a page
+  dropped during the move still finds the new host. It counts nobody for the quit warning.
+- **A host out while away** — left to the menu, their bot cut or fallen — hands over too: the
+  hand-over follows the player going out, not the page.
+- **Its own switch**, `handsOver` on the room (`RoomManager`'s `royaleHandsOver`), not
+  `endsWithHost`, which means something else for versus rooms. Off everywhere until BRH4 gives the
+  Steam app its bridge: on before that, every hold after the host's out would freeze for the
+  answer's wait and resume.
+- **The save in parts in the message itself** (`royaleHandover`'s `part`, `parts`, `data`), as no
+  other message comes near Steam's limit.
 
 ### 11.6 BRH1 — keeping the host's app open
 
@@ -1120,8 +1143,37 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
   a spectator and the old host carried over and replaying their boards exactly to the game's end;
   a person dropped during the move; the successor failing to answer, the old room resuming; a second
   hand-over; no hand-over at a deciding resolution, with nobody else in, or with `endsWithHost` off.
-- **BRH4 — the Steam build**: the successor's app starting the room from the page's save (the
-  preload's bridge), the pages reconnecting over Steam's peer-to-peer links to the new host, the
+  **Done** (2026-12-09). Protocol 65: `royaleHandover` (the room's save as JSON in parts, each at
+  most `royale.handover.chunkBytes` on the wire, 480 KiB, a character counted as three bytes so
+  that escaping and UTF-8 never pass it), `handoverReady` (`ok` false refusing at once) and
+  `royaleMoved` (the code and the new host's Steam ID). The room's save is a `RoyaleRoomSave`
+  (`protocol/src/royaleSave.ts`): the game's `RoyaleSave` and the table, each seat with its token,
+  Steam ID, grace, whether connected, whom it follows, team and partner, the bots' setups and
+  `readyFor`; the old host, out with nobody of theirs still in, set to follow the successor. The
+  coordinator's `ranking(round)` gives the leaderboard's order. In the room (`royaleRoom.ts`): the
+  hand-over considered at each resolution (§11.5.1), `due` until the next tick has applied the
+  releases, then frozen and offered; `fromSave` restores the game, seats everyone disconnected —
+  those connected at the freeze with a whole grace from the resume — makes the bots fresh, on this
+  app's workers where it has them, and waits up to `resumeWaitMs` for the people still in; the
+  fallback after `answerMs` (3 s), at a refusal, or with the successor gone. `RoomManager
+.adoptRoyale(json)` validates the save and registers the room under its code, refusing a code a
+  live room has and replacing a forwarder of the same game. Tested (`royaleHandover.test.ts`, apps
+  as room managers by Steam ID, pages following the game from one to the next): a game of four
+  people handed over twice (host to the leader still in, then on as that one went out, no third
+  with no person left in), every page — the old host watching the successor, a spectator following
+  a bot — exact to the end, every part within its limit, a latecomer at the old room pointed on; a
+  person missing after the move waited for, the clock still, then their bot playing and they caught
+  up on return; a silent successor (frozen for the wait, then on), a refusal (on at once), the
+  third hold's offer moving; none without the switch, with nobody else connected, or at the
+  deciding resolution of two people; the save refused unparsed or under a live code; the
+  successor's bots on its workers. Each checked to fail with the old host's following or the
+  freeze before the releases taken out.
+
+- **BRH4 — the Steam build**: the page gathering `royaleHandover`'s parts and the successor's app
+  starting the room from them (the preload's bridge to `RoomManager.adoptRoyale`, answered by
+  `handoverReady`), `royaleHandsOver` switched on in `steamMain.ts`'s server, a page that moved saying
+  `royaleReady` (and whom it follows) again in the new room — what it sent the old room during the
+  freeze came after the save and is lost, and the battle would wait `readyWaitMs` for it, the pages reconnecting over Steam's peer-to-peer links to the new host, the
   move told apart from a rejoin on the page (the leaderboard running on), the lobby's owner, the
   quit warning counting only while the app serves the room, the lobby's line reworded. Tested over
   the fake Steam (`steamTransport.test.ts`'s table) with a host going out mid-game.

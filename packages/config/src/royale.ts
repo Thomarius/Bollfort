@@ -128,6 +128,20 @@ export const RoyaleConfigSchema = z.strictObject({
     })
     .nullable(),
   /**
+   * The room handed over to a successor's app as its host goes out (BATTLE_ROYALE §11.5, BRH3),
+   * in the Steam build. `answerMs` the old room waits, frozen, for the successor's app to say it
+   * runs the game, before resuming itself (3 s in the design, to be tried); `resumeWaitMs` the new
+   * room waits for the people still in to reconnect before starting its clock, those missing then
+   * dropped seats (the design's 2 s raised to 5, for a new Steam link through a relay, to be
+   * measured in BRH5). `chunkBytes` the most a part of the save may take on the wire: under Steam's
+   * 512 KiB for a reliable message, its envelope included (the save at 64 players is 493 KiB).
+   */
+  handover: z.strictObject({
+    answerMs: z.number().int().positive(),
+    resumeWaitMs: z.number().int().nonnegative(),
+    chunkBytes: z.number().int().min(4096),
+  }),
+  /**
    * A room's table as it opens (BATTLE_ROYALE §6.3, BR4): its players, people and bots, which the
    * host may set within `minPlayers` and `maxPlayers`, and the range each bot's level is drawn
    * from, uniformly, as in a new tournament. The mode is meant for 16 and more; a smaller table is

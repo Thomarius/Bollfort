@@ -1,4 +1,8 @@
 import {
+  BotTowerSchema,
+  LevelSchema,
+  PersonalitySchema,
+  ROYALE_MAX_PLAYERS,
   RoyaleConfigSchema,
   RulesetSchema,
   TerrainConfigSchema,
@@ -75,3 +79,54 @@ export const RoyaleSaveSchema = z.strictObject({
   finishing: z.boolean(),
 });
 export type RoyaleSave = z.infer<typeof RoyaleSaveSchema>;
+
+/**
+ * A battle royale's room as it hands itself over (docs/BATTLE_ROYALE.md §11.5, BRH3): the game
+ * (`RoyaleSave`) and what only the room knows — its table, each person's seat by the game's player
+ * number with the token and Steam ID they come back by, the bots' setups, and the new host. Made by
+ * the old room frozen between ticks, its coordinator's own actions applied; validated by the
+ * successor's app before it runs anything of it.
+ */
+export const RoyaleRoomSaveSchema = z.strictObject({
+  version: z.literal(1),
+  code: z.string().min(1).max(16),
+  duos: z.boolean(),
+  /** The table's size, people and bots. */
+  players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
+  levels: z.strictObject({ min: LevelSchema, max: LevelSchema }),
+  specials: z.boolean(),
+  archnemesis: z.string().nullable(),
+  /** The archnemesis by the game's player number, or null, as the game's `royale` message names him. */
+  nemesis: z.number().int().nonnegative().nullable(),
+  /** The new host: the successor's player number. */
+  hostId: z.number().int().nonnegative(),
+  seats: z.array(
+    z.strictObject({
+      playerId: z.number().int().nonnegative(),
+      name: z.string(),
+      token: z.string().min(1).max(64),
+      special: TowerVariantSchema.nullable(),
+      browserId: z.string().nullable(),
+      steamId: z
+        .string()
+        .regex(/^\d{1,20}$/)
+        .nullable(),
+      /** Ticks of grace left to a seat already dropped as the room froze. */
+      graceTicks: z.number().int().nonnegative(),
+      /**
+       * Connected as the room froze: expected back, and given a whole grace from the resume should
+       * they not come.
+       */
+      connected: z.boolean(),
+      following: z.number().int().nonnegative().nullable(),
+      team: z.number().int().nonnegative(),
+      partner: z.strictObject({ name: z.string().nullable(), tower: BotTowerSchema }),
+    }),
+  ),
+  /** Each player's bot, the people's too, for a drop. */
+  setups: z.array(z.strictObject({ level: LevelSchema, personality: PersonalitySchema })),
+  /** The round each person's page last said it was ready for its battlefield in, by player. */
+  readyFor: z.array(z.tuple([z.number().int().nonnegative(), z.number().int()])),
+  game: RoyaleSaveSchema,
+});
+export type RoyaleRoomSave = z.infer<typeof RoyaleRoomSaveSchema>;

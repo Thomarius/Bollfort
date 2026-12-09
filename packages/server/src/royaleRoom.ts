@@ -19,6 +19,7 @@ import {
   type ClientMessage,
   type RoomListing,
   type RoyaleProgress,
+  type RoyaleRoomSave,
   type ServerMessage,
   type Seat as WireSeat,
 } from '@bollfort/protocol';
@@ -77,7 +78,23 @@ export interface RoyaleRoomOptions {
    * on the room's thread on `royale.planning`'s one budget.
    */
   botWorkers?: (players: number) => BotTransport[];
+  /**
+   * The room handed over to a successor's app as its host goes out (BATTLE_ROYALE §11, BRH3): the
+   * Steam build's, where every person's app runs a server a page may reach by Steam ID. Off, the
+   * room stays with its host to the end, as before.
+   */
+  handsOver?: boolean;
 }
+
+/**
+ * Where a hand-over stands (BATTLE_ROYALE §11.5): `due` from the resolution that leaves the host
+ * out until the next tick has applied its releases, `offered` frozen while the successor's app
+ * takes the save, `moved` once it runs the game — the room then only points latecomers to it.
+ */
+type Handover =
+  | { phase: 'due'; successor: RoyaleSeat }
+  | { phase: 'offered'; successor: RoyaleSeat; waitedMs: number }
+  | { phase: 'moved'; host: string };
 
 /**
  * A battle royale's room (docs/BATTLE_ROYALE.md §4, BR4): a lobby of people, the table filled with
@@ -106,8 +123,14 @@ export class RoyaleRoom {
    * tournament's (TOURNAMENT §1.2), the range's top kept a level below the last for him.
    */
   private archnemesis: string | null = null;
-  private readonly seed: number;
+  private seed: number;
   private idle = 0;
+  private handover: Handover | null = null;
+  /**
+   * A room made from a save, before its clock starts (§11.5 step 5): the people still in who were
+   * connected as the old room froze, by player, waited for up to `royale.handover.resumeWaitMs`.
+   */
+  private resuming: { awaited: number[]; waitedMs: number } | null = null;
   private over = false;
 
   private game: Royale | null = null;
@@ -154,7 +177,7 @@ export class RoyaleRoom {
    */
   get playing(): number {
     const game = this.game;
-    if (game === null || this.finished || this.over) return 0;
+    if (game === null || this.finished || this.over || this.moved) return 0;
     return this.seats.filter(
       (seat) => seat.connection !== null && game.players[seat.playerId]?.out === null,
     ).length;
@@ -163,7 +186,7 @@ export class RoyaleRoom {
   /** The game's round and players still in, bots too, for its host's menu (BRH1). */
   get progress(): RoyaleProgress {
     const game = this.game;
-    if (game === null || this.finished || this.over)
+    if (game === null || this.finished || this.over || this.moved)
       return { running: false, round: 0, stillIn: 0 };
     return {
       running: true,
@@ -174,6 +197,29 @@ export class RoyaleRoom {
 
   get ended(): boolean {
     return this.over;
+  }
+
+  /**
+   * Handed over to a successor's app (§11.5): nothing runs here any more, and anyone joining is
+   * told where the game went. Not ended, so that the server keeps it for them until it is retired.
+   */
+  get moved(): boolean {
+    return this.handover?.phase === 'moved';
+  }
+
+  /** The host's player: after a hand-over, the successor's. */
+  get host(): number {
+    return this.hostId;
+  }
+
+  /** Frozen, the save offered to a successor's app and its answer awaited (§11.5). */
+  get offering(): boolean {
+    return this.handover?.phase === 'offered';
+  }
+
+  /** Made from a save and waiting for its people before starting its clock (§11.5). */
+  get awaitingPeople(): boolean {
+    return this.resuming !== null;
   }
 
   get empty(): boolean {
@@ -266,6 +312,12 @@ export class RoyaleRoom {
     const own =
       (steamId === undefined ? undefined : this.seats.find((s) => s.steamId === steamId)) ??
       (token === undefined ? undefined : this.seats.find((s) => s.token === token));
+    if (this.handover?.phase === 'moved') {
+      // The game runs on elsewhere: one of its people is pointed there, nobody else let in.
+      if (own === undefined) return null;
+      connection.send({ type: 'royaleMoved', code: this.code, host: this.handover.host });
+      return own.playerId;
+    }
     if (own !== undefined) {
       const old = own.connection;
       own.connection = connection;
@@ -302,6 +354,8 @@ export class RoyaleRoom {
     const seat = this.seats.find((s) => s.connection?.id === connection.id);
     if (seat === undefined) return;
     seat.connection = null;
+    // The successor gone while its app takes the save: the room resumes as it was.
+    if (this.handover?.phase === 'offered' && this.handover.successor === seat) this.resumeOwn();
     // Never ended with its host, not even under the Steam build, where a versus room is (`Room`):
     // a host out early, or off to another game, must not end it for everyone else (the test,
     // 2026-12-07). It lives as long as the host's app runs; quitting that asks first
@@ -317,8 +371,7 @@ export class RoyaleRoom {
       return;
     }
     // Mid-game: the seat held, and played by its bot once the grace has run out.
-    const ms = this.options.server.reconnect.botTakeoverDelayMs;
-    seat.graceTicks = Math.ceil((ms * this.options.ruleset.tickRateHz) / 1000);
+    seat.graceTicks = this.graceTicks();
   }
 
   private freeSeat(): number {
@@ -462,6 +515,11 @@ export class RoyaleRoom {
         return;
       case 'follow':
         this.follow(seat, message.player);
+        return;
+      case 'handoverReady':
+        if (this.handover?.phase !== 'offered' || this.handover.successor !== seat) return;
+        if (message.ok) this.move(this.handover.successor);
+        else this.resumeOwn();
         return;
       case 'ping':
         connection.send({ type: 'pong', t: message.t, serverTick: this.game?.tick ?? 0 });
@@ -651,7 +709,23 @@ export class RoyaleRoom {
     if (this.empty) this.idle += elapsedMs;
     else this.idle = 0;
     const game = this.game;
-    if (this.over || game === null || game.finished) return;
+    if (this.over || this.moved || game === null || game.finished) return;
+    const { answerMs, resumeWaitMs } = this.options.royale.handover;
+    if (this.resuming !== null) {
+      // Its clock started once the people still in are back, or have had their time (§11.5).
+      this.resuming.waitedMs += elapsedMs;
+      const back = this.resuming.awaited.every((id) => this.seats[id]?.connection !== null);
+      if (!back && this.resuming.waitedMs < resumeWaitMs) return;
+      this.resuming = null;
+      this.accumulatorMs = 0;
+    }
+    if (this.handover?.phase === 'offered') {
+      // Frozen while the successor's app takes the game; no answer in time, the room resumes.
+      this.handover.waitedMs += elapsedMs;
+      if (this.handover.waitedMs < answerMs) return;
+      this.resumeOwn();
+    }
+    if (this.offerIfDue(game)) return;
     const tickMs = 1000 / this.options.ruleset.tickRateHz;
     // At most a second owed: a room held up by its bots' workers catches up, but not for ever.
     this.accumulatorMs = Math.min(this.accumulatorMs + elapsedMs, 1000);
@@ -660,6 +734,7 @@ export class RoyaleRoom {
       if (this.bots?.ready() === false) break;
       this.accumulatorMs -= tickMs;
       this.tick(game);
+      if (this.offerIfDue(game)) return;
     }
     if (game.finished) this.disposeBots();
   }
@@ -717,6 +792,214 @@ export class RoyaleRoom {
     }
     bots.stepped(game, people, result, this.botPlayed());
     if (result.resolved !== null || game.finished) this.broadcast(this.standings());
+    if (result.resolved !== null) this.considerHandover(game, result.resolved);
+  }
+
+  // ------------------------------------------------------------------ hand-over
+
+  /**
+   * At a resolution (§11.3): with the host out — now or before, a hand-over that failed tried
+   * again at each hold — and the game not decided, the room is handed to the person still in and
+   * connected who stands highest. Made as the next tick has applied the resolution's releases.
+   */
+  private considerHandover(game: Royale, round: number): void {
+    if (this.options.handsOver !== true || this.handover !== null) return;
+    if (game.finished || game.winner !== null) return;
+    if (game.players[this.hostId]?.out === null) return;
+    const successor = this.successor(game, round);
+    if (successor !== null) this.handover = { phase: 'due', successor };
+  }
+
+  /**
+   * Who takes the room over (§11.4): the first person in the leaderboard's order of those still
+   * in — so never one out at this very resolution — connected, and reachable by Steam ID. A seat
+   * played by its bot is never chosen, nor anyone's duo partner by preference (the user's).
+   */
+  private successor(game: Royale, round: number): RoyaleSeat | null {
+    for (const id of game.ranking(round)) {
+      const seat = this.seats[id];
+      if (seat === undefined || seat.playerId === this.hostId) continue;
+      if (seat.connection !== null && seat.steamId !== null) return seat;
+    }
+    return null;
+  }
+
+  /**
+   * The freeze and the offer (§11.5 steps 1–3), once the coordinator's own actions are applied:
+   * the room stops stepping and sends the successor's page the save, in parts small enough for
+   * Steam's reliable messages. True once offered.
+   */
+  private offerIfDue(game: Royale): boolean {
+    const due = this.handover;
+    if (due?.phase !== 'due' || this.own.size > 0) return false;
+    const successor = due.successor;
+    // Gone, or out after all since it was chosen: no hand-over at this hold.
+    if (successor.connection === null || game.players[successor.playerId]?.out !== null) {
+      this.handover = null;
+      return false;
+    }
+    const text = JSON.stringify(this.save(successor));
+    // A character is at most three bytes on the wire inside a JSON string: a quote or backslash
+    // escaped is two, a character beyond ASCII three in UTF-8; the envelope a few dozen more.
+    const size = Math.floor((this.options.royale.handover.chunkBytes - 256) / 3);
+    const parts = Math.max(1, Math.ceil(text.length / size));
+    for (let part = 0; part < parts; part++) {
+      const data = text.slice(part * size, (part + 1) * size);
+      successor.connection.send({ type: 'royaleHandover', part, parts, data });
+    }
+    this.handover = { phase: 'offered', successor, waitedMs: 0 };
+    return true;
+  }
+
+  /**
+   * The move (§11.5 step 4): every page told the new host's Steam ID, to reconnect there by its
+   * token; this room then runs nothing. The connections are not closed from here: a page closes
+   * its own as it moves, and a reliable message is not dropped behind a close.
+   */
+  private move(successor: RoyaleSeat): void {
+    const host = successor.steamId as string;
+    this.handover = { phase: 'moved', host };
+    this.disposeBots();
+    for (const seat of this.seats) {
+      seat.connection?.send({ type: 'royaleMoved', code: this.code, host });
+      seat.connection = null;
+    }
+  }
+
+  /** The fallback (§11.5 step 6): the room resumes as if nothing had been tried, its host kept. */
+  private resumeOwn(): void {
+    this.handover = null;
+    this.accumulatorMs = 0;
+  }
+
+  /**
+   * The room as plain data for its successor (§11.5 step 2): the game, and every seat with what
+   * its person comes back by. The old host, out with nobody of theirs still in, follows the
+   * successor, unless already following someone.
+   */
+  save(successor: RoyaleSeat): RoyaleRoomSave {
+    const game = this.game;
+    if (game === null || this.gameMessage === null) throw new Error('no game to save');
+    if (this.own.size > 0) throw new Error("a room saved before its coordinator's actions");
+    const teamOut = (seat: RoyaleSeat): boolean => {
+      const team = game.players[seat.playerId]?.team;
+      return team === undefined || game.teams[team]?.out !== null;
+    };
+    return {
+      version: 1,
+      code: this.code,
+      duos: this.duos,
+      players: this.players,
+      levels: { ...this.levels },
+      specials: this.specials,
+      archnemesis: this.archnemesis,
+      nemesis: this.gameMessage.nemesis,
+      hostId: successor.playerId,
+      seats: this.seats.map((seat) => ({
+        playerId: seat.playerId,
+        name: seat.name,
+        token: seat.token,
+        special: seat.special,
+        browserId: seat.browserId,
+        steamId: seat.steamId,
+        graceTicks: seat.graceTicks,
+        connected: seat.connection !== null,
+        following:
+          seat.playerId === this.hostId && seat.following === null && teamOut(seat)
+            ? successor.playerId
+            : seat.following,
+        team: seat.team,
+        partner: { ...seat.partner },
+      })),
+      setups: this.setups.map((s) => ({ level: s.level, personality: s.personality })),
+      readyFor: [...this.readyFor],
+      game: game.save(),
+    };
+  }
+
+  /**
+   * A room handed over, made again in the successor's app (§11.5 step 3): the game restored as it
+   * froze, the seats waiting for their people, the bots made fresh from their setups — their plans
+   * lost, which at the hold costs nothing, as no build phase is planned before the cannon phase.
+   * Its rules, terrain and mode's config are the save's; the server's and the bots' this app's.
+   */
+  static fromSave(
+    save: RoyaleRoomSave,
+    options: Pick<RoyaleRoomOptions, 'server' | 'ai' | 'botWorkers' | 'handsOver'>,
+  ): RoyaleRoom {
+    const { game: saved } = save;
+    const room = new RoyaleRoom({
+      ...options,
+      code: save.code,
+      ruleset: saved.ruleset,
+      terrain: saved.terrain,
+      royale: saved.royale,
+      duos: save.duos,
+      public: false,
+    });
+    const seats = [...save.seats].sort((a, b) => a.playerId - b.playerId);
+    if (seats.some((seat, id) => seat.playerId !== id)) {
+      throw new Error('a battle royale save whose seats are not its first players');
+    }
+    if (save.setups.length !== saved.entrants.length || seats[save.hostId] === undefined) {
+      throw new Error('a battle royale save whose setups or host are not its players');
+    }
+    room.seed = saved.seed;
+    room.players = save.players;
+    room.levels = { ...save.levels };
+    room.specials = save.specials;
+    room.archnemesis = save.archnemesis;
+    room.hostId = save.hostId;
+    const grace = room.graceTicks();
+    for (const seat of seats) {
+      room.seats.push({
+        playerId: seat.playerId,
+        name: seat.name,
+        connection: null,
+        token: seat.token,
+        ready: true,
+        special: seat.special,
+        browserId: seat.browserId,
+        steamId: seat.steamId,
+        // Connected as the old room froze: a whole grace from the resume, should they not come.
+        graceTicks: seat.connected ? grace : seat.graceTicks,
+        following: seat.following,
+        team: seat.team,
+        partner: { ...seat.partner },
+      });
+    }
+    room.setups = save.setups.map((s) => ({ level: s.level, personality: s.personality }));
+    for (const [id, round] of save.readyFor) room.readyFor.set(id, round);
+    const game = Royale.restore(saved, {
+      mayRegroup: (round, waitedTicks) => room.mayRegroup(round, waitedTicks),
+    });
+    room.game = game;
+    room.gameMessage = {
+      type: 'royale',
+      seed: saved.seed,
+      royale: saved.royale,
+      players: saved.entrants.map((e, id) => ({
+        name: e.name,
+        isBot: e.isBot,
+        ...(save.duos ? { team: game.players[id]?.team as number } : {}),
+      })),
+      you: 0,
+      nemesis: save.nemesis,
+    };
+    room.bots = room.makeBots(game, room.gameMessage);
+    room.resuming = {
+      awaited: seats
+        .filter((s) => s.connected && game.players[s.playerId]?.out === null)
+        .map((s) => s.playerId),
+      waitedMs: 0,
+    };
+    return room;
+  }
+
+  /** A dropped person's grace, in ticks, before their bot plays them. */
+  private graceTicks(): number {
+    const ms = this.options.server.reconnect.botTakeoverDelayMs;
+    return Math.ceil((ms * this.options.ruleset.tickRateHz) / 1000);
   }
 
   /**

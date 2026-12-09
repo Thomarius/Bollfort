@@ -1,7 +1,13 @@
 import { CAMPAIGN_MAX_PLAYERS, type ConfigBundle } from '@bollfort/config';
 import { Rng } from '@bollfort/sim';
 
-import type { ClientMessage, RecordingLine, RoomListing, RoyaleProgress } from '@bollfort/protocol';
+import {
+  RoyaleRoomSaveSchema,
+  type ClientMessage,
+  type RecordingLine,
+  type RoomListing,
+  type RoyaleProgress,
+} from '@bollfort/protocol';
 
 import { Room, type Connection, type RoomEnd, type RoomStanding } from './room.js';
 import type { BotTransport } from './royaleBots/driver.js';
@@ -55,6 +61,11 @@ export class RoomManager {
     private readonly endsWithHost = false,
     /** A battle royale's bots' workers for a game of so many players, where the host has any. */
     private readonly royaleBotWorkers?: (players: number) => BotTransport[],
+    /**
+     * A battle royale is handed over to a successor's app as its host goes out (BATTLE_ROYALE §11):
+     * the Steam build's, once its app can take a save from its page (BRH4).
+     */
+    private readonly royaleHandsOver = false,
   ) {
     this.rng = new Rng(seed);
   }
@@ -125,9 +136,50 @@ export class RoomManager {
       royale: this.config.royale,
       seed: this.rng.nextU32(),
       ...(this.royaleBotWorkers === undefined ? {} : { botWorkers: this.royaleBotWorkers }),
+      handsOver: this.royaleHandsOver,
     });
     this.rooms.set(room.code, room);
     return room;
+  }
+
+  /**
+   * A battle royale handed over to this app (BATTLE_ROYALE §11.5, BRH3): its room made again from
+   * the save its page was sent, as JSON, under its own code, waiting for its people. Refused — the
+   * old room then resuming — for a save that does not parse or restore, a code a live room here
+   * already has, or a full server. A room here that handed the same game away before is replaced.
+   */
+  adoptRoyale(json: string): { room: RoyaleRoom } | { error: string } {
+    if (this.rooms.size >= this.config.server.rooms.maxConcurrent)
+      return { error: 'server is full' };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(json);
+    } catch {
+      return { error: 'the save is not JSON' };
+    }
+    const save = RoyaleRoomSaveSchema.safeParse(parsed);
+    if (!save.success) return { error: 'not a battle royale save' };
+    const code = save.data.code.toUpperCase();
+    const existing = this.rooms.get(code);
+    if (existing !== undefined && !existing.ended) {
+      if (!(existing instanceof RoyaleRoom && existing.moved)) {
+        return { error: 'a room with that code runs here' };
+      }
+      existing.release();
+    }
+    let room: RoyaleRoom;
+    try {
+      room = RoyaleRoom.fromSave(save.data, {
+        server: this.config.server,
+        ai: this.config.ai,
+        ...(this.royaleBotWorkers === undefined ? {} : { botWorkers: this.royaleBotWorkers }),
+        handsOver: this.royaleHandsOver,
+      });
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+    this.rooms.set(code, room);
+    return { room };
   }
 
   /** People connected to battle royales under way, which outlive their hosts (`RoyaleRoom`). */
