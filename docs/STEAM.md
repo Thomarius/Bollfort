@@ -298,17 +298,19 @@ spike passes it on to the game's address. The spike's branch takes main's client
 
 **The scenarios**, each its own run, its report in `steambench-results/<time>/`:
 
-| Scenario | What                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------ |
-| join     | Friends lobby; the guest joins by `+connect_lobby`, five times: first answer, seated, time |
-| public   | Public lobby; the guest finds it with `getLobbies` or, failing that, joins by ID           |
-| private  | Invite-only lobby; the guest joins by `+connect_lobby`, as for an accepted invite          |
-| match    | eight seats, both people on autopilot, to the end screen: the clean figures (Q3)           |
-| lag      | the same under delay and jitter, then loss: 50 ± 10 ms, 150 ± 30 ms, 2% loss               |
-| outage   | in a match, the guest cut for 10 s, then 30 s, then 90 s: recovered, caught up, or lost    |
-| reversed | `match` with the VM hosting                                                                |
-| restart  | the guest's app killed in a match and started again with `+connect_lobby`: back in or not  |
-| code     | the Steam build's alone (S3): the guest types the host's code into the menu, twice         |
+| Scenario    | What                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| join        | Friends lobby; the guest joins by `+connect_lobby`, five times: first answer, seated, time  |
+| public      | Public lobby; the guest finds it with `getLobbies` or, failing that, joins by ID            |
+| private     | Invite-only lobby; the guest joins by `+connect_lobby`, as for an accepted invite           |
+| match       | eight seats, both people on autopilot, to the end screen: the clean figures (Q3)            |
+| lag         | the same under delay and jitter, then loss: 50 ± 10 ms, 150 ± 30 ms, 2% loss                |
+| outage      | in a match, the guest cut for 10 s, then 30 s, then 90 s: recovered, caught up, or lost     |
+| reversed    | `match` with the VM hosting                                                                 |
+| restart     | the guest's app killed in a match and started again with `+connect_lobby`: back in or not   |
+| code        | the Steam build's alone (S3): the guest types the host's code into the menu, twice          |
+| royale      | a battle royale of 12, the host idle: handed over to the guest's app, both pages to the end |
+| royale-quit | the same, the old host's app shut 20 s after the hand-over: the game on to its end          |
 
 **What a run counts**: the time to Steam's first answer and to the seat; round trip (mean,
 highest), the host's silences, send failures, largest packet; sockets opened in a match (a
@@ -345,6 +347,29 @@ links dialled, past the first a rejoin. Under it **restart** comes back by Back 
 must: the spike could not. It passed every scenario on 2026-11-09 (ARCHIVE 15zs), and the
 spike's target, `--target spike`, was removed from the bench with its adapter (`App`) the same
 day, its local build and its folder in the VM deleted.
+
+**The battle royale's hand-over** (2026-12-09, BATTLE_ROYALE §11, BRH5): `royale` and
+`royale-quit`. The host opens a public battle royale of 12 from the menu (Battle royale, Solo,
+the table's selects; bots of Levels 1–2) with its seat left undriven, so it goes out at the first
+resolution that can take it; the guest finds the lobby under Find a game's Battle royale filter,
+joins by the host's Steam code, plays on the autopilot (Level 5) and is Ready; the host Starts.
+Passed each way (this machine hosting, then `--reverse`, the VM), all four runs: listed, seated in
+7–13 s, handed over at round 1, some 100 s into the game, from the offer to the move 0.11–0.25 s
+(a save of some 90,000 characters in one part); the guest's page moved to its own app's server
+(one new socket), the old host's following over Steam and watching to the end, both end cards
+shown, no error, mismatch or rejoin. With `royale-quit` the game went on 10.7 and 10.8 minutes
+after the old host's app was shut, to its end, on the guest's app. A successor that goes out in
+its turn has nobody to hand over to (the old host is out; the rest are bots), and its room says
+so at each later resolution and keeps the game, as designed. The runs found three faults of the
+bench's and one of the build's: the first start's name window and tutorial offer over the menu on
+a profile that never answered them (`answerFirstStart`); a royale's end is its `.royale-end` card
+with nobody left to watch, not a summary; the room's code is not the Steam code; and the Steam
+build's server logged to stderr, never read, so a hand-over left no line in `start.log` — its
+news now goes there as `server: …`, and the room logs each step of a hand-over
+(`RoyaleRoomOptions.log`: due or nobody to hand over to and why, offered, no answer, refused,
+moved). Not measured: the new room's wait for the people still in (`resumeWaitMs`), since the one
+person still in was the successor itself — a session with a third player in is the users'.
+Reports in `steambench-results/royale-5` and `royale-6`.
 
 ### 3.5 S2, the Steam build (done 2026-11-09)
 

@@ -5,8 +5,8 @@
 //                                         [--app DIR] [--out DIR] [--no-deploy] [--reset] [--full]
 //
 // Scenarios: start (the Steam build, S2; --steam-restart shuts Steam down for its last part),
-// join, public, private, code, match, lag, outage, reversed, restart, invite (all, in that order, by
-// default). The app under test is the Steam build (S3, its Linux folder
+// join, public, private, code, match, lag, outage, reversed, restart, invite, royale, royale-quit
+// (all, in that order, by default; royale and royale-quit a battle royale handed over, BRH5). The app under test is the Steam build (S3, its Linux folder
 // `packages/desktop/release/steam/linux-unpacked`, packaged with BOLLFORT_STEAM=1), copied into
 // the VM first (the S1 spike, once its reference, is gone: ARCHIVE 15zt). Both Steams
 // running and logged in; the desktop left alone. Only `match` plays all ten rounds; the other
@@ -49,6 +49,8 @@ const ALL = [
   'reversed',
   'restart',
   'invite',
+  'royale',
+  'royale-quit',
 ] as const;
 type Scenario = (typeof ALL)[number];
 const asked = argv.filter((a) => !a.startsWith('--') && !valued.has(a));
@@ -682,6 +684,212 @@ async function scenarioMatch(
     );
 }
 
+/**
+ * A battle royale's host handing over (BATTLE_ROYALE §11, BRH5): the host opens one from the menu
+ * as a public lobby of `ROYALE_PLAYERS`, bots of Levels 1–2 filling it; the guest finds it under
+ * Find a game's Battle royale, joins by the host's code and plays on the autopilot (Level 5). The
+ * host's seat is left undriven, so it goes out early, while the guest is still in: the game must
+ * be handed over to the guest's app, the guest's page moved to its own server, the host's page
+ * following it over Steam, and the game played to its end on both pages, alike. With `quit`, the
+ * old host's app is shut 20 s after the hand-over instead, as a host leaving does, and the game
+ * must go on to its end on the guest's.
+ */
+const ROYALE_PLAYERS = 12;
+const ROYALE_LIMIT_MS = 25 * 60_000;
+
+/** A page's state in a battle royale: on its match screen, an error shown, the end screen. */
+async function royaleReading(page: Page | null): Promise<{
+  inGame: boolean;
+  error: string | null;
+  ended: boolean;
+  card: string | null;
+  url: string | null;
+}> {
+  const none = { inGame: false, error: null, ended: false, card: null, url: null };
+  if (page === null) return none;
+  const r = await within(
+    page.evaluate(`(() => ({
+      inGame: document.querySelector('canvas') !== null && document.querySelector('.menu') === null,
+      error: document.querySelector('.error')?.textContent.trim().slice(0, 160) ?? null,
+      // The end card with nobody left to watch (\`RoyaleHud\`): an empty \`.end-screen\` is on the
+      // page from the start, and a royale's end has no summary.
+      ended: (() => {
+        const end = document.querySelector('.royale-end');
+        return end !== null && !end.hidden && end.querySelector('.royale-watch-now')?.hidden === true;
+      })(),
+      card: document.querySelector('.royale-end:not([hidden])')?.innerText.replace(/\\s+/g, ' ').trim() ?? null,
+    }))()`) as Promise<{
+      inGame: boolean;
+      error: string | null;
+      ended: boolean;
+      card: string | null;
+    }>,
+    5000,
+    null,
+  );
+  return r === null ? none : { ...r, url: page.url() };
+}
+
+async function scenarioRoyale(
+  run: Run,
+  host: AppUnderTest,
+  guest: AppUnderTest,
+  quit: boolean,
+): Promise<void> {
+  if (!(host instanceof SteamApp) || !(guest instanceof SteamApp))
+    throw new Error("royale is the Steam build's");
+  // The host's seat undriven: no autopilot.
+  await host.start([]);
+  const code = await host.hostRoyale('public', ROYALE_PLAYERS, { min: 1, max: 2 });
+  const lobby = (await host.state())?.lobby ?? null;
+  run.check('the host shows its Steam code', true, code);
+  const hostGame = await host.game();
+  if (hostGame === null) throw new Error('the host has no game window');
+
+  const started = Date.now();
+  await guest.start(PARAMS);
+  // Steam's search a moment behind a lobby's data, as Find a game's refresh is.
+  let listed: string[] = [];
+  for (let i = 0; i < 6 && !listed.includes(lobby ?? ''); i++) {
+    listed = await guest.royaleLobbies();
+    if (!listed.includes(lobby ?? '')) await sleep(5000);
+  }
+  run.check(
+    "the battle royale in Find a game's Battle royale filter",
+    lobby !== null && listed.includes(lobby),
+    `${listed.length} listed`,
+  );
+  await guest.joinByCode(code);
+  const guestGame = await guest.game(30_000);
+  const seated =
+    guestGame !== null &&
+    (await within(
+      guestGame.waitForSelector('#royale-ready', { timeout: 60_000 }).then(() => true),
+      65_000,
+      false,
+    ));
+  run.check(
+    "seated in the host's battle royale, by its code",
+    seated,
+    `${((Date.now() - started) / 1000).toFixed(1)} s`,
+  );
+  if (!seated || guestGame === null) return;
+  await guestGame.click('#royale-ready');
+  await hostGame.waitForSelector('#royale-start:not([disabled])', { timeout: 30_000 });
+  await sleep(1000);
+  await hostGame.click('#royale-start');
+  const begun = await within(
+    Promise.all([
+      hostGame.waitForSelector('.royale-lobby', { state: 'detached', timeout: 60_000 }),
+      guestGame.waitForSelector('.royale-lobby', { state: 'detached', timeout: 60_000 }),
+    ]).then(() => true),
+    65_000,
+    false,
+  );
+  run.check('the game begun on both pages', begun);
+  if (!begun) return;
+  await instrument(hostGame);
+  await instrument(guestGame);
+  const t0 = Date.now();
+  const at = (): string => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
+  const events: string[] = [];
+  const guestFrom = 0;
+
+  let handedAt: number | null = null;
+  let quitAt: number | null = null;
+  let after: { host: unknown; guest: unknown } | null = null;
+  let ended = { host: false, guest: false };
+  let hostLive: Page | null = hostGame;
+  let lastErrors = { host: null as string | null, guest: null as string | null };
+  while (Date.now() - t0 < ROYALE_LIMIT_MS) {
+    await sleep(5000);
+    if (handedAt === null) {
+      const m = guest
+        .lines()
+        .slice(guestFrom)
+        .map((l) => l.match(/a battle royale handed over (runs here|was refused): (.*)$/))
+        .find((x) => x !== null);
+      if (m !== undefined && m !== null) {
+        handedAt = Date.now();
+        events.push(`${at()}: ${m[0]}`);
+        say(`handed over: ${m[0]}`);
+        run.check(
+          "the guest's app took the game over",
+          // The room's own code, which the host's log names as it moves; not the Steam code.
+          m[1] === 'runs here' &&
+            host.lines().some((l) => l.includes(`battle royale ${m[2]}: moved to`)),
+          `${m[0]}, ${at()} into the game`,
+        );
+      }
+    }
+    // Both pages read some 20 s after the hand-over: moved, and playing on.
+    if (handedAt !== null && after === null && Date.now() - handedAt >= 20_000) {
+      const [h, g] = await Promise.all([royaleReading(hostLive), royaleReading(guestGame)]);
+      const [hs, gs] = await Promise.all([read(hostLive), read(guestGame)]);
+      after = { host: { ...h, sockets: hs.sockets }, guest: { ...g, sockets: gs.sockets } };
+      run.check(
+        "the guest's page playing on, on its own app's server",
+        g.inGame && g.error === null,
+        `${g.error ?? ''} sockets made since the start ${gs.sockets}`,
+      );
+      run.check(
+        "the old host's page following the game to the guest's app",
+        h.inGame && h.error === null,
+        `${h.error ?? ''} sockets made since the start ${hs.sockets}`,
+      );
+      if (quit) {
+        say("shutting the old host's app");
+        await host.stop();
+        hostLive = null;
+        quitAt = Date.now();
+        events.push(`${at()}: the old host's app shut`);
+      }
+    }
+    const [h, g] = await Promise.all([royaleReading(hostLive), royaleReading(guestGame)]);
+    if (h.error !== null && h.error !== lastErrors.host) events.push(`${at()}: host: ${h.error}`);
+    if (g.error !== null && g.error !== lastErrors.guest) events.push(`${at()}: guest: ${g.error}`);
+    lastErrors = { host: h.error, guest: g.error };
+    ended = { host: ended.host || h.ended, guest: ended.guest || g.ended };
+    if (ended.guest && (ended.host || hostLive === null)) break;
+    if (!g.inGame && !g.ended && g.error !== null) break;
+  }
+  const minutes = ((Date.now() - t0) / 60_000).toFixed(1);
+  run.check('handed over at all', handedAt !== null, handedAt === null ? 'never' : '');
+  if (quitAt !== null)
+    run.check(
+      "the game on after the old host's app shut",
+      ended.guest,
+      `${((Date.now() - quitAt) / 60_000).toFixed(1)} min after`,
+    );
+  run.check('end screen on the guest', ended.guest, `${minutes} min`);
+  if (!quit) run.check('end screen on the old host', ended.host);
+  // Each page's card says its own place: noted, not compared.
+  const [hc, gc] = await Promise.all([royaleReading(hostLive), royaleReading(guestGame)]);
+  run.check('the end cards', null, `host: ${hc.card ?? '-'} / guest: ${gc.card ?? '-'}`);
+  const hostLines = host.lines();
+  const guestLines = guest.lines();
+  const issues = logIssues([...(quit ? [] : hostLines), ...guestLines]);
+  run.check(
+    'no game error, no mismatch',
+    issues.errors.length === 0,
+    issues.errors.slice(0, 3).join(' | '),
+  );
+  if (issues.warnings.length > 0)
+    run.check('game warnings', null, issues.warnings.slice(0, 3).join(' | '));
+  run.figures['minutes'] = Number(minutes);
+  run.figures['handedOverS'] = handedAt === null ? null : Math.round((handedAt - t0) / 1000);
+  run.figures['afterHandover'] = after;
+  run.figures['events'] = events;
+  run.save('host.log', hostLines.join('\n'));
+  run.save('guest.log', guestLines.join('\n'));
+  for (const [name, page] of [
+    ['host-end.png', hostLive],
+    ['guest-end.png', guestGame],
+  ] as const)
+    if (page !== null)
+      await within(page.screenshot({ path: path.join(run.dir, name) }), 10_000, undefined);
+}
+
 /** One direction each: a round trip gains twice. */
 // A round takes about a minute, the opening a little more: the events come as early as they
 // can, each with a round or more of play after it before the end screen.
@@ -783,6 +991,8 @@ async function main(): Promise<void> {
           { rounds: 4, restartAtS: 120, invite: true },
           network,
         );
+      else if (scenario === 'royale') await scenarioRoyale(run, host, guest, false);
+      else if (scenario === 'royale-quit') await scenarioRoyale(run, host, guest, true);
       // `reversed` checks the roles swapped, not the match: three rounds.
       else if (scenario === 'reversed')
         await scenarioMatch(run, host, guest, { rounds: 3 }, network);

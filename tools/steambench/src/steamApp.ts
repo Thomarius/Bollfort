@@ -176,9 +176,109 @@ export class SteamApp implements AppUnderTest {
   async joinByCode(code: string): Promise<void> {
     const page = this.page;
     if (page === null) throw new Error(`${this.label}: no game page`);
+    await page.waitForSelector('#find-game', { timeout: 30_000 });
+    await this.answerFirstStart();
     await page.click('#find-game');
     await page.fill('#code', code);
     await page.click('#join');
+  }
+
+  /**
+   * A battle royale's lobby from the menu, as a player opens one (BATTLE_ROYALE §11.8): the lobby's
+   * type chosen under Play, the menu's Battle royale, Solo, and the table set; its Steam code.
+   */
+  async hostRoyale(
+    type: 'friends' | 'public' | 'private',
+    players: number,
+    levels: { min: number; max: number },
+  ): Promise<string> {
+    const page = this.page;
+    if (page === null) throw new Error(`${this.label}: no game page`);
+    const kind = type === 'private' ? 'invite' : type;
+    await page.waitForSelector('#lobby-kind', { state: 'attached', timeout: 30_000 });
+    await this.answerFirstStart();
+    await page.evaluate(`(() => {
+      const select = document.querySelector('#lobby-kind');
+      select.value = '${kind}';
+      select.dispatchEvent(new Event('change'));
+    })()`);
+    await page.click('#battle-royale');
+    await page.click('[data-mode="solo"]');
+    await page.waitForSelector('.royale-lobby .room-code b', { timeout: 60_000 });
+    // Each change answered by the room before the next: the lobby is drawn again from its answer.
+    const set = async (id: string, value: number): Promise<void> => {
+      await page.waitForSelector(`#${id}`, { state: 'attached', timeout: 10_000 });
+      await page.evaluate(`(() => {
+        const select = document.querySelector('#${id}');
+        select.value = '${value}';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await page.waitForFunction(`document.querySelector('#${id}')?.value === '${value}'`, null, {
+        timeout: 10_000,
+      });
+    };
+    await set('royale-players', players);
+    await set('royale-levels-min', levels.min);
+    await set('royale-levels-max', levels.max);
+    for (let i = 0; i < 60; i++) {
+      const code = await this.royaleCode();
+      const st = await this.state();
+      if (code !== null && /^[A-Z2-9]{7}$/.test(code) && st?.lobby !== null) return code;
+      await sleep(500);
+    }
+    throw new Error(`${this.label}: no Steam code in the battle royale's lobby`);
+  }
+
+  /**
+   * The first start's windows over the menu answered, as a person would: the name kept as it is,
+   * the tutorial's offer declined. A profile that never answered them has them in front of every
+   * button (2026-12-09, the first battle royale run: the menu's click intercepted).
+   */
+  async answerFirstStart(): Promise<void> {
+    const page = this.page;
+    if (page === null) return;
+    for (let i = 0; i < 4; i++) {
+      await sleep(500);
+      const which = (await within(
+        page.evaluate(`(() => {
+          const w = document.querySelector('.name-ask');
+          if (w === null) return null;
+          return w.querySelector('.not-now') !== null ? 'offer' : 'name';
+        })()`) as Promise<string | null>,
+        3000,
+        null,
+      )) as string | null;
+      if (which === null) return;
+      await page.click(which === 'offer' ? '.name-ask .not-now' : '.name-ask .primary');
+    }
+  }
+
+  /** The code a battle royale's lobby shows: under Steam, the host's Steam code. */
+  async royaleCode(): Promise<string | null> {
+    const page = this.page;
+    if (page === null) return null;
+    return within(
+      page.evaluate(
+        `document.querySelector('.royale-lobby .room-code b')?.textContent.trim() ?? null`,
+      ) as Promise<string | null>,
+      3000,
+      null,
+    );
+  }
+
+  /** The battle royales Find a game lists under its Battle royale filter (`lobbyFilter('royale')`). */
+  async royaleLobbies(): Promise<string[]> {
+    const page = this.page;
+    if (page === null) return [];
+    const filter = JSON.stringify({
+      bollfort: String(PROTOCOL_VERSION),
+      running: '0',
+      game: 'royale',
+    });
+    const lobbies = (await page.evaluate(`window.bollfortHost.lobbyList(${filter})`)) as {
+      lobby: string;
+    }[];
+    return lobbies.map((l) => l.lobby);
   }
 
   /**

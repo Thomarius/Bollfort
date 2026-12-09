@@ -322,7 +322,8 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   frozen, saved and moved, protocol 65, `RoyaleRoom.fromSave`, `RoomManager.adoptRoyale`), BRS done
   (the battle royale over Steam at all: its Steam lobby, Invite, Back to the match, Find a game's
   Battle royale filter, `steam/steamRoyale.ts`), BRH4 done (the Steam build hands over, the pages
-  follow, `royale/handover.ts`, tested over the fake Steam), BRH5 the bench and the users' play.
+  follow, `royale/handover.ts`, tested over the fake Steam), BRH5's bench passed each way
+  (2026-12-09, STEAM.md §3.4, `royale` and `royale-quit`), the users' play next.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

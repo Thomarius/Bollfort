@@ -1239,4 +1239,10 @@ browsers on `npm start`. Built first, inside the BRH work (the user's):
 
 - **BRH5 — the bench and the users' play**: STEAM.md §3.4's bench against the VM, a hand-over
   each way; then a session with the users, the host going out early, closing the app, the game
-  playing on — and whether the bots kept their strength on the successor's machine.
+  playing on — and whether the bots kept their strength on the successor's machine. **The bench
+  passed** (2026-12-09, STEAM.md §3.4, `royale` and `royale-quit`, each way): handed over at round
+  1 in 0.11–0.25 s from the offer to the move, every page following, both played to the end, and
+  with the old host's app shut the game went on to its end on the successor's; no error, mismatch
+  or rejoin. It made the Steam build log its server's news, a hand-over's steps among them, into
+  `start.log` (`server: …`). Not measured there: `resumeWaitMs`, with nobody still in but the
+  successor. **The users' session is next.**

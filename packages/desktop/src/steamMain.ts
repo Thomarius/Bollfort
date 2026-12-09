@@ -182,6 +182,9 @@ async function startOwnServer(steamId: string | null): Promise<RunningServer> {
       ...(app.isPackaged ? { commit: __BOLLFORT_COMMIT__ } : {}),
       // A socket here is the host's own page: it sits as the host's Steam ID (STEAM.md §7.3).
       ...(steamId === null ? {} : { localSteamId: steamId }),
+      // Its news in the start log, beside Steam's: a battle royale's hand-over went to stderr,
+      // which nobody reads, until the bench looked for it (BRH5, 2026-12-09).
+      log: (message) => log(`server: ${message}`),
     });
     if (result.ok) return result.server;
   }

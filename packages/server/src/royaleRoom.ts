@@ -84,6 +84,11 @@ export interface RoyaleRoomOptions {
    * room stays with its host to the end, as before.
    */
   handsOver?: boolean;
+  /**
+   * Where the hand-over's steps are told (the Steam build's start.log): the bench and a session's
+   * log read them, since nothing on a page shows a hand-over not made (BRH5, 2026-12-09).
+   */
+  log?: (message: string) => void;
 }
 
 /**
@@ -519,7 +524,10 @@ export class RoyaleRoom {
       case 'handoverReady':
         if (this.handover?.phase !== 'offered' || this.handover.successor !== seat) return;
         if (message.ok) this.move(this.handover.successor);
-        else this.resumeOwn();
+        else {
+          this.say(`${this.code}: refused by the successor's app, resumed`);
+          this.resumeOwn();
+        }
         return;
       case 'ping':
         connection.send({ type: 'pong', t: message.t, serverTick: this.game?.tick ?? 0 });
@@ -723,6 +731,7 @@ export class RoyaleRoom {
       // Frozen while the successor's app takes the game; no answer in time, the room resumes.
       this.handover.waitedMs += elapsedMs;
       if (this.handover.waitedMs < answerMs) return;
+      this.say(`${this.code}: no answer in ${answerMs} ms, resumed`);
       this.resumeOwn();
     }
     if (this.offerIfDue(game)) return;
@@ -808,6 +817,22 @@ export class RoyaleRoom {
     if (game.players[this.hostId]?.out === null) return;
     const successor = this.successor(game, round);
     if (successor !== null) this.handover = { phase: 'due', successor };
+    this.say(
+      successor !== null
+        ? `${this.code}: the host out at round ${round}, handing over to player ${successor.playerId}`
+        : `${this.code}: the host out at round ${round}, nobody to hand over to (${this.seats
+            .filter((s) => s.playerId !== this.hostId)
+            .map(
+              (s) =>
+                `${s.playerId}: ${game.players[s.playerId]?.out === null ? 'in' : 'out'}, ` +
+                `${s.connection === null ? 'away' : 'here'}, ${s.steamId === null ? 'no Steam ID' : 'Steam'}`,
+            )
+            .join('; ')})`,
+    );
+  }
+
+  private say(message: string): void {
+    this.options.log?.(`battle royale ${message}`);
   }
 
   /**
@@ -836,6 +861,7 @@ export class RoyaleRoom {
     // Gone, or out after all since it was chosen: no hand-over at this hold.
     if (successor.connection === null || game.players[successor.playerId]?.out !== null) {
       this.handover = null;
+      this.say(`${this.code}: not offered, the successor gone or out`);
       return false;
     }
     const text = JSON.stringify(this.save(successor));
@@ -848,6 +874,9 @@ export class RoyaleRoom {
       successor.connection.send({ type: 'royaleHandover', part, parts, data });
     }
     this.handover = { phase: 'offered', successor, waitedMs: 0 };
+    this.say(
+      `${this.code}: offered to player ${successor.playerId}, ${text.length} characters in ${parts} parts`,
+    );
     return true;
   }
 
@@ -859,6 +888,7 @@ export class RoyaleRoom {
   private move(successor: RoyaleSeat): void {
     const host = successor.steamId as string;
     this.handover = { phase: 'moved', host };
+    this.say(`${this.code}: moved to ${host}`);
     this.disposeBots();
     for (const seat of this.seats) {
       seat.connection?.send({ type: 'royaleMoved', code: this.code, host });
@@ -925,7 +955,7 @@ export class RoyaleRoom {
    */
   static fromSave(
     save: RoyaleRoomSave,
-    options: Pick<RoyaleRoomOptions, 'server' | 'ai' | 'botWorkers' | 'handsOver'>,
+    options: Pick<RoyaleRoomOptions, 'server' | 'ai' | 'botWorkers' | 'handsOver' | 'log'>,
   ): RoyaleRoom {
     const { game: saved } = save;
     const room = new RoyaleRoom({

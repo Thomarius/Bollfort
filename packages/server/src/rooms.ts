@@ -66,6 +66,8 @@ export class RoomManager {
      * the Steam build's, once its app can take a save from its page (BRH4).
      */
     private readonly royaleHandsOver = false,
+    /** Where a battle royale tells its hand-over's steps: the server's log. */
+    private readonly royaleLog?: (message: string) => void,
   ) {
     this.rng = new Rng(seed);
   }
@@ -137,6 +139,7 @@ export class RoomManager {
       seed: this.rng.nextU32(),
       ...(this.royaleBotWorkers === undefined ? {} : { botWorkers: this.royaleBotWorkers }),
       handsOver: this.royaleHandsOver,
+      ...(this.royaleLog === undefined ? {} : { log: this.royaleLog }),
     });
     this.rooms.set(room.code, room);
     return room;
@@ -174,6 +177,7 @@ export class RoomManager {
         ai: this.config.ai,
         ...(this.royaleBotWorkers === undefined ? {} : { botWorkers: this.royaleBotWorkers }),
         handsOver: this.royaleHandsOver,
+        ...(this.royaleLog === undefined ? {} : { log: this.royaleLog }),
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };

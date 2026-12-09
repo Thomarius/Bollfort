@@ -201,6 +201,7 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
     // Under the Steam build a battle royale is handed over as its host goes out (BATTLE_ROYALE
     // §11): every person's app runs a server, reachable by their Steam ID.
     options.localSteamId !== undefined,
+    (message) => log(message),
   );
 
   /**
