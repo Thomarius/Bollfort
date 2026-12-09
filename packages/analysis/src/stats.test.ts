@@ -45,6 +45,7 @@ describe('the pieces budget', () => {
       frozenAtBuild: 0,
       repairFrozen: 0,
       sleepDealt: 0,
+      cannonsSkipped: 0,
       ...NO_CAMPAIGN,
     };
     const [head, line] = statsCsv([row]).trim().split('\n');

@@ -327,6 +327,27 @@ export const AiConfigSchema = z
       }),
     }),
     /**
+     * Giving up the cannons left (`skip_cannons`, PLAN §11 item 16), a skill from `fromLevel` on
+     * (the user's, 2026-12-09): weighed before each plain cannon while the rules allow skipping,
+     * never at an opening. Below `minGuns` firing it always places, even on a bad spot — it needs
+     * the firepower. From there it skips rather than stand a gun beside a pinned wall, one whose
+     * hole a shot would leave unfillable. Once its guns could fire more shells than it has clicks
+     * for in a battle (`saturation` times its shot budget, its `fireIntervalMs` across the
+     * battle), a gun's range is worth little: it sites for clearance instead, and places only
+     * where nothing is pinned and its own wall and the water are `safeClearance` tiles away.
+     */
+    cannonSkip: z.strictObject({
+      fromLevel: LevelSchema,
+      minGuns: z.number().int().nonnegative(),
+      saturation: z.number().positive(),
+      safeClearance: z.number().int().positive(),
+      /**
+       * In a campaign, how far past the nearest water a gun's shells fly, for its reload: people's
+       * shells at the fleet on 2026-12-05 flew a median 8.4 tiles past it (quartiles 5 and 13).
+       */
+      seaTargetTiles: z.number().nonnegative(),
+    }),
+    /**
      * How much nearness counts when a bot picks whom to breach by threat: a rival twice as far
      * must be `2 ** this` times the threat. People shot mostly at their nearest rivals, and at
      * a far one only when it threatened most (ARCHIVE 13r). 0: distance does not count.
@@ -415,6 +436,8 @@ export function skillAt(ai: AiConfig, level: number): Skill {
   };
 }
 
+export type CannonSkip = AiConfig['cannonSkip'];
+
 /** What a bot is built from: how well it plays, and how. */
 export interface BotSetup {
   level: number;
@@ -446,6 +469,8 @@ export interface BotProfile extends Skill {
   doubleShare: number;
   doubleWithinMs: number;
   rivalDistanceExponent: number;
+  /** Its rules for giving up the cannons left (`ai.cannonSkip`); null below its level. */
+  cannonSkip: CannonSkip | null;
   roomRadius: number;
   roomMargin: number;
   thickenFirst: boolean;
@@ -488,6 +513,7 @@ export function botProfile(ai: AiConfig, setup: BotSetup): BotProfile {
     doubleShare: ai.aim.doubleShare,
     doubleWithinMs: ai.aim.doubleWithinMs,
     rivalDistanceExponent: ai.rivalDistanceExponent,
+    cannonSkip: Math.round(setup.level) >= ai.cannonSkip.fromLevel ? ai.cannonSkip : null,
     picksTarget: true,
     targeting: setup.personality.targeting,
     targetShare: ai.targeting[setup.personality.targeting].share,

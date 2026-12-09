@@ -2109,16 +2109,18 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
       one as the player count changes, a seat taken stamped;
       the upgrade cards dealt and turned, a shine over the one chosen, a ship sailing the route to
       the next level, a level cleared with a fanfare — after checking what those screens do already.
-16. **Skipping the cannons left — an experiment, built for the user to try** (the user's,
-    2026-12-02): after `cannons.skipAfterMisses` refused cannon clicks in a row (5, in
+16. **Skipping the cannons left — kept** (the user's, 2026-12-02; kept 2026-12-09, ARCHIVE 17h):
+    after `cannons.skipAfterMisses` refused cannon clicks in a row (5, in
     `config/ruleset.default.json`; null switches it off, the schema's default so old recordings
     replay), a person's cannon phase ends and the cannons left are lost, so ground is not filled
     with guns only because they were earned — mostly for the campaign. A placement starts the run
     afresh. The client counts the refusals, which never reach the match, and sends
     `skip_cannons` (protocol 48) at the last; the match refuses it while the switch is null. A
-    pip a refusal under the gun icons by the cursor shows the run. Bots never skip. To decide:
-    kept, dropped, or kept for the campaign alone (its ruleset is built from versus play's, so
-    the one switch covers both today).
+    pip a refusal under the gun icons by the cursor shows the run. Bots of Level 5 and up skip
+    too, every mode (`ai.cannonSkip`, ARCHIVE 17h): from eight guns firing rather than stand one
+    beside a pinned wall, and once their guns could fire more than they have clicks for, wherever
+    no spot is three tiles clear. Open: the feature is nowhere introduced or explained to players
+    yet (How to play, the tutorial).
 
 17. **Mutators — built, M1–M4** (the users' play of them next) (the user's, 2026-12-02; `docs/MUTATORS.md`): optional rule
     variations for versus, chosen at the table, any combination but Easy patching with Purist.

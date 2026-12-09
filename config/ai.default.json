@@ -215,6 +215,13 @@
       "failure": 100000
     }
   },
+  "cannonSkip": {
+    "fromLevel": 5,
+    "minGuns": 8,
+    "saturation": 1,
+    "safeClearance": 3,
+    "seaTargetTiles": 8
+  },
   "rivalDistanceExponent": 2,
   "aim": {
     "accuracyAtLevel1": 0.6,

@@ -13968,3 +13968,48 @@ Five more points from the users' co-op play, triaged with the user, all built as
   red over a dark edge, pulsing faintly (`art.campaign.grunt.ring`: 0.75 ± 0.2 every 1.6 s, steady
   under reduced motion). Stamped once per tile size in the fleet's layer, so it costs no drawing a
   frame; the Grunts mutator's grunts wear it too. The user to judge it in play.
+
+## 17h. Bots give up the cannons left (2026-12-09, PLAN §11 item 16)
+
+The experiment of 2026-12-02 — a person's cannon phase ended after five refused clicks, the
+cannons left lost — is **kept** (the user's, 2026-12-09): giving up a gun costs its points and
+firepower, but firepower beyond what one can fire buys nothing, and every gun takes ground, worst
+of all against a wall with the sea behind it, whose hole beside the gun no piece of two cells fits.
+None of the recordings yet holds a person's skip; the statistics now count them (`cannonsSkipped`,
+from a `cannons_skipped` event, which is neither hashed nor sent).
+
+Bots of Level 5 and up now skip too (`ai.cannonSkip`, `Siting.skips`), the user's two triggers:
+
+- **A bad spot**: with `minGuns` (8, the user's) or more guns firing, a gun whose best spot touches
+  a pinned wall (`pinnedWalls`) is given up. Below eight it is placed wherever it can, firepower
+  being what it lacks.
+- **Saturation**: once the shells its firing guns could fire in a battle — the battle over each
+  barrel's flight to the nearest rival castle, or in a campaign `seaTargetTiles` past the nearest
+  water — reach its clicks (`combatMs` less `readyDelayMs`, over `fireIntervalMs`), range is worth
+  little: the gun is sited for clearance first, uncapped, and placed only unpinned and
+  `safeClearance` (3) clear of its own wall and the water, else given up. `seaTargetTiles` 8: the
+  users' 1,188 shells at the fleet on 2026-12-05 flew a median 8.4 tiles past the water nearest
+  their gun (quartiles 5 and 13). In the soaks it set in at 9–10 guns firing for Level 5 and
+  12–16 for Level 8, as the arithmetic says.
+
+Never at an opening, nor under rules with `skipAfterMisses` null, which the match refuses.
+Measured by a temporary switch per seat and per trigger, the same level on both sides, 100
+matches each seat way round (200 seat-matches a variant), paired by seed against the same seats
+without it:
+
+| Table                    | Wins with / without | Points a match | Notes                                                                 |
+| ------------------------ | ------------------- | -------------- | --------------------------------------------------------------------- |
+| 2 × L5, both triggers    | 58.0 % / 50 %       | +169 ± 33      | room 8.2 vs 6.3, unsealed rounds 9 % vs 12 %, ground 93 vs 80 a round |
+| 2 × L5, bad spot alone   | 49.5 % / 50 %       | +20 ± 9        | 0.07 skips a round: rare, harmless                                    |
+| 2 × L5, saturation alone | 56.2 % / 50 %       | +158 ± 33      | nearly all of the gain                                                |
+| 2 × L8, both             | 52.5 % / 50 %       | +129 ± 32      |                                                                       |
+| 3 × L5, both (60 a seat) | 46.7 % / 33.3 %     | +212 ± 35      |                                                                       |
+
+Guns owned and shots fired stayed the same: the gain is ground kept free, walls wider and rounds
+sealed, not firepower. The ladder holds: Level 5 against Level 4, 84.5 % → 88 % over both seats;
+against Level 6, both skilled, 14 % → 18 % of wins but 0.434 → 0.410 of the points. The campaign,
+40 solo campaigns, 20 co-op of two, everyone skilled or no one: veteran Level 5 stages cleared 2.9
+→ 3.0 (points a level +8 %), legend Level 8 4.2 → 4.3 (+4 %), co-op veteran Level 5 3.6 → 3.6
+(+4 %). Battle royale, 40 games of 16 at Levels 5–8 with half the field skilled, each half in turn:
+mean place 8.66 against 8.73 and 8.18 against 8.27 for the same ids without — even. The final code
+reproduces the measured all-skilled variant's hashes.

@@ -1103,6 +1103,12 @@ export function applyAction(state: MatchState, action: Action): Rejection | null
       // A castle still to choose comes first: its guns are not yet earned.
       if (owesCastleChoice(player)) return 'wrong_phase';
       if (player.cannonsToPlace === 0) return 'no_cannons_left';
+      state.events.push({
+        kind: 'cannons_skipped',
+        tick: state.tick,
+        player: player.id,
+        count: player.cannonsToPlace,
+      });
       player.cannonsToPlace = 0;
       advancePhase(state); // may end the phase, as the last placement would
       return null;

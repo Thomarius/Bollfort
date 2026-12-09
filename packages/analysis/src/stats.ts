@@ -68,6 +68,11 @@ export interface StatRow extends CampaignColumns {
   /** Null for a person, who has no pace to price a phase with. */
   piecesBudget: number | null;
   shotsFired: number;
+  /**
+   * Cannons given up in the cannon phase before this round (`skip_cannons`), counted to the round
+   * whose barrage they would have fired in.
+   */
+  cannonsSkipped: number;
   territoryPoints: number;
   /** For the guns firing at the resolution (`scoring.gunPoints`); 0 under the old rule. */
   gunPoints: number;
@@ -246,6 +251,7 @@ const STAT_COLUMNS: (keyof StatRow)[] = [
   'frozenAtBuild',
   'repairFrozen',
   'sleepDealt',
+  'cannonsSkipped',
   ...(Object.keys(NO_CAMPAIGN) as (keyof CampaignColumns)[]),
 ];
 
@@ -325,6 +331,7 @@ export class RoundStats {
   // Reset at every resolution, so a row counts only its own round's work.
   private readonly placed = new Map<number, number>();
   private readonly fired = new Map<number, number>();
+  private readonly skipped = new Map<number, number>();
   private readonly repaired = new Map<number, number>();
   private readonly repairAtBuild = new Map<number, number>();
   private readonly repairLeft = new Map<number, number>();
@@ -389,6 +396,8 @@ export class RoundStats {
         if (state.campaign !== null && state.terrain[at] === Terrain.Water) {
           this.ownOf(event.shot.owner).shotsAtSea++;
         }
+      } else if (event.kind === 'cannons_skipped') {
+        this.skipped.set(event.player, (this.skipped.get(event.player) ?? 0) + event.count);
       } else if (event.kind === 'gun_slept') {
         this.sleepDealt.set(event.owner, (this.sleepDealt.get(event.owner) ?? 0) + event.ms / 1000);
       } else if (event.kind === 'walls_repaired') {
@@ -544,6 +553,7 @@ export class RoundStats {
       piecesPlaced: this.placed.get(id) ?? 0,
       piecesBudget: piecesBudget(this.bundle, tier),
       shotsFired: this.fired.get(id) ?? 0,
+      cannonsSkipped: this.skipped.get(id) ?? 0,
       territoryPoints: result?.territoryPoints ?? 0,
       gunPoints: result?.gunPoints ?? 0,
       damagePoints: result?.damagePoints ?? 0,
@@ -608,6 +618,7 @@ export class RoundStats {
   private reset(): void {
     this.placed.clear();
     this.fired.clear();
+    this.skipped.clear();
     this.repaired.clear();
     this.repairAtBuild.clear();
     this.repairLeft.clear();

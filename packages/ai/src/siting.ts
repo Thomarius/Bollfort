@@ -3,12 +3,17 @@ import {
   NEIGHBOURS_8,
   Structure,
   barrelsOf,
+  cannonCentreX,
+  cannonCentreY,
+  firesItself,
+  shotFlightTicks,
   isWallLike,
   neverFires,
   Terrain,
   canPlaceCannon,
   castleHolders,
   choosableCastles,
+  distanceFixed,
   distanceSquared,
   footprintOf,
   inRepairReach,
@@ -21,6 +26,7 @@ import {
   type MatchState,
   type PlayerState,
   type Rng,
+  type Cannon,
   type Castle,
 } from '@bollfort/sim';
 
@@ -64,6 +70,14 @@ const CANNON_CLEARANCE = 2;
  * user's, 2026-11-21) — a 3x3 along the weakest wall makes 9 without one.
  */
 const CORNER_POINTS = 9;
+
+/** A gun's spot, with the wall it pins and its clearance from its own wall and the water. */
+interface Spot {
+  x: number;
+  y: number;
+  pinned: number;
+  clear: number;
+}
 
 /** Where a bot stands: the castle it opens from, and where each gun it earns goes. */
 export class Siting {
@@ -169,8 +183,122 @@ export class Siting {
       if (spot !== null)
         return { kind: 'place_cannon', player: this.playerId, ...spot, special: true };
     }
-    const spot = this.site(state, rng, player, { kind: 'cannon', cost: 1 });
-    return spot ? { kind: 'place_cannon', player: this.playerId, ...spot } : null;
+    const firing = this.handFired(state);
+    const saturated = firing.length > 0 && this.saturated(state, firing);
+    const spot = this.site(state, rng, player, { kind: 'cannon', cost: 1 }, saturated);
+    if (this.skips(state, player, firing.length, saturated, spot)) {
+      return { kind: 'skip_cannons', player: this.playerId };
+    }
+    return spot ? { kind: 'place_cannon', player: this.playerId, x: spot.x, y: spot.y } : null;
+  }
+
+  /**
+   * Whether to give up the cannons left rather than place this one (`ai.cannonSkip`, the user's,
+   * 2026-12-09): never below its level, at an opening, under rules without skipping, or below
+   * `minGuns` firing, where any gun is firepower it lacks. Then never beside a pinned wall, and
+   * once saturated only where the clearance is `safeClearance`. With nowhere to stand it simply
+   * places nothing, as before: the phase ends for it without a skip.
+   */
+  private skips(
+    state: MatchState,
+    player: PlayerState,
+    firing: number,
+    saturated: boolean,
+    spot: Spot | null,
+  ): boolean {
+    const rules = this.profile.cannonSkip;
+    if (rules === null || spot === null) return false;
+    if (state.ruleset.cannons.skipAfterMisses === null || player.openingPlacement) return false;
+    if (firing < rules.minGuns) return false;
+    if (spot.pinned > 0) return true;
+    return saturated && spot.clear < rules.safeClearance;
+  }
+
+  /** Its guns fired by a click and standing on sealed ground, so firing next battle. */
+  private handFired(state: MatchState): Cannon[] {
+    return state.cannons.filter(
+      (c) =>
+        c.owner === this.playerId &&
+        c.active &&
+        !firesItself(c.kind) &&
+        !neverFires(state.ruleset, c),
+    );
+  }
+
+  /**
+   * Whether its guns could fire more shells in a battle than it has clicks for: the battle,
+   * less the moment before its first shot, over `fireIntervalMs`, against each barrel's shells
+   * in the battle, a reload being the flight to its target — the nearest rival castle, or in a
+   * campaign the sea `seaTargetTiles` past the nearest water.
+   */
+  private saturated(state: MatchState, firing: readonly Cannon[]): boolean {
+    const rules = this.profile.cannonSkip;
+    if (rules === null) return false;
+    const hz = state.ruleset.tickRateHz;
+    const combat = (state.ruleset.phases.combatMs * hz) / 1000;
+    const clicks =
+      (combat - (this.profile.readyDelayMs * hz) / 1000) /
+      Math.max(1, (this.profile.fireIntervalMs * hz) / 1000);
+    const targets =
+      state.campaign === null
+        ? state.castles.filter((c) => !sameTeam(state, this.playerId, c.islandId - 1))
+        : [];
+    if (state.campaign === null && targets.length === 0) return false;
+    let shells = 0;
+    for (const gun of firing) {
+      const fromX = cannonCentreX(gun);
+      const fromY = cannonCentreY(gun);
+      let to: { x: number; y: number } | null = null;
+      if (state.campaign === null) {
+        let nearest = Number.POSITIVE_INFINITY;
+        for (const c of targets) {
+          const d = distanceSquared(fromX, fromY, c.x, c.y);
+          if (d < nearest) {
+            nearest = d;
+            to = { x: c.x, y: c.y };
+          }
+        }
+      } else {
+        to = this.seaTarget(state, fromX, fromY, rules.seaTargetTiles);
+      }
+      if (to === null) continue;
+      const flight = shotFlightTicks(state, gun, fromX, fromY, to.x, to.y);
+      shells += (barrelsOf(gun) * combat) / Math.max(1, flight);
+    }
+    return shells >= clicks * rules.saturation;
+  }
+
+  /**
+   * A point `beyond` tiles past the water nearest a gun, along the line to it: where a campaign's
+   * shells at the fleet fly, for their flight. Null on a board with no water.
+   */
+  private seaTarget(
+    state: MatchState,
+    fromX: number,
+    fromY: number,
+    beyond: number,
+  ): { x: number; y: number } | null {
+    let best: { x: number; y: number } | null = null;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (let y = 0; y < state.height; y++) {
+      for (let x = 0; x < state.width; x++) {
+        if (state.terrain[y * state.width + x] !== Terrain.Water) continue;
+        const d = distanceSquared(fromX, fromY, x, y);
+        if (d < nearest) {
+          nearest = d;
+          best = { x, y };
+        }
+      }
+    }
+    if (best === null) return null;
+    // In 256ths of a tile and exact, as the sim measures a flight.
+    const length = distanceFixed(fromX, fromY, best.x, best.y);
+    if (length === 0) return best;
+    const scale = (length + beyond * 256) / length;
+    return {
+      x: Math.round(fromX + (best.x - fromX) * scale),
+      y: Math.round(fromY + (best.y - fromY) * scale),
+    };
   }
 
   /**
@@ -204,7 +332,9 @@ export class Siting {
     rng: Rng,
     player: PlayerState,
     { kind, cost }: { kind: CannonKind; cost: number },
-  ): { x: number; y: number } | null {
+    /** Saturated, its guns' range is worth little: clearance before nearness, uncapped. */
+    safety = false,
+  ): Spot | null {
     const special = kind !== 'cannon';
     // Toward the other teams' castles; a teammate's is not the front line.
     const enemies = state.castles.filter((c) => !sameTeam(state, this.playerId, c.islandId - 1));
@@ -221,7 +351,7 @@ export class Siting {
     const careless = this.profile.carelessness;
     const noisy = careless > 0 && rng.nextFloat() < careless;
 
-    let best: { x: number; y: number } | null = null;
+    let best: Spot | null = null;
     // Never pinned if there is any alternative, then room, then proximity: compared in
     // that order rather than summed, so there is no exchange rate to invent between them.
     let bestPinned = Number.MAX_SAFE_INTEGER;
@@ -242,7 +372,7 @@ export class Siting {
         }
         // Capped, because clearance beyond this buys nothing and every extra tile of it
         // is a tile of range given away.
-        const room = Math.min(clear, CANNON_CLEARANCE);
+        const room = safety ? clear : Math.min(clear, CANNON_CLEARANCE);
 
         const pinned = this.pinnedWalls(state, player.islandId, x, y, cw, ch);
 
@@ -271,7 +401,7 @@ export class Siting {
           bestPinned = pinned;
           bestRoom = room;
           bestScore = score;
-          best = { x, y };
+          best = { x, y, pinned, clear };
         }
       }
     }

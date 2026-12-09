@@ -299,6 +299,13 @@ export type MatchEvent =
       cells: number[];
     }
   | {
+      /** The cannons left given up (`skip_cannons`): for the statistics, never on the board. */
+      kind: 'cannons_skipped';
+      tick: number;
+      player: number;
+      count: number;
+    }
+  | {
       kind: 'cannon_placed';
       tick: number;
       player: number;

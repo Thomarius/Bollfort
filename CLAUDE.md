@@ -235,7 +235,7 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   Off / Start out / Start in, applied as each build phase opens; never in combat; the wheel may
   zoom instead, a setting).
 - **Bots** (ARCHIVE 12x–13zi, 16d): build phases played out in advance (13zf), misses as people
-  miss (13r), people's building pace (13v). Thomas plays at about Level 6, Mausica at 2–3 — the
+  miss (13r), people's building pace (13v), the cannons left given up from Level 5 (17h). Thomas plays at about Level 6, Mausica at 2–3 — the
   yardstick bots are tuned against. The learning work is closed (13zg).
 - **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
   without a very good reason**; `npm run soak` reruns it.
