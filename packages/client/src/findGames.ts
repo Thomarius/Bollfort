@@ -38,7 +38,7 @@ export interface FindGamesActions {
    * Where the rows come from: the server's rooms by default, Steam's lobbies under Steam
    * (STEAM.md §4). Null when there is nowhere to ask.
    */
-  list?: () => Promise<RoomListing[] | null>;
+  list?: (filters: BrowserFilters) => Promise<RoomListing[] | null>;
 }
 
 export function openFindGames(actions: FindGamesActions): void {
@@ -96,6 +96,8 @@ export function openFindGames(actions: FindGamesActions): void {
       filters = parseFilters(JSON.stringify({ ...filters, [key]: select.value }));
       store(FILTERS_KEY, JSON.stringify(filters));
       draw();
+      // Steam's search asks for the kind of game itself: another kind is asked for at once.
+      if (key === 'game' && actions.list !== undefined) askNow();
     });
   }
 
@@ -155,7 +157,7 @@ export function openFindGames(actions: FindGamesActions): void {
   const refresh = async (): Promise<void> => {
     let fetched: RoomListing[] | null;
     try {
-      if (actions.list !== undefined) fetched = await actions.list();
+      if (actions.list !== undefined) fetched = await actions.list(filters);
       else {
         const response = await fetch('/api/rooms', { cache: 'no-store' });
         fetched = parseRoomList(await response.json());
@@ -186,11 +188,15 @@ export function openFindGames(actions: FindGamesActions): void {
       timer = setTimeout(again, REFRESH_MS);
     });
   };
+  function askNow(): void {
+    if (asking) return;
+    if (timer !== null) clearTimeout(timer);
+    again();
+  }
   button.addEventListener('click', () => {
     if (asking) return;
     actions.click();
-    if (timer !== null) clearTimeout(timer);
-    again();
+    askNow();
   });
   again();
 }

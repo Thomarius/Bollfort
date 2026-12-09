@@ -19,7 +19,9 @@ import { dieSvg } from '../towerIcons.js';
 import { runSession } from '../matchScreen.js';
 import type { Common } from '../menu.js';
 import { showMenu } from '../menu.js';
-import { ServerConnection } from '../net/connection.js';
+import { DEFAULT_RETRY, ServerConnection } from '../net/connection.js';
+import { STEAM_RETRY } from '../net/steamDial.js';
+import { dialWebSocket } from '../net/transport.js';
 import type { NetworkReading } from '../network.js';
 import { DEFAULT_SETTINGS } from '../session.js';
 import { store, stored } from '../storage.js';
@@ -32,6 +34,14 @@ import {
   keptHostedRoyale,
   serverIsHere,
 } from './hostedRoyale.js';
+import { lobbyKind, steamPlay } from '../steam/steamPlay.js';
+import {
+  guestSteamRoyale,
+  hostSteamRoyale,
+  type RoyaleGameState,
+  type RoyaleSteam,
+} from '../steam/steamRoyale.js';
+import { takePartInHandover, type HandoverWays } from './handover.js';
 import { RoyaleClient } from './royaleClient.js';
 import { royaleSession } from './royaleSession.js';
 import { dialRooms, stopRooms } from './workerDial.js';
@@ -137,6 +147,9 @@ export interface RoyaleLobbyView {
   partner?: Partner;
   /** The room on this computer's server, so a host's app runs it (`serverIsHere`). */
   serverHere?: boolean;
+  /** Under Steam (BATTLE_ROYALE §11.8): the host's Steam code shown, and the friends' invite. */
+  steamCode?: string | null;
+  steamInvite?: boolean;
 }
 
 /** The lobby's markup, from the room's word: the host's controls, or the same shown to a guest. */
@@ -167,8 +180,12 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
   const bots = room.duos
     ? t('royale.botTeams', { n: Math.max(0, room.players / 2 - lobbyTeams(room).length) })
     : t('royale.bots', { n: Math.max(0, room.players - room.seats.length) });
+  const invite =
+    view.steamInvite === true
+      ? `<button id="steam-invite" data-tip="${escape(t('steam.inviteTip'))}">${withIcon('join', t('steam.invite'))}</button>`
+      : '';
   const code = view.online
-    ? `<p class="room-code">${t('royale.code')} <b>${escape(room.code)}</b></p>`
+    ? `<p class="room-code">${t('royale.code')} <b>${escape(view.steamCode ?? room.code)}</b></p>${invite}`
     : `<p class="note">${t('royale.offline')}</p>`;
   const others = room.seats.filter((s) => s.playerId !== room.hostId);
   const allReady = others.every((s) => s.ready);
@@ -180,7 +197,7 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
   // where it does, a room on this computer's server.
   const keepOpen =
     host && view.online && view.serverHere === true
-      ? `<p class="note keep-open">${t('royale.keepOpen')}</p>`
+      ? `<p class="note keep-open">${t(view.steamCode !== undefined && view.steamCode !== null ? 'royale.keepOpenSteam' : 'royale.keepOpen')}</p>`
       : '';
   const archName = `<label${arch ? '' : ' class="off"'}>${t('tournament.archName')}<input id="royale-arch-name" type="text" maxlength="16" value="${escape(room.archnemesis ?? view.archName)}"${arch && host ? '' : ' disabled'} /></label>`;
   return `
@@ -305,7 +322,10 @@ export async function openRoyaleLobby(
     server.browserId = browserId();
     const welcome = await created(server, common.name, common.isPublic, SERVER_WAIT_MS, duos);
     if (welcome !== null) {
-      royaleLobby(common, server, welcome, true, true, null, start);
+      // Under Steam the room is this app's, and guests reach it through its Steam lobby (§11.8).
+      const p = steamPlay();
+      const steam = p === null ? null : await hostSteamRoyale(p, welcome.code, lobbyKind());
+      royaleLobby(common, server, welcome, true, true, null, start, steam);
       return;
     }
     server.close();
@@ -353,7 +373,15 @@ export function rejoinHostedRoyale(common: Common): void {
     if (settled) return;
     if (message.type === 'welcome') {
       settled = true;
-      royaleLobby(common, connection, message, true, false, null);
+      // Under Steam the lobby kept while the host was away taken up again.
+      const p = steamPlay();
+      if (p === null) {
+        royaleLobby(common, connection, message, true, false, null);
+        return;
+      }
+      void hostSteamRoyale(p, kept.code, null).then((steam) =>
+        royaleLobby(common, connection, message, true, false, null, null, steam),
+      );
     } else if (message.type === 'error') {
       fail();
     }
@@ -376,8 +404,17 @@ export function royaleLobby(
   made: boolean,
   first: RoyaleRoom | null,
   start: Partial<RoyaleTable> | null = null,
+  /** Under Steam, the room's Steam side (§11.8): the host's lobby, or a guest's kept game. */
+  steam: RoyaleSteam | null = null,
+  /** What the connection said before this lobby had it: a game come back to, its `royale`. */
+  heard: readonly ServerMessage[] = [],
 ): void {
   const client = new RoyaleClient(connection);
+  const gameState = (): RoyaleGameState => ({
+    started: client.game !== null,
+    over: client.over,
+    round: client.standings?.round ?? 0,
+  });
   let room = first;
   let playing = false;
   let left = false;
@@ -394,6 +431,7 @@ export function royaleLobby(
     if (left) return;
     left = true;
     connection.close();
+    steam?.left(gameState());
     if (!online) stopRooms();
   };
   const send = (change: Partial<RoyaleTable>): void => {
@@ -416,12 +454,53 @@ export function royaleLobby(
       archName: table.archName,
       partner,
       serverHere: serverIsHere(),
+      steamCode: steam?.code ?? null,
+      steamInvite: steam?.invite !== undefined,
     });
     enhanceChoices(app!);
   };
   // The host as the room renumbered its seats at the start, as the game numbers its players; a
   // page come back into a game under way has heard no lobby, only the welcome, which says it too.
-  const isHost = (): boolean => (room?.hostId ?? welcome.hostId) === client.you;
+  // Once the game runs, the latest welcome's: after a hand-over the successor is the host.
+  let hostId = welcome.hostId;
+  const isHost = (): boolean =>
+    (client.game !== null ? hostId : (room?.hostId ?? hostId)) === client.you;
+  /**
+   * The hand-over (BATTLE_ROYALE §11.5): the room's save passed to this app when this page is the
+   * successor, and the room followed when it moves (`takePartInHandover`), the Steam side then the
+   * new host's, or a guest's of the new host. Only the Steam build's app can run a game handed
+   * over; any other page refuses the offer at once.
+   */
+  const handOver = (message: ServerMessage): void => {
+    const p = steamPlay();
+    const ways: HandoverWays | null =
+      p === null
+        ? null
+        : {
+            steamId: p.steamId,
+            name: common.name,
+            home: {
+              url: ServerConnection.defaultUrl(),
+              dial: dialWebSocket,
+              policy: DEFAULT_RETRY,
+            },
+            away: { dial: p.dial, policy: STEAM_RETRY },
+            adopt: (save) => p.host.royaleAdopt(save),
+          };
+    if (left) return;
+    const to = takePartInHandover(message, client, connection, ways);
+    if (to === null || p === null) return;
+    steam?.moved();
+    steam = null;
+    if (to.host === p.steamId) {
+      void hostSteamRoyale(p, to.code, null).then((side) => {
+        if (left) side.left(gameState());
+        else steam = side;
+      });
+    } else {
+      steam = guestSteamRoyale(p, to.host, to.code);
+    }
+  };
   const beginGame = (): void => {
     playing = true;
     // Back in the game it left, or in another: no longer one left behind.
@@ -465,9 +544,12 @@ export function royaleLobby(
   };
   // Out and watching too, until the game is over (BATTLE_ROYALE §8).
   connection.rejoinWhile(() => client.ready && !client.over);
-  connection.onMessage((message) => {
+  const onMessage = (message: ServerMessage): void => {
     if (left) return;
     client.receive(message);
+    steam?.heard(message, gameState());
+    if (message.type === 'welcome') hostId = message.hostId;
+    handOver(message);
     if (message.type === 'royaleRoom') {
       const before = room;
       room = message;
@@ -481,7 +563,9 @@ export function royaleLobby(
       draw();
     }
     if (client.ready && !playing) beginGame();
-  });
+  };
+  for (const message of heard) onMessage(message);
+  connection.onMessage(onMessage);
   connection.onLost(() => {
     if (playing || left) return;
     left = true;
@@ -550,6 +634,9 @@ export function royaleLobby(
       audio.play('select');
       const team = button.dataset['team'];
       connection.send({ type: 'royaleTeam', team: team === 'own' ? null : Number(team) });
+    } else if (button.id === 'steam-invite') {
+      audio.play('select');
+      steam?.invite?.();
     } else if (button.id === 'royale-ready') {
       audio.play('select');
       const me = room?.seats.find((s) => s.playerId === you);

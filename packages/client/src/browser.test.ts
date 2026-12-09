@@ -111,6 +111,21 @@ describe('the browser’s filters', () => {
     expect(filterRooms(rooms, { game: 'any', mode: 'teams', towers: 'on' })).toEqual([campaign]);
   });
 
+  it('keeps battle royales apart, their duos as teams and their towers told apart (§11.8)', () => {
+    const royale = {
+      ...room,
+      code: 'R',
+      playerCount: 32,
+      royale: { levels: { min: 3, max: 6 }, archnemesis: false, duos: false },
+    };
+    const duos = { ...royale, code: 'D', teamSize: 2, royale: { ...royale.royale, duos: true } };
+    const rooms = [...all, royale, duos];
+    expect(filterRooms(rooms, { ...NO_FILTERS, game: 'royale' })).toEqual([royale, duos]);
+    expect(filterRooms(rooms, { ...NO_FILTERS, game: 'match' })).toEqual(all);
+    expect(filterRooms(rooms, { game: 'royale', mode: 'teams', towers: 'any' })).toEqual([duos]);
+    expect(parseFilters('{"game":"royale"}').game).toBe('royale');
+  });
+
   it('reads stored filters, and none from anything it cannot read', () => {
     expect(parseFilters('{"game":"campaign","mode":"teams","towers":"off"}')).toEqual({
       game: 'campaign',

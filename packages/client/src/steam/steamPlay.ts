@@ -10,6 +10,7 @@ import { lobbyDataOf } from './lobbyData.js';
 import { Presence, type Whereabouts } from './presence.js';
 import { steamCodeOf } from './steamCode.js';
 import { startAchievements } from './achievements.js';
+import { guestSteamRoyale, type RoyaleSteam } from './steamRoyale.js';
 
 /**
  * The page's side of Steam play (STEAM.md §7.3, S3.3): whether this is the Steam build with
@@ -92,6 +93,11 @@ export interface SteamRoom {
   invite?: () => void;
   /** A Steam invite straight to a player whose seat is away, by Steam ID (S3.6); the host's. */
   inviteBack?: (steamId: string) => void;
+  /**
+   * The room turned out a battle royale's (BATTLE_ROYALE §11.8): its own Steam side, for the
+   * mode's lobby to carry on with; a guest's only, as a host makes a battle royale's room as one.
+   */
+  royale?: () => RoyaleSteam;
 }
 
 /**
@@ -243,6 +249,7 @@ export function guestSteamRoom(
   const presence = new Presence((keys) => p.host.presence(keys));
   return {
     code: steamCodeOf(hostSteamId),
+    royale: () => guestSteamRoyale(p, hostSteamId, room),
     heard(message, started, finished, round = null) {
       if (message.type === 'room') last = message;
       presence.set(whereabouts(last, finished, round, hostSteamId, null));

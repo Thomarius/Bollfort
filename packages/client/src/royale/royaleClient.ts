@@ -71,6 +71,17 @@ export class RoyaleClient {
   private accumulatorMs = 0;
   private resyncing = false;
   private resyncs = 0;
+  /** The round this page last said it was ready for its battlefield in; said again on a rejoin. */
+  private saidReady: number | null = null;
+  /** A hand-over's parts as they come (protocol 65), for the successor's page. */
+  private parts: string[] = [];
+  /**
+   * The room's save once its parts are whole, for the page to pass to its app (BATTLE_ROYALE
+   * §11.5), until taken (`takeHandover`).
+   */
+  private handover: string | null = null;
+  /** Where the room went, as `royaleMoved` said, until the page has moved (`takeMove`). */
+  private moved: { code: string; host: string } | null = null;
 
   constructor(
     private readonly connection: ServerConnection,
@@ -105,6 +116,16 @@ export class RoyaleClient {
 
   get humanPlayer(): number {
     return Math.max(0, this.members.indexOf(this.viewer));
+  }
+
+  /** The board shown's id, or -1 before any: for the transport suite to check it against the room's. */
+  get boardId(): number {
+    return this.shown?.id ?? -1;
+  }
+
+  /** Times the page rejoined for being out of step with the room. */
+  get resyncCount(): number {
+    return this.resyncs;
   }
 
   get pendingBoard(): Played | null {
@@ -225,22 +246,68 @@ export class RoyaleClient {
         if (message.hash !== undefined) board.hash = { tick: message.tick, hash: message.hash };
         return;
       }
-      case 'standings':
+      case 'standings': {
         // Sent again at the game's end with nothing new but the release gone: the same round's.
         if (this.latest !== null && this.latest.round !== message.round) this.earlier = this.latest;
+        // The same standings sent again — a rejoin, or the room moved to its new host (§11.5) —
+        // were heard when they first came: the leaderboard plays on rather than jumping to its end.
+        const again =
+          this.latest !== null &&
+          this.latest.round === message.round &&
+          this.latest.release === message.release;
         this.latest = message;
         // Before any board (a page come back), as late as can be: nothing of it is animated.
-        this.latestAt = this.shown?.state.tick ?? Number.MAX_SAFE_INTEGER;
+        if (!again) this.latestAt = this.shown?.state.tick ?? Number.MAX_SAFE_INTEGER;
         this.inEffectSeen = this.inEffect;
         this.version++;
+        return;
+      }
+      case 'welcome':
+        // Back in a room, the same or the one it moved to: ready said again, since what was said
+        // as the old room froze came after its save and is lost there (§11.5).
+        if (this.game !== null && this.saidReady !== null) {
+          this.connection.send({ type: 'royaleReady', round: this.saidReady });
+        }
+        return;
+      case 'royaleHandover':
+        if (message.part === 0) this.parts = [];
+        if (message.part !== this.parts.length) return;
+        this.parts.push(message.data);
+        if (this.parts.length === message.parts) {
+          this.handover = this.parts.join('');
+          this.parts = [];
+        }
+        return;
+      case 'royaleMoved':
+        this.moved = { code: message.code, host: message.host };
         return;
       default:
         return;
     }
   }
 
+  /** The room's save, whole, once: for the page to pass to its app (§11.5). */
+  takeHandover(): string | null {
+    const save = this.handover;
+    this.handover = null;
+    return save;
+  }
+
+  /** Where the room went, once: for the page to follow it (§11.5). */
+  takeMove(): { code: string; host: string } | null {
+    const moved = this.moved;
+    this.moved = null;
+    return moved;
+  }
+
+  /** Answers the room's offer: this page's app runs the game now, or could not (§11.5). */
+  answerHandover(ok: boolean): void {
+    this.connection.send({ type: 'handoverReady', ok });
+  }
+
   /** The page ready for its next battlefield in this round, its looks made (protocol 60). */
   sayReady(round: number): void {
+    this.saidReady = round;
     this.connection.send({ type: 'royaleReady', round });
   }
 

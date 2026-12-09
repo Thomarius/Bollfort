@@ -27,12 +27,13 @@ export const REFRESH_MS = 5000;
 
 /**
  * The browser's filters (STEAM.md §4), kept simple for a small player base: the game, then the
- * mode and towers, which only a single match's room is told apart by — a campaign's room passes
- * them, its towers being upgrades (co-op session, 2026-12-05).
+ * mode and towers, which a single match's and a battle royale's rooms are told apart by — a
+ * campaign's room passes them, its towers being upgrades (co-op session, 2026-12-05). A battle
+ * royale's teams are its Duos.
  */
 export interface BrowserFilters {
-  /** Single matches only, campaigns only, or either. */
-  game: 'any' | 'match' | 'campaign';
+  /** Single matches only, campaigns only, battle royales only (BATTLE_ROYALE §11.8), or any. */
+  game: 'any' | 'match' | 'campaign' | 'royale';
   /** Free-for-all only, teams only, or either. */
   mode: 'any' | 'ffa' | 'teams';
   /** Special towers on, off, or either. */
@@ -46,7 +47,12 @@ export function parseFilters(raw: string | null): BrowserFilters {
   try {
     const value = JSON.parse(raw ?? '{}') as Partial<Record<keyof BrowserFilters, unknown>>;
     return {
-      game: value.game === 'match' || value.game === 'campaign' ? value.game : 'any',
+      game:
+        value.game === 'match' ||
+        value.game === 'campaign' ||
+        (value.game === 'royale' && defaultConfigBundle.royale.menuButton)
+          ? value.game
+          : 'any',
       mode: value.mode === 'ffa' || value.mode === 'teams' ? value.mode : 'any',
       towers: value.towers === 'on' || value.towers === 'off' ? value.towers : 'any',
     };
@@ -61,7 +67,8 @@ export function filterRooms(rooms: readonly RoomListing[], filters: BrowserFilte
     // A battle royale's rooms only while the mode is in the menu (`royale.menuButton`).
     if (room.royale !== undefined && !defaultConfigBundle.royale.menuButton) return false;
     const campaign = room.campaign !== undefined;
-    if (filters.game !== 'any' && (filters.game === 'campaign') !== campaign) return false;
+    const game = campaign ? 'campaign' : room.royale !== undefined ? 'royale' : 'match';
+    if (filters.game !== 'any' && filters.game !== game) return false;
     return (
       campaign ||
       ((filters.mode === 'any' || (filters.mode === 'teams') === room.teamSize > 1) &&
@@ -103,6 +110,10 @@ export function filtersMarkup(filters: BrowserFilters): string {
       ['any', t('browser.either')],
       ['match', t('menu.singleMatch')],
       ['campaign', t('campaign.title')],
+      // The battle royale's rooms only while the mode is in the menu (`royale.menuButton`).
+      ...(defaultConfigBundle.royale.menuButton
+        ? [['royale', t('royale.title')] as [string, string]]
+        : []),
     ]) +
     select('filter-mode', t('browser.filterMode'), filters.mode, [
       ['any', t('browser.either')],

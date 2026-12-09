@@ -1076,11 +1076,35 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
 - **A host out while away** — left to the menu, their bot cut or fallen — hands over too: the
   hand-over follows the player going out, not the page.
 - **Its own switch**, `handsOver` on the room (`RoomManager`'s `royaleHandsOver`), not
-  `endsWithHost`, which means something else for versus rooms. Off everywhere until BRH4 gives the
-  Steam app its bridge: on before that, every hold after the host's out would freeze for the
-  answer's wait and resume.
+  `endsWithHost`, which means something else for versus rooms. On in the Steam build's server
+  since BRH4, which gave its app the bridge; off everywhere else.
 - **The save in parts in the message itself** (`royaleHandover`'s `part`, `parts`, `data`), as no
   other message comes near Steam's limit.
+
+### 11.5.2 BRS — the battle royale over Steam (the user's, 2026-12-09)
+
+Found as BRH4 began: the Steam build's battle royale could not be joined at all. Its lobby made
+its room on the app's server but no Steam lobby, never told the app its room — so a guest's app
+asking where the game is heard nothing — and had no Invite; Find a game lists Steam's lobbies
+there, and Back to the match was kept only from a versus room's messages. BR8's play had been in
+browsers on `npm start`. Built first, inside the BRH work (the user's):
+
+- **The host's Steam lobby with the room** (`steam/steamRoyale.ts`, `hostSteamRoyale`), of the
+  kind chosen under Play, the app told the room: joinable while the table takes newcomers, and
+  while the game runs for those seated in it coming back (the room refuses anyone else by Steam
+  ID); rich presence's Join with the newcomers. **A host leaving a game that runs on keeps the
+  lobby** for guests to find the game, until the menu learns it is over (BRH1's poll), and
+  **Back to the game** takes it up again rather than making another.
+- **Invite** in the royale lobby, the code shown the host's Steam code, as a versus lobby's.
+- **A guest's game kept for Back to the match** (`guestSteamRoyale`) while it runs, from the versus
+  lobby's hand-over to the royale lobby — which now also happens on the game's own `royale`
+  message, for a person coming back into one under way, who hears no lobby.
+- **Find a game lists battle royales, with a filter of their own** (the user's): the Game filter's
+  Battle royale; the lobby's data carries `game` (`match`, `campaign`, `royale`), which Steam's
+  search is asked for when a kind is chosen, so a battle royale is not crowded out of Steam's 50
+  a search on App ID 480, and the royale's Duos, levels and archnemesis; up to 64 players.
+- The presence uses the existing tokens (Lobby, Round N); battle royale's own would need new
+  tokens in Steamworks, left until S4.
 
 ### 11.6 BRH1 — keeping the host's app open
 
@@ -1169,14 +1193,50 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
   successor's bots on its workers. Each checked to fail with the old host's following or the
   freeze before the releases taken out.
 
+- **BRS — the battle royale over Steam** (§11.8), found missing as BRH4 began and built first.
+
+  **Done** (2026-12-09), see §11.8.
+
 - **BRH4 — the Steam build**: the page gathering `royaleHandover`'s parts and the successor's app
   starting the room from them (the preload's bridge to `RoomManager.adoptRoyale`, answered by
-  `handoverReady`), `royaleHandsOver` switched on in `steamMain.ts`'s server, a page that moved saying
-  `royaleReady` (and whom it follows) again in the new room — what it sent the old room during the
-  freeze came after the save and is lost, and the battle would wait `readyWaitMs` for it, the pages reconnecting over Steam's peer-to-peer links to the new host, the
-  move told apart from a rejoin on the page (the leaderboard running on), the lobby's owner, the
-  quit warning counting only while the app serves the room, the lobby's line reworded. Tested over
-  the fake Steam (`steamTransport.test.ts`'s table) with a host going out mid-game.
+  `handoverReady`), `royaleHandsOver` switched on in `steamMain.ts`'s server, a page that moved
+  saying `royaleReady` again in the new room — what it sent the old room during the freeze came
+  after the save and is lost, and the battle would wait `readyWaitMs` for it — the pages
+  reconnecting over Steam's peer-to-peer links to the new host, the move told apart from a rejoin
+  on the page (the leaderboard running on), the lobby's owner, the quit warning counting only
+  while the app serves the room, the lobby's line reworded. Tested over the fake Steam with a host
+  going out mid-game.
+
+  **Done** (2026-12-09). The Steam build's server hands its battle royales over
+  (`options.localSteamId` sets `royaleHandsOver`, as it sets `endsWithHost`), and the running
+  server's `adoptRoyale` takes a save from the page through the preload's `royaleAdopt`
+  (`host-royale-adopt`). On the page, `royale/handover.ts` (`takePartInHandover`, DOM-free): the
+  save gathered from its parts in order (`RoyaleClient.takeHandover`, a part out of order dropped)
+  and passed to the app, the room answered; on `royaleMoved` the connection follows the room
+  (`ServerConnection.moveTo`: a new address, dial and retry policy, then a rejoin by the same code
+  and token) — to the app's own server over its socket for the successor, over Steam's links to
+  the new host for everyone else. The lobby's Steam side changes with it: the old host's lobby
+  left and nothing answered for it, a guest's Back to the match moved to the new host, the
+  successor answering guests' apps for the game (`hostSteamRoyale` taking no new lobby). **The
+  leaderboard runs on**: it is timed by the board's ticks, so the freeze pauses it rather than
+  skipping, and standings sent again unchanged — a rejoin, or the new room's catch-up — no longer
+  count as news, which had cut it to its final state. A page says `royaleReady` again on every
+  welcome back. Whom a spectator follows, chosen during the freeze, is not said again: the board it
+  brings would cut the camera, and the old host is set to follow the successor by the save. The
+  host is the latest welcome's once the game runs, so the successor's page keeps the game for the
+  menu's Back to the game (BRH1) when it leaves, and the old host's does not. The quit warning
+  needed nothing: a moved room counts nobody (BRH3). The lobby's line under Start, under Steam:
+  "keep it open until you are out, when another player takes it over" (`royale.keepOpenSteam`).
+  **The Steam lobby itself is left to Steam** (the user's, 2026-12-09): as the old host leaves it,
+  Steam gives it another owner among its members; after the start it only helps people back, and
+  they find the game by the host's Steam ID, which now points to the new host. Tested
+  (`royale/handoverSteam.test.ts`): three apps, each a server reached by its own page locally and
+  by the others' over the fake Steam, the host idle and the guests played by bots on their pages —
+  handed to one of the guests, every page following to the same host, none lost or out of step,
+  each page's board checked against the new room's dozens to hundreds of times, the leaderboard's
+  moment the same before and after the move (checked to fail without the fix); the client's parts
+  and the ready said again (`royaleClient.test.ts`). Not yet over Steam itself: BRH5's bench.
+
 - **BRH5 — the bench and the users' play**: STEAM.md §3.4's bench against the VM, a hand-over
   each way; then a session with the users, the host going out early, closing the app, the game
   playing on — and whether the bots kept their strength on the successor's machine.

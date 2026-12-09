@@ -87,6 +87,14 @@ export class FakeSteam {
     return (_address, events) => this.at(steamId).guest.dial(host, events);
   }
 
+  /**
+   * A machine's dial to whichever host its address names, as the page's `steamDial` is: what a
+   * battle royale's page follows its room by to a new host (BATTLE_ROYALE §11.5).
+   */
+  dialAny(steamId: string): Dial {
+    return (address, events) => this.at(steamId).guest.dial(address, events);
+  }
+
   /** The machine off the network, or back on it. */
   setOnline(steamId: string, online: boolean): void {
     const m = this.at(steamId);

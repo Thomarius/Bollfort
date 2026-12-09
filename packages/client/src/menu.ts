@@ -12,6 +12,7 @@ import { windowHost } from './host.js';
 import { lookName, lookPicture, LookRotation, openLookGallery, type LookChoices } from './looks.js';
 import { openStyleShowcase } from './styleShowcase.js';
 import { escape } from './html.js';
+import type { BrowserFilters } from './browser.js';
 import { openFindGames } from './findGames.js';
 import { t } from './i18n.js';
 import { SplitTitle } from './decor.js';
@@ -33,6 +34,7 @@ import { joinSteam, openLobby } from './lobbyFlow.js';
 import { forgetMatch, keptMatch } from './steam/backToMatch.js';
 import { joinRoute, readHostAnswer, seatHeld, stillPlaying } from './steam/rejoin.js';
 import { listingOfLobby, lobbyFilter } from './steam/lobbyData.js';
+import { hostedRoyaleOver } from './steam/steamRoyale.js';
 import { LOBBY_KINDS, guestAt, lobbyKind, setLobbyKind, steamPlay } from './steam/steamPlay.js';
 import { enhanceChoices } from './choices.js';
 import { demoRunning, endDemo } from './demo.js';
@@ -175,10 +177,12 @@ function findGames(notice: string | null = null): void {
 }
 
 /** Steam's public lobbies as Find a game's rows: ours, on this protocol, not this player's. */
-async function steamGames(): Promise<RoomListing[] | null> {
+async function steamGames(filters: BrowserFilters): Promise<RoomListing[] | null> {
   const steam = steamPlay();
   if (steam === null) return null;
-  const lobbies = await steam.host.lobbyList(lobbyFilter());
+  const lobbies = await steam.host.lobbyList(
+    lobbyFilter(filters.game === 'any' ? null : filters.game),
+  );
   return lobbies
     .filter((lobby) => lobby.owner !== steam.steamId)
     .map((lobby) => listingOfLobby(lobby.owner, lobby.data))
@@ -240,6 +244,9 @@ function watchHostedRoyale(): void {
     if (!row.isConnected) return;
     if (!progress.running) {
       forgetHostedRoyale();
+      // Under Steam its lobby, kept for guests coming back, is done with too (§11.8).
+      const steam = steamPlay();
+      if (steam !== null) hostedRoyaleOver(steam);
       row.remove();
       return;
     }

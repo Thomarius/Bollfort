@@ -313,6 +313,13 @@ async function run(): Promise<void> {
           equal[key] = value;
     return lobby?.list(equal) ?? [];
   });
+  // A battle royale handed over to this app (BATTLE_ROYALE §11.5): the save its page gathered.
+  // At 64 players about 500 KiB; anything far larger is not one.
+  ipcMain.handle('host-royale-adopt', (_event, save: unknown) => {
+    if (server === null || typeof save !== 'string' || save.length > 8 * 1024 * 1024)
+      return { ok: false, error: 'no save' };
+    return server.adoptRoyale(save);
+  });
   ipcMain.handle('host-find', async (_event, host: unknown) => {
     if (net === null || typeof host !== 'string' || !/^\d{1,20}$/.test(host)) return null;
     const asked = Date.now();

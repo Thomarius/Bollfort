@@ -279,3 +279,70 @@ describe("a battle royale's standings on a page (§9.3)", () => {
     expect(page.version).toBeGreaterThan(versionAtMark);
   }, 120_000);
 });
+
+describe("a battle royale's page in a hand-over (BATTLE_ROYALE §11.5)", () => {
+  /** A client on a connection that only records what it sends. */
+  function recording(): { client: RoyaleClient; sent: ClientMessage[] } {
+    const sent: ClientMessage[] = [];
+    const connection = {
+      send: (message: ClientMessage) => sent.push(message),
+    } as unknown as ServerConnection;
+    return { client: new RoyaleClient(connection), sent };
+  }
+
+  it('gathers the save from its parts in order, and drops a part out of order', () => {
+    const { client, sent } = recording();
+    const part = (n: number, parts: number, data: string) =>
+      client.receive({ type: 'royaleHandover', part: n, parts, data });
+    part(0, 3, '{"a":');
+    part(1, 3, '"b');
+    expect(client.takeHandover()).toBeNull();
+    part(2, 3, '"}');
+    expect(client.takeHandover()).toBe('{"a":"b"}');
+    expect(client.takeHandover()).toBeNull();
+    // A part missed: nothing whole until an offer begins again from its first.
+    part(0, 2, 'x');
+    part(1, 2, 'y');
+    expect(client.takeHandover()).toBe('xy');
+    part(1, 2, 'y');
+    expect(client.takeHandover()).toBeNull();
+    client.answerHandover(true);
+    expect(sent).toEqual([{ type: 'handoverReady', ok: true }]);
+  });
+
+  it('says it is ready again on coming back, since the old room lost what came after its save', () => {
+    const { client, sent } = recording();
+    const welcome = {
+      type: 'welcome',
+      protocol: 65,
+      code: 'ROYAL1',
+      playerId: 1,
+      token: 't',
+      hostId: 0,
+    } as const;
+    // Before the game, and before saying anything: nothing to say again.
+    client.receive(welcome);
+    client.receive({
+      type: 'royale',
+      seed: 1,
+      royale: defaultConfigBundle.royale,
+      players: [
+        { name: 'Ada', isBot: false },
+        { name: 'Bo', isBot: false },
+      ],
+      you: 1,
+      nemesis: null,
+    });
+    client.receive(welcome);
+    expect(sent).toEqual([]);
+    client.sayReady(3);
+    client.receive({ type: 'royaleMoved', code: 'ROYAL1', host: '76561198000000002' });
+    expect(client.takeMove()).toEqual({ code: 'ROYAL1', host: '76561198000000002' });
+    expect(client.takeMove()).toBeNull();
+    client.receive(welcome);
+    expect(sent).toEqual([
+      { type: 'royaleReady', round: 3 },
+      { type: 'royaleReady', round: 3 },
+    ]);
+  });
+});

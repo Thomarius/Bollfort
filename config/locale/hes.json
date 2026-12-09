@@ -1390,6 +1390,7 @@
   "royale.noWorker": "Des Spiel uff dem Rechner hot net gestart werrn kenne.",
   "royale.lost": "De Raum vum Battle Royale is fort.",
   "royale.keepOpen": "Des Spiel läuft in deim Bollfort: Lass es uff, bis es rum is.",
+  "royale.keepOpenSteam": "Des Spiel läuft in deim Bollfort: Lass es uff, bis de raus bist – dann übernimmt's en annern.",
   "royale.hostedLine": "Dei Battle Royale läuft weiter: noch {n} drin, {round}.",
   "royale.hostedBack": "Zerück ins Spiel",
   "royale.hostedOver": "Dei Battle Royale is rum.",

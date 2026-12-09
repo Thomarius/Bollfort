@@ -1390,6 +1390,7 @@
   "royale.noWorker": "Das Spiel auf diesem Computer konnte nicht gestartet werden.",
   "royale.lost": "Der Raum des Battle Royale ging verloren.",
   "royale.keepOpen": "Dieses Spiel läuft in deinem Bollfort: Lass es offen, bis es vorbei ist.",
+  "royale.keepOpenSteam": "Dieses Spiel läuft in deinem Bollfort: Lass es offen, bis du ausgeschieden bist – dann übernimmt es ein anderer Spieler.",
   "royale.hostedLine": "Dein Battle Royale läuft weiter: noch {n} im Spiel, {round}.",
   "royale.hostedBack": "Zurück ins Spiel",
   "royale.hostedOver": "Dein Battle Royale ist vorbei.",

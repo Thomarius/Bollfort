@@ -63,6 +63,9 @@ const host = {
     ipcRenderer.invoke('host-lobby-list', filter ?? {}),
   /** Asks a host over P2P where its game is: its room and lobby, or null. */
   find: (host: string): Promise<unknown> => ipcRenderer.invoke('host-find', host),
+  /** A battle royale handed over to this app (BATTLE_ROYALE §11.5): its server runs it from the save. */
+  royaleAdopt: (save: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('host-royale-adopt', save),
   // Achievements and stats (docs/STEAM_ACHIEVEMENTS.md AC3), by API name; see `steamAchievements.ts`.
   /** Of these achievements, those the player holds; none while Steam has not loaded them. */
   achievementsHeld: (ids: readonly string[]): Promise<string[]> =>

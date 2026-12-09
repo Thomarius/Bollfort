@@ -22,7 +22,7 @@ export interface RetryPolicy {
   tries: number;
 }
 
-const DEFAULT_RETRY: RetryPolicy = {
+export const DEFAULT_RETRY: RetryPolicy = {
   delaysMs: defaultArtConfig.hud.network.reconnectDelaysMs,
   tries: defaultArtConfig.hud.network.reconnectTries,
 };
@@ -70,10 +70,10 @@ export class ServerConnection {
   private retry: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
-    private readonly url: string,
-    private readonly policy: RetryPolicy = DEFAULT_RETRY,
+    private url: string,
+    private policy: RetryPolicy = DEFAULT_RETRY,
     /** How a link is opened: a WebSocket by default (STEAM.md §7.1). */
-    private readonly dial: Dial = dialWebSocket,
+    private dial: Dial = dialWebSocket,
   ) {}
 
   static defaultUrl(): string {
@@ -217,6 +217,24 @@ export class ServerConnection {
     socket?.close();
     this.state = 'reconnecting';
     this.attach();
+  }
+
+  /**
+   * The room gone to another server (a battle royale handed over, docs/BATTLE_ROYALE.md §11.5):
+   * the link dropped and the seat rejoined there, by the same code and token, as a rejoin does —
+   * the listeners kept, so the page sees only its board sent again. `name` for the join, where
+   * this connection made its room with a message of its own and never learnt it.
+   */
+  moveTo(url: string, dial: Dial, policy: RetryPolicy, name?: string): void {
+    if (this.seat === null || this.state === 'closed') return;
+    this.url = url;
+    this.dial = dial;
+    this.policy = policy;
+    this.tries = 0;
+    if (name !== undefined && this.name === '') this.name = name;
+    if (this.retry !== null) clearTimeout(this.retry);
+    this.retry = null;
+    this.rejoin();
   }
 
   onMessage(listener: (message: ServerMessage) => void): void {

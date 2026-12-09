@@ -454,6 +454,8 @@ whichever the source, so the window, its filters and its tests do not know the s
 - **Outside Steam there is no shared list**, and that is accepted: the window lists the games on
   the server the page came from — a LAN party, or friends sent the host's address or link, as
   now. No LAN discovery and no directory (a hosted one is declined for budget, PLAN §12).
+- **Battle royales** are listed too, with the Game filter's own Battle royale, which Steam's search
+  is asked for by the lobby's `game` key (BATTLE_ROYALE §11.5.2, 2026-12-09).
 - **Its own window**, opened by a **Find a game** button in the menu, in place of the menu's
   list of open games; the menu shows no count. Joining by code stays in the menu.
 - **A row**: the host's name (and avatar under Steam), the team mode (free-for-all, teams of two,

@@ -102,6 +102,11 @@ export interface RunningServer {
   endRooms(): void;
   /** People connected to battle royales under way here, which quitting would end. */
   playingRoyale(): number;
+  /**
+   * A battle royale handed over to this app (docs/BATTLE_ROYALE.md §11.5): its room started from
+   * the save the successor's page was sent, as JSON, under its code; or why not.
+   */
+  adoptRoyale(save: string): { ok: true } | { ok: false; error: string };
 }
 
 /** A start that could not bind: told as such, so a caller can say so rather than crash. */
@@ -193,6 +198,9 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
     options.localSteamId !== undefined,
     // A battle royale's bots think on threads of their own, as many as the cores allow (BR7).
     nodeBotWorkers(bundle.royale.workers),
+    // Under the Steam build a battle royale is handed over as its host goes out (BATTLE_ROYALE
+    // §11): every person's app runs a server, reachable by their Steam ID.
+    options.localSteamId !== undefined,
   );
 
   /**
@@ -402,6 +410,15 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
       standing: (room, steamId) => rooms.get(room)?.standing(steamId) ?? null,
       endRooms: () => rooms.endAll('host_left'),
       playingRoyale: () => rooms.playingRoyale(),
+      adoptRoyale: (save) => {
+        const adopted = rooms.adoptRoyale(save);
+        if ('error' in adopted) {
+          log(`a battle royale handed over was refused: ${adopted.error}`);
+          return { ok: false, error: adopted.error };
+        }
+        log(`a battle royale handed over runs here: ${adopted.room.code}`);
+        return { ok: true };
+      },
       port: actualPort,
       host,
       // The addresses to open, not the one bound: a browser refuses http://0.0.0.0:8080.

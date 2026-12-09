@@ -319,8 +319,10 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   `?royale=1&duos=1`, `?royale=menu&duos=1`), the users' play next; Solo must stay hash for hash. **The host** (BATTLE_ROYALE §11, approved 2026-12-08): BRH1 done (the
   quit warning's Minimise, the menu's Back to the game, the lobby's line), BRH2 done (`Royale.save`
   and `restore`, `RoyaleSave` in the protocol, hash for hash at every hold), BRH3 done (the room
-  frozen, saved and moved, protocol 65, `RoyaleRoom.fromSave`, `RoomManager.adoptRoyale`, its
-  `handsOver` switch off until BRH4), BRH4–BRH5 to hand the room over in the Steam build.
+  frozen, saved and moved, protocol 65, `RoyaleRoom.fromSave`, `RoomManager.adoptRoyale`), BRS done
+  (the battle royale over Steam at all: its Steam lobby, Invite, Back to the match, Find a game's
+  Battle royale filter, `steam/steamRoyale.ts`), BRH4 done (the Steam build hands over, the pages
+  follow, `royale/handover.ts`, tested over the fake Steam), BRH5 the bench and the users' play.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

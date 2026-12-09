@@ -939,13 +939,29 @@ function roomLobby(
     });
   };
 
-  /** The room turned out a battle royale's (BR6): its own lobby has the connection from here. */
+  /**
+   * The room turned out a battle royale's (BR6): its own lobby has the connection from here — its
+   * table's word, or the game itself for a person coming back into one under way (§11.8), which
+   * the lobby is handed to hear first. Under Steam with the guest's Steam side for the mode.
+   */
   let royale = false;
   connection.onMessage((message) => {
     if (royale) return;
-    if (message.type === 'royaleRoom') {
+    if (message.type === 'royaleRoom' || message.type === 'royale') {
       royale = true;
-      royaleLobby(common, connection, welcome, true, false, message);
+      const room = message.type === 'royaleRoom' ? message : null;
+      const heard = message.type === 'royale' ? [message] : [];
+      royaleLobby(
+        common,
+        connection,
+        welcome,
+        true,
+        false,
+        room,
+        null,
+        steam?.royale?.() ?? null,
+        heard,
+      );
       return;
     }
     match.receive(message);

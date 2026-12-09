@@ -27,6 +27,7 @@ function fakeStart(
       standing: () => null,
       endRooms: () => undefined,
       playingRoyale: () => 0,
+      adoptRoyale: () => ({ ok: false, error: 'not here' }),
       stop: () => {
         stopped.push(port);
         return Promise.resolve();

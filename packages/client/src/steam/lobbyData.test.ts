@@ -43,6 +43,31 @@ describe('a Steam lobby’s data', () => {
     expect(listingOfLobby(HOST, lobbyDataOf(listing))?.campaign).toBeUndefined();
   });
 
+  it('carries a battle royale’s room, up to its most players, and asks Steam for it alone', () => {
+    const listing = {
+      host: 'Arnoldex',
+      people: 3,
+      playerCount: 48,
+      teamSize: 2,
+      towers: true,
+      tournament: null,
+      royale: { levels: { min: 3, max: 9 }, archnemesis: true, duos: true },
+    };
+    const data = lobbyDataOf(listing);
+    expect(listingOfLobby(HOST, data)).toEqual({ ...listing, code: steamCodeOf(HOST) });
+    expect(data.game).toBe('royale');
+    expect(lobbyDataOf({ ...listing, royale: undefined }).game).toBe('match');
+    // A versus room still seats eight at most; a garbled range is no row.
+    expect(listingOfLobby(HOST, { ...data, game: 'match' })).toBeNull();
+    expect(listingOfLobby(HOST, { ...data, levels: '9-3' })).toBeNull();
+    expect(listingOfLobby(HOST, { ...data, levels: '' })).toBeNull();
+    const matches = (filter: Record<string, string>): boolean =>
+      Object.entries(filter).every(([key, value]) => data[key] === value);
+    expect(matches(lobbyFilter('royale'))).toBe(true);
+    expect(matches(lobbyFilter('match'))).toBe(false);
+    expect(matches(lobbyFilter())).toBe(true);
+  });
+
   it('is no row of ours on another protocol, untagged, or garbled', () => {
     const good = lobbyDataOf({
       host: 'Bo',

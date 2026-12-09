@@ -47,6 +47,11 @@ export interface GameHost {
     filter?: Record<string, string>,
   ): Promise<{ lobby: string; owner: string; data: Record<string, string> }[]>;
   find(host: string): Promise<unknown>;
+  /**
+   * A battle royale handed over to this app (docs/BATTLE_ROYALE.md §11.5): its server runs the
+   * game from the save its page was sent, as JSON; whether it does.
+   */
+  royaleAdopt(save: string): Promise<{ ok: boolean; error?: string }>;
   presence(values: Record<string, string | null>): void;
   /** Achievements and stats by API name (AC3); see `steam/achievements.ts`. */
   achievementsHeld(ids: readonly string[]): Promise<string[]>;
