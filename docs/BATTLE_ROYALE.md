@@ -828,7 +828,8 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   the last row — merged where they touch, "…" between the gaps. Two layouts: this round's, round
   its cut, and once the cut have folded away, the next round's, round its line among those left
   (§9.7). In duos a row is a team, both names, the team's points. Those whose
-  castle fell this round are one compact line below ("Fell: Ada, Bo +3"), not ranked rows.
+  castle fell this round are one compact line below ("Fell: Ada, Bo +3"), not ranked rows —
+  rows at the bottom since the second play (§9.8).
 - **The animation, about 6–7 s** (the timings the user will try and adjust):
   1. 0.5 s — the rows appear in last round's order, at last round's points.
   2. 1.5 s — the totals count up, "+gain" beside each.
@@ -945,7 +946,8 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 - **Waiting for the others**: a player whose board has resolved and is held, the leaderboard not yet
   begun, sees a quiet generic line on their island, "Waiting for the other islands…".
 - **Duos, a partner fallen while the team plays on**: named in the "Fell" line with the rest, and
-  their team's row carries a mark that it is a member short.
+  their team's row carries a mark that it is a member short. Since the second play, the partner's
+  name struck through in the row instead (§9.8).
 
 ## 10. Left for later
 
@@ -965,6 +967,24 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 - **Larger** and **never see-through**, in every style.
 - **Through the banner**: the leaderboard stays up through the cannon phase's banner, fading from
   its middle to its end; the cannon phase begins when it did.
+
+### 9.8 The second play's changes (the user's, 2026-12-09)
+
+- **A partner out is struck through at their name** in their team's row, not marked "−1" after
+  it: so which one went is seen. From the start in later rounds; in the round they fall, with the
+  round's strike.
+- **Those whose castle fell are rows at the bottom**, not a grey line under the list, so all who
+  go out stand below the line together. They appear in last round's order at last round's points,
+  slide below every other row (under the cut, below the line), where they are tagged **Out**
+  ("Ausgeschieden"), their points a dash and no place, then are struck and fold away with the cut.
+  The note's count is every row below the line: "The lowest 6 go out" counts them too.
+- **The rounds with no cut too**: the fallen slide to the bottom, red, struck as the slide ends and
+  folded away a second later as the next cut's line drops — the second's hold given up, the board
+  still up through the banner; the note says "No cut this round" instead of "Nobody goes out" when
+  someone does. A round where nobody fell plays as before.
+- **At most six fallen rows**, the person's own among them, the rest counted ("+3"); a duo fallen
+  whole is one row.
+- Tried first as a tag, the user's: if it does not stand out enough, an alternative then.
 
 ## 11. The host
 
@@ -1113,7 +1133,10 @@ browsers on `npm start`. Built first, inside the BRH work (the user's):
   the game runs on in the background (the server is in the main process; a minimised window does
   not slow it). Minimise rather than a tray icon: the taskbar is there on Windows and every Linux
   desktop, a tray is not, nor on the Steam Deck's game mode. Both builds' close handlers
-  (`main.ts`, `steamMain.ts`), and Quit from the menu the same.
+  (`main.ts`, `steamMain.ts`), and Quit from the menu the same. **The host is not counted**
+  (`RoyaleRoom.playing`; the users' play, 2026-12-09): a host left alone in their game was warned
+  that one person still played in it, themselves. A royale someone else on the LAN started on this
+  app's server counts its own host, as the server cannot tell which connection is local.
 - **The menu's reminder**: while the app's server runs a battle royale its person has left, the
   menu shows "Your battle royale runs on: 9 still in, round 6", updated as the standings come, and
   **Watch**, back into the room as a spectator by the seat's token — if the room keeps the host's

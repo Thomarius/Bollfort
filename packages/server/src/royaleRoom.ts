@@ -178,13 +178,18 @@ export class RoyaleRoom {
 
   /**
    * People still in a game under way, and connected: what a quitting host's app warns of. Those
-   * out and spectating are not counted (the user's, 2026-12-07): they lose only their view.
+   * out and spectating are not counted (the user's, 2026-12-07): they lose only their view. Nor is
+   * the host, the person at the app being quit: a host left alone in their own game is not warned
+   * that one person still plays in it (the users' test, 2026-12-09).
    */
   get playing(): number {
     const game = this.game;
     if (game === null || this.finished || this.over || this.moved) return 0;
     return this.seats.filter(
-      (seat) => seat.connection !== null && game.players[seat.playerId]?.out === null,
+      (seat) =>
+        seat.playerId !== this.hostId &&
+        seat.connection !== null &&
+        game.players[seat.playerId]?.out === null,
     ).length;
   }
 

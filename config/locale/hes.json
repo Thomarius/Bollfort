@@ -1443,6 +1443,7 @@
   "royale.teamPlace": "Platz vun deim Team: {place} vun {of}",
   "royale.board.title": "Stand nach de Rund {round}",
   "royale.board.nobody": "Die Rund fliescht kaaner raus",
+  "royale.board.noCut": "Die Rund kaan Rauswurf",
   "royale.board.cut": {
     "one": "De Letzte fliescht raus",
     "other": "Die letzte {n} fliehe raus"
@@ -1459,9 +1460,8 @@
     "one": "Erst Rauswurf in {rounds} Runde: De Letzte fliescht raus",
     "other": "Erst Rauswurf in {rounds} Runde: Bis zu {n} vun de Letzte fliehe raus"
   },
-  "royale.board.fell": "Burch umgefalle: {names}",
   "royale.board.more": "+{n}",
-  "royale.board.short": "Aaner is drauße",
+  "royale.board.out": "Ausgeschiede",
   "royale.waiting": "Mer warde uff die annern Insele…",
   "quit.royaleTitle": "Uff dem Rechner läuft noch e Battle Royale",
   "quit.royaleRunning": {

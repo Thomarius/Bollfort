@@ -185,7 +185,8 @@ export function validateConfigBundle(bundle: ConfigBundle): string[] {
     // line after the slide, then the hold.
     const slid = steps.appearMs + steps.countMs + steps.slideMs;
     const whole = slid + steps.lineMs + steps.strikeMs + steps.foldMs + steps.holdMs;
-    const short = slid + steps.lineMs + steps.holdMs;
+    // A grace round where a castle fell strikes the fallen after the slide, in place of the hold.
+    const short = slid + Math.max(steps.lineMs + steps.holdMs, steps.strikeMs + steps.lineMs);
     if (whole > standings.showMs) {
       problems.push(
         `art: royaleStandings' steps take ${whole} ms, royale.standings.showMs ${standings.showMs}.`,

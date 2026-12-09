@@ -21,7 +21,7 @@ export interface LeaderboardShown {
   opacity: number;
 }
 
-/** A gap's element and its slot in each layout it stands in. */
+/** A gap's element (or the fallen beyond those shown) and its slot in each layout it stands in. */
 interface Gap {
   item: HTMLElement;
   slid: number | null;
@@ -33,7 +33,8 @@ interface Gap {
  * the board in the HUD's skin: the rows in last round's order at last round's points, the totals
  * counting up, the rows sliding to their new places with ▲/▼, the cut line dropping and the rows
  * below it turning red, the cut struck through, then folded away as the next round's line drops
- * among those left. Each row is placed by a transform, so the slide is a transition the compositor
+ * among those left. Those whose castle fell slide to the bottom marked Out, below the line with the
+ * cut, and go with them. Each row is placed by a transform, so the slide is a transition the compositor
  * plays; the rows are built once a round and only their classes, places and numbers change after.
  * Under reduced motion, the final state faded in.
  */
@@ -45,7 +46,6 @@ export class RoyaleLeaderboard {
   private readonly line = document.createElement('li');
   private readonly nextLine = document.createElement('li');
   private readonly note = document.createElement('p');
-  private readonly fell = document.createElement('p');
   /** The person's board resolved and held, waiting for the others (§9.6). */
   private readonly waitingLine = document.createElement('p');
   /** The round built, and its rows' and gaps' elements. */
@@ -61,9 +61,8 @@ export class RoyaleLeaderboard {
     this.line.className = 'royale-board-line';
     this.nextLine.className = 'royale-board-line';
     this.note.className = 'royale-board-note';
-    this.fell.className = 'royale-board-fell';
     this.root.style.setProperty('--royale-slide-ms', `${steps.slideMs}ms`);
-    this.root.append(this.title, this.list, this.note, this.fell);
+    this.root.append(this.title, this.list, this.note);
     this.waitingLine.className = 'royale-waiting';
     this.waitingLine.hidden = true;
     this.stopListening = onLanguageChange(() => {
@@ -86,7 +85,7 @@ export class RoyaleLeaderboard {
     if (this.built?.key !== key) this.build(key, board, round);
     const reduced = motionReduced();
     const animate = shown.animate && !reduced;
-    const moment = leaderboardMoment(shown.elapsedMs, this.steps, board.grace, animate);
+    const moment = leaderboardMoment(shown.elapsedMs, this.steps, board.grace, animate, board.outs);
     const count = Math.round(moment.count * 100);
     const drawn = `${key}:${count}:${moment.slid}:${moment.line}:${moment.struck}:${moment.folded}:${animate}`;
     if (drawn === this.drawn && !this.root.hidden) return;
@@ -122,14 +121,15 @@ export class RoyaleLeaderboard {
         '<span class="place"></span><span class="move"></span><span class="names"></span>' +
         '<span class="gain"></span><span class="score"></span>';
       const names = item.querySelector('.names') as HTMLElement;
-      names.textContent = row.names.join(' & ');
-      if (row.short) {
-        const mark = document.createElement('span');
-        mark.className = 'short';
-        mark.textContent = '−1';
-        mark.title = t('royale.board.short');
-        names.append(mark);
-      }
+      // Each name its own, so a partner out is struck through alone (the users' play, 2026-12-09).
+      row.members.forEach((member, i) => {
+        if (i > 0) names.append(' & ');
+        const name = document.createElement('span');
+        name.className = 'member';
+        name.dataset.out = member.out ?? '';
+        name.textContent = member.name;
+        names.append(name);
+      });
       rows.set(row.side, item);
     }
     // A gap standing in the same slot of both layouts is one element, so it does not blink as the
@@ -137,15 +137,22 @@ export class RoyaleLeaderboard {
     const gaps: Gap[] = [];
     const gapAt = (layout: LeaderboardLayout, which: 'slid' | 'folded'): void =>
       layout.forEach((entry, slot) => {
-        if (entry !== 'gap') return;
-        const same = gaps.find((g) => g.slid === slot && g.folded === null && which === 'folded');
+        if (typeof entry === 'number') return;
+        const same = gaps.find(
+          (g) =>
+            g.slid === slot &&
+            g.folded === null &&
+            which === 'folded' &&
+            g.item.dataset.kind === entry,
+        );
         if (same !== undefined) {
           same.folded = slot;
           return;
         }
         const item = document.createElement('li');
         item.className = 'royale-board-gap';
-        item.textContent = '…';
+        item.dataset.kind = entry;
+        item.textContent = entry === 'gap' ? '…' : t('royale.board.more', { n: board.moreOut });
         gaps.push({
           item,
           slid: which === 'slid' ? slot : null,
@@ -164,13 +171,6 @@ export class RoyaleLeaderboard {
       '--royale-rows',
       String(Math.max(board.slid.length, board.folded.length)),
     );
-    const most = this.steps.fellNames;
-    const names = board.fell.slice(0, most).join(', ');
-    const more =
-      board.fell.length > most ? ` ${t('royale.board.more', { n: board.fell.length - most })}` : '';
-    this.fell.textContent =
-      board.fell.length === 0 ? '' : t('royale.board.fell', { names: names + more });
-    this.fell.hidden = board.fell.length === 0;
     this.built = { key, rows, gaps };
   }
 
@@ -180,7 +180,7 @@ export class RoyaleLeaderboard {
     // Before the slide, the rows this round shows packed in last round's order; then this round's
     // order, its gaps in place; after the fold, the rows round the next round's line.
     const sides = (layout: LeaderboardLayout): number[] =>
-      layout.filter((e): e is number => e !== 'gap');
+      layout.filter((e): e is number => typeof e === 'number');
     const byRow = new Map(board.rows.map((r) => [r.side, r]));
     const layout: LeaderboardLayout = moment.folded
       ? board.folded
@@ -189,8 +189,10 @@ export class RoyaleLeaderboard {
         : sides(board.slid).sort(
             (a, b) => (byRow.get(a)?.before ?? 0) - (byRow.get(b)?.before ?? 0),
           );
-    const slotOf = new Map(layout.flatMap((e, slot) => (e === 'gap' ? [] : [[e, slot]])));
-    const foldedSlot = new Map(board.folded.flatMap((e, slot) => (e === 'gap' ? [] : [[e, slot]])));
+    const slotOf = new Map(layout.flatMap((e, slot) => (typeof e === 'number' ? [[e, slot]] : [])));
+    const foldedSlot = new Map(
+      board.folded.flatMap((e, slot) => (typeof e === 'number' ? [[e, slot]] : [])),
+    );
     for (const row of board.rows) {
       const item = built.rows.get(row.side);
       if (item === undefined) continue;
@@ -201,19 +203,36 @@ export class RoyaleLeaderboard {
         item.style.transform = translate(foldedSlot.get(row.side) ?? 0);
       }
       item.classList.toggle('gone', slot === undefined);
-      item.classList.toggle('below', moment.line && row.cut);
-      item.classList.toggle('struck', moment.struck && row.cut);
-      setText(item, '.place', String(moment.slid ? row.after : row.before));
+      // The fallen, at the bottom from the slide on, are out whatever their points (the users'
+      // play, 2026-12-09): marked Out where the gain stood, a dash for the points, no place.
+      const fellShown = row.fell && moment.slid;
+      item.classList.toggle('below', (moment.line && row.cut) || fellShown);
+      item.classList.toggle('struck', moment.struck && (row.cut || row.fell));
+      for (const name of item.querySelectorAll<HTMLElement>('.member')) {
+        const out = name.dataset.out;
+        name.classList.toggle('out', out === 'earlier' || (out === 'now' && moment.struck));
+      }
+      setText(item, '.place', fellShown ? '' : String(moment.slid ? row.after : row.before));
       const moved = row.before - row.after;
       setText(
         item,
         '.move',
-        moment.slid && moved !== 0 ? `${moved > 0 ? '▲' : '▼'}${Math.abs(moved)}` : '',
+        moment.slid && !row.fell && moved !== 0 ? `${moved > 0 ? '▲' : '▼'}${Math.abs(moved)}` : '',
       );
       item.querySelector('.move')?.classList.toggle('down', moved < 0);
       const score = Math.round(row.score - row.gain * (1 - moment.count));
-      setText(item, '.score', String(score));
-      setText(item, '.gain', moment.count > 0 && row.gain !== 0 ? `+${row.gain}` : '');
+      setText(item, '.score', fellShown ? '–' : String(score));
+      const gain = item.querySelector('.gain');
+      gain?.classList.toggle('out', fellShown);
+      setText(
+        item,
+        '.gain',
+        fellShown
+          ? t('royale.board.out')
+          : moment.count > 0 && row.gain !== 0
+            ? `+${row.gain}`
+            : '',
+      );
     }
     for (const gap of built.gaps) {
       const slot = moment.folded ? gap.folded : moment.slid ? gap.slid : null;
@@ -222,14 +241,15 @@ export class RoyaleLeaderboard {
     }
     // Each line under the last row it keeps, dropping into place.
     const under = (layout: LeaderboardLayout, after: number | null): number =>
-      after === null ? -1 : layout.findIndex((e) => e !== 'gap' && byRow.get(e)?.after === after);
+      after === null
+        ? -1
+        : layout.findIndex((e) => typeof e === 'number' && byRow.get(e)?.after === after);
     this.line.hidden = board.lineAfter === null;
     this.line.style.transform = translate(under(board.slid, board.lineAfter) + 1);
     this.line.classList.toggle('down', moment.line && !moment.folded);
     this.nextLine.hidden = board.next === null;
     this.nextLine.style.transform = translate(under(board.folded, board.next?.after ?? null) + 1);
     this.nextLine.classList.toggle('down', moment.folded);
-    this.fell.classList.toggle('struck', moment.struck);
     setText(this.root, '.royale-board-note', noteOf(board, moment.folded));
   }
 
@@ -249,7 +269,8 @@ function noteOf(board: Leaderboard, folded: boolean): string {
     }
     return t(board.grace ? 'royale.board.firstCutNext' : 'royale.board.nextCut', { n: next.cuts });
   }
-  if (board.grace) return t('royale.board.nobody');
+  // Nobody cut by points, though a castle may have fallen: then "nobody goes out" would be untrue.
+  if (board.grace) return t(board.outs ? 'royale.board.noCut' : 'royale.board.nobody');
   return t('royale.board.cut', { n: board.cuts });
 }
 

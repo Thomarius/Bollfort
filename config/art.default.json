@@ -1623,8 +1623,7 @@
     "lineMs": 1000,
     "strikeMs": 1000,
     "foldMs": 1000,
-    "holdMs": 1000,
-    "fellNames": 4
+    "holdMs": 1000
   },
   "summary": {
     "delayMs": 4000

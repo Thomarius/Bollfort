@@ -140,11 +140,24 @@ describe('a battle royale outliving its host (the test, 2026-12-07)', () => {
     expect(manager.playingRoyale()).toBe(0);
     room?.handle(bo, { type: 'ready', ready: true });
     room?.handle(ada, { type: 'start' });
-    expect(manager.playingRoyale()).toBe(2);
+    // Ada hosts, at the app that would be quit: only Bo is warned of.
+    expect(manager.playingRoyale()).toBe(1);
     room?.leave(ada);
     expect(room?.ended).toBe(false);
     expect(bo.closedWith).toEqual([]);
     expect(manager.playingRoyale()).toBe(1);
+    room?.leave(bo);
+    expect(manager.playingRoyale()).toBe(0);
+  });
+
+  it('warns nobody of a host left alone in their own game', () => {
+    const manager = steamManager();
+    const room = manager.createRoyale();
+    const ada = new RoyaleClient('a');
+    room?.join(ada, 'Ada');
+    room?.handle(ada, { type: 'start' });
+    expect(room?.started).toBe(true);
+    expect(manager.playingRoyale()).toBe(0);
   });
 });
 
@@ -449,13 +462,16 @@ describe("a battle royale's spectating (protocol 61)", () => {
     room.join(bo, 'Bo');
     room.handle(bo, { type: 'ready', ready: true });
     room.handle(ada, { type: 'start' });
-    expect(room.playing).toBe(2);
+    // Ada, the host, is the person at the app being quit: only Bo counts.
+    expect(room.host).toBe(0);
+    expect(room.playing).toBe(1);
     const game = room.royale;
     if (game === null) throw new Error('no game');
     while (game.players[0]?.out === null && game.players[1]?.out === null) room.update(1000 / 30);
     // Both idle, they may well go out at the same resolution.
     const still = [0, 1].filter((id) => game.players[id]?.out === null).length;
-    expect(room.playing).toBe(game.finished ? 0 : still);
+    const boIn = game.players[1]?.out === null ? 1 : 0;
+    expect(room.playing).toBe(game.finished ? 0 : boIn);
     expect(still).toBeLessThan(2);
   }, 180_000);
 

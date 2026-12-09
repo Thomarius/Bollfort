@@ -1446,6 +1446,7 @@
   "royale.teamPlace": "Your team's place: {place} of {of}",
   "royale.board.title": "Standings after round {round}",
   "royale.board.nobody": "Nobody goes out this round",
+  "royale.board.noCut": "No cut this round",
   "royale.board.cut": {
     "one": "The lowest goes out",
     "other": "The lowest {n} go out"
@@ -1462,9 +1463,8 @@
     "one": "First cut in {rounds} rounds: the lowest goes out",
     "other": "First cut in {rounds} rounds: up to the lowest {n} go out"
   },
-  "royale.board.fell": "Castle fell: {names}",
   "royale.board.more": "+{n}",
-  "royale.board.short": "A member out",
+  "royale.board.out": "Out",
   "royale.waiting": "Waiting for the other islands…",
   "quit.royaleTitle": "A battle royale is still running on this computer",
   "quit.royaleRunning": {

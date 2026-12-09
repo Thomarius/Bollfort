@@ -10,27 +10,46 @@ import type { StandingPlayer } from './standings.js';
  * `RoyaleLeaderboard` draws it.
  */
 
-/** One ranked row: a player in Solo, a team in duos. */
+/**
+ * A member of a row's side, and whether they are out: before this round, at it, or not. In duos a
+ * partner out while the team plays on is struck through at their name (the users' play,
+ * 2026-12-09), from the start where it was an earlier round, with the round's outs where it is this.
+ */
+export interface LeaderboardMember {
+  name: string;
+  out: 'earlier' | 'now' | null;
+}
+
+/** One row: a player in Solo, a team in duos. */
 export interface LeaderboardRow {
   /** The side's id: the player's in Solo, the team's in duos. */
   side: number;
-  names: string[];
+  members: LeaderboardMember[];
   /** Points now, and what the round added. */
   score: number;
   gain: number;
-  /** Its place in last round's ranking and in this one, 1 the leader. */
+  /**
+   * Its place in last round's ranking and in this one, 1 the leader. A side whose castle fell is
+   * ranked below every other, its place not shown.
+   */
   before: number;
   after: number;
   /** The person's own side. */
   you: boolean;
-  /** Below the cut line: out at the release. */
+  /** Below the cut line by points: out at the release. */
   cut: boolean;
-  /** Duos: a member out, the other playing on (§9.6). */
-  short: boolean;
+  /**
+   * Its castle fell this round, the whole side out: a row at the very bottom, marked Out, its
+   * points a dash (the users' play, 2026-12-09), struck and folded away with the cut.
+   */
+  fell: boolean;
 }
 
-/** Rows by side in the order shown, `gap` where ranks are left out between them. */
-export type LeaderboardLayout = (number | 'gap')[];
+/**
+ * Rows by side in the order shown, `gap` where ranks are left out between them, `more` for the
+ * fallen beyond those shown (`Leaderboard.moreOut`).
+ */
+export type LeaderboardLayout = (number | 'gap' | 'more')[];
 
 export interface Leaderboard {
   /** Every row either layout shows, best first. */
@@ -44,7 +63,10 @@ export interface Leaderboard {
   folded: LeaderboardLayout;
   /** The place after which this round's cut line falls; null in a round with no cut (`grace`). */
   lineAfter: number | null;
-  /** How many this round's cut takes: more than the rows shown below its line where many go. */
+  /**
+   * How many go out this round, by points and by a fallen castle: every row below the line, more
+   * than the rows shown where many go.
+   */
   cuts: number;
   /**
    * The next cut among those left, as it would fall were nobody to fail before it: the place after
@@ -54,12 +76,16 @@ export interface Leaderboard {
   next: { after: number; cuts: number; inRounds: number } | null;
   /** The rounds before the first cut: nobody goes out by points this round. */
   grace: boolean;
-  /** Whose castle fell this round, not ranked: in duos a partner out alone among them (§9.6). */
-  fell: string[];
+  /** Someone goes out this round, by points, a fallen castle or a partner's: so a strike. */
+  outs: boolean;
+  /** The fallen sides not shown, beyond `OUT_ROWS`: the `more` entry's count. */
+  moreOut: number;
 }
 
 /** The most rows shown below a cut line, the last row shown besides after a gap (the user's). */
 const BELOW_LINE = 6;
+/** The most fallen rows shown, the rest counted (the user's, 2026-12-09). */
+const OUT_ROWS = 6;
 /** The rows shown above a cut line. */
 const ABOVE_LINE = 2;
 /** The leaders, always shown. */
@@ -97,6 +123,8 @@ function sides(players: readonly StandingPlayer[], keep: (p: StandingPlayer) => 
  * no time to scroll (the user's): the top three, the person's own row, and round each cut line two
  * above it and up to six below, the last row after a gap beyond — this round's line before the
  * fold, the next round's after it, always shown so the danger is seen coming (the users' test).
+ * Those whose castle fell are rows below every other until the fold, so everyone going out stands
+ * below the line together (the users' play, 2026-12-09).
  */
 export function leaderboardRows(
   previous: readonly StandingPlayer[] | null,
@@ -111,13 +139,18 @@ export function leaderboardRows(
   // Who began the round: in, as it began.
   const began = (p: StandingPlayer): boolean => p.out === null || p.out.round >= round;
   const all = sides(next, began);
-  // A side fallen whole is no row: every member out, none of them cut.
+  // A side fallen whole: every member out, none of them cut.
   const fallen = (s: Side): boolean =>
     s.members.every((m) => m.out !== null) && !s.members.some((m) => outNow(m, 'cut'));
   const ranked = rank(
     seed,
     round,
     all.filter((s) => !fallen(s)),
+  );
+  // Below every other, the person's own first so that it is among those shown.
+  const fell = rank(seed, round, all.filter(fallen)).sort(
+    (a, b) =>
+      Number(b.members.some((m) => m.id === you)) - Number(a.members.some((m) => m.id === you)),
   );
   const beforeOrder =
     previous === null
@@ -128,21 +161,24 @@ export function leaderboardRows(
           sides(previous, (p) => p.out === null),
         ).map((s) => s.id);
 
-  const rows: LeaderboardRow[] = ranked.map((s, i) => ({
+  const rows: LeaderboardRow[] = [...ranked, ...fell].map((s, i) => ({
     side: s.id,
-    names: s.members.map((m) => m.name),
+    members: s.members.map((m) => ({
+      name: m.name,
+      out: m.out === null ? null : m.out.round === round ? 'now' : 'earlier',
+    })),
     score: s.score,
     gain: s.lastPoints,
     before: beforeOrder === null ? i + 1 : beforeOrder.indexOf(s.id) + 1 || i + 1,
     after: i + 1,
     you: s.members.some((m) => m.id === you),
     cut: s.members.some((m) => outNow(m, 'cut')),
-    short: s.members.length > 1 && s.members.some((m) => m.out !== null),
+    fell: i >= ranked.length,
   }));
 
   const grace = round <= royale.graceRounds;
-  // The cut rank last, so those left are the rows above them.
-  const left = rows.length - rows.filter((r) => r.cut).length;
+  // The cut rank last of the ranked, the fallen below them, so those left are the rows above.
+  const left = rows.filter((r) => !r.cut && !r.fell).length;
   // The next cut as `cutTarget` will draw it on those left, at least one of them staying.
   const nextRound = Math.max(round + 1, royale.graceRounds + 1);
   const keep = left <= 1 ? left : Math.max(1, cutTarget(royale, nextRound, left));
@@ -173,7 +209,12 @@ export function leaderboardRows(
     return picked;
   };
   const folded = layout(left, nextLine?.after ?? null);
-  const slid = grace ? folded : layout(rows.length, left);
+  const shownOut = Math.min(fell.length, OUT_ROWS);
+  const fellRows: LeaderboardLayout = rows
+    .slice(ranked.length, ranked.length + shownOut)
+    .map((r) => r.side);
+  if (fell.length > shownOut) fellRows.push('more');
+  const slid = [...(grace ? folded : layout(ranked.length, left)), ...fellRows];
   const used = new Set([...slid, ...folded]);
 
   return {
@@ -184,7 +225,8 @@ export function leaderboardRows(
     cuts: rows.length - left,
     next: nextLine,
     grace,
-    fell: next.filter((p) => outNow(p, 'failed')).map((p) => p.name),
+    outs: rows.some((r) => r.cut || r.fell || r.members.some((m) => m.out === 'now')),
+    moreOut: fell.length - shownOut,
   };
 }
 
@@ -196,7 +238,7 @@ export interface LeaderboardMoment {
   slid: boolean;
   /** This round's cut line down, the rows below it red. */
   line: boolean;
-  /** The cut rows and the fallen line struck through and fading. */
+  /** The rows going out, and the names of partners out, struck through and fading. */
   struck: boolean;
   /** The cut gone, the rows round the next round's line, and that line down. */
   folded: boolean;
@@ -205,16 +247,20 @@ export interface LeaderboardMoment {
 /**
  * The animation `elapsedMs` into it (§9.4): the rows appear in last round's order, the totals
  * count up, the rows slide, the line drops, the cut are struck through, then fold away as the next
- * round's line drops, and all is held. A round with no cut drops the next line after the slide;
- * `animate` false (reduced motion, a page come back mid-way) is the final state at once.
+ * round's line drops, and all is held. A round with no cut drops the next line after the slide, or,
+ * where someone goes out all the same (`outs`, a castle fallen), strikes them as the slide ends and
+ * folds them away a step later, in place of the hold (the users' play, 2026-12-09). `animate` false
+ * (reduced motion, a page come back mid-way) is the final state at once.
  */
 export function leaderboardMoment(
   elapsedMs: number,
   steps: ArtConfig['royaleStandings'],
   grace: boolean,
   animate: boolean,
+  outs = false,
 ): LeaderboardMoment {
-  if (!animate) return { count: 1, slid: true, line: !grace, struck: !grace, folded: true };
+  const strikes = !grace || outs;
+  if (!animate) return { count: 1, slid: true, line: !grace, struck: strikes, folded: true };
   const counting = elapsedMs - steps.appearMs;
   const slideAt = steps.appearMs + steps.countMs;
   const lineAt = slideAt + steps.slideMs;
@@ -229,7 +275,7 @@ export function leaderboardMoment(
         : Math.min(1, Math.max(0, counting / steps.countMs)),
     slid: elapsedMs >= slideAt,
     line: !grace && elapsedMs >= lineAt,
-    struck: !grace && elapsedMs >= strikeAt,
-    folded: elapsedMs >= (grace ? lineAt : foldAt),
+    struck: strikes && elapsedMs >= (grace ? lineAt : strikeAt),
+    folded: elapsedMs >= (grace ? (outs ? lineAt + steps.strikeMs : lineAt) : foldAt),
   };
 }
