@@ -3,9 +3,12 @@
 A mode for many players, 16 or more, free for all: each round's battle is fought on battlefields of
 up to eight, put together for that round, and the build and cannon phases are played on one's own
 island alone. Players go out by Sudden Death and by a cut of the lowest points each round, until one
-is left. Designed with the user on 2026-12-05 and **approved; not the next work package**, built
-later when appropriate (PLAN §11 item 18). Retired into the ARCHIVE once built. **Being built**:
-BR1–BR6 done (2026-12-07).
+is left. Designed with the user on 2026-12-05 and **approved** (PLAN §11 item 18). **Built**
+2026-12-06 to 2026-12-09: the game BR1–BR7 (§7), Duos BRT1–BRT3 (§8), the standings between build
+and cannon phase BRL1–BRL3 (§9), the host's hand-over BRH1–BRH4 and the battle royale over Steam,
+BRS, with BRH5's bench passed (§11), and the end (§12). **Open**: the users' play — BR8, BRT4, BRL4
+and BRH5's session — and what §13 leaves for later. Kept here until the users' play is done, then
+retired into the ARCHIVE.
 
 A mode of its own, like the campaign: never a change to versus rules or hashes. **Experimental**,
 in the menu by `royale.menuButton` (`config/royale.default.json`): off until the mode was ready to
@@ -16,7 +19,8 @@ a deliberate change.
 ## 1. The rules
 
 - **Players**: 16 and more, free for all; people and bots, empty seats filled by bots (§6.3). The
-  upper limit is set by the bots' load on the host (§5), first 32, then measured further. Teams
+  upper limit was set by the bots' load on the host (§5): a room takes 2 to 64 (`royale.room`), 32
+  at first, and Level 8 plays whole at 64 with a bots' worker per sixteen players (§7, W1–W4). Teams
   of two, Duos, are §8.
 - **Sudden Death, no lives** (the user's, 2026-12-05): `elimination.continues` 0. A player who fails
   to seal a castle at a build phase's resolution is out.
@@ -162,8 +166,8 @@ whole (§7):
   terrain is derivable from the seed and the layout, so a message of the layout, each island's
   contents and each player's state is a few KB, and one's own board less. BR4 sends snapshots, the
   terrain left out as every snapshot leaves it: 16 KB a battlefield, 6 KB a home board.
-- **A person who drops** is played by a bot after the grace, as today, at a level from the host's
-  range.
+- **A person who drops** is played by a bot after the grace, as today, at the top of the host's
+  range (BR4), and comes back by the seat's token (§6.3).
 - **A message per subscriber, not per seat**, so spectating can be added without rework (built
   in BR8, protocol 61).
 
@@ -221,7 +225,8 @@ thread has room for only by taking longer.
 for now, but bots are an important part of the game and many games will be played with substantial
 bot support): the same work on more cores — bots of several boards in worker threads, each with a
 budget of its own — or another way, such as a longer pause before the build phase to search in.
-Neither is built.
+**Built in BR7** (§7, W1–W4): a bots' worker per sixteen players, threads on the server and nested
+Web Workers offline, each on a budget of its own; the longer pause bought nothing measurable.
 
 The network is not a limit: each client receives only its own board's commits, about 30 small
 messages a second, as in a versus match.
@@ -252,15 +257,44 @@ No islands are animated apart.
 ### 6.3 Standings, lobby, end
 
 - **Standings in the HUD** are the mode's tension, since nobody else is seen while building: one's
-  rank, the players left, the cut line ("the lowest 6 go out after this round"), who went out.
+  rank among those left and the cut ("6 go out"), a line in the bar, red below the line. Who went
+  out, and who goes out, is the leaderboard's between build and cannon phase (§9); the bar's
+  line of who went out last went with the users' tests of BR7 (2026-12-07), its last trace in the
+  standings' code on 2026-12-09.
 - **The lobby** (the user's): the number of players and **a bot level range**, as in a new
   tournament (`levels.min`/`max`), each bot's level drawn uniformly in it; public or private. Find a
-  game lists battle royale rooms.
+  game lists battle royale rooms. As built (BR6, BRT3, BRH1): the archnemesis and the towers too, a
+  person's tower, Duos' teams and bot partners, the host's line about keeping the app open, and How
+  to play.
 - **The end screen**: one's place ("7th of 32") and points; since 2026-12-09 the winners'
   celebration and everyone's results (§12).
 - **Offline, against bots** (the user's): the coordinator and every bot on the player's machine,
-  the bots in several workers (`BotTable`), with a lower player limit than a room, measured on the
-  Steam Deck.
+  the rooms in a Web Worker and the bots in nested workers of their own (BR6, BR7 W4).
+- **The player limit of a player's own machine** (2026-12-09, the user's: by its cores, and a Steam
+  Deck held to 32), in place of the lower offline limit measured on a Deck that had been planned,
+  there being no Deck to measure on. A game hosted on a player's machine — offline, or on the
+  desktop app's server, either build — takes as many players as its bots' workers carry at Level
+  8's strength, one per sixteen players (§7, W1), counted from the cores less two as the workers
+  are: so 16, 32, 48 or 64 (`hostPlayerLimit`, `server/src/royaleBots/driver.ts`) — 32 on this
+  machine's four cores, 64 from six. A Steam Deck takes 32 at most (`room.steamDeckMaxPlayers`),
+  though it reports eight threads: the app knows one by Steam's `SteamDeck=1` or its board,
+  Valve's Jupiter or Galileo (`desktop/src/steamDeck.ts`), and tells its page through the preload,
+  which tells the rooms' worker offline. A browser cannot tell a Deck, nor are threads told from
+  cores, so a four-core machine with two threads a core is offered 64. A dedicated server (`npm
+start`, the image) keeps the config's 64. Below 64 the lobby tells the host why (`royale.hostLimit`).
+- **Coming back** (2026-12-09, the user's: as in the other modes). Anyone leaving a game under way
+  keeps their seat, played by their bot after the grace (§4), and the room gives it back by the
+  seat's token. The menu offers the way back: the host's row of §11.6 (BRH1), extended to guests
+  outside Steam, whose room is always on the server their page came from — the page keeps the
+  game's code and the seat's token for the tab as it leaves (`royale/hostedRoyale.ts`,
+  `keepsLeftRoyale`), the menu asks the server after the game every 5 s and shows "The battle
+  royale you left runs on: 9 still in, round 6" and **Back to the game** while it runs. Under Steam a
+  guest's way back is Back to the match (§11.8).
+- **How to play** (2026-12-09, the user's): a Battle royale tab after the campaign's, six pages of a
+  picture and a line each — the goal, building alone and battling together, no lives, the cut,
+  Duos, watching once out (`howToPlay.ts`) — opened from the lobby's How to play, which a guest from
+  Find a game meets first, and in a game from the pause menu, at the tab; shown only while
+  `royale.menuButton` puts the mode in the menu.
 
 ## 7. Work packages
 
@@ -398,9 +432,7 @@ No islands are animated apart.
   (`royaleRoom`). Find a game lists the rooms, marked, only while the mode is in the menu. Played
   with a host and a guest against the server: joined by the code, ready, begun, each on their own
   board. The host's table is remembered for their next. **BR6 done** (2026-12-07); the bots'
-  strength moved to BR7 (the user's), with the hiccups it shares a cause with. And **the bots' strength back**: their planning on more cores (worker
-  threads, each with a budget of its own, in the room and offline) or another way, so Level 8 plays
-  as in versus at the counts a room allows (§5) — bots will fill many of these games.
+  strength moved to BR7 (the user's), with the hiccups it shares a cause with.
 - **BR7 — smoother swaps and transitions** (the user's, 2026-12-06: much better, but still
   unpolished and clunky). The hiccups that are left hidden in ways that look professional, after
   BR6 so that the offline bots are off the page's thread and only the drawing is left. Ways to
@@ -620,7 +652,8 @@ No islands are animated apart.
 
 ## 8. Duos
 
-Teams of two, designed with the user on 2026-12-07 and **approved**; being built, BRT1–BRT4 below.
+Teams of two, designed with the user on 2026-12-07 and **approved**; built, BRT1–BRT3 (§8.5), BRT4
+the users' play.
 Teams of three or four would leave a battlefield of eight one team against another; pairs still
 put four teams together in many ways. Solo stays as it is, hash for hash.
 
@@ -755,8 +788,9 @@ partner" (`partnerNotice`). Solo's going out has the same card.
 
 ## 9. The standings between build and cannon phase
 
-Designed with the user on 2026-12-08 and **approved**; **being built** from 2026-12-08, its open
-questions settled with the user then (§9.6). Players barely
+Designed with the user on 2026-12-08 and **approved**; **built** 2026-12-08 (BRL1–BRL3, §9.5), its
+open questions settled with the user then (§9.6), the users' first two plays' changes made (§9.7,
+§9.8). Players barely
 see the standings: how many are left, who went out, how many go out this round. So after every
 build phase, the moment players lose their lives, an animated leaderboard: each player's points
 and what the round added, places changing, and the cut line — and only then do those below it, and
@@ -850,7 +884,8 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   board reaches `release`; until then the page counts its person still in (`RoyaleClient.out`
   reads the outs as taking effect at `release`).
 - **In each style's HUD skin**, as the bar and the end card are; the bar's line stays as it is.
-- **Replaces** nothing else; the bar's "who went out last" may go once it has been played.
+- **Replaces** nothing else. The bar's "who went out last", which this was to replace once played,
+  had already gone in BR7; its last trace in the code, the standings' `lastOut`, went 2026-12-09.
 
 ### 9.5 Work packages
 
@@ -950,11 +985,6 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
   their team's row carries a mark that it is a member short. Since the second play, the partner's
   name struck through in the row instead (§9.8).
 
-## 10. Left for later
-
-- **Mutators**: left out entirely (the user's, 2026-12-06).
-- **Achievements and rich presence** for the mode.
-
 ### 9.7 The first play's changes (the user's, 2026-12-08)
 
 - **Always the coming cut**: in the rounds before the first cut the leader saw places 1–3 and
@@ -989,7 +1019,8 @@ those whose castle fell, lose. Timed throughout, never waiting for anyone's inpu
 
 ## 11. The host
 
-Designed with the user on 2026-12-08 and **approved**; to be built, BRH1–BRH5 below. It reverses
+Designed with the user on 2026-12-08 and **approved**; built, BRH1–BRH4 and BRS (§11.7, §11.8),
+BRH5's bench passed, the users' session open. It reverses
 part of the users' decision of 2026-12-07 (PLAN §11 item 18), which declined moving the game to
 another machine as too much work: the moment chosen here makes it a bounded piece of work.
 
@@ -1102,31 +1133,6 @@ showMs`. Nothing moves on any board but its clock — no piece placed, no shot i
 - **The save in parts in the message itself** (`royaleHandover`'s `part`, `parts`, `data`), as no
   other message comes near Steam's limit.
 
-### 11.5.2 BRS — the battle royale over Steam (the user's, 2026-12-09)
-
-Found as BRH4 began: the Steam build's battle royale could not be joined at all. Its lobby made
-its room on the app's server but no Steam lobby, never told the app its room — so a guest's app
-asking where the game is heard nothing — and had no Invite; Find a game lists Steam's lobbies
-there, and Back to the match was kept only from a versus room's messages. BR8's play had been in
-browsers on `npm start`. Built first, inside the BRH work (the user's):
-
-- **The host's Steam lobby with the room** (`steam/steamRoyale.ts`, `hostSteamRoyale`), of the
-  kind chosen under Play, the app told the room: joinable while the table takes newcomers, and
-  while the game runs for those seated in it coming back (the room refuses anyone else by Steam
-  ID); rich presence's Join with the newcomers. **A host leaving a game that runs on keeps the
-  lobby** for guests to find the game, until the menu learns it is over (BRH1's poll), and
-  **Back to the game** takes it up again rather than making another.
-- **Invite** in the royale lobby, the code shown the host's Steam code, as a versus lobby's.
-- **A guest's game kept for Back to the match** (`guestSteamRoyale`) while it runs, from the versus
-  lobby's hand-over to the royale lobby — which now also happens on the game's own `royale`
-  message, for a person coming back into one under way, who hears no lobby.
-- **Find a game lists battle royales, with a filter of their own** (the user's): the Game filter's
-  Battle royale; the lobby's data carries `game` (`match`, `campaign`, `royale`), which Steam's
-  search is asked for when a kind is chosen, so a battle royale is not crowded out of Steam's 50
-  a search on App ID 480, and the royale's Duos, levels and archnemesis; up to 64 players.
-- The presence uses the existing tokens (Lobby, Round N); battle royale's own would need new
-  tokens in Steamworks, left until S4.
-
 ### 11.6 BRH1 — keeping the host's app open
 
 - **The quit warning gains Minimise**, its default: closing the app while people are still in a
@@ -1140,8 +1146,9 @@ browsers on `npm start`. Built first, inside the BRH work (the user's):
   app's server counts its own host, as the server cannot tell which connection is local.
 - **The menu's reminder**: while the app's server runs a battle royale its person has left, the
   menu shows "Your battle royale runs on: 9 still in, round 6", updated as the standings come, and
-  **Watch**, back into the room as a spectator by the seat's token — if the room keeps the host's
-  seat for it; if it frees it, the line alone. Gone as the game ends.
+  **Back to the game**, back into the room by the seat's token — played again by a host still in,
+  watched by one out (as built in BRH1, where Watch had been designed). Gone as the game ends. A
+  guest outside Steam has the same since 2026-12-09 (§6.3).
 - **The lobby's line for the host**: "Your Bollfort runs this game: keep it open until it ends",
   under the Start button, shown to the host alone; after BRH4, in the Steam build, "… until you
   are out".
@@ -1271,12 +1278,37 @@ browsers on `npm start`. Built first, inside the BRH work (the user's):
   `start.log` (`server: …`). Not measured there: `resumeWaitMs`, with nobody still in but the
   successor. **The users' session is next.**
 
+### 11.8 BRS — the battle royale over Steam (the user's, 2026-12-09)
+
+Found as BRH4 began: the Steam build's battle royale could not be joined at all. Its lobby made
+its room on the app's server but no Steam lobby, never told the app its room — so a guest's app
+asking where the game is heard nothing — and had no Invite; Find a game lists Steam's lobbies
+there, and Back to the match was kept only from a versus room's messages. BR8's play had been in
+browsers on `npm start`. Built first, inside the BRH work (the user's):
+
+- **The host's Steam lobby with the room** (`steam/steamRoyale.ts`, `hostSteamRoyale`), of the
+  kind chosen under Play, the app told the room: joinable while the table takes newcomers, and
+  while the game runs for those seated in it coming back (the room refuses anyone else by Steam
+  ID); rich presence's Join with the newcomers. **A host leaving a game that runs on keeps the
+  lobby** for guests to find the game, until the menu learns it is over (BRH1's poll), and
+  **Back to the game** takes it up again rather than making another.
+- **Invite** in the royale lobby, the code shown the host's Steam code, as a versus lobby's.
+- **A guest's game kept for Back to the match** (`guestSteamRoyale`) while it runs, from the versus
+  lobby's hand-over to the royale lobby — which now also happens on the game's own `royale`
+  message, for a person coming back into one under way, who hears no lobby.
+- **Find a game lists battle royales, with a filter of their own** (the user's): the Game filter's
+  Battle royale; the lobby's data carries `game` (`match`, `campaign`, `royale`), which Steam's
+  search is asked for when a kind is chosen, so a battle royale is not crowded out of Steam's 50
+  a search on App ID 480, and the royale's Duos, levels and archnemesis; up to 64 players.
+- The presence uses the existing tokens (Lobby, Round N); battle royale's own would need new
+  tokens in Steamworks, left until S4.
+
 ## 12. The end
 
 The user's, 2026-12-09, after the battle royale tests: "You won the battle royale" on a small card,
 with no music, fireworks or move, was far less than a single match's end. Designed with the user
 the same day: **a celebration for the winners alone, and results for everyone**; the statistics
-that need every board's play (walls, accuracy, awards across the game) left for later (§12.4).
+that need every board's play (walls, accuracy, awards across the game) left for later (§13).
 
 ### 12.1 The winners' moment
 
@@ -1315,9 +1347,30 @@ markup, the winners' banner (`RoyaleHud.victory`), the end card giving way to th
 game is over. Looked at with made-up standings in English and German, Solo and duos, and played
 through offline with the autopilot.
 
-### 12.4 Left for later
+## 13. Left for later, and open
 
-- **Statistics needing every board** (walls destroyed and lost, accuracy, awards across the
-  game): the server would count them as the boards play and send them with the final standings, a
-  protocol change; the person's own alone could be counted from the boards their page played.
+Gathered from the review after the mode was built (2026-12-09), with what §10 and §12.4 had left.
+
+- **The users' play**: BR8; BRT4, and with it whether losing a partner should cost a duo more (in
+  BRT1 every winning team, nine of nine, had lost a member, §8.5); BRL4's timings; BRH5's session —
+  the host going out early and closing the app, whether the bots keep their strength on the
+  successor's machine (§11.4), and `resumeWaitMs`, which the bench never reached.
+- **Several battle royales on one server**: each room sizes its own pool of bots' threads from the
+  cores (`nodeBotWorkers`) and counts as one room against `server.rooms.maxConcurrent`, so a
+  self-hosted server running two at once oversubscribes its cores, every coordinator on its one
+  main thread. Never met on the Steam path, where each host's app runs its own game.
+- **Achievements and rich presence** for the mode: later (the user's, 2026-12-09). The detector is
+  off on a battle royale's boards; the presence uses the existing tokens, new ones waiting for S4
+  (§11.8).
+- **Statistics needing every board** (walls destroyed and lost, accuracy, awards across the game):
+  the server would count them as the boards play and send them with the final standings, a protocol
+  change; the person's own alone could be counted from the boards their page played (§12).
 - **A larger crown on the winners' island** during the celebration, which every style would draw.
+- **Mutators**: left out entirely (the user's, 2026-12-06).
+- **Ideas not taken up** (the review, 2026-12-09): recordings of a battle royale, dropped in §4, so
+  the recorded play and `--replay` the other modes are tuned by do not reach it — the coordinator's
+  inputs (the seed, the entrants, each board's actions) might be enough to replay a game; a
+  Rematch keeping an online group together, where Play again opens a lobby for the person alone; and
+  watching a game from outside, spectating being only for those seated in it.
+- **Not measured**: a slow machine or a Steam Deck, none being at hand (§7, BR7); the desktop app's
+  Minimise tried by hand (BRH1).

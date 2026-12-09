@@ -12,6 +12,7 @@ import { app, audio, showError } from '../app.js';
 import { browserId } from '../browserId.js';
 import { enhanceChoices } from '../choices.js';
 import { escape } from '../html.js';
+import { openHowToPlay } from '../howToPlay.js';
 import { t } from '../i18n.js';
 import { withIcon } from '../icons.js';
 import { ownTowerButton, specialsSwitch, towerBadge, towerFace } from '../lobby.js';
@@ -31,6 +32,7 @@ import { choice, randomNames, rangeRow, tipped } from '../tournamentSetup.js';
 import {
   forgetHostedRoyale,
   keepHostedRoyale,
+  keepsLeftRoyale,
   keptHostedRoyale,
   serverIsHere,
 } from './hostedRoyale.js';
@@ -199,6 +201,14 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
     host && view.online && view.serverHere === true
       ? `<p class="note keep-open">${t(view.steamCode !== undefined && view.steamCode !== null ? 'royale.keepOpenSteam' : 'royale.keepOpen')}</p>`
       : '';
+  // Below the config's limit, this machine's cores set it (`hostPlayerLimit`): the host told why.
+  const roomMax = room.duos
+    ? defaultConfigBundle.royale.room.maxPlayers - (defaultConfigBundle.royale.room.maxPlayers % 2)
+    : defaultConfigBundle.royale.room.maxPlayers;
+  const hostLimit =
+    host && room.playerLimits.max < roomMax
+      ? `<p class="note host-limit">${t('royale.hostLimit', { n: room.playerLimits.max })}</p>`
+      : '';
   const archName = `<label${arch ? '' : ' class="off"'}>${t('tournament.archName')}<input id="royale-arch-name" type="text" maxlength="16" value="${escape(room.archnemesis ?? view.archName)}"${arch && host ? '' : ' disabled'} /></label>`;
   return `
     <div class="menu lobby tournament-setup royale-lobby">
@@ -219,11 +229,15 @@ export function royaleLobbyMarkup(view: RoyaleLobbyView): string {
             ${archName}
             ${specialsSwitch(room.specials)}
           </fieldset>
+          ${hostLimit}
         </section>
       </div>
       ${action}
       ${keepOpen}
-      <button id="back" class="quiet" data-back>${withIcon('back', t('tournament.back'))}</button>
+      <div class="split">
+        <button id="royale-how" class="quiet">${withIcon('help', t('menu.howToPlay'))}</button>
+        <button id="back" class="quiet" data-back>${withIcon('back', t('tournament.back'))}</button>
+      </div>
     </div>`;
 }
 
@@ -348,9 +362,9 @@ export async function openRoyaleLobby(
 }
 
 /**
- * Back into the battle royale this page hosted and left (BRH1): the room gives the seat back by its
- * token, and the game is caught up as any rejoin is — played again by a host still in, watched by
- * one out. Back to the menu, saying so, where the room has gone meanwhile.
+ * Back into the battle royale this page left (BRH1; a guest's since 2026-12-09): the room gives the
+ * seat back by its token, and the game is caught up as any rejoin is — played again by a person
+ * still in, watched by one out. Back to the menu, saying so, where the room has gone meanwhile.
  */
 export function rejoinHostedRoyale(common: Common): void {
   const kept = keptHostedRoyale();
@@ -367,7 +381,7 @@ export function rejoinHostedRoyale(common: Common): void {
     settled = true;
     connection.close();
     forgetHostedRoyale();
-    showMenu(t('royale.hostedOver'));
+    showMenu(t(kept.host ? 'royale.hostedOver' : 'royale.leftOver'));
   };
   connection.onMessage((message) => {
     if (settled) return;
@@ -375,7 +389,7 @@ export function rejoinHostedRoyale(common: Common): void {
       settled = true;
       // Under Steam the lobby kept while the host was away taken up again.
       const p = steamPlay();
-      if (p === null) {
+      if (p === null || !kept.host) {
         royaleLobby(common, connection, message, true, false, null);
         return;
       }
@@ -524,10 +538,15 @@ export function royaleLobby(
         connection,
         network,
         () => {
-          // The host's game runs on in this computer's server: the menu says so, and offers
-          // the way back in (BATTLE_ROYALE §11.6).
-          if (online && serverIsHere() && isHost() && !client.over) {
-            keepHostedRoyale({ code: welcome.code, token: welcome.token });
+          // The game runs on without this page: the menu says so, and offers the way back in —
+          // the host's on this computer's server (BATTLE_ROYALE §11.6), a guest's outside Steam.
+          const kept = keepsLeftRoyale({
+            steam: steamPlay() !== null,
+            host: isHost(),
+            serverHere: serverIsHere(),
+          });
+          if (online && kept.keep && !client.over) {
+            keepHostedRoyale({ code: welcome.code, token: welcome.token, host: kept.host });
           }
           leave();
         },
@@ -669,6 +688,11 @@ export function royaleLobby(
         // Gone with the lobby, a game begun, or the host turning towers off.
         alive: () => !playing && !left && document.querySelector('#my-special') !== null,
       });
+    } else if (button.id === 'royale-how') {
+      // How to play at the battle royale's own pages, over the lobby: a guest from Find a game
+      // may never have met the mode.
+      audio.play('select');
+      openHowToPlay(undefined, () => audio.play('select'), 'royale');
     } else if (button.id === 'back') {
       audio.play('select');
       leave();

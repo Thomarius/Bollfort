@@ -1,5 +1,10 @@
 import { dealPersonalities } from '@bollfort/ai';
-import { defaultConfigBundle, type BotSetup, type Personality } from '@bollfort/config';
+import {
+  defaultConfigBundle,
+  defaultRoyale,
+  type BotSetup,
+  type Personality,
+} from '@bollfort/config';
 import type { ServerMessage } from '@bollfort/protocol';
 import { Royale, type RoyaleStep } from '@bollfort/royale';
 import type { Action } from '@bollfort/sim';
@@ -10,6 +15,7 @@ import {
   LocalBots,
   PooledBots,
   botWorkerCount,
+  hostPlayerLimit,
   inProcessTransport,
   type BotsGame,
   type RoyaleBots,
@@ -240,5 +246,24 @@ describe('botWorkerCount', () => {
     expect(botWorkerCount(64, workers, 3)).toBe(3);
     expect(botWorkerCount(64, { ...workers, max: 0 }, 8)).toBe(0);
     expect(botWorkerCount(32, workers, 0)).toBe(0);
+  });
+});
+
+describe('hostPlayerLimit', () => {
+  it('takes as many players as the bots’ workers carry, by sixteen, from 16 to 64', () => {
+    // The cores less two, the room's thread and the host's page, a worker each.
+    expect(hostPlayerLimit(defaultRoyale, 2, false)).toBe(16);
+    expect(hostPlayerLimit(defaultRoyale, 3, false)).toBe(16);
+    expect(hostPlayerLimit(defaultRoyale, 4, false)).toBe(32);
+    expect(hostPlayerLimit(defaultRoyale, 5, false)).toBe(48);
+    expect(hostPlayerLimit(defaultRoyale, 6, false)).toBe(64);
+    expect(hostPlayerLimit(defaultRoyale, 16, false)).toBe(64);
+    // A browser that will not say: one thread's share.
+    expect(hostPlayerLimit(defaultRoyale, 0, false)).toBe(16);
+  });
+
+  it('holds a Steam Deck to 32 however many threads it reports', () => {
+    expect(hostPlayerLimit(defaultRoyale, 8, true)).toBe(32);
+    expect(hostPlayerLimit(defaultRoyale, 3, true)).toBe(16);
   });
 });

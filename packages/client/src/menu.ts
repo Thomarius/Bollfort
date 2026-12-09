@@ -219,9 +219,10 @@ function campaignRoomRow(): string {
 }
 
 /**
- * The battle royale this page hosted and left, running on in this computer's server for everyone
- * still in (BATTLE_ROYALE §11.6): a line saying so and the way back in, hidden until the server has
- * said it still runs, and gone once it no longer does.
+ * The battle royale this page left, running on for everyone still in — the host's in this
+ * computer's server (BATTLE_ROYALE §11.6), a guest's outside Steam on the server the page came
+ * from: a line saying so and the way back in, hidden until the server has said it still runs, and
+ * gone once it no longer does.
  */
 function hostedRoyaleRow(): string {
   if (keptHostedRoyale() === null) return '';
@@ -246,7 +247,7 @@ function watchHostedRoyale(): void {
       forgetHostedRoyale();
       // Under Steam its lobby, kept for guests coming back, is done with too (§11.8).
       const steam = steamPlay();
-      if (steam !== null) hostedRoyaleOver(steam);
+      if (steam !== null && kept.host) hostedRoyaleOver(steam);
       row.remove();
       return;
     }
@@ -254,7 +255,10 @@ function watchHostedRoyale(): void {
     if (line !== null) {
       const round =
         progress.round === 0 ? t('round.opening') : t('round.label', { round: progress.round });
-      line.textContent = t('royale.hostedLine', { n: progress.stillIn, round });
+      line.textContent = t(kept.host ? 'royale.hostedLine' : 'royale.leftLine', {
+        n: progress.stillIn,
+        round,
+      });
     }
     row.hidden = false;
     setTimeout(() => void ask(), HOSTED_POLL_MS);

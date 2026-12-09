@@ -1,8 +1,15 @@
+import { onSteamDeck } from '../host.js';
 import type { Dial } from '../net/transport.js';
 
-/** What the page says to the rooms' worker, by link. */
+/**
+ * What the page says to the rooms' worker: first the machine it runs on, which bounds a battle
+ * royale's players (`hostPlayerLimit`), then everything by link.
+ */
 export type ToRoom =
-  { link: number; open: true } | { link: number; text: string } | { link: number; close: true };
+  | { machine: { steamDeck: boolean } }
+  | { link: number; open: true }
+  | { link: number; text: string }
+  | { link: number; close: true };
 /** What the rooms' worker says back. */
 export type FromRoom = { link: number; text: string } | { link: number; closed: true };
 
@@ -37,6 +44,8 @@ function roomsWorker(): Worker {
     }
     links.clear();
   };
+  // Its cores it counts itself; whether it is a Steam Deck only the app's bridge says.
+  made.postMessage({ machine: { steamDeck: onSteamDeck() } } satisfies ToRoom);
   worker = made;
   return made;
 }

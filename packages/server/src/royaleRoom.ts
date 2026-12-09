@@ -85,6 +85,12 @@ export interface RoyaleRoomOptions {
    */
   handsOver?: boolean;
   /**
+   * The most players its host may set, where a player's own machine hosts it (`hostPlayerLimit`,
+   * 2026-12-09): below the config's `maxPlayers` where its cores carry fewer bots at full
+   * strength. The config's alone elsewhere.
+   */
+  maxPlayers?: number;
+  /**
    * Where the hand-over's steps are told (the Steam build's start.log): the bench and a session's
    * log read them, since nothing on a page shows a hand-over not made (BRH5, 2026-12-09).
    */
@@ -159,8 +165,8 @@ export class RoyaleRoom {
     this.code = options.code;
     this.duos = options.duos === true;
     this.rng = new Rng(options.seed ?? Math.floor(Math.random() * 0xffffffff));
-    this.players = options.royale.room.players;
-    // A duos table is whole teams: an odd count rounded up.
+    // Within what this machine may host, then in duos whole teams: an odd count rounded up.
+    this.players = Math.min(options.royale.room.players, this.playerLimits.max);
     if (this.duos)
       this.players = Math.max(this.playerLimits.min, this.players + (this.players % 2));
     this.levels = { ...options.royale.room.levels };
@@ -392,7 +398,11 @@ export class RoyaleRoom {
 
   /** The players a host may set: whole teams in duos, four at the least. */
   private get playerLimits(): { min: number; max: number } {
-    const { minPlayers, maxPlayers } = this.options.royale.room;
+    const { minPlayers } = this.options.royale.room;
+    const maxPlayers = Math.min(
+      this.options.royale.room.maxPlayers,
+      this.options.maxPlayers ?? Infinity,
+    );
     if (!this.duos) return { min: minPlayers, max: maxPlayers };
     return { min: Math.max(4, minPlayers + (minPlayers % 2)), max: maxPlayers - (maxPlayers % 2) };
   }

@@ -3375,10 +3375,13 @@ body.reduced-motion .menu button.quiet.fresh::after {
   background: var(--field);
 }
 
+/* Each tab as wide as its words, the rest shared: six fit on one line (the battle royale's,
+   2026-12-09), where equal shares wrapped the longest. */
 .how-to-play .tabs .tab {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 2rem;
-  padding: 0.3rem 0.5rem;
+  padding: 0.3rem 0.4rem;
+  white-space: nowrap;
   border: none;
   border-radius: 7px;
   background: transparent;

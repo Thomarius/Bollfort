@@ -68,6 +68,11 @@ export class RoomManager {
     private readonly royaleHandsOver = false,
     /** Where a battle royale tells its hand-over's steps: the server's log. */
     private readonly royaleLog?: (message: string) => void,
+    /**
+     * The most players a battle royale's host may set, where a player's own machine hosts it
+     * (`hostPlayerLimit`); the config's `maxPlayers` where not given.
+     */
+    private readonly royaleMaxPlayers?: number,
   ) {
     this.rng = new Rng(seed);
   }
@@ -140,6 +145,7 @@ export class RoomManager {
       ...(this.royaleBotWorkers === undefined ? {} : { botWorkers: this.royaleBotWorkers }),
       handsOver: this.royaleHandsOver,
       ...(this.royaleLog === undefined ? {} : { log: this.royaleLog }),
+      ...(this.royaleMaxPlayers === undefined ? {} : { maxPlayers: this.royaleMaxPlayers }),
     });
     this.rooms.set(room.code, room);
     return room;

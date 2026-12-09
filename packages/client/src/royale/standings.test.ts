@@ -30,16 +30,12 @@ describe("a battle royale's standings", () => {
     expect(standingsFor(players, 7, 4, 1, defaultRoyale, false).danger).toBe(false);
   });
 
-  it('name who went out last, worst first, and the player their place once out', () => {
+  it('give the player their place once out', () => {
     const players = field([100, 500, 300, 400]);
     players[0] = { ...(players[0] as StandingPlayer), out: { round: 4, by: 'cut' }, place: 4 };
     players[2] = { ...(players[2] as StandingPlayer), out: { round: 4, by: 'failed' }, place: 3 };
     players[3] = { ...(players[3] as StandingPlayer), out: { round: 2, by: 'failed' }, place: 5 };
     const s = standingsFor(players, 0, 5, 1, defaultRoyale, false);
-    expect(s.lastOut).toEqual([
-      { name: 'p0', by: 'cut' },
-      { name: 'p2', by: 'failed' },
-    ]);
     expect(s.final).toEqual({ place: 4, score: 100, won: false, why: 'cut' });
     expect(s.alive).toBe(1);
   });
@@ -108,13 +104,12 @@ describe("a battle royale's standings in duos", () => {
     ]);
   });
 
-  it('place a team whole, and name it as a pair once it is out', () => {
+  it('place a team whole once it is out', () => {
     const players = teams([100, 100, 300, 0, 250, 0, 90, 90]);
     for (const id of [6, 7]) {
       players[id] = { ...(players[id] as StandingPlayer), out: { round: 4, by: 'cut' }, place: 4 };
     }
     const s = standingsFor(players, 7, 5, 1, defaultRoyale, false);
-    expect(s.lastOut).toEqual([{ name: 'p6 & p7', by: 'cut' }]);
     expect(s.final).toEqual({ place: 4, score: 180, won: false, why: 'teamCut' });
     expect(s.alive).toBe(3);
   });

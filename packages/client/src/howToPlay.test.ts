@@ -13,6 +13,7 @@ import {
   CORNER_TURNED,
   GUNS,
   HOW_TO_PLAY,
+  howToChapters,
   SEAL_CLOSED,
   SEAL_GAP,
   SEAL_OPEN,
@@ -30,9 +31,9 @@ describe('how to play', () => {
     expect(loopTime(1000 + 27000 + 5, 1000, 27000)).toBe(5);
   });
 
-  it('is twenty-one pages, each standing still inside its own loop', () => {
+  it('is twenty-seven pages, each standing still inside its own loop', () => {
     const pages = HOW_TO_PLAY.flatMap((chapter) => chapter.pages);
-    expect(pages).toHaveLength(21);
+    expect(pages).toHaveLength(27);
     expect(new Set(pages.map((page) => page.caption)).size).toBe(pages.length);
     for (const page of pages) {
       expect(page.stillMs).toBeGreaterThanOrEqual(0);
@@ -88,15 +89,21 @@ describe('how to play', () => {
     expect(COMBAT.state.islandId[gun.y * COMBAT.state.width + gun.x]).toBe(1);
   });
 
-  it('is in sections, the basics first, then the extras, the campaign last', () => {
+  it('is in sections, the basics first, then the extras, the modes of their own last', () => {
     expect(HOW_TO_PLAY.map((chapter) => chapter.id)).toEqual([
       'basics',
       'building',
       'combat',
       'extras',
       'campaign',
+      'royale',
     ]);
     expect(HOW_TO_PLAY.every((chapter) => chapter.pages.length > 0)).toBe(true);
+  });
+
+  it('explains the battle royale only while the menu offers it (royale.menuButton)', () => {
+    expect(howToChapters(false).map((chapter) => chapter.id)).not.toContain('royale');
+    expect(howToChapters(true).map((chapter) => chapter.id)).toContain('royale');
   });
 
   it('opens from the pause menu at the phase being played, or the one announced', () => {
@@ -114,6 +121,10 @@ describe('how to play', () => {
     const fleet = { campaign: {} as NonNullable<MatchState['campaign']> };
     expect(howToSectionFor({ phase: 'build', pendingPhase: null, ...fleet })).toBe('campaign');
     expect(howToSectionFor({ phase: 'combat', pendingPhase: null, campaign: null })).toBe('combat');
+    // A battle royale's board opens at the battle royale's pages, whatever its phase.
+    expect(howToSectionFor({ phase: 'build', pendingPhase: null, ruleset: { royale: true } })).toBe(
+      'royale',
+    );
   });
 
   it('rings the chosen castle alone, the island otherwise as it was', () => {

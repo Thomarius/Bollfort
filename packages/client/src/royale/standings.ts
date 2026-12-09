@@ -4,9 +4,9 @@ import { cutTarget, rank, type OutBy } from '@bollfort/royale';
 /**
  * A battle royale's standings as the HUD shows them (docs/BATTLE_ROYALE.md §6.3): nobody else is
  * seen while building, so the standings are the mode's tension — one's rank among those left,
- * how many are left, the cut line, and who went out last. In duos all of it by team (§8.1): a
- * team ranks by its members' points summed, an out partner's kept, is in while a member is, and is
- * cut and placed whole. Pure, tested.
+ * how many are left, and the cut line; who went out is the leaderboard's (§9). In duos all of it
+ * by team (§8.1): a team ranks by its members' points summed, an out partner's kept, is in while a
+ * member is, and is cut and placed whole. Pure, tested.
  */
 
 export interface StandingPlayer {
@@ -39,8 +39,6 @@ export interface Standings {
   cut: number;
   /** Below the cut line as the points stand. */
   danger: boolean;
-  /** Who went out at the last round resolved, worst first: in duos a team's names together. */
-  lastOut: { name: string; by: OutBy }[];
   /** Out, or the game over: the player's place and points — in duos the team's — and why. */
   final: { place: number; score: number; won: boolean; why: WhyOut | null } | null;
   /** The archnemesis, where the table has one: his rank among those left, or null once out. */
@@ -139,14 +137,6 @@ export function standingsFor(
   const mine = sideOf(you);
   const cut = alive.length - cutTarget(royale, round, alive.length);
   const at = ranked.findIndex((s) => s === mine);
-  const lastRound = Math.max(-1, ...sides.map((s) => s.out?.round ?? -1));
-  const lastOut = sides
-    .filter((s) => s.out !== null && s.out.round === lastRound)
-    .sort((a, b) => (b.place ?? 0) - (a.place ?? 0))
-    .map((s) => ({
-      name: s.members.map((m) => m.name).join(' & '),
-      by: (s.out as { by: OutBy }).by,
-    }));
   const final =
     mine !== undefined && (mine.out !== null || over) && mine.place !== null
       ? { place: mine.place, score: mine.score, won: mine.place === 1, why: whyOut(mine, you) }
@@ -161,7 +151,6 @@ export function standingsFor(
     total: sides.length,
     cut: Math.max(0, cut),
     danger: at >= 0 && cut > 0 && at >= alive.length - cut,
-    lastOut,
     final,
     nemesis:
       nemesisPlayer === undefined

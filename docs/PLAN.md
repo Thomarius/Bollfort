@@ -2128,34 +2128,24 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     cannons, Sloppy masonry, Arsenal, Easy patching, Purist, Sprint) with the frame, then Golden
     round, Earthquake and Stiff pieces, then Ice age (the campaign's ice) and Crazy tiles; Grunts
     after, with a design pass of its own. Special towers keep their own switch.
-18. **Battle royale — being built, BR1–BR7 done, the users' play (BR8) next** (the user's, 2026-12-05; `docs/BATTLE_ROYALE.md`,
-    approved; begun 2026-12-06, experimental, in the menu by `royale.menuButton` for the users' play since 2026-12-07, whether the next release keeps it to be decided then): 16 and more players free for all, offline against bots
-    too; Sudden Death plus a cut of the lowest points every round until one is left; the battle on
-    battlefields of up to eight put together each round from the players' islands as blocks, the
-    build and cannon phases on one's own island alone; special towers in, mutators out. Packages BR1–BR8 (BR7 smoother swaps and transitions and the bots' strength on more cores, done 2026-12-07, before the users' play), beginning with a battle
-    royale of bots in the harness.
-    **The host** (the users' test, 2026-12-07): a battle royale's room never ends as its host
-    leaves it, even under the Steam build — its lobby passes on, its game plays on, the host's seat
-    to its bot — and lives as long as the host's app, which asks before quitting while people
-    play in one (`desktop/src/quitWarning.ts`). Moving the game to another player's machine when
-    the host's app closes was weighed and declined as too much work for this project (the users').
-    **Revised 2026-12-08** (the user's; BATTLE_ROYALE §11, approved): the host's app made easy to
-    keep open (BRH1: the quit warning's Minimise, the menu's reminder, the lobby's line), then, in
-    the Steam build, the room handed to the highest-placed person still in at the standings' hold
-    after the host goes out — the one moment every board is held — frozen, saved, restored on the
-    successor's app and the pages moved there (BRH2–BRH5). A crash, or a host quitting while still
-    in, still ends the game.
+18. **Battle royale — built, the users' play next** (the user's, 2026-12-05; `docs/BATTLE_ROYALE.md`,
+    approved; built 2026-12-06 to 2026-12-09; experimental, in the menu by `royale.menuButton` for
+    the users' play since 2026-12-07, whether the next release keeps it to be decided then): 16 and
+    more players free for all, offline against bots too; Sudden Death plus a cut of the lowest
+    points every round until one is left; the battle on battlefields of up to eight put together
+    each round from the players' islands, the build and cannon phases on one's own island alone;
+    special towers in, mutators out. **Built**: the game (BR1–BR7), Duos (BRT1–BRT3), the
+    standings between build and cannon phase (BRL1–BRL3), the room handed over as its host goes
+    out in the Steam build and the battle royale over Steam (BRH1–BRH4, BRS, BRH5's bench), the end
+    (§12); after the review of 2026-12-09, guests coming back outside Steam, How to play's tab, and
+    a game on a player's own machine held to what its cores carry, a Steam Deck to 32 (§6.3).
+    **Open**: the users' play — BR8, Duos (BRT4), the leaderboard's timings (BRL4), the hand-over's
+    session (BRH5); the rest in BATTLE_ROYALE §13,
+    achievements among it, later (the user's). A crash, or a host quitting while still in, still
+    ends the game (accepted, §11.2).
     Open for later, with budget: a dedicated server running the matches, or at least the battle
     royales — the server already runs on its own (the image, `npm start`); a battle royale's bots
     make its processor the cost. Whether the Steam build can reach such a server is unverified.
-    **Duos** (the user's, 2026-12-07; BATTLE_ROYALE §8, approved): teams of two, chosen with
-    Solo in a small panel behind the menu's one button and fixed for the room; partners side by
-    side on every board, building together, an out partner's rubble going with the team; team
-    points, whole teams cut. BRT1–BRT4, BRT1–BRT3 done (the coordinator; the room, protocol 62; the client); the users' play (BRT4) next.
-    **The standings between build and cannon phase** (the user's, 2026-12-08; BATTLE_ROYALE §9,
-    approved, not the next session's): after every build phase every board held until all have
-    resolved, an animated leaderboard — points, gains, places changing, the cut line — and only
-    then those below it lose. BRL1–BRL4.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the

@@ -69,6 +69,37 @@ describe("a battle royale's lobby", () => {
     expect(host.refused).toEqual([]);
   });
 
+  it("takes no more players than its host's machine carries (hostPlayerLimit)", () => {
+    const capped = (maxPlayers: number, duos = false): RoyaleRoom =>
+      new RoyaleRoom({
+        code: 'ROYAL2',
+        ruleset: defaultConfigBundle.ruleset,
+        terrain: defaultConfigBundle.terrain,
+        server: defaultConfigBundle.server,
+        ai: defaultConfigBundle.ai,
+        royale: defaultConfigBundle.royale,
+        seed: 5,
+        duos,
+        maxPlayers,
+      });
+    const room = capped(16);
+    const host = new RoyaleClient('a');
+    room.join(host, 'Ada');
+    // The config's 32 to begin with, held to the machine's 16.
+    expect(last(host, 'royaleRoom')).toMatchObject({
+      players: 16,
+      playerLimits: { min: 2, max: 16 },
+    });
+    room.handle(host, { type: 'royaleConfigure', players: 32 });
+    expect(last(host, 'royaleRoom')?.players).toBe(16);
+    room.handle(host, { type: 'royaleConfigure', players: 12 });
+    expect(last(host, 'royaleRoom')?.players).toBe(12);
+    // A machine carrying more than the config allows changes nothing.
+    const roomy = capped(128, true);
+    roomy.join(host, 'Ada');
+    expect(last(host, 'royaleRoom')).toMatchObject({ players: 32, playerLimits: { max: 64 } });
+  });
+
   it('is a room of its own kind, listed in the games browser until it begins', () => {
     const manager = new RoomManager(defaultConfigBundle, 3);
     const room = manager.createRoyale();

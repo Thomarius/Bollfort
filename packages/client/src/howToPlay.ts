@@ -1,4 +1,4 @@
-import { defaultArtConfig, type SpecialKind, type TextKey } from '@bollfort/config';
+import { defaultArtConfig, defaultRoyale, type SpecialKind, type TextKey } from '@bollfort/config';
 import {
   Structure,
   Terrain,
@@ -46,11 +46,12 @@ import { howToPageShown } from './steam/achievements.js';
  * the game does; a test holds them to it. Under reduced motion each page stands still at
  * its key moment.
  *
- * The pages are in five sections, each a tab (ARCHIVE 14zq): the basics — the round, the
+ * The pages are in six sections, each a tab (ARCHIVE 14zq): the basics — the round, the
  * mouse, what is won and lost — then building, combat and the extras. The goal comes before
  * the controls, and the extras, special towers and tournaments among them, after the game
- * itself, and last the campaign's (CA13). The pause menu opens them at the section of the phase
- * being played, a campaign level at the campaign's.
+ * itself, then the campaign's (CA13) and last the battle royale's. The pause menu opens them at
+ * the section of the phase being played, a campaign level at the campaign's, a battle royale at
+ * its own.
  */
 
 /** One page: a caption, the length of its loop, where it stands still, and its picture. */
@@ -1954,8 +1955,342 @@ const upgradesPage: HowToPage = {
   },
 };
 
+// ------------------------------------------------------------------------ battle royale
+
+/**
+ * The battle royale's pages (docs/BATTLE_ROYALE.md; the user's, 2026-12-09): the goal, the build
+ * alone and the battles together, no lives, the cut, duos, and watching once out. Islands drawn as
+ * small tokens in the players' colours, since what matters here is how many and who, not walls.
+ */
+const PLAYERS = art.players;
+
+/** A player's colour by seat, round the eight. */
+const seatColour = (k: number) => PLAYERS[k % PLAYERS.length]!;
+
+/**
+ * An island as a token: land in the player's colour, a ring of wall and a castle in it. Out, it is
+ * rubble, grey and crossed; `out` fades between the two. `alpha` fades the whole token.
+ */
+function drawIsle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  seat: number,
+  out = 0,
+  alpha = 1,
+): void {
+  const colour = seatColour(seat);
+  const half = size / 2;
+  ctx.globalAlpha = alpha * (1 - 0.6 * out);
+  ctx.fillStyle = out >= 1 ? pal.rockDark : colour.dark;
+  ctx.beginPath();
+  ctx.roundRect(x - half, y - half, size, size, size * 0.28);
+  ctx.fill();
+  ctx.strokeStyle = out >= 1 ? pal.rockMid : colour.base;
+  ctx.lineWidth = Math.max(2, size * 0.09);
+  ctx.strokeRect(x - size * 0.27, y - size * 0.27, size * 0.54, size * 0.54);
+  ctx.fillStyle = out >= 1 ? pal.rockMid : colour.base;
+  ctx.fillRect(x - size * 0.11, y - size * 0.11, size * 0.22, size * 0.22);
+  ctx.globalAlpha = 1;
+  if (out > 0) {
+    ctx.globalAlpha = alpha * out;
+    verdict(ctx, false, x, y, size * 0.7);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** The order the sixteen go out in, and when: four beats, the last one standing crowned. */
+const ROYALE_OUTS = [
+  [3, 9, 14, 6],
+  [0, 12, 7],
+  [10, 2, 15, 4],
+  [13, 8],
+  [1, 11],
+] as const;
+
+/**
+ * The goal: sixteen islands, each a player's own, going out a few at a time until one is left,
+ * crowned.
+ */
+const royalePage: HowToPage = {
+  caption: 'howTo.royaleRules',
+  loopMs: 6400,
+  stillMs: 5200,
+  draw(ctx, w, h, ms) {
+    const size = h * 0.15;
+    const gap = size * 1.45;
+    const x0 = w / 2 - gap * 1.5;
+    const y0 = h * 0.5 - gap * 1.5;
+    const outAt = new Map<number, number>();
+    ROYALE_OUTS.forEach((beat, k) => {
+      for (const seat of beat) outAt.set(seat, 900 + k * 800);
+    });
+    for (let seat = 0; seat < 16; seat++) {
+      const at = outAt.get(seat);
+      const out = at === undefined ? 0 : span(ms, at, at + 400);
+      drawIsle(ctx, x0 + (seat % 4) * gap, y0 + Math.floor(seat / 4) * gap, size, seat, out);
+    }
+    // The one left: player 5, crowned once the last beat has gone.
+    const crown = span(ms, 900 + ROYALE_OUTS.length * 800, 1300 + ROYALE_OUTS.length * 800);
+    if (crown > 0) {
+      ctx.globalAlpha = crown;
+      drawFinalCrown(ctx, x0 + gap, y0 + gap - size * 0.75, size * 0.55);
+      ctx.globalAlpha = 1;
+    }
+  },
+};
+
+/**
+ * Alone, then together: the player's island large, a piece going in; the camera pulls out onto a
+ * battlefield of eight, shots crossing; then back in to the island alone.
+ */
+const royaleBoardsPage: HowToPage = {
+  caption: 'howTo.royaleBoards',
+  loopMs: 6400,
+  stillMs: 3600,
+  draw(ctx, w, h, ms) {
+    // How far out the camera is: 0 on the island alone, 1 over the battlefield.
+    const out = ease(span(ms, 1500, 2600)) * (1 - ease(span(ms, 4700, 5800)));
+    const small = h * 0.2;
+    const large = h * 0.56;
+    const size = large + (small - large) * out;
+    const gap = small * 1.55;
+    // The battlefield's slots, four by two; the player's the second of the top row.
+    const slot = (k: number) => ({
+      x: w / 2 + ((k % 4) - 1.5) * gap,
+      y: h * 0.5 + (Math.floor(k / 4) - 0.5) * gap,
+    });
+    const mine = slot(1);
+    const mx = w / 2 + (mine.x - w / 2) * out;
+    const my = h * 0.5 + (mine.y - h * 0.5) * out;
+    // The seven others, each in a colour of their own (seats 1 to 7), faded in as the camera pulls
+    // out.
+    for (let k = 0, seat = 1; k < 8; k++) {
+      if (k === 1) continue;
+      const at = slot(k);
+      drawIsle(ctx, at.x, at.y, small, seat++, 0, out);
+    }
+    drawIsle(ctx, mx, my, size, 0);
+    // Building alone: a piece dropping in beside the castle.
+    if (ms < 1400) {
+      const f = ease(span(ms, 200, 1100));
+      drawPiece(ctx, mx + size * 0.27, my - size * 0.7 + f * size * 0.43, size * 0.12, 0);
+    }
+    // The battle: shots between islands, out and back.
+    if (out >= 1) {
+      for (const [from, to, at] of [
+        [1, 6, 2800],
+        [4, 1, 3200],
+        [2, 5, 3500],
+        [1, 3, 3900],
+      ] as const) {
+        const f = span(ms, at, at + 600);
+        if (f <= 0 || f >= 1) continue;
+        const a = slot(from);
+        const b = slot(to);
+        const x = a.x + (b.x - a.x) * f;
+        const y = a.y + (b.y - a.y) * f - Math.sin(Math.PI * f) * small * 0.8;
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.arc(x, y, small * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  },
+};
+
+/**
+ * No lives: a ring with a gap as the clock runs down, then the island out at once — where the
+ * base game's page loses a life, here three empty pips say there are none.
+ */
+const royaleOutPage: HowToPage = {
+  caption: 'howTo.royaleOut',
+  loopMs: 4400,
+  stillMs: 3200,
+  draw(ctx, w, h, ms) {
+    const at = fit(SEAL_OPEN, w * 0.25, h * 0.2, w * 0.5, h * 0.64);
+    const out = ms >= 2200;
+    drawBoard(ctx, SEAL_OPEN, at, { missing: new Set([gapIndex]), floodTo: -1 });
+    // The clock running out over the board.
+    const left = 1 - span(ms, 0, 2200);
+    ctx.fillStyle = pal.rockMid;
+    ctx.fillRect(w * 0.3, h * 0.1, w * 0.4, h * 0.035);
+    ctx.fillStyle = left < 0.3 ? BAD : INK;
+    ctx.fillRect(w * 0.3, h * 0.1, w * 0.4 * left, h * 0.035);
+    if (out) {
+      ctx.globalAlpha = 0.55 * span(ms, 2200, 2500);
+      ctx.fillStyle = pal.waterDeep;
+      ctx.fillRect(at.ox, at.oy, at.t * SEAL_OPEN.state.width, at.t * SEAL_OPEN.state.height);
+      ctx.globalAlpha = span(ms, 2200, 2500);
+      verdict(ctx, false, w / 2, h * 0.52, h * 0.3);
+      ctx.globalAlpha = 1;
+    }
+    // No lives to spend: three empty pips.
+    ctx.strokeStyle = pal.rockMid;
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      ctx.arc(w / 2 + (k - 1) * h * 0.09, h * 0.92, h * 0.03, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  },
+};
+
+/** The leaderboard's eight: points before the round, the round's gain, the player red, seat 0. */
+const CUT_ROWS = [
+  { seat: 3, before: 610, gain: 120 },
+  { seat: 0, before: 540, gain: 210 },
+  { seat: 5, before: 520, gain: 90 },
+  { seat: 1, before: 470, gain: 160 },
+  { seat: 6, before: 450, gain: 60 },
+  { seat: 2, before: 420, gain: 140 },
+  { seat: 4, before: 400, gain: 70 },
+  { seat: 7, before: 380, gain: 50 },
+] as const;
+
+/**
+ * The cut: the leaderboard as the game shows it between building and cannons — the points count
+ * up, the rows slide to their new places, the line drops, the lowest two struck and gone.
+ */
+const royaleCutPage: HowToPage = {
+  caption: 'howTo.royaleCut',
+  loopMs: 6400,
+  stillMs: 4300,
+  draw(ctx, w, h, ms) {
+    const count = ease(span(ms, 500, 1700));
+    const slide = ease(span(ms, 1900, 2700));
+    const after = [...CUT_ROWS].sort((a, b) => b.before + b.gain - (a.before + a.gain));
+    const rowH = h * 0.1;
+    const top = h * 0.1;
+    const x0 = w * 0.18;
+    const width = w * 0.64;
+    const cut = 2;
+    const line = span(ms, 2900, 3400);
+    const strike = span(ms, 3700, 4100);
+    const gone = span(ms, 4900, 5500);
+    CUT_ROWS.forEach((row, before) => {
+      const place = after.indexOf(row);
+      const y = top + (before + (place - before) * slide) * rowH;
+      const below = place >= after.length - cut;
+      ctx.globalAlpha = below ? 1 - gone : 1;
+      const mine = row.seat === 0;
+      ctx.fillStyle = below && line >= 1 ? 'rgba(220,60,60,0.25)' : 'rgba(255,255,255,0.08)';
+      ctx.fillRect(x0, y + 2, width, rowH - 4);
+      if (mine) {
+        ctx.strokeStyle = ACCENT;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x0, y + 2, width, rowH - 4);
+      }
+      ctx.fillStyle = seatColour(row.seat).base;
+      ctx.fillRect(x0 + 6, y + rowH * 0.25, rowH * 0.5, rowH * 0.5);
+      const points = Math.round(row.before + row.gain * count);
+      text(ctx, String(points), x0 + width * 0.45, y + rowH / 2, rowH * 0.5, INK);
+      if (count > 0 && slide < 1) {
+        ctx.globalAlpha = (below ? 1 - gone : 1) * (1 - slide);
+        text(ctx, `+${row.gain}`, x0 + width * 0.78, y + rowH / 2, rowH * 0.42, GOOD);
+      }
+      if (below && strike > 0) {
+        ctx.globalAlpha = 1 - gone;
+        ctx.strokeStyle = BAD;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 4, y + rowH / 2);
+        ctx.lineTo(x0 + 4 + (width - 8) * strike, y + rowH / 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    });
+    // The cut line, dropping in from the top to above the last two.
+    if (line > 0) {
+      const y = top + (after.length - cut) * rowH;
+      const from = top - rowH;
+      ctx.globalAlpha = 1 - gone;
+      ctx.strokeStyle = BAD;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      const ly = from + (y - from) * ease(line);
+      ctx.moveTo(x0 - w * 0.06, ly);
+      ctx.lineTo(x0 + width + w * 0.06, ly);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+  },
+};
+
+/**
+ * Duos: two islands side by side under one team score; the partner's castle falls, their island
+ * rubble beside the other, which plays on and still adds to the team's points.
+ */
+const royaleDuosPage: HowToPage = {
+  caption: 'howTo.royaleDuos',
+  loopMs: 5600,
+  stillMs: 4200,
+  draw(ctx, w, h, ms) {
+    const size = h * 0.4;
+    const left = { x: w * 0.33, y: h * 0.58 };
+    const right = { x: w * 0.67, y: h * 0.58 };
+    const fell = span(ms, 1200, 1700);
+    drawIsle(ctx, left.x, left.y, size, 0);
+    drawIsle(ctx, right.x, right.y, size, 1, fell);
+    // One score over both, joined as the teams page joins them.
+    const top = h * 0.2;
+    ctx.strokeStyle = pal.rockMid;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(left.x, left.y - size * 0.6);
+    ctx.lineTo(left.x, top);
+    ctx.lineTo(right.x, top);
+    ctx.lineTo(right.x, right.y - size * 0.6);
+    ctx.stroke();
+    // Both players' points kept: the score falls by nothing, then the one left adds to it.
+    const score = 480 + Math.round(90 * ease(span(ms, 2600, 3400)));
+    text(ctx, String(score), w / 2, h * 0.1, h * 0.1, INK);
+    const rise = span(ms, 2400, 3400);
+    if (rise > 0 && rise < 1) {
+      ctx.globalAlpha = 1 - rise;
+      text(ctx, '+90', left.x, left.y - rise * size * 0.9, h * 0.08, ACCENT);
+      ctx.globalAlpha = 1;
+    }
+  },
+};
+
+/** The arrows of the spectating strip, ‹ and ›, either side of a point. */
+function drawArrows(ctx: CanvasRenderingContext2D, x: number, y: number, apart: number): void {
+  text(ctx, '‹', x - apart, y, apart * 0.5, INK);
+  text(ctx, '›', x + apart, y, apart * 0.5, INK);
+}
+
+/**
+ * Out, and watching: one's own island small and crossed in the corner, another player's large, and
+ * the mouse clicking › to watch the next.
+ */
+const royaleWatchPage: HowToPage = {
+  caption: 'howTo.royaleWatch',
+  loopMs: 5200,
+  stillMs: 1400,
+  draw(ctx, w, h, ms) {
+    drawIsle(ctx, w * 0.1, h * 0.14, h * 0.13, 0, 1);
+    const switched = ms >= 2600;
+    const fade = switched ? span(ms, 2600, 3000) : 1 - span(ms, 2300, 2600);
+    ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+    drawIsle(ctx, w / 2, h * 0.47, h * 0.5, switched ? 4 : 2);
+    ctx.globalAlpha = 1;
+    drawArrows(ctx, w / 2, h * 0.88, w * 0.12);
+    // The mouse to ›, pressed as the view changes.
+    const go = ease(span(ms, 800, 2000));
+    const px = w * 0.8 + (w / 2 + w * 0.12 - w * 0.8) * go;
+    const py = h * 0.6 + (h * 0.88 - h * 0.6) * go;
+    const pressed = ms >= 2150 && ms < 2450;
+    if (pressed) drawFlash(ctx, px, py, h * 0.1, span(ms, 2150, 2450));
+    drawPointer(ctx, px, py, h * 0.1 * (pressed ? 0.9 : 1));
+  },
+};
+
 /** A section of the pages, a tab of its own. */
-export type HowToSection = 'basics' | 'building' | 'combat' | 'extras' | 'campaign';
+export type HowToSection = 'basics' | 'building' | 'combat' | 'extras' | 'campaign' | 'royale';
 
 export interface HowToChapter {
   id: HowToSection;
@@ -1965,46 +2300,72 @@ export interface HowToChapter {
 
 /**
  * The goal and what is at stake first, then the round's phases in their order, then what only
- * some tables play: teams, special towers, tournaments.
+ * some tables play: teams, special towers, tournaments; then the modes of their own, the campaign
+ * and the battle royale — the battle royale's only while the menu offers it
+ * (`royale.menuButton`, experimental), so the pages never explain a mode nobody can reach.
  */
-export const HOW_TO_PLAY: readonly HowToChapter[] = [
-  { id: 'basics', title: 'howTo.section.basics', pages: [roundPage, mousePage, scorePage] },
-  {
-    id: 'building',
-    title: 'howTo.section.building',
-    pages: [choosePage, sealPage, cornerPage, zoomPage],
-  },
-  { id: 'combat', title: 'howTo.section.combat', pages: [gunsPage, castlesPage, combatPage] },
-  {
-    id: 'extras',
-    title: 'howTo.section.extras',
-    pages: [teamsPage, towersPage, switchPage, tournamentPage],
-  },
-  // A mode of its own, after everything versus play has (CA13).
-  {
-    id: 'campaign',
-    title: 'howTo.section.campaign',
-    pages: [
-      campaignPage,
-      shipsPage,
-      kindsPage,
-      gruntsPage,
-      threatPage,
-      continuesPage,
-      upgradesPage,
-    ],
-  },
-];
+export const HOW_TO_PLAY: readonly HowToChapter[] = howToChapters(defaultRoyale.menuButton);
+
+/** Every section, the battle royale's where it is played. Exported for the tests. */
+export function howToChapters(royale: boolean): HowToChapter[] {
+  return [
+    { id: 'basics', title: 'howTo.section.basics', pages: [roundPage, mousePage, scorePage] },
+    {
+      id: 'building',
+      title: 'howTo.section.building',
+      pages: [choosePage, sealPage, cornerPage, zoomPage],
+    },
+    { id: 'combat', title: 'howTo.section.combat', pages: [gunsPage, castlesPage, combatPage] },
+    {
+      id: 'extras',
+      title: 'howTo.section.extras',
+      pages: [teamsPage, towersPage, switchPage, tournamentPage],
+    },
+    // A mode of its own, after everything versus play has (CA13).
+    {
+      id: 'campaign',
+      title: 'howTo.section.campaign',
+      pages: [
+        campaignPage,
+        shipsPage,
+        kindsPage,
+        gruntsPage,
+        threatPage,
+        continuesPage,
+        upgradesPage,
+      ],
+    },
+    // The other mode of its own, after the campaign (2026-12-09).
+    ...(royale
+      ? [
+          {
+            id: 'royale' as const,
+            title: 'howTo.section.royale' as const,
+            pages: [
+              royalePage,
+              royaleBoardsPage,
+              royaleOutPage,
+              royaleCutPage,
+              royaleDuosPage,
+              royaleWatchPage,
+            ],
+          },
+        ]
+      : []),
+  ];
+}
 
 /**
  * The section about the phase a match is in, for the pause menu to open at; an intermission by
  * the phase it leads to, since its banner announces that one. A campaign level's is the
- * campaign's own, whatever its phase.
+ * campaign's own, whatever its phase, and a battle royale's board the battle royale's.
  */
 export function howToSectionFor(
-  state: Pick<MatchState, 'phase' | 'pendingPhase'> & Partial<Pick<MatchState, 'campaign'>>,
+  state: Pick<MatchState, 'phase' | 'pendingPhase'> &
+    Partial<Pick<MatchState, 'campaign'>> & { ruleset?: { royale?: true | undefined } },
 ): HowToSection {
   if (state.campaign !== undefined && state.campaign !== null) return 'campaign';
+  if (state.ruleset?.royale === true && HOW_TO_PLAY.some((c) => c.id === 'royale')) return 'royale';
   const phase = state.phase === 'intermission' ? state.pendingPhase : state.phase;
   switch (phase) {
     case 'castle_select':

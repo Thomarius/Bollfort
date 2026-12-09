@@ -13,6 +13,7 @@ import { openRecordingStore } from './recordings.js';
 import { codeVersion } from './version.js';
 import { RoomManager } from './rooms.js';
 import { nodeBotWorkers } from './royaleBots/nodeTransport.js';
+import { hostPlayerLimit } from './royaleBots/driver.js';
 import type { RoomStanding } from './room.js';
 import { PortOpener, type InternetStatus } from './upnp.js';
 
@@ -48,6 +49,13 @@ export interface ServerOptions {
   host?: string;
   /** The code stamped into recordings; asked of git under `root` by default. */
   commit?: string | null;
+  /**
+   * The machine this server runs on, where it is a player's own — the desktop app's, either build
+   * (2026-12-09): its cores and whether it is a Steam Deck, which bound the players a battle
+   * royale's host may set (`hostPlayerLimit`). Absent for a dedicated server (`npm start`, the
+   * image), whose battle royales take the config's `maxPlayers`.
+   */
+  playersMachine?: { cores: number; steamDeck: boolean };
   /** Where the server's own news goes; stderr by default, as its start-up line does. */
   log?: (message: string) => void;
   /**
@@ -202,6 +210,13 @@ export async function startServer(options: ServerOptions): Promise<StartResult> 
     // §11): every person's app runs a server, reachable by their Steam ID.
     options.localSteamId !== undefined,
     (message) => log(message),
+    options.playersMachine === undefined
+      ? undefined
+      : hostPlayerLimit(
+          bundle.royale,
+          options.playersMachine.cores,
+          options.playersMachine.steamDeck,
+        ),
   );
 
   /**

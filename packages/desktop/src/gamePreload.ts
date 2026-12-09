@@ -5,6 +5,7 @@ import type { SteamInfo } from './steam.js';
 import type { AskedLobby, LobbyKind, ListedLobby } from './steamLobby.js';
 import type { Avatar } from './steamAvatars.js';
 import type { SteamNetStats } from './steamNet.js';
+import { STEAM_DECK_ARG } from './steamDeckArg.js';
 
 /**
  * What the Steam build's game window may ask of the app (STEAM.md §3.5): Steam's state, the
@@ -14,6 +15,8 @@ import type { SteamNetStats } from './steamNet.js';
  */
 const host = {
   steam: (): Promise<SteamInfo> => ipcRenderer.invoke('host-steam'),
+  /** Whether this is a Steam Deck, which holds a battle royale hosted here to 32 players. */
+  steamDeck: process.argv.includes(STEAM_DECK_ARG),
   lobbies: (): Promise<AskedLobby[]> => ipcRenderer.invoke('host-lobbies'),
   fullscreen: (): Promise<boolean> => ipcRenderer.invoke('host-fullscreen'),
   setFullscreen: (on: boolean): Promise<boolean> => ipcRenderer.invoke('host-set-fullscreen', on),

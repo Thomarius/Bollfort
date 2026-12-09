@@ -1,11 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { loadConfigBundle } from '@bollfort/config/node';
 import { startServer } from '@bollfort/server';
 import { BrowserWindow, Menu, app, clipboard, ipcMain, screen, shell } from 'electron';
 
+import { isSteamDeck } from './steamDeck.js';
+import { STEAM_DECK_ARG } from './steamDeckArg.js';
 import { cloudflaredBinary } from './cloudflared.js';
 import { gameStart } from './devStart.js';
 import { ServerControl, nextPort } from './control.js';
@@ -30,6 +33,11 @@ declare const __BOLLFORT_COMMIT__: string | null;
 const BUILT_FROM = __BOLLFORT_COMMIT__;
 
 const here = dirname(fileURLToPath(import.meta.url));
+/**
+ * This machine, a player's own, as its server and page bound a battle royale by it
+ * (`hostPlayerLimit`, BATTLE_ROYALE §6.3): its cores, and whether it is a Steam Deck.
+ */
+const PLAYERS_MACHINE = { cores: availableParallelism(), steamDeck: isSteamDeck() };
 const root = app.isPackaged ? process.resourcesPath : resolve(here, '..', '..', '..');
 /**
  * The app's icon, Minimal's B (ARCHIVE 15zo, the user's choice, 2026-11-06): Steam's shortcut
@@ -106,6 +114,8 @@ const control = new ServerControl(
       port,
       // Packaged, there is no repository to ask: the commit is baked in as it was built.
       ...(app.isPackaged ? { commit: BUILT_FROM } : {}),
+      // A player's own machine: its battle royales as large as its cores carry (2026-12-09).
+      playersMachine: PLAYERS_MACHINE,
     }),
   bundle.server.port,
   switches,
@@ -220,6 +230,8 @@ function openGame(): void {
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(here, 'appPreload.cjs'),
+      // The page told whether this is a Steam Deck, for a battle royale hosted offline.
+      additionalArguments: PLAYERS_MACHINE.steamDeck ? [STEAM_DECK_ARG] : [],
       // The app's own window may play sound unasked, so the music starts as the game opens
       // rather than at the first click, as a browser insists (the users' wish, 2026-10-09).
       autoplayPolicy: 'no-user-gesture-required',

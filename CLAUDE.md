@@ -295,36 +295,31 @@ history was rewritten without AI attribution lines before v0.10.0, the old hashe
   round, Earthquake, Stubborn pieces, Ice age, Crazy tiles with the user's shapes, Grunts landed by
   transports at a spot drawn for every island); the users' play of them next. Special towers keep
   their own switch.
-- **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): being built,
-  BR1–BR7 done (the island once and the moves between boards, `sim/src/royale/`; the coordinator,
-  `packages/royale`; bots' games, `tools/headless/src/royale.ts`; one planning budget for all of a
-  game's bots, `royale.planning`; the room, `server/src/royaleRoom.ts`, a `create` in the `royale`
-  mode, each page sent its own board's snapshot and commits, laid out by `RoyaleBoards`; the
-  client, `client/src/royale/`, its boards swapped under one match screen; offline the server's
-  own gateway and rooms in a Web Worker, the page a client either way; the lobby in the tournament
-  setup's controls with an archnemesis, `?royale=menu`, `?royale=1&players=16&levels=3-6` begun at
-  once; BR7 the swaps' hiccups hidden, and Level 8's strength back by bots' workers, threads on the
-  server and nested Web Workers offline, one per sixteen players, `server/src/royaleBots/`; BR8
-  the users' play, under way, spectating built in it — a person out watches a player still in from
-  their side, changed at any time; BRL1–BRL3 the standings between build and cannon phase,
-  every board held after its resolution, an animated leaderboard, the outs at the release, §9;
-  the end, §12: the winners' celebration and everyone's results, from the standings heard) —
-  16 and more players, Sudden Death plus a cut each
-  round, battlefields of up to eight put together each round from the players' islands.
-  **Experimental**: `royale.menuButton` (`config/royale.default.json`) puts it in the menu, on for
-  the users' play since 2026-12-07 (off before), whether the next release keeps it to be decided
-  then, a config test holding it so; nothing of it may change versus rules or hashes. **Duos**
-  (BATTLE_ROYALE §8, approved 2026-12-07): teams of two, chosen in a panel behind the menu's one
-  button, partners side by side on every board, team points and whole teams cut; BRT1–BRT3 done
-  (the coordinator, `--duos` in the harness; the room, protocol 62; the client,
-  `?royale=1&duos=1`, `?royale=menu&duos=1`), the users' play next; Solo must stay hash for hash. **The host** (BATTLE_ROYALE §11, approved 2026-12-08): BRH1 done (the
-  quit warning's Minimise, the menu's Back to the game, the lobby's line), BRH2 done (`Royale.save`
-  and `restore`, `RoyaleSave` in the protocol, hash for hash at every hold), BRH3 done (the room
-  frozen, saved and moved, protocol 65, `RoyaleRoom.fromSave`, `RoomManager.adoptRoyale`), BRS done
-  (the battle royale over Steam at all: its Steam lobby, Invite, Back to the match, Find a game's
-  Battle royale filter, `steam/steamRoyale.ts`), BRH4 done (the Steam build hands over, the pages
-  follow, `royale/handover.ts`, tested over the fake Steam), BRH5's bench passed each way
-  (2026-12-09, STEAM.md §3.4, `royale` and `royale-quit`), the users' play next.
+- **Battle royale** (PLAN §11 item 18; `docs/BATTLE_ROYALE.md`, approved 2026-12-05): **built**
+  2026-12-06 to 2026-12-09, the users' play next (BR8, BRT4, BRL4, BRH5's session), what is left in
+  its §13. 16 and more players (a room takes 2 to 64), Sudden Death plus a cut each round,
+  battlefields of up to eight put together each round from the players' islands, the build and
+  cannon phases on one's own island alone. The parts: the island once and the moves between boards
+  (`sim/src/royale/`); the coordinator (`packages/royale`), saved and restored hash for hash
+  (`Royale.save`, `restore`); bots' games in the harness (`tools/headless/src/royale.ts`); one
+  planning budget for a game's bots (`royale.planning`) and a bots' worker per sixteen players,
+  threads on the server and nested Web Workers offline (`server/src/royaleBots/`); the room
+  (`server/src/royaleRoom.ts`), each page sent its own board's snapshot and commits; the client
+  (`client/src/royale/`), its boards swapped under one match screen, offline the server's own
+  rooms in a Web Worker; the lobby with an archnemesis (`?royale=menu`,
+  `?royale=1&players=16&levels=3-6` begun at once); spectating once out; the standings between
+  build and cannon phase, every board held for an animated leaderboard (§9); the winners'
+  celebration and everyone's results (§12); How to play's own tab; on a player's own machine, offline
+  or the desktop app's server, 16 to 64 players by its cores and a Steam Deck 32 (`hostPlayerLimit`,
+  §6.3), a dedicated server the config's 64. **Duos** (§8; `?royale=1&duos=1`,
+  `?royale=menu&duos=1`): teams of two, team points, whole teams cut; Solo must stay hash for hash.
+  **The host** (§11): the quit warning's Minimise and the menu's Back to the game (a guest's too
+  outside Steam, 2026-12-09); in the Steam build the room frozen, saved and handed over to the
+  highest placed person still in as the host goes out (protocol 65, `royale/handover.ts`), passed
+  on the Steam bench (STEAM.md §3.4). **Experimental**: `royale.menuButton`
+  (`config/royale.default.json`) puts it in the menu and How to play, on for the users' play since
+  2026-12-07, whether the next release keeps it to be decided then, a config test holding it so;
+  nothing of it may change versus rules or hashes.
 - **An online session** (PLAN §11 item 5, to be scheduled with the users): the open games
   listed and a room's code with the real server, a tournament match's end and a person's Rematch.
 - **Steam** (PLAN §11 item 8; `docs/STEAM.md`): a free release, the whole game and every style,

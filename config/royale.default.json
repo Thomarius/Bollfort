@@ -28,5 +28,11 @@
   "planning": { "plansPerTick": 4, "stepsPerTick": 16 },
   "workers": { "playersPerWorker": 16, "max": 4, "waitMs": 500, "startWaitMs": 10000 },
   "handover": { "answerMs": 3000, "resumeWaitMs": 5000, "chunkBytes": 491520 },
-  "room": { "minPlayers": 2, "maxPlayers": 64, "players": 32, "levels": { "min": 3, "max": 6 } }
+  "room": {
+    "minPlayers": 2,
+    "maxPlayers": 64,
+    "players": 32,
+    "steamDeckMaxPlayers": 32,
+    "levels": { "min": 3, "max": 6 }
+  }
 }

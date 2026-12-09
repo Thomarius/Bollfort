@@ -124,10 +124,20 @@ export interface WindowHost {
   quit(): Promise<void>;
   /** The GitHub build's server panel: its addresses, the internet and the online link. */
   hosting?: () => void;
+  /** Whether the app runs on a Steam Deck (`desktop/src/steamDeck.ts`); absent from older apps. */
+  steamDeck?: boolean;
 }
 
 export function windowHost(): WindowHost | null {
   // Asked by the settings' rows, which node's tests build too, with no window.
   if (typeof window === 'undefined') return null;
   return gameHost() ?? (window as unknown as { bollfortApp?: WindowHost }).bollfortApp ?? null;
+}
+
+/**
+ * Whether this page runs in the desktop app on a Steam Deck, which holds a battle royale it hosts
+ * offline to 32 players (`hostPlayerLimit`). A browser cannot tell, and says no.
+ */
+export function onSteamDeck(): boolean {
+  return windowHost()?.steamDeck === true;
 }

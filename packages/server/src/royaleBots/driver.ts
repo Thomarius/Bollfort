@@ -1,5 +1,5 @@
 import { Bot, PlanningSlots, takeBotTurns } from '@bollfort/ai';
-import type { AiConfig, BotSetup } from '@bollfort/config';
+import type { AiConfig, BotSetup, RoyaleConfig } from '@bollfort/config';
 import { HASH_EVERY_TICKS, captureSnapshot, type ServerMessage } from '@bollfort/protocol';
 import { BoardAssignment, type Board, type Royale, type RoyaleStep } from '@bollfort/royale';
 import { applyAction, hashMatchState, streamFor, type Action, type Rng } from '@bollfort/sim';
@@ -195,6 +195,28 @@ export function botWorkerCount(
 ): number {
   const wanted = Math.ceil(players / workers.playersPerWorker);
   return Math.max(0, Math.min(wanted, workers.max, Math.floor(spareCores)));
+}
+
+/**
+ * The most players a battle royale hosted on a player's own machine may have (2026-12-09, the
+ * user's; BATTLE_ROYALE §6.3): as many as its bots' workers carry at Level 8's strength — a worker
+ * per `playersPerWorker` (16), Level 8 whole at one per sixteen players (§7, W1) — counted from the
+ * cores to spare as the workers are (`botWorkerCount`): the cores less two, the room's thread and
+ * the host's page beside it, or offline the page and the rooms' worker. So 16, 32, 48 or 64: 32 on
+ * four cores, 64 from six; never fewer than one worker's share, which one thread carries on its
+ * one budget as before the workers (§5), nor more than the room's `maxPlayers`. On a Steam Deck,
+ * measured nowhere, `steamDeckMaxPlayers` at most (32), however many threads it reports.
+ *
+ * A dedicated server (`npm start`, the image) is not asked: its rooms take the config's
+ * `maxPlayers`.
+ */
+export function hostPlayerLimit(royale: RoyaleConfig, cores: number, steamDeck: boolean): number {
+  const { playersPerWorker, max } = royale.workers;
+  const spare = Math.max(0, Math.min(max, Math.floor(cores) - 2));
+  const carried = Math.max(1, spare) * playersPerWorker;
+  const limit = Math.min(royale.room.maxPlayers, carried);
+  const capped = steamDeck ? Math.min(limit, royale.room.steamDeckMaxPlayers) : limit;
+  return Math.max(royale.room.minPlayers, capped);
 }
 
 /**

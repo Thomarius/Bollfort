@@ -1,12 +1,15 @@
 import { createRequire } from 'node:module';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { loadConfigBundle } from '@bollfort/config/node';
 import { startServer, type RunningServer } from '@bollfort/server';
 import { confirmQuit } from './quitWarning.js';
 import { BrowserWindow, Menu, app, ipcMain, screen, shell } from 'electron';
+import { isSteamDeck } from './steamDeck.js';
+import { STEAM_DECK_ARG } from './steamDeckArg.js';
 import type * as Steamworks from 'steamworks.js';
 import type { callback } from 'steamworks.js/client.js';
 
@@ -44,6 +47,11 @@ import { startSteamNet, type SteamNet } from './steamNet.js';
 declare const __BOLLFORT_COMMIT__: string | null;
 
 const here = dirname(fileURLToPath(import.meta.url));
+/**
+ * This machine, a player's own, as its server and page bound a battle royale by it
+ * (`hostPlayerLimit`, BATTLE_ROYALE §6.3): its cores, and whether it is a Steam Deck.
+ */
+const PLAYERS_MACHINE = { cores: availableParallelism(), steamDeck: isSteamDeck() };
 const root = app.isPackaged ? process.resourcesPath : resolve(here, '..', '..', '..');
 const icon = join(root, 'assets', 'store', 'shortcut_icon.png');
 const clientDir = app.isPackaged
@@ -182,6 +190,8 @@ async function startOwnServer(steamId: string | null): Promise<RunningServer> {
       ...(app.isPackaged ? { commit: __BOLLFORT_COMMIT__ } : {}),
       // A socket here is the host's own page: it sits as the host's Steam ID (STEAM.md §7.3).
       ...(steamId === null ? {} : { localSteamId: steamId }),
+      // A player's own machine: its battle royales as large as its cores carry (2026-12-09).
+      playersMachine: PLAYERS_MACHINE,
       // Its news in the start log, beside Steam's: a battle royale's hand-over went to stderr,
       // which nobody reads, until the bench looked for it (BRH5, 2026-12-09).
       log: (message) => log(`server: ${message}`),
@@ -496,6 +506,8 @@ async function run(): Promise<void> {
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(here, 'gamePreload.cjs'),
+      // The page told whether this is a Steam Deck, for a battle royale hosted offline.
+      additionalArguments: PLAYERS_MACHINE.steamDeck ? [STEAM_DECK_ARG] : [],
       autoplayPolicy: 'no-user-gesture-required',
     },
   });

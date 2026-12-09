@@ -151,6 +151,13 @@ export const RoyaleConfigSchema = z.strictObject({
     minPlayers: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
     maxPlayers: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
     players: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
+    /**
+     * A game hosted on a player's own machine — offline, or the desktop app's server — takes at
+     * most as many players as its bots' workers carry at Level 8's strength, a worker per
+     * `workers.playersPerWorker` (`hostPlayerLimit`, 2026-12-09, the user's); on a Steam Deck,
+     * measured nowhere, at most this many, to be safe.
+     */
+    steamDeckMaxPlayers: z.number().int().min(2).max(ROYALE_MAX_PLAYERS),
     levels: z.strictObject({
       min: z.number().int().min(1).max(10),
       max: z.number().int().min(1).max(10),
@@ -204,6 +211,14 @@ export function validateRoyale(royale: RoyaleConfig): string[] {
     problems.push('royale: room.players must lie within room.minPlayers and room.maxPlayers.');
   }
   if (levels.min > levels.max) problems.push('royale: room.levels.min is above room.levels.max.');
+  if (
+    royale.room.steamDeckMaxPlayers < minPlayers ||
+    royale.room.steamDeckMaxPlayers > maxPlayers
+  ) {
+    problems.push(
+      'royale: room.steamDeckMaxPlayers must lie within room.minPlayers and room.maxPlayers.',
+    );
+  }
   return problems;
 }
 

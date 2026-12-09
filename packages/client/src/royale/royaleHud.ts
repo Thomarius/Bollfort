@@ -15,9 +15,9 @@ export interface Spectating {
 
 /**
  * A battle royale's own HUD (docs/BATTLE_ROYALE.md §6.3): the standings — the rank among those
- * left, the cut line, who went out last — and the end, one's place and points with the way back,
- * in place of a match's summary, which a board of the game never reaches. Nobody else is seen
- * while building, so this is the mode's tension.
+ * left and the cut line, who went out being the leaderboard's (§9) — and the end, one's place and
+ * points with the way back, in place of a match's summary, which a board of the game never
+ * reaches. Nobody else is seen while building, so this is the mode's tension.
  *
  * The rank and the cut are a line in the bar (`barLine`, the HUD's `royaleLine`). A panel below
  * the bar held the rest once and covered the top-left island, then a card in the pause before each

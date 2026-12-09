@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
+import { STEAM_DECK_ARG } from './steamDeckArg.js';
+
 /**
  * What the GitHub build's game window may ask of the app (PLAN §11 item 11, PG2): its own
  * fullscreen — switched at the window, not the page's, so Esc stays the game's pause, as in the
@@ -17,6 +19,8 @@ const app = {
   quit: (): Promise<void> => ipcRenderer.invoke('app-quit'),
   /** The server's panel: its addresses for other players, the internet and the online link. */
   hosting: (): void => ipcRenderer.send('app-hosting'),
+  /** Whether this is a Steam Deck, which holds a battle royale hosted here to 32 players. */
+  steamDeck: process.argv.includes(STEAM_DECK_ARG),
 };
 
 contextBridge.exposeInMainWorld('bollfortApp', app);
