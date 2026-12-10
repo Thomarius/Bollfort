@@ -4,10 +4,10 @@ import {
   LANGUAGES,
   PRESENCE_TOKENS,
   STEAM_LANGUAGES,
-  locales,
   type Language,
   type TextKey,
 } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 
 import { vdf } from './vdf.js';
 

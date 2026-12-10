@@ -5,10 +5,10 @@ import {
   PAGE_LANGS,
   detectLanguage,
   isLanguage,
-  locales,
   type Language,
   type LocaleText,
 } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 import { store, stored } from './storage.js';
 import { allTexts } from './styles/data.js';
 import type { AnyTextKey } from './styles/definition.js';
@@ -72,11 +72,14 @@ export function startingLanguage(asked: string | null): Language {
   return detectLanguage(globalThis.navigator?.languages ?? []);
 }
 
-/** The options of a language chooser, each language named in itself, the current chosen. */
+/**
+ * The options of a language chooser, each language named in itself and marked as written in it,
+ * the current chosen.
+ */
 export function languageOptions(): string {
   return LANGUAGES.map(
     (code) =>
-      `<option value="${code}"${code === current ? ' selected' : ''}>${LANGUAGE_NAMES[code]}</option>`,
+      `<option value="${code}" lang="${PAGE_LANGS[code]}"${code === current ? ' selected' : ''}>${LANGUAGE_NAMES[code]}</option>`,
   ).join('');
 }
 

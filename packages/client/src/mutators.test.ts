@@ -1,9 +1,5 @@
-import {
-  defaultConfigBundle,
-  defaultRuleset,
-  defaultTerrainConfig,
-  locales,
-} from '@bollfort/config';
+import { defaultConfigBundle, defaultRuleset, defaultTerrainConfig } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 import { createMatch } from '@bollfort/sim';
 import { describe, expect, it } from 'vitest';
 

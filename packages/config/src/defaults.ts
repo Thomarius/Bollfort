@@ -20,8 +20,6 @@ import { TournamentConfigSchema, type TournamentConfig } from './tournament.js';
 import { CampaignConfigSchema, type CampaignConfig } from './campaign.js';
 import { MutatorsConfigSchema, type MutatorsConfig } from './mutators.js';
 import { RoyaleConfigSchema, type RoyaleConfig } from './royale.js';
-import { LANGUAGES, LocaleSchema, type Language, type Locale } from './locale.js';
-import { LOCALE_FILES } from './localeFiles.js';
 import { AchievementsConfigSchema, type AchievementsConfig } from './achievements.js';
 
 /**
@@ -58,12 +56,3 @@ export const defaultConfigBundle = {
 } as const;
 
 export type { TextKey } from './localeFiles.js';
-
-/**
- * The texts of every language, English first. Parsed, not checked against English here: a
- * gap shows the English text at runtime, and the locale test fails on it
- * (`localeProblems`), as the credits' test does on a sound without a credit.
- */
-export const locales: Record<Language, Locale> = Object.fromEntries(
-  LANGUAGES.map((language) => [language, LocaleSchema.parse(LOCALE_FILES[language])]),
-) as Record<Language, Locale>;

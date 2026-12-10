@@ -72,9 +72,11 @@ describe('the texts', () => {
     expect(startingLanguage('de')).toBe('de');
   });
 
-  it('offers every language in its own name, the current one chosen', () => {
-    expect(languageOptions()).toContain('<option value="en" selected>English</option>');
-    expect(languageOptions()).toContain('<option value="de">Deutsch</option>');
+  it('offers every language in its own name, marked as written in it, the current one chosen', () => {
+    expect(languageOptions()).toContain('<option value="en" lang="en" selected>English</option>');
+    expect(languageOptions()).toContain('<option value="de" lang="de">Deutsch</option>');
+    // Hessian is German to the browser, its lettering and its hyphenation.
+    expect(languageOptions()).toContain('<option value="hes" lang="de">Hessisch</option>');
   });
 
   describe('in German', () => {

@@ -1,4 +1,5 @@
-import { defaultAudioManifest, locales, placeholders, type TextKey } from '@bollfort/config';
+import { defaultAudioManifest, placeholders, type TextKey } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 import type { Seat } from '@bollfort/protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

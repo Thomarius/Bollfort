@@ -2,7 +2,6 @@ import {
   LANGUAGES,
   defaultArtConfig,
   defaultAudioManifest,
-  locales,
   stylePaletteProblems,
   withStyleMusic,
   withStyleSounds,
@@ -13,6 +12,7 @@ import {
   type Locale,
   type StylePalette,
 } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 
 import type { StyleData } from './definition.js';
 import { supporterAdmin } from './admin.js';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { ACHIEVEMENT_IDS, achievementProblems } from './achievements.js';
-import { defaultAchievements, defaultRuleset, locales } from './defaults.js';
+import { defaultAchievements, defaultRuleset } from './defaults.js';
+import { locales } from './locales.js';
 import { placeholders } from './locale.js';
 
 describe('the achievements’ config', () => {

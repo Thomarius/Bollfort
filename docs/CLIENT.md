@@ -1128,7 +1128,10 @@ its own name for the chooser, its `Intl` tag (dates too), the page's `lang`, and
 for it, which picks the language on the first start under Steam and names the Steamworks
 files. A style's own texts are checked for every language of the table (`LocalesSchema`). A
 language is added by its file, its row and the line reading it; a test fails on a file without
-a row. Every language must have
+a row. The Options choose it with a picker (`data-ui="pick"` in `choices.ts`): the language in
+use on one button, every language in a grid in a window over the Options, for a list too long
+for a row of buttons. The texts are at `@bollfort/config/locales`, not in the configuration's
+index, so the workers never carry them. Every language must have
 exactly English's keys and placeholders, or `locale.test.ts` fails; a text a language lacks
 shows in English. **A text is a key until it is shown**: tables held at module level keep
 keys, so a change of language reaches them. The language is chosen in the menu's Options and the pause

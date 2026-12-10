@@ -92,7 +92,7 @@ export function settingsRows(actions: SettingsActions): HTMLElement {
         : '') +
       row(
         t('settings.language'),
-        `<select class="language" data-ui="seg">${languageOptions()}</select>`,
+        `<select class="language" data-ui="pick" aria-label="${escape(t('settings.language'))}">${languageOptions()}</select>`,
       ) +
       // The desktop app's window (PG2): PC players look for it here, beside the corner's button.
       (host === null

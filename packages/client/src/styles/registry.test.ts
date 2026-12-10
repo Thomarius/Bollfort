@@ -3,8 +3,8 @@ import {
   defaultArtConfig,
   defaultAudioManifest,
   localeProblems,
-  locales,
 } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 import { describe, expect, it } from 'vitest';
 
 import { allTexts, audioManifest, ownPalette, styleDataProblems } from './data.js';

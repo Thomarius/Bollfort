@@ -9518,6 +9518,97 @@ body.reduced-motion .ui-choice.switch button::after {
   transition: none;
 }
 
+/* One of many (choices.ts, PLAN §11 item 19 L4): the option chosen, a click opening them all. */
+.ui-choice.pick button,
+.menu .ui-choice.pick button {
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 8rem;
+  min-height: 2.3rem;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.ui-choice.pick button::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.ui-choice.pick button:hover:not(:disabled),
+.menu .ui-choice.pick button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-3);
+  color: var(--accent);
+}
+
+/* Every option in a grid, over the window that holds the choice: two columns, three where the
+   screen is wide, room for a dozen languages and more without scrolling at the Deck's 800. */
+.how-to-play.choice-picker {
+  z-index: 21;
+}
+
+.how-to-play.choice-picker .panel {
+  width: min(36rem, 94vw);
+  max-height: 90vh;
+  align-items: stretch;
+}
+
+.how-to-play.choice-picker h2 {
+  margin: 0 0 0.4rem;
+  color: var(--accent);
+  font-family: var(--heading-font);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.choice-picker .choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.4rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.choice-picker .choice-grid button {
+  min-height: 2.6rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  color: var(--ink);
+  font: 500 15px var(--ui-font);
+  justify-content: flex-start;
+  text-align: left;
+  cursor: var(--game-cursor-hover);
+}
+
+.choice-picker .choice-grid button:hover:not(.on) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.choice-picker .choice-grid button.on {
+  border-color: transparent;
+  background: var(--surface-3);
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  cursor: var(--game-cursor);
+}
+
+.choice-picker button.close {
+  align-self: center;
+  margin-top: 0.4rem;
+}
+
 /* The menu in two columns (PLAN §11 item 4, MS3): the ways into a game, and the two looks as
    cards — each a panel of its own, the outer element only laying them out. One column on a
    narrow window, the looks under the rest. */

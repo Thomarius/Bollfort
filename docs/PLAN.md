@@ -650,12 +650,15 @@ stays in the list as any other language. The steps, in order:
   desktop window and its quit dialog; a style's own texts by `LocalesSchema` (the supporter
   styles still list `{en, de, hes}` themselves and should switch). A test fails on a file in
   `config/locale/` without a row. A language is now its file, its row and one import line.
-- **L3 — the texts out of the workers**: the bot and room workers bundle every locale through
-  `@bollfort/config`'s index (about 85 kB a language each); `locales` to a subpath only the page
-  and the tools import. Languages other than English perhaps loaded when chosen, for the web page.
-- **L4 — the chooser**: a row of buttons (`data-ui="seg"`) does not take 10+ languages. A
-  `data-ui="pick"` kind in `choices.ts`: one button showing the language in use, opening a grid of
-  every language, each in its own name, mouse and controller alike; the hidden `<select>` stays.
+- **L3 — the texts out of the workers — done**: `locales` at `@bollfort/config/locales`, not
+  the index, so the workers no longer carry every language: botWorker 616 → 372 kB,
+  royaleBotWorker 621 → 378 kB, roomWorker 692 → 448 kB, the desktop's bot worker 1.60 →
+  1.43 MB. Loading a language only when chosen, for the web page, is left until it is wanted.
+- **L4 — the chooser — done**: `data-ui="pick"` in `choices.ts`, one button showing the
+  language in use, opening every language as a grid in a window over the Options (each named in
+  itself and marked with its `lang`), Close its way back; a controller's focus starts on the one
+  in use, Back and Esc close only it. Fifteen languages fit in three columns, unscrolled, at
+  1024×768 and 1280×800, tried with fake options and a fake pad in Playwright.
 - **L5 — the translators' tools**: `en.notes.json`, where a key is shown, its room and what its
   placeholders are; `npm run texts` showing English and one chosen language, filtering missing
   texts and those whose English changed since; a draft flag in the table, a draft language shown

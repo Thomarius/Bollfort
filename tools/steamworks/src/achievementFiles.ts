@@ -7,12 +7,12 @@ import {
   STEAM_LANGUAGES,
   achievementProgress,
   defaultAchievements,
-  locales,
   type AchievementId,
   type AchievementStat,
   type Language,
   type TextKey,
 } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 
 import { REPO } from './presenceFiles.js';
 import { vdf, type Vdf } from './vdf.js';

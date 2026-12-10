@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { locales } from './defaults.js';
+import { locales } from './locales.js';
 import {
   LANGUAGES,
   LANGUAGE_NAMES,

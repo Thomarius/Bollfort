@@ -1,5 +1,6 @@
 import { Structure, type MatchState, type Phase } from '@bollfort/sim';
-import { LANGUAGES, locales } from '@bollfort/config';
+import { LANGUAGES } from '@bollfort/config';
+import { locales } from '@bollfort/config/locales';
 import { describe, expect, it } from 'vitest';
 
 import {
