@@ -10,6 +10,10 @@
 #   npm run dev -w @bollfort/client            # in another terminal, or BASE=...
 #   tools/screenshots.sh [outdir] [scene...]  # all scenes by default
 #
+# In a language (PLAN §11 item 19, L6): GAME_LANG=de for a language's texts (not LANG, the
+# shell's own), PSEUDO=long or cjk for a stand-in for one not yet translated (`pseudo.ts`), each
+# added to every scene's address; SIZE=1280,800 for the Steam Deck's screen (1400,900 else).
+#
 # Uses Playwright through npx at the version whose browser is cached here: the latest moved
 # on to a browser not downloaded (1.64 wants Chromium 1248, the cache holds 1243). PLAYWRIGHT
 # overrides it after a `npx playwright install`.
@@ -220,14 +224,20 @@ SCENES=(
 )
 
 mkdir -p "$OUT"
+EXTRA=""
+[[ -n "${GAME_LANG:-}" ]] && EXTRA+="&lang=$GAME_LANG"
+[[ -n "${PSEUDO:-}" ]] && EXTRA+="&pseudo=$PSEUDO"
 for scene in "${SCENES[@]}"; do
   IFS='|' read -r name url wait <<<"$scene"
   if [[ $# -gt 0 && ! " $* " =~ " $name " ]]; then continue; fi
+  if [[ -n "$EXTRA" ]]; then
+    if [[ "$url" == *\?* ]]; then url+="$EXTRA"; else url+="?${EXTRA#&}"; fi
+  fi
   # Each scene's wait counts from the end of the loading screen, which fetches every sound
   # first (ARCHIVE 14b) — the first thing put in #app comes after it. Counted from the page's
   # start, with scenes shot side by side, the menu and lobby scenes caught only the loading
   # screen (2026-10-28).
-  (cd /tmp && npx -y "playwright@${PLAYWRIGHT:-1.63.0}" screenshot --viewport-size "1400,900" \
+  (cd /tmp && npx -y "playwright@${PLAYWRIGHT:-1.63.0}" screenshot --viewport-size "${SIZE:-1400,900}" \
     --wait-for-selector '#app > *' --wait-for-timeout "$wait" "$url" "$OUT/$name.png" >/dev/null 2>&1 &&
     echo "$OUT/$name.png") &
 done

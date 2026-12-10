@@ -91,6 +91,7 @@ import { WildWestSeaLife } from './seaLife.js';
 import { VULTURE_DRONE } from './drone.js';
 import { WILDWEST_FLEET } from './fleet.js';
 import { gunSpan } from '../../render/fortified.js';
+import { withScriptFont } from '../../scriptFont.js';
 
 const DEAD = 0x9a948a;
 const DEAD_DARK = 0x6a645a;
@@ -1008,7 +1009,7 @@ export class WildWestTheme extends ShapeTheme implements Theme {
       const word = new Text({
         text: '',
         style: {
-          fontFamily: 'Rockwell, "Courier New", Georgia, serif',
+          fontFamily: withScriptFont('Rockwell, "Courier New", Georgia, serif'),
           fontSize: 48,
           fontWeight: '900',
           fill: SFX,

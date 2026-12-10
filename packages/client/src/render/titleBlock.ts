@@ -9,6 +9,7 @@ import type { TimerSpot } from '../timerSpot.js';
 import { release } from './release.js';
 import { hex, tileX, tileY, type ViewTransform } from './theme.js';
 import { clearDrawn } from './clearDrawn.js';
+import { withScriptFont } from '../scriptFont.js';
 
 /** How long a new round's title block takes to ink in, and the stamp to land. */
 const INK_MS = 1200;
@@ -148,7 +149,7 @@ export class TitleBlock {
       if (text.text !== words || text.style.fontSize !== size) {
         text.text = words;
         text.style = {
-          fontFamily: FONT,
+          fontFamily: withScriptFont(FONT),
           fontSize: size,
           fill,
           fontWeight: bold ? 'bold' : 'normal',

@@ -60,6 +60,7 @@ import { release } from './release.js';
 import { TerrainStrips, whole, type TerrainPass, type TerrainPlan } from './terrainStrips.js';
 import { BASE_DRONES } from './droneLooks.js';
 import { BASE_FLEETS } from './fleets/index.js';
+import { withScriptFont } from '../scriptFont.js';
 
 /** Ink, and the paper white of a lit face. */
 export const NOIR_INK = 0x0a0a0d;
@@ -1253,7 +1254,7 @@ export class NoirTheme extends ShapeTheme implements Theme {
       const word = new Text({
         text: '',
         style: {
-          fontFamily: 'Impact, "Arial Black", "Helvetica Neue", sans-serif',
+          fontFamily: withScriptFont('Impact, "Arial Black", "Helvetica Neue", sans-serif'),
           fontSize: 48,
           fontWeight: '900',
           fill: 0xffffff,

@@ -70,6 +70,7 @@ import { TerrainStrips, whole, type TerrainPass, type TerrainPlan } from './terr
 import { BASE_DRONES } from './droneLooks.js';
 import { BASE_FLEETS } from './fleets/index.js';
 import { gunSpan } from './fortified.js';
+import { withScriptFont } from '../scriptFont.js';
 
 /** An ink stain where a shot came down on land, fading over the rounds after. */
 interface Stain {
@@ -534,7 +535,7 @@ export class ParchmentTheme implements Theme {
       const name = new Text({
         text: '',
         style: {
-          fontFamily: 'Georgia, "Times New Roman", serif',
+          fontFamily: withScriptFont('Georgia, "Times New Roman", serif'),
           fontStyle: 'italic',
           fontSize: 32,
           fill: hex(this.art.palette.rockDark),

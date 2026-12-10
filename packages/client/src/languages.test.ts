@@ -1,4 +1,11 @@
-import { defaultAudioManifest, placeholders, type TextKey } from '@bollfort/config';
+import {
+  LANGUAGES,
+  LANGUAGE_NAMES,
+  defaultAudioManifest,
+  placeholders,
+  type Language,
+  type TextKey,
+} from '@bollfort/config';
 import { locales } from '@bollfort/config/locales';
 import type { Seat } from '@bollfort/protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,17 +14,23 @@ import { filtersMarkup, gamesMarkup } from './browser.js';
 import { creditsHtml } from './credits.js';
 import { setLanguage, t } from './i18n.js';
 import { lobbyMarkup, type LobbyView } from './lobby.js';
+import { escape } from './html.js';
 import { galleryMarkup } from './looks.js';
 
 /*
- * The main screens in German and Hessian (PLAN 11.20): a key or a `{placeholder}` showing
- * through would mean a text the mechanism missed, which the English tests cannot see.
+ * The main screens in every language but English (PLAN 11.20, §11 item 19 L6): a key or a
+ * `{placeholder}` showing through would mean a text the mechanism missed, which the English
+ * tests cannot see. What each screen must say is read from the language's own file, so a
+ * language added is tested without a line here; a draft's missing texts show in English.
  * Hessian keeps the disclaimer in German (the user's choice, 2026-11-01).
  */
-const LANGUAGES = [
-  { language: 'de', name: 'German', start: 'Spiel starten', medieval: 'Mittelalter' },
-  { language: 'hes', name: 'Hessian', start: 'Schbiel starte', medieval: 'Mittelalter' },
-] as const;
+const OTHERS = LANGUAGES.filter((language) => language !== 'en').map((language) => ({
+  language,
+  name: LANGUAGE_NAMES[language],
+}));
+
+/** A text as the language in use shows it: its own, or English's where a draft lacks it. */
+const shown = (key: TextKey): string => escape(t(key));
 
 function seat(playerId: number, name: string): Seat {
   return { playerId, name, isBot: false, connected: true, ready: false, special: null };
@@ -57,14 +70,14 @@ function clean(html: string): void {
   expect(html).not.toMatch(KEY);
 }
 
-describe.each(LANGUAGES)('in $name', ({ language, start, medieval }) => {
+describe.each(OTHERS)('in $name', ({ language }: { language: Language }) => {
   beforeAll(() => setLanguage(language));
   afterAll(() => setLanguage('en'));
 
   it('writes the lobby, for the host and for a guest', () => {
     const host = lobbyMarkup(view());
     clean(host);
-    expect(host).toContain(start);
+    expect(host).toContain(shown('lobby.start'));
     expect(host).toContain('Team A');
     clean(
       lobbyMarkup(
@@ -94,10 +107,14 @@ describe.each(LANGUAGES)('in $name', ({ language, start, medieval }) => {
     clean(filtersMarkup({ game: 'campaign', mode: 'teams', towers: 'on' }));
     const gallery = galleryMarkup({ build: 'pixel', combat: 'random' }, 'build');
     clean(gallery);
-    expect(gallery).toContain(medieval);
+    expect(gallery).toContain(shown('style.pixel'));
     const credits = creditsHtml(defaultAudioManifest);
     clean(credits);
-    expect(credits).toContain('Bollfort ist ein inoffizielles Fanspiel');
+    // The disclaimer's longest stretch between the names credits.ts marks in it.
+    const stretch = t('credits.disclaimer')
+      .split(/Bollfort|Rampart/)
+      .reduce((a, b) => (b.length > a.length ? b : a), '');
+    expect(credits).toContain(escape(stretch.trim()));
   });
 
   it('fills every text, given its placeholders', () => {

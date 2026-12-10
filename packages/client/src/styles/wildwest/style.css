@@ -25,7 +25,7 @@ body.hud-wildwest {
     radial-gradient(circle at 1.5% 78%, #3a2416 0 3px, transparent 4px),
     linear-gradient(#f2e6c8, #e6d4ac);
   color: #3a2416;
-  font-family: Rockwell, 'Courier New', Georgia, serif;
+  font-family: Rockwell, 'Courier New', Georgia, var(--script-font), serif;
   font-weight: 900;
   letter-spacing: 0.12em;
   text-shadow: 3px 2px 0 #b4302a88;
@@ -34,7 +34,7 @@ body.hud-wildwest {
 
 .phase-call.banner-wildwest small {
   color: #5a3a22;
-  font-family: Rockwell, 'Courier New', Georgia, serif;
+  font-family: Rockwell, 'Courier New', Georgia, var(--script-font), serif;
   letter-spacing: 0.08em;
   text-shadow: none;
 }
@@ -58,7 +58,7 @@ body.hud-wildwest {
   --hud-box-edge: 2px solid #6a4426;
   --hud-box-shadow: 0 3px 0 #3a241666;
   --hud-track: #3a241622;
-  --hud-font: Rockwell, 'Courier New', Georgia, serif;
+  --hud-font: Rockwell, 'Courier New', Georgia, var(--script-font), serif;
 }
 
 /* The bar a weathered poster: the paper's foxing in faint blotches. */
@@ -76,7 +76,7 @@ body.hud-wildwest #hud .roster .score {
 /* The big timer a pocket watch's figures: dark on the dust, red in the last seconds. */
 body.hud-wildwest .big-timer {
   color: rgb(58 36 22 / 85%);
-  font-family: Rockwell, 'Courier New', Georgia, serif;
+  font-family: Rockwell, 'Courier New', Georgia, var(--script-font), serif;
   font-weight: 900;
   text-shadow: 2px 2px 0 rgb(242 230 200 / 70%);
 }
@@ -93,7 +93,7 @@ body.hud-wildwest .you-are-here {
   background: #f2e6c8;
   box-shadow: 0 3px 6px #0006;
   color: #3a2416;
-  font-family: Rockwell, 'Courier New', Georgia, serif;
+  font-family: Rockwell, 'Courier New', Georgia, var(--script-font), serif;
   font-weight: 900;
 }
 
@@ -103,7 +103,7 @@ body.hud-wildwest .final-stamp {
   border-radius: 2px;
   background: #f2e6c8;
   color: #b4302a;
-  font-family: Rockwell, 'Courier New', Georgia, serif;
+  font-family: Rockwell, 'Courier New', Georgia, var(--script-font), serif;
   font-weight: 900;
   letter-spacing: 0.1em;
 }

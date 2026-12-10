@@ -666,20 +666,35 @@ stays in the list as any other language. The steps, in order:
   outdated, with what the English said. `npm run texts` shows English beside the languages
   chosen, fills missing texts and the plural forms a language's rules ask for, marks a text
   still right, and has `--status` and `--mark`. Every plural must have each form its language's
-  rules ask for (a test). Corrections come by a GitHub issue form, collected into a suggestions
+  rules ask for (a test). Outdated texts are reported, never enforced by a test (the user's,
+  2026-12-10). Corrections come by a GitHub issue form, collected into a suggestions
   file and reviewed in the page. Found by the glossary, left to the user: German says
   "umschlossen" in the banners but "ummauert" in How to play for the same thing.
-- **L6 — every language looked at**: `german.test.ts` run for every language in the table; a
-  `&lang=` screenshot pass at 1024 px and the Deck's 1280×800, as German's layout pass (ARCHIVE
-  12g step 4). For Chinese, Japanese and Korean: a font (none is shipped; the HUD's system fonts
-  are mostly absent on SteamOS), line breaking without spaces, and the Pixi texts' fonts.
+- **L6 — every language looked at — done**: the German screen test runs for every language but
+  English (`languages.test.ts`), what each screen must say read from the language's own file;
+  `&pseudo=long` (accented, a third longer) and `&pseudo=cjk` (Chinese characters, no spaces,
+  the page Japanese) show what translations will do before they exist; `tools/screenshots.sh`
+  takes `GAME_LANG`, `PSEUDO` and `SIZE`. Chinese, Japanese and Korean: `--script-font`, Noto
+  Sans by the page's `lang`, in every font stack before its generic family (76 stacks; a test)
+  and in the six Pixi texts that carry words (`withScriptFont`), their characters fetched for
+  the canvas as the language is chosen; Korean breaks lines between words. The fonts themselves
+  come with the first language of their script (`docs/TRANSLATING.md`): all four added 18 MB to
+  the build, 86 → 104 MB, for no language yet. Tried: with `&pseudo=cjk` the page drew in Noto
+  Sans JP, 28 of its files fetched; in German none. Seen with `&pseudo=long` at 1280×800, to
+  check against each real language: the menu's Resume row and the tournament's Knockout choice
+  run past their panel's edge (the menu's columns are as wide as their words, the user's
+  design); every other text went through `t`. Still to do with the supporter styles (L8):
+  their stylesheets' stacks.
 - **L7 — the languages themselves**, one at a time in Steam's order of popularity (French,
   Spanish, Brazilian Portuguese, Russian, Polish, Chinese, Japanese, Korean, … — the order to be
   confirmed against Steam's survey when started), each with its Steamworks files and the store
   page's languages.
 - **L8 — the supporter styles brought along, at the end** (the user's, 2026-12-10): everything
   of L1–L7 that the private `supporter/` repository needs — `LocalesSchema` for Carnivora's and
-  Chess's texts, their texts in every new language — committed there with the user's approval.
+  Chess's texts, their texts in every new language, their translation records
+  (`supporter/translation/`, `--mark … --supporter`), `var(--script-font)` in their stylesheets'
+  font stacks and `withScriptFont` in their Pixi texts — committed there with the user's
+  approval.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the

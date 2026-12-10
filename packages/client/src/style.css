@@ -7,8 +7,8 @@
   --edge: #2a2a38;
   /* The menus' base (PLAN §11 item 4, MS1): two typefaces, three surfaces, one hairline,
      rounded corners and a deep shadow, the same for every panel outside a match. */
-  --ui-font: 'Inter Variable', system-ui, sans-serif;
-  --ui-display: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
+  --ui-font: 'Inter Variable', var(--script-font), system-ui, sans-serif;
+  --ui-display: 'Rubik Variable', 'Inter Variable', var(--script-font), system-ui, sans-serif;
   --on-accent: #0a0a12;
   --faint: #5d6478;
   --surface: rgb(18 21 31 / 94%);
@@ -26,6 +26,39 @@
   --panel-edge: 1px solid var(--line);
   --panel-shadow: var(--shadow);
   --heading-font: var(--ui-display);
+}
+
+/* The lettering of the scripts the game's typefaces lack (PLAN §11 item 19, L6): Noto Sans for
+   Chinese, Japanese and Korean, chosen by the page's lang and set into every font stack before
+   its generic family, so a look's own typeface keeps its Latin letters and numbers. Everywhere
+   else a name no font has, which the browser passes over: nothing changes. Bundled with the
+   first language that needs it (main.ts), since a system may have no CJK font at all (SteamOS);
+   a page downloads only the parts its text uses. A font not bundled falls back to the system's. */
+:root {
+  --script-font: 'Bollfort no script';
+}
+
+:root:lang(ja) {
+  --script-font: 'Noto Sans JP Variable';
+}
+
+:root:lang(zh) {
+  --script-font: 'Noto Sans SC Variable';
+}
+
+:root:lang(zh-TW),
+:root:lang(zh-HK),
+:root:lang(zh-Hant) {
+  --script-font: 'Noto Sans TC Variable';
+}
+
+:root:lang(ko) {
+  --script-font: 'Noto Sans KR Variable';
+}
+
+/* Korean writes spaces between words, and a word is not broken across lines. */
+:root:lang(ko) body {
+  word-break: keep-all;
 }
 
 /* The menus in a look at Medium (menuLook.ts): its accent, its panels' edge and glow, its
@@ -1799,7 +1832,7 @@ body.reduced-motion .banner.summary {
   border-bottom: 2px solid #3b2a1a;
   background: linear-gradient(#efe3c2, #dfcca0);
   color: #3b2a1a;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-style: italic;
   letter-spacing: 0.18em;
   clip-path: polygon(0 0, 100% 0, calc(100% - 2.4rem) 50%, 100% 100%, 0 100%, 2.4rem 50%);
@@ -2460,7 +2493,7 @@ body.hud-ink {
   --hud-ink: #2e2014;
   --hud-muted: #6a5238;
   --hud-accent: #7a2a18;
-  --hud-font: Georgia, 'Times New Roman', serif;
+  --hud-font: Georgia, 'Times New Roman', var(--script-font), serif;
   --hud-box: linear-gradient(#efe3c2, #e2d1a8);
   --hud-box-edge: 2px solid #3b2a1a;
   --hud-box-shadow: 2px 3px 0 #3b2a1a40;
@@ -4913,7 +4946,7 @@ body.hud-ink {
    turn red in each one's own way. */
 body.hud-classic .big-timer {
   color: rgb(232 214 168 / 55%);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   text-shadow:
     0 -1px 0 rgb(255 255 255 / 25%),
     0 2px 0 rgb(20 14 8 / 70%),
@@ -4922,7 +4955,7 @@ body.hud-classic .big-timer {
 
 body.hud-flat .big-timer {
   color: rgb(255 255 255 / 45%);
-  font-family: system-ui, sans-serif;
+  font-family: var(--script-font), system-ui, sans-serif;
   font-weight: 800;
   text-shadow: none;
 }
@@ -4953,7 +4986,7 @@ body.hud-plan .big-timer.urgent {
 
 body.hud-ink .big-timer {
   color: rgb(59 42 26 / 55%);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-style: italic;
   text-shadow: none;
 }
@@ -4964,7 +4997,7 @@ body.hud-ink .big-timer.urgent {
 
 body.hud-bricks .big-timer {
   color: rgb(255 210 60 / 80%);
-  font-family: system-ui, sans-serif;
+  font-family: var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   text-shadow:
     0 4px 0 rgb(184 138 16 / 90%),
@@ -4992,7 +5025,7 @@ body.hud-glass .big-timer.urgent {
 
 body.hud-chocolate .big-timer {
   color: rgb(255 243 220 / 80%);
-  font-family: system-ui, sans-serif;
+  font-family: var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   -webkit-text-stroke: 3px rgb(61 35 20 / 85%);
   paint-order: stroke fill;
@@ -5195,7 +5228,7 @@ body.hud-halloween #hud .bar {
 
 body.hud-halloween .big-timer {
   color: rgb(255 179 71 / 80%);
-  font-family: system-ui, sans-serif;
+  font-family: var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   -webkit-text-stroke: 3px rgb(58 26 8 / 85%);
   paint-order: stroke fill;
@@ -5244,7 +5277,8 @@ body.hud-halloween .final-stamp {
     0 2px 0 #d9b24a,
     0 6px 14px #0006;
   color: #1c1a24;
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', serif;
+  font-family:
+    'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   text-shadow: 0 1px 0 #f3ead6;
 }
@@ -5286,7 +5320,8 @@ body.hud-sakura #hud .bar {
 
 body.hud-sakura .big-timer {
   color: rgb(251 246 234 / 82%);
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', serif;
+  font-family:
+    'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 900;
   -webkit-text-stroke: 3px rgb(28 26 36 / 85%);
   paint-order: stroke fill;
@@ -5305,7 +5340,8 @@ body.hud-sakura .you-are-here {
   background: linear-gradient(#e3c48f, #cfa86c);
   box-shadow: 0 3px 0 #4a3328;
   color: #1c1a24;
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', serif;
+  font-family:
+    'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', var(--script-font), serif;
   text-shadow: none;
 }
 
@@ -5324,7 +5360,8 @@ body.hud-sakura .final-stamp {
     inset 0 0 0 2px #f3ead6aa,
     0 2px 8px #0006;
   color: #fbf6ea;
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', serif;
+  font-family:
+    'Hiragino Mincho ProN', 'Yu Mincho', Georgia, 'Times New Roman', var(--script-font), serif;
   text-shadow: none;
 }
 
@@ -5352,7 +5389,7 @@ body.hud-sakura .final-stamp {
     0 0,
     0 0;
   color: #fffaf0;
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   text-shadow:
     0 0 0 #fffaf0,
@@ -5404,7 +5441,7 @@ body.hud-wiesn #hud .bar {
 
 body.hud-wiesn .big-timer {
   color: rgb(242 182 50 / 88%);
-  font-family: system-ui, sans-serif;
+  font-family: var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   -webkit-text-stroke: 3px rgb(94 48 16 / 85%);
   paint-order: stroke fill;
@@ -5427,7 +5464,7 @@ body.hud-wiesn .you-are-here {
     inset 0 0 0 5px #fffaf0,
     0 3px 0 #5e3010;
   color: #fffaf0;
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', var(--script-font), system-ui, sans-serif;
   text-shadow: 1px 1px 0 #ff5a8a;
 }
 
@@ -5460,7 +5497,7 @@ body.hud-wiesn .final-stamp {
   background: radial-gradient(#fffaf0 55%, #f1e6cf);
   box-shadow: 0 3px 8px #0006;
   color: #1f5ea8;
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', var(--script-font), system-ui, sans-serif;
   text-shadow: none;
 }
 
@@ -5489,7 +5526,8 @@ body.hud-wiesn .final-stamp {
     0 100%;
   background-repeat: repeat, repeat-x;
   color: #f1d27a;
-  font-family: Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-family:
+    Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', var(--script-font), serif;
   font-style: italic;
   font-weight: 700;
   text-shadow:
@@ -5555,7 +5593,8 @@ body.hud-opera #hud .bar {
 
 body.hud-opera .big-timer {
   color: rgb(241 210 122 / 85%);
-  font-family: Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-family:
+    Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', var(--script-font), serif;
   font-style: italic;
   font-weight: 700;
   -webkit-text-stroke: 3px rgb(18 12 16 / 80%);
@@ -5579,7 +5618,8 @@ body.hud-opera .you-are-here {
     inset 0 0 0 3px #e8c25a,
     0 0 10px #e8c25a44;
   color: #fbf3e0;
-  font-family: Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-family:
+    Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', var(--script-font), serif;
 }
 
 body.hud-opera .island-banner.out,
@@ -5589,7 +5629,8 @@ body.hud-opera .final-stamp {
   background: #f3e3c0;
   box-shadow: 0 3px 8px #0006;
   color: #7a1424;
-  font-family: Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-family:
+    Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', var(--script-font), serif;
   text-shadow: none;
 }
 
@@ -5614,14 +5655,14 @@ body.hud-opera .final-stamp {
     0 0;
   background-repeat: repeat-y, repeat-y, no-repeat;
   color: #22252b;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   text-shadow: 1px 1px 0 #ffffff;
 }
 
 .phase-call.banner-office small {
   color: #3a3d44;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
 }
 
 .phase-call.banner-office small.news {
@@ -5672,7 +5713,7 @@ body.hud-office .big-timer {
     inset 0 0.04em 0.08em rgb(0 0 0 / 35%),
     0 0.05em 0 rgb(0 0 0 / 55%);
   color: rgb(28 40 30 / 90%);
-  font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
+  font-family: Consolas, 'Lucida Console', 'Courier New', var(--script-font), monospace;
   font-weight: 700;
   text-shadow: 0.03em 0.03em 0 rgb(28 40 30 / 18%);
 }
@@ -5692,7 +5733,7 @@ body.hud-office .you-are-here {
     inset 0 7px 0 #3a3d44,
     0 2px 4px #0006;
   color: #16181c;
-  font-family: 'Comic Sans MS', 'Segoe Print', 'Bradley Hand', cursive;
+  font-family: 'Comic Sans MS', 'Segoe Print', 'Bradley Hand', var(--script-font), cursive;
   text-shadow: none;
 }
 
@@ -5709,7 +5750,7 @@ body.hud-office .final-stamp {
     inset 0 0 0 2px #fbfcf7,
     inset 0 0 0 4px #c0303a;
   color: #c0303a;
-  font-family: Impact, 'Arial Narrow', sans-serif;
+  font-family: Impact, 'Arial Narrow', var(--script-font), sans-serif;
   letter-spacing: 0.12em;
   text-shadow: none;
 }
@@ -5734,7 +5775,7 @@ body.hud-office .final-stamp {
     ),
     linear-gradient(#ffffff22, #0000 40%, #00000022);
   color: #f6f1e6;
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Trebuchet MS', 'Segoe UI', var(--script-font), system-ui, sans-serif;
   font-weight: 700;
   text-shadow:
     0 2px 0 #3a2e20,
@@ -5791,7 +5832,7 @@ body.hud-undersea #hud .bar {
 /* The big timer as bubbles: pale figures, see-through, rimmed in light. */
 body.hud-undersea .big-timer {
   color: rgb(190 240 255 / 30%);
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', var(--script-font), system-ui, sans-serif;
   font-weight: 700;
   -webkit-text-stroke: 3px rgb(234 252 255 / 75%);
   paint-order: stroke fill;
@@ -5813,7 +5854,7 @@ body.hud-undersea .you-are-here {
     inset 0 0 0 2px #c9a98e,
     0 2px 6px #0007;
   color: #3a2a20;
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Trebuchet MS', 'Segoe UI', var(--script-font), system-ui, sans-serif;
   text-shadow: 0 1px 0 #fff8;
 }
 
@@ -5831,7 +5872,7 @@ body.hud-undersea .final-stamp {
     inset 0 0 0 5px #1d4e6e,
     0 3px 8px #0006;
   color: #1d4e6e;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-shadow: none;
@@ -5866,7 +5907,7 @@ body.hud-undersea .final-stamp {
     0 0;
   background-repeat: no-repeat;
   color: #1c2230;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-shadow: 0 1px 0 #ffffff99;
@@ -5874,7 +5915,7 @@ body.hud-undersea .final-stamp {
 
 .phase-call.banner-electric small {
   color: #3a4250;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
 }
 
 .phase-call.banner-electric small.news {
@@ -5915,7 +5956,7 @@ body.hud-electric #hud .bar {
 /* The big timer as Nixie tubes: orange-glowing figures, a halo round each stroke. */
 body.hud-electric .big-timer {
   color: rgb(255 150 70 / 85%);
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   -webkit-text-stroke: 1px rgb(255 214 160 / 70%);
   paint-order: stroke fill;
@@ -5945,7 +5986,7 @@ body.hud-electric .you-are-here {
     inset 0 0 0 3px #eef2f8,
     0 2px 6px #0008;
   color: #eef2f8;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   text-shadow: none;
 }
 
@@ -5956,7 +5997,7 @@ body.hud-electric .final-stamp {
   background: radial-gradient(#f2ead8 55%, #b89a70 85%, #3a2a1a);
   box-shadow: 0 3px 8px #0008;
   color: #5a1e0e;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-shadow: none;
@@ -5973,7 +6014,8 @@ body.hud-electric .final-stamp {
     radial-gradient(ellipse at 50% 50%, transparent 25%, #000b 100%),
     repeating-conic-gradient(from 0deg at 50% 50%, #303030 0 5deg, #1a1a1a 5deg 10deg);
   color: #fafaf8;
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', Verdana, system-ui, sans-serif;
+  font-family:
+    'Arial Rounded MT Bold', 'Trebuchet MS', Verdana, var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   letter-spacing: 0.12em;
   -webkit-text-stroke: 2px #111;
@@ -6024,7 +6066,8 @@ body.hud-cartoon #hud .bar {
 /* The big timer in fat white figures, inked round thick, a hard shadow behind. */
 body.hud-cartoon .big-timer {
   color: rgb(250 250 248 / 85%);
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', Verdana, system-ui, sans-serif;
+  font-family:
+    'Arial Rounded MT Bold', 'Trebuchet MS', Verdana, var(--script-font), system-ui, sans-serif;
   font-weight: 900;
   -webkit-text-stroke: 4px #111;
   paint-order: stroke fill;
@@ -6046,7 +6089,8 @@ body.hud-cartoon .you-are-here {
     inset 0 0 0 2px #111,
     3px 3px 0 #000;
   color: #111;
-  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', Verdana, system-ui, sans-serif;
+  font-family:
+    'Arial Rounded MT Bold', 'Trebuchet MS', Verdana, var(--script-font), system-ui, sans-serif;
   font-weight: 800;
   text-shadow: none;
 }
@@ -6060,7 +6104,7 @@ body.hud-cartoon .final-stamp {
     0 0 0 3px #111,
     4px 4px 0 #000;
   color: #fafaf8;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -6111,7 +6155,7 @@ body.hud-cartoon .embers i {
     0 0;
   background-repeat: repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
   color: #fbf4e0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-shadow:
@@ -6121,7 +6165,7 @@ body.hud-cartoon .embers i {
 
 .phase-call.banner-christmas small {
   color: #e8dcc0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
 }
 
 .phase-call.banner-christmas small.news {
@@ -6174,7 +6218,7 @@ body.hud-christmas #hud .bar {
 /* The big timer in frosted figures: white, rimmed in ice blue, glowing cold. */
 body.hud-christmas .big-timer {
   color: rgb(246 250 255 / 85%);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   -webkit-text-stroke: 2px rgb(140 190 230 / 85%);
   paint-order: stroke fill;
@@ -6201,7 +6245,7 @@ body.hud-christmas .you-are-here {
     inset 0 0 0 1px #c9b48a,
     0 2px 6px #0007;
   color: #2a1a10;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   text-shadow: none;
 }
 
@@ -6212,7 +6256,7 @@ body.hud-christmas .final-stamp {
   background: linear-gradient(#a8202c, #7a141e);
   box-shadow: 0 3px 8px #0008;
   color: #fbf4e0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-shadow: 0 1px 0 #0006;
@@ -6228,7 +6272,7 @@ body.hud-christmas .final-stamp {
   box-shadow: 0 0 0 3px #0a0a0d;
   background: #0e0e11;
   color: #f4f2ec;
-  font-family: Impact, 'Arial Black', 'Helvetica Neue', sans-serif;
+  font-family: Impact, 'Arial Black', 'Helvetica Neue', var(--script-font), sans-serif;
   letter-spacing: 0.08em;
   -webkit-text-stroke: 6px #0a0a0d;
   paint-order: stroke fill;
@@ -6245,7 +6289,7 @@ body.hud-christmas .final-stamp {
   border: 2px solid #0a0a0d;
   background: #f4f2ec;
   color: #0a0a0d;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -6266,7 +6310,7 @@ body.hud-noir {
   --hud-box-edge: 3px solid #f4f2ec;
   --hud-box-shadow: 4px 4px 0 #f4f2ec55;
   --hud-track: #ffffff22;
-  --hud-font: Impact, 'Arial Black', 'Helvetica Neue', sans-serif;
+  --hud-font: Impact, 'Arial Black', 'Helvetica Neue', var(--script-font), sans-serif;
 }
 
 /* The bar a strip of a comic page (S9): dark grey, its edge inked, and on it a panel for
@@ -6354,7 +6398,7 @@ body.hud-noir .big-timer {
   background: rgb(244 242 236 / 82%);
   box-shadow: 5px 5px 0 rgb(10 10 13 / 80%);
   color: #0a0a0d;
-  font-family: Impact, 'Arial Black', sans-serif;
+  font-family: Impact, 'Arial Black', var(--script-font), sans-serif;
   letter-spacing: 0.04em;
   text-shadow: none;
 }
@@ -6389,7 +6433,7 @@ body.hud-noir .you-are-here {
   background: #f4f2ec;
   box-shadow: 4px 4px 0 #0a0a0d;
   color: #0a0a0d;
-  font-family: Impact, 'Arial Black', sans-serif;
+  font-family: Impact, 'Arial Black', var(--script-font), sans-serif;
   letter-spacing: 0.06em;
   text-shadow: none;
 }
@@ -6401,7 +6445,7 @@ body.hud-noir .final-stamp {
   background: #0a0a0d;
   box-shadow: 4px 4px 0 #f4f2ec66;
   color: #f4f2ec;
-  font-family: Impact, 'Arial Black', sans-serif;
+  font-family: Impact, 'Arial Black', var(--script-font), sans-serif;
   letter-spacing: 0.08em;
   text-shadow: none;
 }
@@ -6431,7 +6475,7 @@ body.hud-noir .embers i {
   background-image: radial-gradient(circle, #f2c2301a 0 1.2px, transparent 1.6px);
   background-size: 6px 6px;
   color: #f2c230;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-shadow:
@@ -6441,7 +6485,7 @@ body.hud-noir .embers i {
 
 .phase-call.banner-sports small {
   color: #f4f4ee;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   letter-spacing: 0.08em;
   text-shadow: 0 0 6px #ffffff55;
 }
@@ -6466,7 +6510,7 @@ body.hud-sports {
   --hud-box-edge: 2px solid #8a8c92;
   --hud-box-shadow: 0 3px 0 #000a;
   --hud-track: #ffffff22;
-  --hud-font: 'Courier New', Courier, monospace;
+  --hud-font: 'Courier New', Courier, var(--script-font), monospace;
 }
 
 /* The bar the scoreboard's face: a grid of unlit lamps, the clock and scores lit amber. */
@@ -6485,7 +6529,7 @@ body.hud-sports #hud .roster .score {
 /* The big timer in amber lamps, glowing; red in the last seconds, as a shot clock runs out. */
 body.hud-sports .big-timer {
   color: rgb(242 194 48 / 90%);
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   text-shadow:
     0 0 10px rgb(242 194 48 / 70%),
@@ -6509,7 +6553,7 @@ body.hud-sports .you-are-here {
   background: #101216;
   box-shadow: 0 3px 6px #0008;
   color: #f2c230;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-shadow: 0 0 6px #f2c23088;
@@ -6522,7 +6566,7 @@ body.hud-sports .final-stamp {
   background: #101216;
   box-shadow: 0 4px 10px #0009;
   color: #ff5040;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'Courier New', Courier, var(--script-font), monospace;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-shadow: 0 0 8px #ff504099;
@@ -6559,7 +6603,7 @@ body.hud-sports .embers i:nth-child(3n + 1) {
     repeating-linear-gradient(90deg, #0000 0 46px, #00000010 46px 48px),
     linear-gradient(#f4e8c8, #e6d4a8);
   color: #1c140c;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   font-style: italic;
   letter-spacing: 0.05em;
@@ -6609,7 +6653,7 @@ body.hud-pirates {
   --hud-box-edge: 2px solid #c8a868;
   --hud-box-shadow: 0 3px 0 #0008;
   --hud-track: #ffffff22;
-  --hud-font: Georgia, 'Times New Roman', serif;
+  --hud-font: Georgia, 'Times New Roman', var(--script-font), serif;
 }
 
 /* The bar a ship's deck: planks along it, their seams dark. */
@@ -6630,7 +6674,7 @@ body.hud-pirates #hud .roster .score {
    last seconds, as a fuse burns down. */
 body.hud-pirates .big-timer {
   color: rgb(236 218 180 / 92%);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   text-shadow:
     0 2px 0 rgb(90 58 30 / 90%),
@@ -6655,7 +6699,7 @@ body.hud-pirates .you-are-here {
     linear-gradient(#b88048, #9a6636);
   box-shadow: 0 3px 6px #0008;
   color: #fff4dc;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   text-shadow: 0 1px 0 #3a2614;
 }
@@ -6667,7 +6711,7 @@ body.hud-pirates .final-stamp {
   background: #16120e;
   box-shadow: 0 4px 10px #0009;
   color: #f6f0e0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -6695,7 +6739,7 @@ body.hud-pirates .embers i {
     repeating-linear-gradient(100deg, #0000 0 22px, #64c4f422 22px 25px),
     linear-gradient(90deg, #ff4f7a 0 1.2%, #fff 1.2% 98.8%, #2b95e6 98.8%);
   color: #2b1d2e;
-  font-family: 'Arial Black', Impact, 'Helvetica Neue', sans-serif;
+  font-family: 'Arial Black', Impact, 'Helvetica Neue', var(--script-font), sans-serif;
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.06em;
@@ -6707,7 +6751,7 @@ body.hud-pirates .embers i {
 
 .phase-call.banner-anime small {
   color: #2b1d2e;
-  font-family: 'Arial Black', Impact, 'Helvetica Neue', sans-serif;
+  font-family: 'Arial Black', Impact, 'Helvetica Neue', var(--script-font), sans-serif;
   font-style: italic;
   letter-spacing: 0.04em;
   text-shadow: none;
@@ -6763,7 +6807,7 @@ body.hud-anime {
   --hud-box-edge: 2px solid #2b1d2e;
   --hud-box-shadow: 3px 3px 0 #ff4f7a;
   --hud-track: #2b1d2e22;
-  --hud-font: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  --hud-font: 'Arial Black', 'Helvetica Neue', Arial, var(--script-font), sans-serif;
 }
 
 /* The bar a manga page's top: white, screentone dots fading in from its foot. */
@@ -6783,7 +6827,7 @@ body.hud-anime #hud .roster .score {
    the last seconds. */
 body.hud-anime .big-timer {
   color: rgb(255 255 255 / 92%);
-  font-family: 'Arial Black', Impact, sans-serif;
+  font-family: 'Arial Black', Impact, var(--script-font), sans-serif;
   font-style: italic;
   -webkit-text-stroke: 2px rgb(43 29 46 / 85%);
   text-shadow: 4px 4px 0 rgb(255 79 122 / 70%);
@@ -6803,7 +6847,7 @@ body.hud-anime .you-are-here {
   background: #fff;
   box-shadow: 3px 3px 0 #ff4f7a;
   color: #2b1d2e;
-  font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Arial Black', 'Helvetica Neue', Arial, var(--script-font), sans-serif;
   font-style: italic;
 }
 
@@ -6814,7 +6858,7 @@ body.hud-anime .final-stamp {
   background: #ffe14a;
   box-shadow: 5px 5px 0 #2b1d2e;
   color: #2b1d2e;
-  font-family: 'Arial Black', Impact, sans-serif;
+  font-family: 'Arial Black', Impact, var(--script-font), sans-serif;
   font-style: italic;
   letter-spacing: 0.06em;
 }
@@ -6843,14 +6887,14 @@ body.hud-anime .embers i {
   padding-top: 1.7rem;
   padding-bottom: 1.7rem;
   color: #d98a52;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.3em;
 }
 
 .phase-call.banner-mythology small {
   color: #f2e6cc;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   letter-spacing: 0.12em;
 }
 
@@ -6874,7 +6918,7 @@ body.hud-mythology {
   --hud-box-edge: 2px solid #d98a52;
   --hud-box-shadow: 0 3px 0 #0008;
   --hud-track: #ffffff22;
-  --hud-font: Georgia, 'Times New Roman', serif;
+  --hud-font: Georgia, 'Times New Roman', var(--script-font), serif;
 }
 
 /* The bar black glaze, a running meander in the clay along its foot. */
@@ -6893,7 +6937,7 @@ body.hud-mythology #hud .roster .score {
 /* The big timer in terracotta capitals, ringed in the glaze; reddening in the last seconds. */
 body.hud-mythology .big-timer {
   color: rgb(217 138 82 / 92%);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   text-shadow:
     0 2px 0 rgb(30 22 18 / 90%),
@@ -6913,7 +6957,7 @@ body.hud-mythology .you-are-here {
   background: #d98a52;
   box-shadow: 0 3px 6px #0008;
   color: #1e1612;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -6924,7 +6968,7 @@ body.hud-mythology .final-stamp {
   border-radius: 2px;
   background: #1e1612;
   color: #d98a52;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, 'Times New Roman', var(--script-font), serif;
   letter-spacing: 0.2em;
 }
 
@@ -9701,7 +9745,7 @@ body.reduced-motion .ui-choice.switch button::after {
 .find-games .join-row input {
   border-right: none;
   border-radius: var(--radius-s) 0 0 var(--radius-s);
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: ui-monospace, Consolas, var(--script-font), monospace;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }

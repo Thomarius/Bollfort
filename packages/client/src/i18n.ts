@@ -10,6 +10,7 @@ import {
   type LocaleText,
 } from '@bollfort/config';
 import { locales } from '@bollfort/config/locales';
+import { pseudoText, type PseudoMode } from './pseudo.js';
 import { store, stored } from './storage.js';
 import { allTexts } from './styles/data.js';
 import type { AnyTextKey } from './styles/definition.js';
@@ -38,10 +39,25 @@ export function language(): Language {
  * in the right voice.
  */
 export function setLanguage(next: Language): void {
-  if (globalThis.document !== undefined) document.documentElement.lang = PAGE_LANGS[next];
+  if (globalThis.document !== undefined) document.documentElement.lang = pageLang(next);
   if (next === current) return;
   current = next;
   for (const listener of listeners) listener(next);
+}
+
+/** The pseudo-language every text is written in, a developer's tool (`pseudo.ts`), or none. */
+let pseudo: PseudoMode | null = null;
+
+/** Writes every text in a pseudo-language from now on (`?pseudo=`), or stops. */
+export function setPseudo(mode: PseudoMode | null): void {
+  pseudo = mode;
+  if (globalThis.document !== undefined) document.documentElement.lang = pageLang(current);
+  for (const listener of listeners) listener(current);
+}
+
+/** The page's `lang`: the language's, or Japanese for the pseudo-language of CJK's fonts. */
+function pageLang(language: Language): string {
+  return pseudo === 'cjk' ? 'ja' : PAGE_LANGS[language];
 }
 
 export { detectLanguage, isLanguage };
@@ -112,6 +128,7 @@ export function t(key: AnyTextKey, params: TextParams = {}): string {
     const which = plurals(INTL[current], 'cardinal').select(n);
     form = text[which] ?? text.other;
   }
+  if (pseudo !== null) form = pseudoText(form, pseudo);
   return form.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const value = params[name];
     if (value === undefined) return whole;

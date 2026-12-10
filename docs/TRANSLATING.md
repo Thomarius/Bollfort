@@ -78,9 +78,15 @@ from the English as it now is.
    `packages/config/src/localeFiles.ts`.
 3. Its member in every style's `texts.json` (`"fr": {}`), and in the private supporter styles'.
 4. Its column in `config/translation/glossary.json`, first: the terms decided before the texts.
+   For Chinese, Japanese or Korean, its font too, the first language of its script to come:
+   `npm install -w @bollfort/client @fontsource-variable/noto-sans-jp` (`-sc`, `-tc`, `-kr`),
+   imported in `packages/client/src/main.ts`, then `npm run licences`. Each adds 4–6 MB to the
+   build (measured 2026-12-10: JP 5.5, SC 4.5, TC 4.3, KR 3.7), split by characters so a page
+   fetches only what its text uses; `style.css` already chooses it by the page's `lang`.
 5. The texts, translated and recorded (`--mark`); `npm run check` passes.
-6. Looked at in the game with `&lang=<code>`, every screen, at 1024×768 and 1280×800 (PLAN §11
-   item 19, L6).
+6. Looked at in the game with `&lang=<code>`, every screen, at 1024×768 and 1280×800:
+   `GAME_LANG=<code> SIZE=1280,800 tools/screenshots.sh` for the fixed scenes, then by hand.
+   `&pseudo=long` and `&pseudo=cjk` show the same before a translation exists.
 7. `draft` taken out: the language is offered in the chooser, by the browser's and Steam's
    language, and in the Steamworks files (`tools/steamworks`).
 

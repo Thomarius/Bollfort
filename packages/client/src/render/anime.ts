@@ -86,6 +86,7 @@ import { outline, trace, wallGeometry } from './walls.js';
 import { BASE_DRONES } from './droneLooks.js';
 import { BASE_FLEETS } from './fleets/index.js';
 import { gunSpan } from './fortified.js';
+import { withScriptFont } from '../scriptFont.js';
 
 const WHITE = 0xffffff;
 const DEAD = 0x9c9aa6;
@@ -1159,7 +1160,7 @@ export class AnimeTheme extends ShapeTheme implements Theme {
       const word = new Text({
         text: '',
         style: {
-          fontFamily: '"Arial Black", Impact, "Helvetica Neue", sans-serif',
+          fontFamily: withScriptFont('"Arial Black", Impact, "Helvetica Neue", sans-serif'),
           fontSize: 48,
           fontWeight: '900',
           fontStyle: 'italic',

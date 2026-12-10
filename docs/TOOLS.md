@@ -42,7 +42,7 @@ npx tsx tools/headless/src/shotStats.ts --bots 1,5,10 --matches 4 --players 4  #
 npx tsx tools/headless/src/towerSoak.ts --out soaks/x --pairs architect3:none --levels 3,5,8  # tower balance, resumable
 npx tsx tools/headless/src/buildStats.ts recordings/ --alias You=Thomas  # castles, ground, guns firing, pieces, by round
 npx tsx tools/headless/src/botReplay.ts recordings/<id>.jsonl --watch 2 --rounds 4-7  # a local match again, live bots
-tools/screenshots.sh /tmp/shots [scene...]   # client in fixed states, against the dev server
+tools/screenshots.sh /tmp/shots [scene...]   # client in fixed states, against the dev server; GAME_LANG=de, PSEUDO=long|cjk, SIZE=1280,800 for every scene
 tools/climax.sh /tmp/climax [style...]   # every style's climax held on a campaign map, and a sheet; SUPPORTER=1, MODE=versus
 npm start     -w @bollfort/storeart -- /tmp/art [asset...]   # Steam's store art candidates and a contact sheet; `final` the chosen set
 npm run shots -w @bollfort/storeart -- /tmp/shots [shot...]   # Steam's screenshot candidates, a player's view, and a contact sheet
@@ -74,7 +74,7 @@ leave your seat undriven on the way, so you are soon knocked out), `&speed=10`,
 `&teams=2` for teams of two in seat order, `&storeArt=scene` the board alone with the title over it (`&title=`, `&titleWidth=`, `&shade=1|band`, `&split=0.5` a change of look held still; `?storeArt=logo` the title alone, transparent), `&autopilot=1` a bot plays the person's seat, shown as a person plays it (the ghost, the reticle), `&clean=1` without the corner's buttons, `&labels=0` no words on the screen but a phase banner's (`&timer=0` without the big countdown too), `&reticle=0` no aiming cursor nor towers' emblems, `&shake=0.5` the screen's shake at a strength (`0` none), `&cameraZoom=1.9&cameraOn=you|duel` the camera held close in play, `?icons=sheet` every style's cannon icon side by side, `?icons=mutators` the mutators' marks, `?icons=app&kind=castle|ring|letter|keep|bare` the app's icon candidates
 (`?icons=boards` each style's board, for checking a refactor pixel for pixel), `?gaps=preview`
 the corner gaps' ping in every style, `?shots=preview` every style's cannon and Bertha shots in flight, `?drones=preview` every style's Drone Tower drones, enlarged and on its board, parked and in orbit, `?fleet=preview` every style's campaign ships and grunts, enlarged and on its board, `&lang=de` (or `hes`) for a
-language (not saved), `?askName=1` the first visit's name window again, `?supporter=1` the supporter styles where the private package is checked out
+language (not saved), `&pseudo=long` every text accented and a third longer, `&pseudo=cjk` as Chinese characters without spaces, the page declared Japanese (`pseudo.ts`: what translations will do to a screen before they exist, and English that never went through `t` stands out unaccented), `?askName=1` the first visit's name window again, `?supporter=1` the supporter styles where the private package is checked out
 (not saved). `?tournament=new` and `?tournament=resume` open the tournament screens,
 `?tournament=demo&seed=N` a tournament of teams of two between matches (saved as `t-demo`), and
 `&snapshot=game_over` plays a tournament's match out at once, its result counted. `?host=8` opens

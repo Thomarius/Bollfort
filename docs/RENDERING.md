@@ -6,6 +6,12 @@ described in [`CLIENT.md`](./CLIENT.md).
 
 ## Hard-won gotchas of the client
 
+- **Every font stack names `var(--script-font)` before its generic family** (PLAN §11 item 19,
+  L6): Chinese, Japanese and Korean have no letters in a look's typeface, and a system may have
+  no font for them at all (SteamOS), so a stack without it draws boxes. `scriptFont.test.ts`
+  fails on a stylesheet's stack without it; a Pixi text names its fonts in code, through
+  `withScriptFont`. Look at a screen with `&pseudo=cjk`, and `&pseudo=long` for room.
+
 - **Headless Chrome cannot verify anything time-dependent in the client** by virtual time: a
   watched match is still on round 0 after 120s of it at 10x speed. Pull the logic into a pure
   function and test that, as `banners.ts`, `lobby.ts` and `scores.ts` do. It can still be

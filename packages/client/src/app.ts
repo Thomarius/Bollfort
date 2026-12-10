@@ -2,7 +2,11 @@ import { defaultConfigBundle, validateConfigBundle } from '@bollfort/config';
 import { audioManifest } from './styles/data.js';
 
 import { Audio } from './audio.js';
-import { onLanguageChange, setLanguage, startingLanguage, t } from './i18n.js';
+import { onLanguageChange, setLanguage, setPseudo, startingLanguage, t } from './i18n.js';
+import { isPseudoMode } from './pseudo.js';
+import { preloadScriptFont } from './scriptFont.js';
+import { allTexts } from './styles/data.js';
+import type { AnyTextKey } from './styles/definition.js';
 import { windowHost } from './host.js';
 import { escape } from './html.js';
 import { builtVersion, versionLabel } from './version.js';
@@ -34,6 +38,18 @@ if (!app) throw new Error('missing #app');
 // The language before anything is written: `&lang=` for screenshots, else the saved
 // choice, else the browser's own if the game speaks it (PLAN 11.20).
 setLanguage(startingLanguage(new URLSearchParams(globalThis.location.search).get('lang')));
+// Every text as a stand-in for a language not yet translated (`pseudo.ts`, docs/TOOLS.md).
+const pseudoMode = new URLSearchParams(globalThis.location.search).get('pseudo');
+if (isPseudoMode(pseudoMode)) setPseudo(pseudoMode);
+// The board's canvas never fetches a font's files itself: a script's, fetched for every text.
+const preloadTexts = (): void =>
+  preloadScriptFont(
+    Object.keys(allTexts.en)
+      .map((key) => t(key as AnyTextKey))
+      .join(''),
+  );
+preloadTexts();
+onLanguageChange(preloadTexts);
 
 installBackdrop(defaultConfigBundle.art);
 

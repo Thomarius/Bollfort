@@ -2,6 +2,8 @@
 // Inter for text, Rubik for headings, both under the SIL Open Font License (PLAN §11 item 4, MS1).
 import '@fontsource-variable/inter';
 import '@fontsource-variable/rubik';
+// A script the two lack comes with its first language (`--script-font` in style.css): Noto
+// Sans of Fontsource, as `@fontsource-variable/noto-sans-jp` (docs/TRANSLATING.md).
 import {
   defaultConfigBundle,
   defaultTeams,

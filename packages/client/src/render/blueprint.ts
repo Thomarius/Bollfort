@@ -63,6 +63,7 @@ import { TerrainStrips, whole, type TerrainPass, type TerrainPlan } from './terr
 import { BASE_DRONES } from './droneLooks.js';
 import { BASE_FLEETS } from './fleets/index.js';
 import { gunSpan } from './fortified.js';
+import { withScriptFont } from '../scriptFont.js';
 
 /** A mark where a shot landed: rings for a moment, and on a wall a demolition cross. */
 interface Mark {
@@ -577,7 +578,7 @@ export class BlueprintTheme implements Theme {
       const tag = new Text({
         text: '',
         style: {
-          fontFamily: 'Consolas, "Lucida Console", "Courier New", monospace',
+          fontFamily: withScriptFont('Consolas, "Lucida Console", "Courier New", monospace'),
           fontSize: 24,
           fill: hex(this.art.palette.uiInk),
           letterSpacing: 1,
