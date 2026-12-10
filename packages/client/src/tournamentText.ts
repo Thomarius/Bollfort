@@ -8,7 +8,7 @@ import {
 } from '@bollfort/config';
 
 import { MARKS, playersIcon, UPGRADE_ICONS } from './campaignIcons.js';
-import { language, t } from './i18n.js';
+import { intlLocale, t } from './i18n.js';
 import { ICONS } from './icons.js';
 import { mutatorSummaryChip } from './mutators.js';
 import { chip, rankPips } from './menuParts.js';
@@ -82,8 +82,7 @@ export function settingsLine(settings: TournamentSettings): string {
 export function playedOn(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const locale = language() === 'en' ? 'en-GB' : 'de-DE';
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'short',
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
@@ -93,14 +92,13 @@ export function playedOn(iso: string, now: Date = new Date()): string {
 export function playedWhen(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const locale = language() === 'en' ? 'en-GB' : 'de-DE';
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date);
+  const time = new Intl.DateTimeFormat(intlLocale(), { timeStyle: 'short' }).format(date);
   const day = (d: Date): number => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const daysAgo = Math.round((day(now) - day(date)) / 86_400_000);
   if (daysAgo === 0) return t('tournament.today', { time });
   if (daysAgo === 1) return t('tournament.yesterday', { time });
   const sameYear = date.getFullYear() === now.getFullYear();
-  const when = new Intl.DateTimeFormat(locale, {
+  const when = new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),

@@ -5,6 +5,7 @@ import '@fontsource-variable/rubik';
 import {
   defaultConfigBundle,
   defaultTeams,
+  languageOfSteam,
   MAX_LEVEL,
   MIN_LEVEL,
   offeredVariants,
@@ -12,7 +13,6 @@ import {
 import { PHASES, type Phase } from '@bollfort/sim';
 
 import { languageSaved, saveLanguage, setLanguage, t } from './i18n.js';
-import { languageOfSteam } from './steam/steamLanguage.js';
 import { app, audio, showError, params } from './app.js';
 import { nextMenuStyle, wearMenuLook } from './menuLook.js';
 import { watchWindows } from './windowEntry.js';

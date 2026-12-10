@@ -1,5 +1,3 @@
-import type { Language } from './languages.js';
-
 /**
  * Steam's rich presence (STEAM.md §7.2, §7.3 S3.4): what a friend's list says of a player, a
  * token set in `steam_display` and localised by a file uploaded in Steamworks (Community → Rich
@@ -18,12 +16,3 @@ export const PRESENCE_TOKENS = {
   '#TournamentOpening': 'steam.presence.tournamentOpening',
 } as const;
 export type PresenceToken = keyof typeof PRESENCE_TOKENS;
-
-/**
- * Steam's names of the languages the store lists (STEAM.md §1): English and German. Hessian is
- * an in-game joke, never Steam's.
- */
-export const STEAM_LANGUAGES: Partial<Record<Language, string>> = {
-  en: 'english',
-  de: 'german',
-};

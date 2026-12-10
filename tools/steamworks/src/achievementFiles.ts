@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   ACHIEVEMENT_IDS,
   ACHIEVEMENT_STATS,
+  INTL_LOCALES,
   STEAM_LANGUAGES,
   achievementProgress,
   defaultAchievements,
@@ -49,7 +50,7 @@ export function achievementText(
     if (typeof value !== 'string') throw new Error(`${language}: ${key} is not a sentence`);
     return value;
   };
-  const numbers = new Intl.NumberFormat(language === 'en' ? 'en' : 'de');
+  const numbers = new Intl.NumberFormat(INTL_LOCALES[language]);
   const values = defaultAchievements[id] as Record<string, number>;
   const desc = text(`achievement.${id}.desc`).replace(/\{(\w+)\}/g, (_, key: string) => {
     const value = values[key];

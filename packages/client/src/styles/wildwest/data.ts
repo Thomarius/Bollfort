@@ -1,6 +1,6 @@
 import {
   AudioCreditSchema,
-  LocaleSchema,
+  LocalesSchema,
   StyleMusicEntrySchema,
   StylePaletteSchema,
 } from '@bollfort/config';
@@ -57,9 +57,7 @@ const WildWestFileSchema = z.strictObject({
  * start rather than when the look is first drawn.
  */
 const file = WildWestFileSchema.parse(styleJson);
-const texts: StyleTexts = z
-  .strictObject({ en: LocaleSchema, de: LocaleSchema, hes: LocaleSchema })
-  .parse(textsJson);
+const texts: StyleTexts = LocalesSchema.parse(textsJson);
 
 /** The Wild West's tunables, which its theme and its sea life read. */
 export const WILDWEST: WildWestStyleConfig = file.config;

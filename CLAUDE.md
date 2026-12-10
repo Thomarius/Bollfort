@@ -190,12 +190,17 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   answer to the Steamworks registration** (2026-11-11) for S4 and AC5; until then App ID 480
   (`BOLLFORT_STEAM=1` builds the Steam app; the Steam bench plays against the VM
   `bollfort-guest`). Under Steam on Linux the app must start without Chromium's sandbox.
+- **Many languages** (PLAN §11 item 19, 2026-12-10): languages added in descending popularity,
+  French again among them, Chinese, Japanese and Korean too but never Arabic or Hebrew;
+  translated by AI, the community's corrections taken in. A language is its file in
+  `config/locale/`, its row in `LANGUAGE_TABLE` (`config/src/languages.ts`) and its line in
+  `localeFiles.ts` — never an `=== 'en'` test elsewhere.
 - **The supporter styles** (STEAM.md §6.1): kept out of public builds in the private repository
   `Thomarius/bollfort-supporter`, checked out as `supporter/` (git-ignored, not a workspace),
   shown only with `?supporter=1`; its designs live in `supporter/docs/`, never in this
   repository.
 
-**Closed for good**: the bot learning work (ARCHIVE 13zg), French. **Declined for budget** (PLAN
+**Closed for good**: the bot learning work (ARCHIVE 13zg). **Declined for budget** (PLAN
 §12): macOS builds and a hosted public server — a fan project with no budget: propose nothing
 that costs money to run. Signing the Windows app was explained and is not pursued.
 

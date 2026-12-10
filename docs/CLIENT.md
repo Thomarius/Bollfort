@@ -1118,10 +1118,17 @@ edges, embers drifting up them (`finalEmberCount`) — in every style, beside Me
 so no colour moves. The summary's filmstrip, the board at every resolution, was removed
 after the test sessions: it did not look good and added nothing.
 
-**Languages** (ARCHIVE 12g): English and German. Every text a player reads is in
-`config/locale/<language>.json` — flat keys, whole sentences with named placeholders, plurals
-as their forms — read through `packages/config` and shown by `i18n.ts` (`t`, `ordinal`,
-`formatNumber`, `listOf`, by the language's own `Intl` rules). Every language must have
+**Languages** (ARCHIVE 12g; more to come, PLAN §11 item 19): English, German and Hessian. Every
+text a player reads is in `config/locale/<language>.json` — flat keys, whole sentences with
+named placeholders, plurals as their forms — read in one place (`localeFiles.ts`, which the
+desktop window and its quit dialog import too) and shown by `i18n.ts` (`t`, `ordinal`,
+`formatNumber`, `listOf`, by the language's own `Intl` rules). What the game knows of a
+language beyond its texts is its row in `LANGUAGE_TABLE` (`packages/config/src/languages.ts`):
+its own name for the chooser, its `Intl` tag (dates too), the page's `lang`, and Steam's word
+for it, which picks the language on the first start under Steam and names the Steamworks
+files. A style's own texts are checked for every language of the table (`LocalesSchema`). A
+language is added by its file, its row and the line reading it; a test fails on a file without
+a row. Every language must have
 exactly English's keys and placeholders, or `locale.test.ts` fails; a text a language lacks
 shows in English. **A text is a key until it is shown**: tables held at module level keep
 keys, so a change of language reaches them. The language is chosen in the menu's Options and the pause

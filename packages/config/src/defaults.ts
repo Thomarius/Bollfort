@@ -9,9 +9,6 @@ import campaignJson from '../../../config/campaign.default.json' with { type: 'j
 import mutatorsJson from '../../../config/mutators.default.json' with { type: 'json' };
 import royaleJson from '../../../config/royale.default.json' with { type: 'json' };
 import achievementsJson from '../../../config/achievements.json' with { type: 'json' };
-import enJson from '../../../config/locale/en.json' with { type: 'json' };
-import deJson from '../../../config/locale/de.json' with { type: 'json' };
-import hesJson from '../../../config/locale/hes.json' with { type: 'json' };
 
 import { RulesetSchema, type Ruleset } from './ruleset.js';
 import { TerrainConfigSchema, type TerrainConfig } from './terrain.js';
@@ -23,7 +20,8 @@ import { TournamentConfigSchema, type TournamentConfig } from './tournament.js';
 import { CampaignConfigSchema, type CampaignConfig } from './campaign.js';
 import { MutatorsConfigSchema, type MutatorsConfig } from './mutators.js';
 import { RoyaleConfigSchema, type RoyaleConfig } from './royale.js';
-import { LocaleSchema, type Language, type Locale } from './locale.js';
+import { LANGUAGES, LocaleSchema, type Language, type Locale } from './locale.js';
+import { LOCALE_FILES } from './localeFiles.js';
 import { AchievementsConfigSchema, type AchievementsConfig } from './achievements.js';
 
 /**
@@ -59,16 +57,13 @@ export const defaultConfigBundle = {
   royale: defaultRoyale,
 } as const;
 
-/** Every text the game shows, keyed as in English, the reference. */
-export type TextKey = keyof typeof enJson;
+export type { TextKey } from './localeFiles.js';
 
 /**
  * The texts of every language, English first. Parsed, not checked against English here: a
  * gap shows the English text at runtime, and the locale test fails on it
  * (`localeProblems`), as the credits' test does on a sound without a credit.
  */
-export const locales: Record<Language, Locale> = {
-  en: LocaleSchema.parse(enJson),
-  de: LocaleSchema.parse(deJson),
-  hes: LocaleSchema.parse(hesJson),
-};
+export const locales: Record<Language, Locale> = Object.fromEntries(
+  LANGUAGES.map((language) => [language, LocaleSchema.parse(LOCALE_FILES[language])]),
+) as Record<Language, Locale>;

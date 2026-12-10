@@ -635,6 +635,45 @@ still in, still ends the game (accepted, §11.2). For later, with budget: a dedi
 running the battle royales — its bots make the processor the cost; whether the Steam build can
 reach such a server is unverified.
 
+**Item 19 — Many languages, for the Steam release** (the users' decision, 2026-12-10). Languages
+are added in descending popularity among Steam's players, French among them again (it was
+dropped only for want of a reader); Chinese, Japanese and Korean are to be supported, Arabic and
+Hebrew are not (a mirrored interface is too many changes). Translations are the AI's, as good as
+it can make them, and the community is asked for corrections, taken in as they come. Hessian
+stays in the list as any other language. The steps, in order:
+
+- **L1 — one language table — done**: `LANGUAGE_TABLE` (`languages.ts`) holds each language's
+  own name, `Intl` tag, page `lang` and Steam word; `INTL`, `PAGE_LANGS`, `STEAM_LANGUAGES` and
+  `languageOfSteam` read it, and the tournaments' dates and the achievements' numbers no longer
+  take every language but English for German.
+- **L2 — one place reading the texts — done**: `localeFiles.ts`, used by the configuration, the
+  desktop window and its quit dialog; a style's own texts by `LocalesSchema` (the supporter
+  styles still list `{en, de, hes}` themselves and should switch). A test fails on a file in
+  `config/locale/` without a row. A language is now its file, its row and one import line.
+- **L3 — the texts out of the workers**: the bot and room workers bundle every locale through
+  `@bollfort/config`'s index (about 85 kB a language each); `locales` to a subpath only the page
+  and the tools import. Languages other than English perhaps loaded when chosen, for the web page.
+- **L4 — the chooser**: a row of buttons (`data-ui="seg"`) does not take 10+ languages. A
+  `data-ui="pick"` kind in `choices.ts`: one button showing the language in use, opening a grid of
+  every language, each in its own name, mouse and controller alike; the hidden `<select>` stays.
+- **L5 — the translators' tools**: `en.notes.json`, where a key is shown, its room and what its
+  placeholders are; `npm run texts` showing English and one chosen language, filtering missing
+  texts and those whose English changed since; a draft flag in the table, a draft language shown
+  only with `&lang=` and its completeness reported rather than failing the test, so a
+  translation can land in parts; how the community sends corrections (an issue template, or
+  a free platform for open-source projects).
+- **L6 — every language looked at**: `german.test.ts` run for every language in the table; a
+  `&lang=` screenshot pass at 1024 px and the Deck's 1280×800, as German's layout pass (ARCHIVE
+  12g step 4). For Chinese, Japanese and Korean: a font (none is shipped; the HUD's system fonts
+  are mostly absent on SteamOS), line breaking without spaces, and the Pixi texts' fonts.
+- **L7 — the languages themselves**, one at a time in Steam's order of popularity (French,
+  Spanish, Brazilian Portuguese, Russian, Polish, Chinese, Japanese, Korean, … — the order to be
+  confirmed against Steam's survey when started), each with its Steamworks files and the store
+  page's languages.
+- **L8 — the supporter styles brought along, at the end** (the user's, 2026-12-10): everything
+  of L1–L7 that the private `supporter/` repository needs — `LocalesSchema` for Carnivora's and
+  Chess's texts, their texts in every new language — committed there with the user's approval.
+
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the
 UI polish, all in ARCHIVE 11h; 11.11 the second visual pass and 11.12 the first

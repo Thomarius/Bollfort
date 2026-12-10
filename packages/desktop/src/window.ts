@@ -1,8 +1,5 @@
 import { PAGE_LANGS, detectLanguage, type Language } from '@bollfort/config/languages';
-
-import de from '../../../config/locale/de.json' with { type: 'json' };
-import en from '../../../config/locale/en.json' with { type: 'json' };
-import hes from '../../../config/locale/hes.json' with { type: 'json' };
+import { LOCALE_FILES, type TextKey } from '@bollfort/config/localeFiles';
 
 import type { ControlState } from './control.js';
 import type { FirewallStatus } from './firewall.js';
@@ -28,8 +25,9 @@ const language = detectLanguage(navigator.languages);
  * The locale files themselves rather than the configuration's parsed copy, which would bring
  * every config file and its schemas into this page — 2.5 kB of script became 870 kB.
  */
-type Key = keyof typeof en;
-const TEXTS: Record<Language, Partial<Record<Key, unknown>>> = { en, de, hes };
+type Key = TextKey;
+const TEXTS = LOCALE_FILES as Record<Language, Partial<Record<Key, unknown>>>;
+const en = LOCALE_FILES.en;
 
 /** A text in that language — English where it lacks one — its `{placeholders}` filled. */
 function say(key: Key, params: Record<string, string | number> = {}): string {

@@ -1,26 +1,72 @@
 /*
  * The languages the game speaks, apart from their texts and their schema so the desktop
- * window can choose one without bundling the whole configuration (PLAN 11.20).
+ * window can choose one without bundling the whole configuration (PLAN 11.20, §11 item 19).
  */
 
-/**
- * The languages the game speaks, by code, each named in itself for the chooser. Hessian, the
- * south Hessian of Badesalz, is the user's joke (2026-11-01): it has no code of its own, so
- * `hes` here, never sent anywhere, and no browser asks for it — it is only ever chosen.
- */
-export const LANGUAGES = ['en', 'de', 'hes'] as const;
-export type Language = (typeof LANGUAGES)[number];
-export const LANGUAGE_NAMES: Record<Language, string> = {
-  en: 'English',
-  de: 'Deutsch',
-  hes: 'Hessisch',
-};
+/** What the game must know of a language beyond its texts. */
+export interface LanguageInfo {
+  /** Its name in itself, as the chooser lists it. */
+  readonly name: string;
+  /**
+   * The tag `Intl` is given for its numbers, plurals, ordinals, lists and dates. British English,
+   * as the game is written, so a list of three has no comma before "and".
+   */
+  readonly intl: string;
+  /**
+   * What the page declares in `lang`: CSS uppercase follows it (German's ß as SS), and a screen
+   * reader reads in its voice.
+   */
+  readonly page: string;
+  /**
+   * Steam's word for it (`getCurrentGameLanguage`, the API language codes), or null for one
+   * Steam does not list. Steam's language picks the game's on the first start, and the
+   * Steamworks files (rich presence, achievements) are written for each language that has one.
+   */
+  readonly steam: string | null;
+}
 
 /**
- * The language a page declares in `lang`: Hessian is German to the browser, so CSS uppercase
- * writes ß as SS and a screen reader reads in a German voice.
+ * The languages the game speaks, by code — lower case, a region's after a hyphen where the
+ * language has two (`zh-tw`) — in the chooser's order. Adding one is its row here
+ * and its file in `config/locale/`, beside the line in `localeFiles.ts` that reads it — the
+ * typecheck and `locale.test.ts` fail on whichever is forgotten.
+ *
+ * Hessian, the south Hessian of Badesalz, is the user's joke (2026-11-01): it has no code of
+ * its own, so `hes` here, never sent anywhere, and no browser asks for it — it is only ever
+ * chosen. To the browser and `Intl` it is German; Steam does not know it.
  */
-export const PAGE_LANGS: Record<Language, string> = { en: 'en', de: 'de', hes: 'de' };
+export const LANGUAGE_TABLE = {
+  en: { name: 'English', intl: 'en-GB', page: 'en', steam: 'english' },
+  de: { name: 'Deutsch', intl: 'de-DE', page: 'de', steam: 'german' },
+  hes: { name: 'Hessisch', intl: 'de-DE', page: 'de', steam: null },
+} as const satisfies Record<string, LanguageInfo>;
+
+export type Language = keyof typeof LANGUAGE_TABLE;
+export const LANGUAGES = Object.keys(LANGUAGE_TABLE) as readonly Language[];
+
+/** Each language named in itself, for the chooser. */
+export const LANGUAGE_NAMES: Record<Language, string> = mapLanguages((info) => info.name);
+
+/** The language each page declares in `lang`. */
+export const PAGE_LANGS: Record<Language, string> = mapLanguages((info) => info.page);
+
+/** The `Intl` tag of each language. */
+export const INTL_LOCALES: Record<Language, string> = mapLanguages((info) => info.intl);
+
+/** Steam's names of the languages it lists, by the game's code; Hessian is never Steam's. */
+export const STEAM_LANGUAGES: Partial<Record<Language, string>> = Object.fromEntries(
+  LANGUAGES.flatMap((code) => {
+    const steam: string | null = LANGUAGE_TABLE[code].steam;
+    return steam === null ? [] : [[code, steam]];
+  }),
+);
+
+function mapLanguages<T>(of: (info: LanguageInfo) => T): Record<Language, T> {
+  return Object.fromEntries(LANGUAGES.map((code) => [code, of(LANGUAGE_TABLE[code])])) as Record<
+    Language,
+    T
+  >;
+}
 
 /** Whether `code` names a language the game speaks. */
 export function isLanguage(code: string | null | undefined): code is Language {
@@ -29,12 +75,27 @@ export function isLanguage(code: string | null | undefined): code is Language {
 
 /**
  * The first language of the browser's own the game speaks — "de-AT" is German — or English.
- * What a first visit starts in, before anybody has chosen.
+ * What a first visit starts in, before anybody has chosen. A tag is tried whole before its
+ * language alone, so a region's own variant, when the game has one (`zh-TW`), wins over the
+ * language's.
  */
 export function detectLanguage(preferences: readonly string[]): Language {
   for (const preference of preferences) {
-    const code = preference.toLowerCase().split('-')[0];
+    const tag = preference.toLowerCase();
+    if (isLanguage(tag)) return tag;
+    const code = tag.split('-')[0];
     if (isLanguage(code)) return code;
   }
   return 'en';
+}
+
+/**
+ * The game's language for Steam's word for one (STEAM.md §7.2, S3.4), on the first start only:
+ * any Steam lists that the game speaks, else English. After the first start the player's own
+ * choice holds, as the menu's Options saves it.
+ */
+export function languageOfSteam(word: string | null): Language {
+  // `STEAM_LANGUAGES`, not the table: Hessian's word is null, as is Steam's when it says none.
+  const found = LANGUAGES.find((code) => STEAM_LANGUAGES[code] === word);
+  return found ?? 'en';
 }

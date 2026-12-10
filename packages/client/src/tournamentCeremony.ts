@@ -9,7 +9,7 @@ import {
 } from '@bollfort/tournament';
 
 import { escape } from './html.js';
-import { formatNumber, language, ordinal, t } from './i18n.js';
+import { formatNumber, intlLocale, ordinal, t } from './i18n.js';
 import { settingsLine, stageName } from './tournamentText.js';
 import { bracketButton, roadStrip, teamLabel } from './tournamentView.js';
 
@@ -94,7 +94,7 @@ function trophySvg(save: Save): string {
   const date = new Date(save.playedAt);
   const day = Number.isNaN(date.getTime())
     ? ''
-    : new Intl.DateTimeFormat(language() === 'en' ? 'en-GB' : 'de-DE', {
+    : new Intl.DateTimeFormat(intlLocale(), {
         dateStyle: 'long',
       }).format(date);
   return (

@@ -1,4 +1,5 @@
 import {
+  INTL_LOCALES,
   LANGUAGES,
   LANGUAGE_NAMES,
   PAGE_LANGS,
@@ -22,11 +23,8 @@ import type { AnyTextKey } from './styles/definition.js';
 
 let current: Language = 'en';
 
-/**
- * The tag `Intl` is given for each language: British English, as the game is written, so a
- * list of three has no comma before "and"; Hessian counts, lists and writes numbers as German.
- */
-const INTL: Record<Language, string> = { en: 'en-GB', de: 'de-DE', hes: 'de-DE' };
+/** The tag `Intl` is given for each language (`LANGUAGE_TABLE`): Hessian's is German's. */
+const INTL = INTL_LOCALES;
 const listeners = new Set<(language: Language) => void>();
 
 export function language(): Language {
@@ -143,6 +141,11 @@ export function ordinal(n: number): string {
       ? text
       : (text[plurals(INTL[current], 'ordinal').select(n)] ?? text.other);
   return form.replace('{n}', String(n));
+}
+
+/** The `Intl` tag of the language in use, for a date written as the language writes it. */
+export function intlLocale(): string {
+  return INTL[current];
 }
 
 /** A number as the language writes it: `18.6` in English, `18,6` in German. */

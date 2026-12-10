@@ -1,11 +1,9 @@
 import { dialog, type BrowserWindow } from 'electron';
-import de from '../../../config/locale/de.json' with { type: 'json' };
-import en from '../../../config/locale/en.json' with { type: 'json' };
-import hes from '../../../config/locale/hes.json' with { type: 'json' };
+import { LOCALE_FILES } from '@bollfort/config/localeFiles';
 
 import { QUIT_CHOICES, QUIT_CHOICE_KEYS, quitChoiceOf, type QuitChoice } from './quitChoice.js';
 
-const TEXTS: Record<string, Record<string, unknown>> = { en, de, hes };
+const TEXTS = LOCALE_FILES as Record<string, Record<string, unknown>>;
 
 /**
  * A battle royale outlives its host leaving it, but not the host's app, whose server runs it (the
