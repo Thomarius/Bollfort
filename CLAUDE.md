@@ -190,8 +190,8 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   answer to the Steamworks registration** (2026-11-11) for S4 and AC5; until then App ID 480
   (`BOLLFORT_STEAM=1` builds the Steam app; the Steam bench plays against the VM
   `bollfort-guest`). Under Steam on Linux the app must start without Chromium's sandbox.
-- **Many languages** (PLAN §11 item 19, 2026-12-10): languages added in descending popularity,
-  French again among them, Chinese, Japanese and Korean too but never Arabic or Hebrew;
+- **Many languages** (PLAN §11 item 19, 2026-12-10): French first, then the rest in Steam's
+  order of popularity (PLAN L7), Chinese, Japanese and Korean too but never Arabic or Hebrew;
   translated by AI, the community's corrections taken in. A language is its file in
   `config/locale/`, its row in `LANGUAGE_TABLE` (`config/src/languages.ts`) and its line in
   `localeFiles.ts` — never an `=== 'en'` test elsewhere. How to translate, add a language and

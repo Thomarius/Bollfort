@@ -683,18 +683,31 @@ stays in the list as any other language. The steps, in order:
   Sans JP, 28 of its files fetched; in German none. Seen with `&pseudo=long` at 1280×800, to
   check against each real language: the menu's Resume row and the tournament's Knockout choice
   run past their panel's edge (the menu's columns are as wide as their words, the user's
-  design); every other text went through `t`. Still to do with the supporter styles (L8):
-  their stylesheets' stacks.
-- **L7 — the languages themselves**, one at a time in Steam's order of popularity (French,
-  Spanish, Brazilian Portuguese, Russian, Polish, Chinese, Japanese, Korean, … — the order to be
-  confirmed against Steam's survey when started), each with its Steamworks files and the store
-  page's languages.
-- **L8 — the supporter styles brought along, at the end** (the user's, 2026-12-10): everything
-  of L1–L7 that the private `supporter/` repository needs — `LocalesSchema` for Carnivora's and
-  Chess's texts, their texts in every new language, their translation records
-  (`supporter/translation/`, `--mark … --supporter`), `var(--script-font)` in their stylesheets'
-  font stacks and `withScriptFont` in their Pixi texts — committed there with the user's
-  approval.
+  design); every other text went through `t`.
+- **L7 — the languages themselves**, one at a time, each committed as a draft and taken out of
+  draft once the user has looked at it. **French first** (the user's, 2026-12-10): an easier
+  language in our own script, to prove the whole path. Then in Steam's order of popularity, by
+  [the ranking of November 2026](https://games.logrusit.com/en/news/the-most-popular-languages-on-steam/)
+  (English 39.5%, German 2.9% done; Arabic never): Simplified Chinese 21.9%, Russian 10.2%,
+  Spanish of Spain 4.7%, Brazilian Portuguese 4.3%, Japanese 2.3%, Polish 1.8%, Korean 1.3%,
+  Turkish 1.3%, Traditional Chinese 1.3%, Latin American Spanish 0.9%, Thai 0.9%, Ukrainian
+  0.8%, Italian 0.7%, Czech 0.6%, Hungarian 0.4%, European Portuguese 0.4%, then Swedish, Dutch,
+  Danish, Vietnamese, Indonesian, Finnish, Romanian, Norwegian, Greek and Bulgarian, below 0.3%
+  each. Where to stop is to be decided as we go. Two need more than a text file: **Thai** has
+  its own script, written without spaces, so it wants a Noto Sans Thai script font as the CJK
+  languages do, and the line breaking checked; **Vietnamese** stacks diacritics that several of
+  the styles' typefaces may lack, so it is to be screenshot in every style. Steam has separate
+  words for both Spanishes and both Portugueses (`spanish`/`latam`, `brazilian`/`portuguese`),
+  and each is a language of its own here. Each with its Steamworks files and the store
+  page's languages, and the supporter styles' texts in it too (translated and marked with
+  `--supporter`, committed in `supporter/`).
+- **L8 — the supporter styles brought along** (the user's, 2026-12-10; done the same day, ahead
+  of L7, so only the languages are left): all ten styles' texts parsed by `LocalesSchema`, so a
+  new language needs no code there; their stylesheets' 31 font stacks name the script font, held
+  to it by `supporter.test.ts` with the public test's check (`scriptFontProblems`, which skips
+  an `@font-face`); the scribe's margin notes take `withScriptFont` (_vacat_ is Latin in every
+  language); and their 70 texts' records in `supporter/translation/sources/`, German and
+  Hessian marked as made from today's English, reviewed there just before.
 
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the
