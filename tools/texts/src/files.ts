@@ -11,11 +11,21 @@ import { join } from 'node:path';
 import {
   LANGUAGES,
   LocaleSchema,
+  PLURAL_FORMS,
+  isDraft,
   localeProblems,
   type Language,
   type Locale,
   type LocaleText,
 } from '@bollfort/config';
+
+import {
+  readSources,
+  recordSources,
+  sourcesPath,
+  writeSources,
+  type Sources,
+} from './translation.js';
 
 /** A set of texts kept together: the shared locale, or one style's. */
 export interface Collection {
@@ -184,20 +194,42 @@ export function committedTexts(collections: Collection[], root: string): Map<str
   );
 }
 
-/** Applies one edit to a locale in place; a problem if the key or form is not there. */
-function applyEdit(locale: Locale, edit: Edit): string | undefined {
+/**
+ * Applies one edit to a locale in place; a problem if English has no such text, or the edit is
+ * not of its kind. A text the language lacks is added — a translation being made — and so is a
+ * plural form its rules need that the text lacks (Polish's `few`, where it came with `one` and
+ * `other`).
+ */
+function applyEdit(locale: Locale, english: Locale, edit: Edit): string | undefined {
   const where = `${edit.key} (${edit.language}${edit.form === undefined ? '' : `, ${edit.form}`})`;
-  const text = locale[edit.key];
-  if (text === undefined) return `no such text: ${where}`;
+  const reference = english[edit.key];
+  if (reference === undefined) return `no such text: ${where}`;
   if (edit.value.trim() === '') return `empty: ${where}`;
+  const text = locale[edit.key];
   if (edit.form === undefined) {
-    if (typeof text !== 'string') return `a plural needs its form: ${where}`;
+    if (typeof reference !== 'string') return `a plural needs its form: ${where}`;
     locale[edit.key] = edit.value;
     return undefined;
   }
-  if (typeof text === 'string' || !(edit.form in text)) return `no such form: ${where}`;
-  locale[edit.key] = { ...text, [edit.form]: edit.value } as LocaleText;
+  if (typeof reference === 'string') return `not a plural: ${where}`;
+  if (!(PLURAL_FORMS as readonly string[]).includes(edit.form)) return `no such form: ${where}`;
+  const forms = text === undefined || typeof text === 'string' ? {} : text;
+  locale[edit.key] = { ...forms, [edit.form]: edit.value } as LocaleText;
   return undefined;
+}
+
+/**
+ * A locale's keys put in English's order, in place, where a text was added: so a text added in
+ * the page lands where it would in English's file, and the diff is its own lines.
+ */
+function inEnglishOrder(locale: Locale, english: Locale): void {
+  const order = [
+    ...Object.keys(english).filter((key) => key in locale),
+    ...Object.keys(locale).filter((key) => !(key in english)),
+  ];
+  const entries = order.map((key) => [key, locale[key]!] as const);
+  for (const key of Object.keys(locale)) delete locale[key];
+  for (const [key, text] of entries) locale[key] = text;
 }
 
 /** What `npm run check` would say of a collection's texts: the locale test's rules. */
@@ -207,7 +239,8 @@ export function textProblems(collection: Collection, texts: Texts): string[] {
     const parsed = LocaleSchema.safeParse(texts[language]);
     if (!parsed.success) problems.push(`${language}: not a locale: ${parsed.error.message}`);
     if (language !== 'en') {
-      for (const problem of localeProblems(texts.en, texts[language])) {
+      const draft = isDraft(language);
+      for (const problem of localeProblems(texts.en, texts[language], { draft })) {
         problems.push(`${language}: ${problem}`);
       }
     }
@@ -216,6 +249,8 @@ export function textProblems(collection: Collection, texts: Texts): string[] {
     // The lawyer's disclaimer must name both, in every language (CLAUDE.md, locale.test.ts).
     for (const language of LANGUAGES) {
       const disclaimer = texts[language]['credits.disclaimer'];
+      // A draft without it shows English's.
+      if (disclaimer === undefined && isDraft(language)) continue;
       if (typeof disclaimer !== 'string' || !/Bollfort/.test(disclaimer)) {
         problems.push(`${language}: credits.disclaimer must name Bollfort`);
       }
@@ -225,6 +260,13 @@ export function textProblems(collection: Collection, texts: Texts): string[] {
     }
   }
   return problems;
+}
+
+/** A text looked at and found still right against the English now: recorded, not changed. */
+export interface Mark {
+  collection: string;
+  language: Language;
+  key: string;
 }
 
 export interface SaveResult {
@@ -239,19 +281,24 @@ export interface SaveResult {
 /**
  * Writes `edits` back, all or nothing: refused whole if any collection changed on disk since
  * `versions` were read, or if any edit or the texts it leaves would fail the locale test. Only
- * files with an edit are written, each through a temporary file and a rename.
+ * files with an edit are written, each through a temporary file and a rename. A text saved in a
+ * language other than English, and one marked still right (`marks`), is recorded as translated
+ * from the English it now stands beside (`translation.ts`).
  */
 export function save(
   root: string,
   collections: Collection[],
   versions: Record<string, string>,
   edits: Edit[],
+  marks: Mark[] = [],
 ): SaveResult {
   const byId = new Map(collections.map((collection) => [collection.id, collection]));
-  const touched = [...new Set(edits.map((edit) => edit.collection))];
+  const touched = [...new Set([...edits, ...marks].map((edit) => edit.collection))];
   const problems: string[] = [];
   const conflicts: string[] = [];
   const pending: { path: string; content: string }[] = [];
+  /** The records to write, by path, read once and updated by every collection that shares one. */
+  const records = new Map<string, Sources>();
 
   for (const id of touched) {
     const collection = byId.get(id);
@@ -267,15 +314,30 @@ export function save(
     const texts = Object.fromEntries(
       LANGUAGES.map((language) => [language, localeIn(collection, raws, language)]),
     ) as Texts;
-    for (const edit of edits.filter((e) => e.collection === id)) {
+    const ours = edits.filter((e) => e.collection === id);
+    const added = new Set<Language>();
+    for (const edit of ours) {
       if (!LANGUAGES.includes(edit.language)) {
         problems.push(`no such language: ${String(edit.language)}`);
         continue;
       }
-      const problem = applyEdit(texts[edit.language], edit);
+      if (texts[edit.language][edit.key] === undefined) added.add(edit.language);
+      const problem = applyEdit(texts[edit.language], texts.en, edit);
       if (problem !== undefined) problems.push(`${id}: ${problem}`);
     }
+    for (const language of added) inEnglishOrder(texts[language], texts.en);
     for (const problem of textProblems(collection, texts)) problems.push(`${id}: ${problem}`);
+    const recorded = [...ours, ...marks.filter((m) => m.collection === id)];
+    for (const language of LANGUAGES) {
+      if (language === 'en') continue;
+      const keys = recorded
+        .filter((e) => e.language === language && texts[language][e.key] !== undefined)
+        .map((e) => e.key);
+      if (keys.length === 0) continue;
+      const path = sourcesPath(collection.group, language);
+      if (!records.has(path)) records.set(path, readSources(root, path));
+      recordSources(records.get(path)!, texts.en, keys);
+    }
     for (const raw of raws) {
       const content = serialise(raw.json);
       if (content !== raw.content) pending.push({ path: raw.path, content });
@@ -289,5 +351,6 @@ export function save(
     writeFileSync(temporary, content, 'utf8');
     renameSync(temporary, full);
   }
+  for (const [path, sources] of records) writeSources(root, path, sources);
   return { written: pending.map((p) => p.path), problems: [], conflicts: [] };
 }

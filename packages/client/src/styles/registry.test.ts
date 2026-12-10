@@ -1,5 +1,6 @@
 import {
   LANGUAGES,
+  isDraft,
   defaultArtConfig,
   defaultAudioManifest,
   localeProblems,
@@ -118,7 +119,11 @@ describe('a style with parts of its own', () => {
       expect(Object.keys(allTexts[language])).toHaveLength(
         Object.keys(locales[language]).length + Object.keys(wildwest.texts!.en).length,
       );
-      expect(localeProblems(wildwest.texts!.en, wildwest.texts![language]), language).toEqual([]);
+      const draft = isDraft(language);
+      expect(
+        localeProblems(wildwest.texts!.en, wildwest.texts![language], { draft }),
+        language,
+      ).toEqual([]);
     }
     expect(allTexts.de['style.wildwest']).toBe('Wilder Westen');
   });

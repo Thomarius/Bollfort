@@ -23,13 +23,21 @@ export interface LanguageInfo {
    * Steamworks files (rich presence, achievements) are written for each language that has one.
    */
   readonly steam: string | null;
+  /**
+   * A translation still being made (PLAN §11 item 19, L5): its file may lack texts, shown in
+   * English meanwhile, and it is offered nowhere — not in the chooser, not by the browser's or
+   * Steam's language, not in the Steamworks files — but is there to look at with `&lang=`.
+   */
+  readonly draft?: boolean;
 }
 
 /**
  * The languages the game speaks, by code — lower case, a region's after a hyphen where the
  * language has two (`zh-tw`) — in the chooser's order. Adding one is its row here
  * and its file in `config/locale/`, beside the line in `localeFiles.ts` that reads it — the
- * typecheck and `locale.test.ts` fail on whichever is forgotten.
+ * typecheck and `locale.test.ts` fail on whichever is forgotten. A new language starts as a
+ * draft (`draft: true`), and the flag goes once every text is there and has been looked at
+ * (`docs/TRANSLATING.md`).
  *
  * Hessian, the south Hessian of Badesalz, is the user's joke (2026-11-01): it has no code of
  * its own, so `hes` here, never sent anywhere, and no browser asks for it — it is only ever
@@ -42,7 +50,16 @@ export const LANGUAGE_TABLE = {
 } as const satisfies Record<string, LanguageInfo>;
 
 export type Language = keyof typeof LANGUAGE_TABLE;
+/** Every language with a file, drafts among them. */
 export const LANGUAGES = Object.keys(LANGUAGE_TABLE) as readonly Language[];
+
+/** Whether a language is a translation still being made (`LanguageInfo.draft`). */
+export function isDraft(language: Language): boolean {
+  return (LANGUAGE_TABLE[language] as LanguageInfo).draft === true;
+}
+
+/** The languages a player is offered: every one but the drafts. */
+export const OFFERED_LANGUAGES: readonly Language[] = LANGUAGES.filter((code) => !isDraft(code));
 
 /** Each language named in itself, for the chooser. */
 export const LANGUAGE_NAMES: Record<Language, string> = mapLanguages((info) => info.name);
@@ -53,9 +70,12 @@ export const PAGE_LANGS: Record<Language, string> = mapLanguages((info) => info.
 /** The `Intl` tag of each language. */
 export const INTL_LOCALES: Record<Language, string> = mapLanguages((info) => info.intl);
 
-/** Steam's names of the languages it lists, by the game's code; Hessian is never Steam's. */
+/**
+ * Steam's names of the languages it lists, by the game's code, drafts left out; Hessian is never
+ * Steam's.
+ */
 export const STEAM_LANGUAGES: Partial<Record<Language, string>> = Object.fromEntries(
-  LANGUAGES.flatMap((code) => {
+  OFFERED_LANGUAGES.flatMap((code) => {
     const steam: string | null = LANGUAGE_TABLE[code].steam;
     return steam === null ? [] : [[code, steam]];
   }),
@@ -73,8 +93,13 @@ export function isLanguage(code: string | null | undefined): code is Language {
   return code !== null && code !== undefined && (LANGUAGES as readonly string[]).includes(code);
 }
 
+/** Whether `code` names a language offered to players, not a draft. */
+function isOffered(code: string): code is Language {
+  return (OFFERED_LANGUAGES as readonly string[]).includes(code);
+}
+
 /**
- * The first language of the browser's own the game speaks — "de-AT" is German — or English.
+ * The first language of the browser's own the game offers — "de-AT" is German — or English.
  * What a first visit starts in, before anybody has chosen. A tag is tried whole before its
  * language alone, so a region's own variant, when the game has one (`zh-TW`), wins over the
  * language's.
@@ -82,9 +107,9 @@ export function isLanguage(code: string | null | undefined): code is Language {
 export function detectLanguage(preferences: readonly string[]): Language {
   for (const preference of preferences) {
     const tag = preference.toLowerCase();
-    if (isLanguage(tag)) return tag;
-    const code = tag.split('-')[0];
-    if (isLanguage(code)) return code;
+    if (isOffered(tag)) return tag;
+    const code = tag.split('-')[0]!;
+    if (isOffered(code)) return code;
   }
   return 'en';
 }

@@ -659,12 +659,16 @@ stays in the list as any other language. The steps, in order:
   itself and marked with its `lang`), Close its way back; a controller's focus starts on the one
   in use, Back and Esc close only it. Fifteen languages fit in three columns, unscrolled, at
   1024×768 and 1280×800, tried with fake options and a fake pad in Playwright.
-- **L5 — the translators' tools**: `en.notes.json`, where a key is shown, its room and what its
-  placeholders are; `npm run texts` showing English and one chosen language, filtering missing
-  texts and those whose English changed since; a draft flag in the table, a draft language shown
-  only with `&lang=` and its completeness reported rather than failing the test, so a
-  translation can land in parts; how the community sends corrections (an issue template, or
-  a free platform for open-source projects).
+- **L5 — the translators' tools — done** (`docs/TRANSLATING.md`): a `draft` flag in the table
+  (offered nowhere, `&lang=` only, its missing texts allowed); `config/translation/` with a
+  glossary (the German and Hessian terms of ARCHIVE 12g), notes on 52 keys, and for each
+  language the English each text was made from, so a changed English shows the translation
+  outdated, with what the English said. `npm run texts` shows English beside the languages
+  chosen, fills missing texts and the plural forms a language's rules ask for, marks a text
+  still right, and has `--status` and `--mark`. Every plural must have each form its language's
+  rules ask for (a test). Corrections come by a GitHub issue form, collected into a suggestions
+  file and reviewed in the page. Found by the glossary, left to the user: German says
+  "umschlossen" in the banners but "ummauert" in How to play for the same thing.
 - **L6 — every language looked at**: `german.test.ts` run for every language in the table; a
   `&lang=` screenshot pass at 1024 px and the Deck's 1280×800, as German's layout pass (ARCHIVE
   12g step 4). For Chinese, Japanese and Korean: a font (none is shipped; the HUD's system fonts

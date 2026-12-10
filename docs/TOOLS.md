@@ -12,7 +12,9 @@ npm start                           # build, then serve the game at http://local
 npm run check                       # format, lint, typecheck, test — must pass before committing
 npm run credits                     # CREDITS.md, from the audio manifest's credits
 npm run licences                    # THIRD_PARTY_LICENSES.md, from what the builds bundle
-npm run texts [-- --suggestions FILE]   # every text in every language side by side, edited and saved, at http://localhost:8090; suggested edits to review (ARCHIVE 16zw)
+npm run texts [-- --suggestions FILE]   # English beside the languages chosen, edited and saved, at http://localhost:8090; suggested edits to review (ARCHIVE 16zw, docs/TRANSLATING.md)
+npm run texts -- --status               # each translation: texts missing, outdated since English changed
+npm run texts -- --mark LANG [--keys a,b]  # record LANG's texts as made from the English now
 npm run supporter:check             # the private supporter package, where checked out (npm run check runs it)
 npx tsx tools/steamworks/src/write.ts presence   # rich presence's files for Steamworks, from config/locale/
 npx tsx tools/steamworks/src/write.ts achievements   # the achievements' entry sheet for Steamworks (assets/steam/achievements.md)

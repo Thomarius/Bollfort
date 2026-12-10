@@ -2,6 +2,7 @@ import {
   INTL_LOCALES,
   LANGUAGES,
   LANGUAGE_NAMES,
+  OFFERED_LANGUAGES,
   PAGE_LANGS,
   detectLanguage,
   isLanguage,
@@ -74,13 +75,15 @@ export function startingLanguage(asked: string | null): Language {
 
 /**
  * The options of a language chooser, each language named in itself and marked as written in it,
- * the current chosen.
+ * the current chosen: the languages offered, and a draft too while it is looked at (`&lang=`).
  */
 export function languageOptions(): string {
-  return LANGUAGES.map(
-    (code) =>
-      `<option value="${code}" lang="${PAGE_LANGS[code]}"${code === current ? ' selected' : ''}>${LANGUAGE_NAMES[code]}</option>`,
-  ).join('');
+  return LANGUAGES.filter((code) => code === current || OFFERED_LANGUAGES.includes(code))
+    .map(
+      (code) =>
+        `<option value="${code}" lang="${PAGE_LANGS[code]}"${code === current ? ' selected' : ''}>${LANGUAGE_NAMES[code]}</option>`,
+    )
+    .join('');
 }
 
 /** Called whenever the language changes; returns the way to stop listening. */

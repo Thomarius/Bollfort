@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LANGUAGES } from '@bollfort/config';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -13,6 +14,15 @@ import {
   type Collection,
 } from './files.js';
 import { loadSuggestions } from './suggestions.js';
+import {
+  markCurrent,
+  readGlossary,
+  readNotes,
+  readSources,
+  sourcesPath,
+  stateOf,
+  translationStatus,
+} from './translation.js';
 import { findUsage } from './usage.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -115,6 +125,59 @@ describe('saving', () => {
     ]);
   });
 
+  it('adds a text a language lacks where English has it, and records its English', () => {
+    const path = 'config/locale/de.json';
+    const full = JSON.parse(read(path)) as Record<string, unknown>;
+    const lines = read(path).split('\n');
+    delete full['credits.title'];
+    writeFileSync(join(root, path), serialise(full));
+    const result = save(root, collections, versions(), [
+      { collection: 'game', language: 'de', key: 'credits.title', value: 'Mitwirkende' },
+    ]);
+    expect(result.problems).toEqual([]);
+    // Back where English has it: the file as it was, but for the one line.
+    const differing = read(path)
+      .split('\n')
+      .filter((line, i) => line !== lines[i]);
+    expect(differing).toEqual(['  "credits.title": "Mitwirkende",']);
+    const sources = readSources(root, sourcesPath('game', 'de'));
+    expect(sources['credits.title']).toBe(textsOf(collections[0]!, root).en['credits.title']);
+  });
+
+  it('adds a plural form its rules ask for, and refuses a form that is none', () => {
+    const game = textsOf(collections[0]!, root);
+    const [key] = Object.entries(game.de).find(([, t]) => typeof t !== 'string' && 'one' in t)!;
+    const full = JSON.parse(read('config/locale/de.json')) as Record<string, { one?: string }>;
+    delete full[key]!.one;
+    writeFileSync(join(root, 'config/locale/de.json'), serialise(full));
+    expect(
+      save(root, collections, versions(), [
+        { collection: 'game', language: 'de', key, form: 'lots', value: 'x' },
+      ]).problems,
+    ).toEqual([`game: no such form: ${key} (de, lots)`]);
+    const result = save(root, collections, versions(), [
+      { collection: 'game', language: 'de', key, form: 'one', value: 'ein {n}' },
+    ]);
+    expect(result.problems.filter((p) => !p.includes('placeholders'))).toEqual([]);
+  });
+
+  it('records a text marked still right, changing no text', () => {
+    const before = read('config/locale/hes.json');
+    const result = save(
+      root,
+      collections,
+      versions(),
+      [],
+      [{ collection: 'style:wildwest', language: 'hes', key: 'wildwest.call.combat' }],
+    );
+    expect(result).toEqual({ written: [], problems: [], conflicts: [] });
+    expect(read('config/locale/hes.json')).toBe(before);
+    const style = collections.find((c) => c.id === 'style:wildwest')!;
+    expect(readSources(root, sourcesPath('style', 'hes'))['wildwest.call.combat']).toBe(
+      textsOf(style, root).en['wildwest.call.combat'],
+    );
+  });
+
   it('refuses a collection whose files changed since the page read them', () => {
     const seen = versions();
     writeFileSync(join(root, 'config/locale/hes.json'), read('config/locale/hes.json') + '\n');
@@ -122,6 +185,48 @@ describe('saving', () => {
       { collection: 'game', language: 'de', key: 'credits.title', value: 'Mitwirkende' },
     ]);
     expect(result).toEqual({ written: [], problems: [], conflicts: ['game'] });
+  });
+});
+
+describe('the translators’ files', () => {
+  const collections = findCollections(repo).filter((c) => c.group !== 'supporter');
+  const english = new Set(collections.flatMap((c) => Object.keys(textsOf(c, repo).en)));
+
+  it('note only texts there are, and give terms only in languages the game speaks', () => {
+    for (const key of Object.keys(readNotes(repo))) expect(english, key).toContain(key);
+    expect(Object.keys(readGlossary(repo))).toContain('castle');
+  });
+
+  it('record only texts there are', () => {
+    for (const language of LANGUAGES) {
+      if (language === 'en') continue;
+      for (const key of Object.keys(readSources(repo, sourcesPath('game', language)))) {
+        expect(english, `${key} (${language})`).toContain(key);
+      }
+    }
+  });
+
+  it('tell a text missing, outdated, or made from the English now', () => {
+    expect(stateOf('Fire!', undefined, undefined)).toBe('missing');
+    expect(stateOf('Fire!', 'Feuer!', 'Fire')).toBe('outdated');
+    expect(stateOf('Fire!', 'Feuer!', undefined)).toBe('outdated');
+    expect(stateOf({ one: 'a', other: 'b' }, 'x', { one: 'a', other: 'b' })).toBe('current');
+  });
+
+  it('mark a language’s texts made from the English now, so none is outdated', () => {
+    const root = mkdtempSync(join(tmpdir(), 'bollfort-mark-'));
+    try {
+      cpSync(join(repo, 'config/locale'), join(root, 'config/locale'), { recursive: true });
+      const game = findCollections(root);
+      const status = (): number =>
+        translationStatus(root, game).find((s) => s.language === 'de')!.outdated;
+      expect(status()).toBeGreaterThan(1000);
+      expect(markCurrent(root, game, 'de', new Set(['credits.title']))).toBe(1);
+      expect(markCurrent(root, game, 'de')).toBeGreaterThan(1000);
+      expect(status()).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

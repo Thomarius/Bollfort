@@ -126,7 +126,7 @@
       }
       .row {
         display: grid;
-        grid-template-columns: 240px repeat(3, 1fr);
+        grid-template-columns: 240px repeat(var(--columns, 3), 1fr);
         gap: 6px;
         padding: 6px 0;
         border-bottom: 1px solid var(--line);
@@ -232,6 +232,52 @@
         font-size: 12px;
         color: #ddd;
       }
+      textarea.missing {
+        border-style: dashed;
+        background: #faf9f6;
+      }
+      textarea.outdated {
+        border-left: 4px solid #8e44ad;
+      }
+      .outdated-note {
+        margin-top: 3px;
+        padding: 3px 6px;
+        border-left: 3px solid #8e44ad;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .outdated-note .was {
+        color: #444;
+        font-style: italic;
+        white-space: pre-wrap;
+      }
+      .outdated-note button {
+        margin-top: 3px;
+        font-size: 11px;
+        padding: 1px 6px;
+      }
+      .key .text-note {
+        margin-top: 4px;
+        font-family: system-ui, sans-serif;
+        font-size: 12px;
+        color: #444;
+        word-break: normal;
+      }
+      .key .terms {
+        margin-top: 4px;
+        font-family: system-ui, sans-serif;
+        font-size: 11px;
+        color: var(--muted);
+        word-break: normal;
+      }
+      .key .terms b {
+        color: #444;
+        font-weight: 600;
+      }
+      #progress {
+        font-size: 12px;
+        color: #ddd;
+      }
       .legend b {
         display: inline-block;
         width: 10px;
@@ -244,9 +290,12 @@
   <body>
     <header>
       <h1>Bollfort texts</h1>
-      <input id="search" type="search" placeholder="Search keys and texts in every language" />
+      <input id="search" type="search" placeholder="Search keys and texts" />
+      <select id="show" title="The languages shown beside English"></select>
       <select id="filter">
         <option value="all">All texts</option>
+        <option value="missing">Missing</option>
+        <option value="outdated">Outdated: English changed since</option>
         <option value="edited">Unsaved edits</option>
         <option value="suggested" hidden>Suggestions</option>
         <option value="committed">Changed since the last commit</option>
@@ -257,9 +306,10 @@
       <span class="legend"
         ><b style="background: var(--edited)"></b>unsaved<b style="background: var(--committed)"></b
         >since commit<b style="background: #e08a00"></b>longer<b style="background: #e8f0e0"></b
-        >suggested</span
+        >suggested<b style="background: #8e44ad"></b>outdated</span
       >
       <span class="spacer"></span>
+      <span id="progress"></span>
       <span id="suggestionCount" class="legend"></span>
       <span id="status"></span>
       <button id="reload" title="Read the files again; unsaved edits are kept">Reload</button>
@@ -276,6 +326,12 @@
       let data = null;
       /** Unsaved edits: `collection|language|key|form` to the text as typed. */
       const edits = new Map();
+      /** Texts marked still right against the English now, unsaved: `collection|language|key`. */
+      const marks = new Set();
+      const markId = (collection, language, key) => `${collection}|${language}|${key}`;
+      const PLURAL_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
+      /** The glossary's terms as patterns, by term: a word whole, a plural's -s too. */
+      let termPatterns = [];
       /** Every row drawn, for filtering: { element, collection, entry, section }. */
       let rows = [];
 
@@ -303,18 +359,54 @@
         return [...found].sort().join(',');
       }
 
+      const languageOf = (code) => data.languages.find((l) => l.code === code);
+
+      /** The languages shown: English, and those chosen beside it. */
+      function shownLanguages() {
+        const choice = $('show').value;
+        return data.languages.filter(
+          ({ code }) => code === 'en' || choice === 'all' || code === choice,
+        );
+      }
+
+      /**
+       * The plural forms a language's text of a key takes: those it has, and those its rules ask
+       * for (`ordinal` by the ordinal rules) — Polish's `few` and `many` among them.
+       */
+      function formsFor(code, entry) {
+        const text = entry.texts[code];
+        const own = text !== null && typeof text === 'object' ? Object.keys(text) : [];
+        const rules =
+          code === 'en' ? [] : languageOf(code)[entry.key === 'ordinal' ? 'ordinal' : 'cardinal'];
+        return PLURAL_ORDER.filter((form) => own.includes(form) || rules.includes(form));
+      }
+
       /** A text as it would be saved: the file's, with this page's unsaved edits over it. */
       function current(collection, entry, language) {
         const text = entry.texts[language];
-        if (text === null) return null;
-        if (typeof text === 'string') {
+        if (typeof entry.texts.en === 'string') {
           return edits.get(editId(collection.id, language, entry.key)) ?? text;
         }
         const forms = {};
-        for (const [form, value] of Object.entries(text)) {
-          forms[form] = edits.get(editId(collection.id, language, entry.key, form)) ?? value;
+        for (const form of formsFor(language, entry)) {
+          const value = edits.get(editId(collection.id, language, entry.key, form)) ?? text?.[form];
+          if (value !== undefined) forms[form] = value;
         }
-        return forms;
+        return Object.keys(forms).length === 0 ? null : forms;
+      }
+
+      /** Whether the page holds an unsaved edit of a language's text of a key. */
+      const editedCell = (collection, entry, code) =>
+        [...edits.keys()].some((id) => id.startsWith(`${collection.id}|${code}|${entry.key}|`));
+
+      /** Whether a language's text, as in the files, was made from an English other than now's. */
+      const outdatedInFiles = (entry, code) =>
+        code !== 'en' && entry.texts[code] !== null && !same(entry.sources[code], entry.texts.en);
+
+      /** The glossary's terms an English text uses. */
+      function termsIn(text) {
+        const words = typeof text === 'string' ? text : Object.values(text ?? {}).join(' ');
+        return termPatterns.filter(({ pattern }) => pattern.test(words)).map(({ term }) => term);
       }
 
       const lengthOf = (text) =>
@@ -327,6 +419,10 @@
         if (text === null) return 'missing';
         const forms = typeof text === 'string' ? [text] : Object.values(text);
         if (forms.some((form) => form.trim() === '')) return 'empty';
+        if (typeof text !== 'string') {
+          const lacking = formsFor(language, entry).filter((form) => !(form in text));
+          if (lacking.length > 0) return `lacks the plural form ${lacking.join(', ')}`;
+        }
         const want = placeholders(current(collection, entry, 'en'));
         const have = placeholders(text);
         if (want !== have) return `placeholders {${have}}, English has {${want}}`;
@@ -398,8 +494,9 @@
       function textBox(collection, entry, language, form, original) {
         const id = editId(collection.id, language, entry.key, form);
         const box = el('textarea', { value: edits.get(id) ?? original, spellcheck: true });
-        box.lang = language === 'en' ? 'en-GB' : 'de';
+        box.lang = languageOf(language).page;
         box.rows = 1;
+        if (original === '') box.placeholder = 'missing: the game shows English';
         box.addEventListener('input', () => {
           if (box.value === original) edits.delete(id);
           else edits.set(id, box.value);
@@ -440,17 +537,38 @@
         if (typeof entry.texts.en === 'object' && entry.texts.en !== null) {
           keyCell.append(el('div', { className: 'chips' }, el('span', { textContent: 'plural' })));
         }
+        const note = data.notes[entry.key];
+        if (note !== undefined) {
+          keyCell.append(el('div', { className: 'text-note', textContent: note }));
+        }
+        const terms = termsIn(entry.texts.en);
+        const others = shownLanguages().filter(({ code }) => code !== 'en');
+        if (terms.length > 0 && others.length > 0) {
+          const list = el('div', {
+            className: 'terms',
+            title: 'The glossary (config/translation)',
+          });
+          for (const term of terms) {
+            const said = others.map(({ code }) => data.glossary[term][code]).filter(Boolean);
+            list.append(
+              el('div', {}, el('b', { textContent: term }), ` → ${said.join(' · ') || '—'}`),
+            );
+          }
+          keyCell.append(list);
+        }
         keyCell.append(usageDetails(entry));
         const element = el('div', { className: 'row' }, keyCell);
         const cells = {};
-        for (const { code } of data.languages) {
+        for (const { code } of shownLanguages()) {
           const text = entry.texts[code];
           const cell = el('div', { className: 'cell' });
           const boxes = [];
-          if (text === null) {
-            cell.append(el('div', { className: 'note', textContent: 'missing in the file' }));
-          } else {
-            const forms = typeof text === 'string' ? [[undefined, text]] : Object.entries(text);
+          {
+            // A text missing, or a plural form its rules ask for, is an empty box to fill.
+            const forms =
+              typeof entry.texts.en === 'string'
+                ? [[undefined, text ?? '']]
+                : formsFor(code, entry).map((form) => [form, text?.[form] ?? '']);
             for (const [form, value] of forms) {
               const box = textBox(collection, entry, code, form, value);
               const item = { box, form, original: value };
@@ -474,9 +592,43 @@
               boxes.push(item);
             }
           }
+          // Outdated: the English it was made from, and a way to record it as still right.
+          let outdatedNote = null;
+          let markToggle = null;
+          if (code !== 'en' && text !== null) {
+            const source = entry.sources[code];
+            markToggle = el('button', { type: 'button' });
+            markToggle.addEventListener('click', () => {
+              const id = markId(collection.id, code, entry.key);
+              if (marks.has(id)) marks.delete(id);
+              else marks.add(id);
+              refreshRow(row);
+              refreshStatus();
+            });
+            outdatedNote = el(
+              'div',
+              { className: 'outdated-note' },
+              el('div', {
+                textContent:
+                  source === null
+                    ? 'Outdated: no record of the English it was made from.'
+                    : 'Outdated: the English it was made from said',
+              }),
+              ...(source === null
+                ? []
+                : [
+                    el('div', {
+                      className: 'was',
+                      textContent: typeof source === 'string' ? source : JSON.stringify(source),
+                    }),
+                  ]),
+              markToggle,
+            );
+            cell.append(outdatedNote);
+          }
           const note = el('div', { className: 'note' });
           cell.append(note);
-          cells[code] = { boxes, note };
+          cells[code] = { boxes, note, outdatedNote, markToggle };
           element.append(cell);
         }
         const row = { element, collection, entry, section, cells };
@@ -490,14 +642,30 @@
         row.longer = false;
         row.edited = false;
         row.suggested = false;
-        for (const { code } of data.languages) {
-          const { boxes, note } = row.cells[code];
+        row.missing = false;
+        row.outdated = false;
+        for (const { code, draft } of shownLanguages()) {
+          const { boxes, note, outdatedNote, markToggle } = row.cells[code];
           const problem = problemOf(collection, entry, code);
+          const missing = problem === 'missing';
           const long = longer(collection, entry, code);
-          row.problem ||= problem !== null;
+          // A draft may lack texts: the game shows English's meanwhile.
+          row.problem ||= problem !== null && !(missing && draft);
+          row.missing ||= missing;
           row.longer ||= long;
-          note.textContent = problem ?? '';
-          for (const { box, form, suggestion, toggle } of boxes) {
+          note.textContent = missing
+            ? draft
+              ? ''
+              : 'missing: the locale test fails'
+            : (problem ?? '');
+          const marked = marks.has(markId(collection.id, code, entry.key));
+          const stale = outdatedInFiles(entry, code) && !editedCell(collection, entry, code);
+          row.outdated ||= stale && !marked;
+          if (outdatedNote !== null) {
+            outdatedNote.hidden = !stale;
+            markToggle.textContent = marked ? 'Undo: still right' : 'Still right';
+          }
+          for (const { box, form, suggestion, toggle, original } of boxes) {
             const id = editId(collection.id, code, entry.key, form);
             const edited = edits.has(id);
             row.edited ||= edited;
@@ -508,8 +676,10 @@
               box.classList.toggle('suggested', using);
             }
             box.classList.toggle('edited', edited);
-            box.classList.toggle('problem', problem !== null);
+            box.classList.toggle('problem', problem !== null && !(missing && draft));
             box.classList.toggle('longer', long);
+            box.classList.toggle('missing', original === '' && !edited);
+            box.classList.toggle('outdated', stale && !marked);
           }
         }
         row.element.classList.toggle('committed', changedSinceCommit(entry));
@@ -520,6 +690,7 @@
         const main = $('sections');
         nav.replaceChildren();
         main.replaceChildren();
+        main.style.setProperty('--columns', String(shownLanguages().length));
         rows = [];
         const groups = [
           ['game', 'Game'],
@@ -538,7 +709,9 @@
                 'div',
                 { className: 'row head' },
                 el('div', { textContent: 'Key' }),
-                ...data.languages.map(({ name }) => el('div', { textContent: name })),
+                ...shownLanguages().map(({ name, draft }) =>
+                  el('div', { textContent: draft ? `${name} (draft)` : name }),
+                ),
               );
               element.append(
                 el('h3', {}, section.title, el('small', { textContent: section.note })),
@@ -570,6 +743,8 @@
       }
 
       function matches(row, query, filter) {
+        if (filter === 'missing' && !row.missing) return false;
+        if (filter === 'outdated' && !row.outdated) return false;
         if (filter === 'edited' && !row.edited) return false;
         if (filter === 'suggested' && !row.suggested) return false;
         if (filter === 'committed' && !changedSinceCommit(row.entry)) return false;
@@ -581,7 +756,7 @@
         }
         if (query === '') return true;
         if (row.entry.key.toLowerCase().includes(query)) return true;
-        return data.languages.some(({ code }) =>
+        return shownLanguages().some(({ code }) =>
           JSON.stringify(current(row.collection, row.entry, code) ?? '')
             .toLowerCase()
             .includes(query),
@@ -611,10 +786,33 @@
       }
 
       function refreshStatus() {
-        const count = edits.size;
+        const count = edits.size + marks.size;
         $('save').disabled = count === 0;
         $('save').textContent =
-          count === 0 ? 'Save' : `Save ${count} edit${count === 1 ? '' : 's'}`;
+          count === 0 ? 'Save' : `Save ${count} change${count === 1 ? '' : 's'}`;
+        // How far each language shown is, with this page's edits and marks.
+        const parts = [];
+        for (const { code, draft } of shownLanguages()) {
+          if (code === 'en') continue;
+          let total = 0;
+          let have = 0;
+          let old = 0;
+          for (const collection of data.collections) {
+            for (const entry of collection.keys) {
+              total++;
+              if (current(collection, entry, code) !== null) have++;
+              if (
+                outdatedInFiles(entry, code) &&
+                !editedCell(collection, entry, code) &&
+                !marks.has(markId(collection.id, code, entry.key))
+              )
+                old++;
+            }
+          }
+          const tail = old > 0 ? `, ${old} outdated` : '';
+          parts.push(`${code}${draft ? ' (draft)' : ''}: ${have} of ${total}${tail}`);
+        }
+        $('progress').textContent = parts.join(' · ');
         const shown = [...suggestions].filter(([, s]) => s.status !== 'applied');
         const using = shown.filter(([id, s]) => edits.get(id) === s.suggested).length;
         $('suggestionCount').textContent =
@@ -626,6 +824,24 @@
         $('status').textContent = 'Reading…';
         const response = await fetch('/api/texts');
         data = await response.json();
+        termPatterns = Object.keys(data.glossary).map((term) => {
+          const escaped = term.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
+          // The word's regular forms too: "seals", "sealed", "sealing".
+          return { term, pattern: new RegExp(`\\b${escaped}(e?s|e?d|ing)?\\b`, 'i') };
+        });
+        if ($('show').options.length === 0) {
+          const others = data.languages.filter(({ code }) => code !== 'en');
+          $('show').append(el('option', { value: 'all', textContent: 'All languages' }));
+          for (const { code, name, draft } of others) {
+            $('show').append(
+              el('option', { value: code, textContent: `${name}${draft ? ' (draft)' : ''}` }),
+            );
+          }
+          const saved = localStorage.getItem('bollfort.texts.show');
+          const known = [...$('show').options].some((option) => option.value === saved);
+          // Every column while they fit; beyond that, one language beside English.
+          $('show').value = known ? saved : others.length <= 2 ? 'all' : others[0].code;
+        }
         const scroll = $('main').scrollTop;
         for (const [id, value] of [...edits]) {
           const [collectionId, language, key, form] = id.split('|');
@@ -633,8 +849,16 @@
             .find((c) => c.id === collectionId)
             ?.keys.find((e) => e.key === key);
           const text = entry?.texts[language];
+          // A text still missing keeps its edit: it is being added.
           const original = typeof text === 'string' ? text : text?.[form];
-          if (original === undefined || original === value) edits.delete(id);
+          if (entry === undefined || original === value) edits.delete(id);
+        }
+        for (const id of [...marks]) {
+          const [collectionId, language, key] = id.split('|');
+          const entry = data.collections
+            .find((c) => c.id === collectionId)
+            ?.keys.find((e) => e.key === key);
+          if (entry === undefined || !outdatedInFiles(entry, language)) marks.delete(id);
         }
         suggestions = new Map();
         for (const suggestion of data.suggestions) {
@@ -671,11 +895,19 @@
         const response = await fetch('/api/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ versions, edits: list }),
+          body: JSON.stringify({
+            versions,
+            edits: list,
+            marks: [...marks].map((id) => {
+              const [collection, language, key] = id.split('|');
+              return { collection, language, key };
+            }),
+          }),
         });
         const result = await response.json();
         if (response.ok) {
           edits.clear();
+          marks.clear();
           $('problems').textContent = '';
           await load();
           $('status').textContent = `Saved: ${result.written.join(', ') || 'nothing changed'}`;
@@ -693,13 +925,19 @@
 
       $('search').addEventListener('input', applyFilter);
       $('filter').addEventListener('change', applyFilter);
+      $('show').addEventListener('change', () => {
+        localStorage.setItem('bollfort.texts.show', $('show').value);
+        const scroll = $('main').scrollTop;
+        draw();
+        $('main').scrollTop = scroll;
+      });
       $('reload').addEventListener('click', () => {
         $('problems').textContent = '';
         void load();
       });
       $('save').addEventListener('click', () => void saveAll());
       window.addEventListener('beforeunload', (event) => {
-        if (edits.size > 0) event.preventDefault();
+        if (edits.size > 0 || marks.size > 0) event.preventDefault();
       });
       void load();
     </script>

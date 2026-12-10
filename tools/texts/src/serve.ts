@@ -1,5 +1,8 @@
-// `npm run texts -- [--port 8090] [--suggestions FILE]`: the game's texts, every language side by
-// side, edited in a page and saved back into their files. A tool for the repository only: no
+// `npm run texts -- [--port 8090] [--suggestions FILE]`: the game's texts, English beside the
+// languages chosen, edited in a page and saved back into their files. `--status` prints how far
+// each translation is and stops; `--mark LANGUAGE [--keys a,b]` records its texts as translated
+// from the English now (after a translation made outside the page) and stops
+// (docs/TRANSLATING.md). A tool for the repository only: no
 // build or release carries it. It listens on this machine alone and answers only requests
 // addressed to it by that name, so no web page elsewhere can write through it.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -7,7 +10,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { LANGUAGES, LANGUAGE_NAMES } from '@bollfort/config';
+import {
+  INTL_LOCALES,
+  LANGUAGES,
+  LANGUAGE_NAMES,
+  PAGE_LANGS,
+  isDraft,
+  isLanguage,
+} from '@bollfort/config';
 
 import {
   collectionVersion,
@@ -16,9 +26,18 @@ import {
   save,
   textsOf,
   type Edit,
+  type Mark,
 } from './files.js';
 import { SECTION_TITLES } from './sections.js';
 import { loadSuggestions } from './suggestions.js';
+import {
+  markCurrent,
+  readGlossary,
+  readNotes,
+  readSources,
+  sourcesPath,
+  translationStatus,
+} from './translation.js';
 import { findUsage } from './usage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -35,6 +54,16 @@ const suggestionsPath =
   suggestionsArg === undefined
     ? undefined
     : resolve(process.env.INIT_CWD ?? process.cwd(), suggestionsArg);
+
+/** The plural forms a language's rules ask for, cardinal and ordinal (`Intl.PluralRules`). */
+function pluralForms(language: (typeof LANGUAGES)[number]): {
+  cardinal: string[];
+  ordinal: string[];
+} {
+  const forms = (type: Intl.PluralRuleType): string[] =>
+    new Intl.PluralRules(INTL_LOCALES[language], { type }).resolvedOptions().pluralCategories;
+  return { cardinal: forms('cardinal'), ordinal: forms('ordinal') };
+}
 
 /** Everything the page shows, read afresh: the files may have changed since the last look. */
 function payload(): unknown {
@@ -59,18 +88,38 @@ function payload(): unknown {
     unknownSuggestions: suggestions.unknown,
     // For the uses' links into the editor, `vscode://file/<root>/<file>:<line>`.
     root: root.replace(/\\/g, '/'),
-    languages: LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] })),
-    sectionTitles: SECTION_TITLES,
-    collections: all.map(({ collection, texts, committed, version }) => ({
-      ...collection,
-      version,
-      keys: Object.keys(texts.en).map((key) => ({
-        key,
-        texts: Object.fromEntries(LANGUAGES.map((l) => [l, texts[l][key] ?? null])),
-        committed: Object.fromEntries(LANGUAGES.map((l) => [l, committed[l][key] ?? null])),
-        usage: usage.get(key),
-      })),
+    languages: LANGUAGES.map((code) => ({
+      code,
+      name: LANGUAGE_NAMES[code],
+      page: PAGE_LANGS[code],
+      draft: isDraft(code),
+      ...pluralForms(code),
     })),
+    sectionTitles: SECTION_TITLES,
+    notes: readNotes(root),
+    glossary: readGlossary(root),
+    collections: all.map(({ collection, texts, committed, version }) => {
+      const sources = Object.fromEntries(
+        LANGUAGES.filter((l) => l !== 'en').map((l) => [
+          l,
+          readSources(root, sourcesPath(collection.group, l)),
+        ]),
+      );
+      return {
+        ...collection,
+        version,
+        keys: Object.keys(texts.en).map((key) => ({
+          key,
+          texts: Object.fromEntries(LANGUAGES.map((l) => [l, texts[l][key] ?? null])),
+          committed: Object.fromEntries(LANGUAGES.map((l) => [l, committed[l][key] ?? null])),
+          // The English each language's text was translated from, where recorded.
+          sources: Object.fromEntries(
+            Object.entries(sources).map(([l, recorded]) => [l, recorded[key] ?? null]),
+          ),
+          usage: usage.get(key),
+        })),
+      };
+    }),
   };
 }
 
@@ -92,6 +141,7 @@ async function body(request: IncomingMessage): Promise<string> {
 interface SaveRequest {
   versions: Record<string, string>;
   edits: Edit[];
+  marks?: Mark[];
 }
 
 const server = createServer((request, response) => {
@@ -120,8 +170,8 @@ const server = createServer((request, response) => {
         send(response, 415, 'text/plain', 'JSON only');
         return;
       }
-      const { versions, edits } = JSON.parse(await body(request)) as SaveRequest;
-      const result = save(root, findCollections(root), versions, edits);
+      const { versions, edits, marks } = JSON.parse(await body(request)) as SaveRequest;
+      const result = save(root, findCollections(root), versions, edits, marks ?? []);
       for (const path of result.written) console.log(`wrote ${path}`);
       const status = result.conflicts.length > 0 ? 409 : result.problems.length > 0 ? 422 : 200;
       json(response, status, result);
@@ -133,6 +183,35 @@ const server = createServer((request, response) => {
     send(response, 500, 'text/plain', String(error));
   });
 });
+
+// The commands that print or record and stop, without the page. The supporter styles' texts
+// only when asked (`--supporter`): their records are kept in their own repository.
+const cliCollections = (): ReturnType<typeof findCollections> =>
+  findCollections(root).filter(
+    (c) => c.group !== 'supporter' || process.argv.includes('--supporter'),
+  );
+if (process.argv.includes('--status')) {
+  for (const { language, total, missing, outdated } of translationStatus(root, cliCollections())) {
+    const done = total - missing;
+    const draft = isDraft(language) ? ' (draft)' : '';
+    console.log(
+      `${language}${draft}: ${done} of ${total} texts, ${missing} missing, ${outdated} outdated`,
+    );
+  }
+  process.exit(0);
+}
+const markArg = argument('--mark');
+if (markArg !== undefined) {
+  if (!isLanguage(markArg) || markArg === 'en') {
+    console.error(`--mark needs a language other than English: ${LANGUAGES.join(', ')}`);
+    process.exit(1);
+  }
+  const keysArg = argument('--keys');
+  const keys = keysArg === undefined ? undefined : new Set(keysArg.split(','));
+  const marked = markCurrent(root, cliCollections(), markArg, keys);
+  console.log(`${markArg}: ${marked} texts recorded as translated from the English now`);
+  process.exit(0);
+}
 
 // A suggestions file that does not read fails here, at once, rather than in the page.
 if (suggestionsPath !== undefined) {

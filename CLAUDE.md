@@ -194,7 +194,10 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   French again among them, Chinese, Japanese and Korean too but never Arabic or Hebrew;
   translated by AI, the community's corrections taken in. A language is its file in
   `config/locale/`, its row in `LANGUAGE_TABLE` (`config/src/languages.ts`) and its line in
-  `localeFiles.ts` — never an `=== 'en'` test elsewhere.
+  `localeFiles.ts` — never an `=== 'en'` test elsewhere. How to translate, add a language and
+  take in corrections: `docs/TRANSLATING.md`. **Changing an English text outdates its
+  translations**: `npm run texts -- --status` shows them, and they are updated, or marked still
+  right, before a release.
 - **The supporter styles** (STEAM.md §6.1): kept out of public builds in the private repository
   `Thomarius/bollfort-supporter`, checked out as `supporter/` (git-ignored, not a workspace),
   shown only with `?supporter=1`; its designs live in `supporter/docs/`, never in this

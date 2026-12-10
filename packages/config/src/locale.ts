@@ -63,14 +63,19 @@ export function placeholders(text: LocaleText): Set<string> {
 /**
  * What is wrong with `locale` against the English reference: keys missing or unknown, and
  * keys whose placeholders differ — a translation that drops `{name}` would show a sentence
- * about nobody. Empty when it is complete.
+ * about nobody. Empty when it is complete. A draft (`LanguageInfo.draft`) may lack texts, shown
+ * in English meanwhile, but nothing else.
  */
-export function localeProblems(reference: Locale, locale: Locale): string[] {
+export function localeProblems(
+  reference: Locale,
+  locale: Locale,
+  { draft = false }: { draft?: boolean } = {},
+): string[] {
   const problems: string[] = [];
   for (const key of Object.keys(reference)) {
     const text = locale[key];
     if (text === undefined) {
-      problems.push(`missing: ${key}`);
+      if (!draft) problems.push(`missing: ${key}`);
       continue;
     }
     const want = [...placeholders(reference[key]!)].sort().join(',');
