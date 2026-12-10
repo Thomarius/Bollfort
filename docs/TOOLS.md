@@ -42,7 +42,7 @@ npx tsx tools/headless/src/shotStats.ts --bots 1,5,10 --matches 4 --players 4  #
 npx tsx tools/headless/src/towerSoak.ts --out soaks/x --pairs architect3:none --levels 3,5,8  # tower balance, resumable
 npx tsx tools/headless/src/buildStats.ts recordings/ --alias You=Thomas  # castles, ground, guns firing, pieces, by round
 npx tsx tools/headless/src/botReplay.ts recordings/<id>.jsonl --watch 2 --rounds 4-7  # a local match again, live bots
-tools/screenshots.sh /tmp/shots [scene...]   # client in fixed states, against the dev server; GAME_LANG=de, PSEUDO=long|cjk, SIZE=1280,800 for every scene
+tools/screenshots.sh /tmp/shots [scene...|--texts]   # client in fixed states, against the dev server; GAME_LANG=de, PSEUDO=long|cjk, SIZE=1280,800 for every scene; JOBS=4 browsers at once, one run at a time
 tools/climax.sh /tmp/climax [style...]   # every style's climax held on a campaign map, and a sheet; SUPPORTER=1, MODE=versus
 npm start     -w @bollfort/storeart -- /tmp/art [asset...]   # Steam's store art candidates and a contact sheet; `final` the chosen set
 npm run shots -w @bollfort/storeart -- /tmp/shots [shot...]   # Steam's screenshot candidates, a player's view, and a contact sheet

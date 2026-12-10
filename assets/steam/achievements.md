@@ -131,3 +131,58 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Vorsicht, Mine! | Versenke ein Schiff mit einer deiner Seeminen. |
 | `DAVY_JONES` | Ab auf den Meeresgrund | Versenke insgesamt 300 Schiffe. |
 | `FULLY_RIGGED` | Voll getakelt | Wähle jede der sechs Verbesserungen mindestens einmal. |
+
+## french
+
+| API name | Name | Description |
+| --- | --- | --- |
+| `FIRST_MATCH` | Premier coup de pioche | Termine une partie ou un niveau de campagne. |
+| `FIRST_WIN` | Seigneur du château | Gagne une partie. |
+| `POCKET` | Argent de poche | Termine une phase de construction avec une poche : du terrain encerclé sans château. |
+| `JUST_IN_TIME` | Juste à temps | Sans aucun château encerclé, encercles-en un avec ta pièce de prolongation. |
+| `FIRST_BREACH` | Toc toc | Ouvre le château encerclé d’un rival avec un de tes tirs. |
+| `READ_THE_MANUAL` | Lis le mode d’emploi | Ouvre chaque page de Comment jouer. |
+| `FULL_ESTATE` | Carré de châteaux | Termine une phase de construction avec les quatre châteaux de ton île encerclés. |
+| `LAND_GRAB` | Accaparement | Termine une phase de construction avec 150 cases de terrain encerclé. |
+| `EMPIRE` | Que ton règne vienne | Termine une phase de construction avec 220 cases de terrain encerclé. |
+| `SEAL_OF_APPROVAL` | Label de qualité | Encercle 200 châteaux en fin de phase de construction, au total. |
+| `BIG_BARRAGE` | Faire tomber les murs | Détruis 40 murs en une phase de combat. |
+| `LIGHTS_OUT` | Extinction des feux | Un rival perd une vie après une phase de combat où tu as détruit plus de son mur que quiconque. |
+| `DEMOLITION_CREW` | Équipe de démolition | Détruis 2 500 murs, au total. |
+| `SEASONED` | Aguerri | Gagne une partie où chaque bot adverse est au niveau 5 ou plus. |
+| `WARLORD` | Seigneur de guerre | Gagne une partie où chaque bot adverse est au niveau 8 ou plus. |
+| `UNTOUCHABLE` | Intouchable | Termine une partie sans perdre de vie. |
+| `SOLE_SURVIVOR` | Seul survivant | Gagne avant la dernière manche en éliminant tous les autres. |
+| `GOOD_NEIGHBOUR` | Bon voisin | Aide à encercler le château d’un coéquipier : tes blocs dans son mur à la fin d’une phase de construction. |
+| `IN_GOOD_COMPANY` | En bonne compagnie | Gagne une partie en équipe. |
+| `SEASON_TICKET` | Abonné | Joue un tournoi jusqu’au bout. |
+| `CHAMPION` | Champion | Gagne un tournoi. |
+| `INVINCIBLE` | Invincible | Gagne un tournoi sans perdre une partie. |
+| `SPECIAL_DELIVERY` | Livraison spéciale | Achète une tour spéciale. |
+| `ALL_TOWERS` | Tour de Babel | Achète chacune des dix tours spéciales au moins une fois. |
+| `BIG_BANG` | Big bang | Détruis 4 murs d’un seul tir de la Grosse Bertha, ou en campagne inflige 4 coups aux navires et soldats d’un seul tir. |
+| `HEAVYWEIGHT` | Poids lourd | Détruis 10 murs avec l’obus de la Très Grosse Bertha, ou en campagne coule 2 navires avec. |
+| `ARCHITECT_ZONING` | Plan d’urbanisme | Possède 3 Architectes à la fois, sans case à portée de deux d’entre eux. |
+| `HANDS_FREE` | Sans les mains ! | Ouvre le château encerclé d’un rival avec un missile de ta Tour à drones, ou en campagne coule un navire avec. |
+| `CHAIN_REACTION` | Réaction en chaîne | Détruis 3 murs d’un seul coup de la Tour à éclairs, ou en campagne frappe 3 navires et soldats. |
+| `STRAIGHT_THROUGH` | De part en part | Rase 3 murs d’un seul rayon de la Tour laser, ou en campagne transperce 3 navires et soldats. |
+| `COLD_SHOULDER` | Froid glacial | Un rival perd une vie dans une phase de construction où ton Canon de givre a gelé une de ses cases. |
+| `SWEET_DREAMS` | Fais de beaux rêves | Endors 3 canons d’un seul tir de la Tour berceuse. |
+| `BASS_DROP` | Grosses basses | Rase 3 murs d’une seule onde du Subwoofer, ou en campagne frappe 3 navires et soldats. |
+| `ROCK_SOLID` | Solide comme un roc | Possède 3 Tours fortifiées à la fois, chacune posée sur au moins 2 de tes blocs de mur. |
+| `TOWERING_VICTORY` | Victoire de haut vol | Gagne une partie, ou réussis un niveau de campagne, où tu as acheté 3 tours spéciales. |
+| `AMONG_FRIENDS` | Entre amis | Termine une partie en ligne ou un niveau de campagne avec une autre personne à la table. |
+| `TUTORIAL` | Classes | Termine le tutoriel. |
+| `CAMPAIGN_TRAINING` | Pied marin | Termine l’entraînement de la campagne. |
+| `LEVEL_CLEARED` | Tenir la côte | Réussis un niveau de campagne. |
+| `CAMPAIGN_WON` | Victoire en mer | Gagne une campagne. |
+| `CAMPAIGN_VETERAN` | Vieux loup de mer | Gagne une campagne en Vétéran ou Légende. |
+| `CAMPAIGN_LEGEND` | Légendaire | Gagne une campagne en Légende. |
+| `ALL_HANDS` | Tout le monde sur le pont | Réussis un niveau de campagne avec une autre personne. |
+| `FROST_SUNK` | Dégel | Coule un navire de givre. |
+| `RETURN_TO_SENDER` | Retour à l’envoyeur | Coule un transport avant qu’il ne débarque un soldat. |
+| `KETTLED` | Encerclés | Emmure 6 soldats avec une seule pièce. |
+| `BROADSIDE` | Bordée | Coule 8 navires en une phase de combat. |
+| `MIND_THE_MINE` | Attention, mine ! | Coule un navire avec une de tes mines marines. |
+| `DAVY_JONES` | Par le fond | Coule 300 navires, au total. |
+| `FULLY_RIGGED` | Toutes voiles dehors | Prends chacune des six améliorations au moins une fois. |

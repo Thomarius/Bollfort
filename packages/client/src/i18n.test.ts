@@ -59,7 +59,8 @@ describe('the texts', () => {
     expect(detectLanguage(['xx-YY', 'en-GB'])).toBe('en');
     expect(detectLanguage(['EN'])).toBe('en');
     expect(detectLanguage(['de-AT', 'en'])).toBe('de');
-    expect(detectLanguage(['fr-FR', 'de'])).toBe('de');
+    expect(detectLanguage(['fr-FR', 'de'])).toBe('fr');
+    expect(detectLanguage(['it-IT', 'de'])).toBe('de');
     expect(detectLanguage(['xx'])).toBe('en');
     expect(detectLanguage([])).toBe('en');
   });

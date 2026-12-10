@@ -154,6 +154,7 @@ describe('a style with parts of its own', () => {
         en: { 'style.sepia': 'Sepia', 'noir.words': 'x', 'call.combat': 'x' },
         de: {},
         hes: {},
+        fr: {},
       },
       palette: { players },
     };

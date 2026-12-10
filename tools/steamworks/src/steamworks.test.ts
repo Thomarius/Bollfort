@@ -17,11 +17,12 @@ import { PRESENCE_DIR, REPO, presenceFiles, steamText } from './presenceFiles.js
 import { quote, vdf } from './vdf.js';
 
 describe('rich presence’s localisation files', () => {
-  it('are written for English and German alone, from the game’s texts', () => {
+  it('are written for each language Steam lists, from the game’s texts', () => {
     const files = presenceFiles();
     expect(files.map((f) => f.name)).toEqual([
       'rich_presence_english.vdf',
       'rich_presence_german.vdf',
+      'rich_presence_french.vdf',
     ]);
     const english = files[0]!.text;
     expect(english).toContain('"Language"\t"english"');

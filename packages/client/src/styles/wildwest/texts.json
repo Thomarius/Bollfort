@@ -25,5 +25,14 @@
     "wildwest.call.cannonPlace": "Rollt die Fässer enaus!",
     "wildwest.call.final": "Zwölf Uhr middaachs!",
     "wildwest.words": "KA-BUMM!|BUMM!|PENG!|KRACH!|WUMMS!"
+  },
+  "fr": {
+    "style.wildwest": "Far West",
+    "wildwest.call.castleSelect": "Plantez vos piquets !",
+    "wildwest.call.combat": "Dégainez !",
+    "wildwest.call.build": "Réparez les clôtures !",
+    "wildwest.call.cannonPlace": "Sortez les barils !",
+    "wildwest.call.final": "Midi pile !",
+    "wildwest.words": "KA-BLAM!|BOUM!|KA-POW!|BLAM!|KRAKOUM!"
   }
 }

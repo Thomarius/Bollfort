@@ -83,14 +83,55 @@ from the English as it now is.
    imported in `packages/client/src/main.ts`, then `npm run licences`. Each adds 4–6 MB to the
    build (measured 2026-12-10: JP 5.5, SC 4.5, TC 4.3, KR 3.7), split by characters so a page
    fetches only what its text uses; `style.css` already chooses it by the page's `lang`.
-5. The texts, translated and recorded (`--mark`); `npm run check` passes.
-6. Looked at in the game with `&lang=<code>`, every screen, at 1024×768 and 1280×800:
-   `GAME_LANG=<code> SIZE=1280,800 tools/screenshots.sh` for the fixed scenes, then by hand.
-   `&pseudo=long` and `&pseudo=cjk` show the same before a translation exists.
+5. The texts, translated and recorded (`--mark`, and `--mark <code> --supporter` for the
+   supporter styles'); `npm run check` passes. Then the Steamworks files written afresh
+   (`npx tsx tools/steamworks/src/write.ts presence` and `… achievements`, `docs/TOOLS.md`),
+   and the language added to the declared ones in `docs/STORE_PAGE.md` and the README.
+6. Looked at in the game with `&lang=<code>`, at 1024×768 and 1280×800:
+   `GAME_LANG=<code> SIZE=1280,800 tools/screenshots.sh <outdir> --texts` for the twenty scenes
+   with words in them (menus, tables, banners, the HUD), then by hand for the screens no scene
+   reaches (Options, How to play, Credits, the campaign). `&pseudo=long` and `&pseudo=cjk` show
+   the same before a translation exists. See **Keeping the machine usable** below first.
 7. `draft` taken out: the language is offered in the chooser, by the browser's and Steam's
    language, and in the Steamworks files (`tools/steamworks`).
 
 A draft may lack texts, shown in English meanwhile; it may not lack a placeholder or add a key.
+
+## Keeping the machine usable
+
+French (2026-12-10) slowed the machine to a crawl for most of an hour, for two reasons, both
+now guarded against:
+
+- **The screenshots**: `tools/screenshots.sh` once started a headless browser for every scene
+  at once — 162 of them, and 370 browser processes when a second run overlapped the first. Every
+  scene caught only the loading screen, a few never finished, and every other command timed
+  out. It now runs `JOBS=4` at once (the twenty `--texts` scenes take about 3½ minutes) and
+  gives a scene up after `SCENE_TIMEOUT=120` seconds. **Run one copy at a time**, and do not run
+  all 162 scenes for a language: `--texts` is the check. If a run is killed — stopping a
+  background task does not reach the browsers on Windows — look for leftovers before starting
+  another: `Get-Process chrome-headless-shell` in PowerShell, `Stop-Process -Name
+chrome-headless-shell -Force` to end them; only Playwright starts that program.
+- **Nothing heavy side by side**: `npm run check` takes two minutes alone; beside a screenshot
+  run, the dev server and Windows' process queries (`tasklist`, `Get-CimInstance`) it took many
+  times that. Run the check, then the screenshots, not both.
+
+What worked, to do again: the glossary's column first; the English split into four parts of
+about 340 keys, translated side by side by AI (about a minute and a half each), each part told
+the glossary, the rules above and to write plain spaces before `! ? : ;`; then one script
+joining the parts, setting French-style spacing in one pass, and a search across the result
+for the terms the parts chose differently (rooms, raiders, the league, a tower's name). Keep
+those scripts outside the repository.
+
+**Spacing before punctuation**, for French and any language that wants it: U+202F (narrow
+no-break space) before `! ? ;` and `%`, U+00A0 before `:` and inside « ». Nothing in the client
+breaks a line at either, and fonts without U+202F show a whole space, which still reads right.
+One test counts them: the twenty-word limit on How to play's captions (`howToPlay.test.ts`)
+splits on `\s`, which matches both, so a mark set off counts as a word.
+
+**Tests that name the languages**, to update with each: `detectLanguage` in `i18n.test.ts`
+(it used a browser asking for French to prove a language not spoken falls back), the list in
+`quitChoice.test.ts`, the style texts in `registry.test.ts` (the typecheck asks), and the
+Steamworks files in `steamworks.test.ts`.
 
 ## Corrections from players
 

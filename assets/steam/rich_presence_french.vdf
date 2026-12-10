@@ -1,0 +1,15 @@
+"lang"
+{
+	"Language"	"french"
+	"Tokens"
+	{
+		"#Lobby"	"Dans le salon"
+		"#Match"	"En partie, manche %round% sur %rounds%"
+		"#MatchRound"	"En partie, manche %round%"
+		"#MatchOpening"	"En partie, l’ouverture"
+		"#TournamentLobby"	"En tournoi, entre deux parties"
+		"#TournamentMatch"	"En partie de tournoi, manche %round% sur %rounds%"
+		"#TournamentRound"	"En partie de tournoi, manche %round%"
+		"#TournamentOpening"	"En partie de tournoi, l’ouverture"
+	}
+}

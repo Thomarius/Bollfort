@@ -2,131 +2,158 @@
   "castle": {
     "note": "A castle on an island, walled in to hold it. Not a fortress or a keep.",
     "de": "Burg",
-    "hes": "Burch"
+    "hes": "Burch",
+    "fr": "château"
   },
   "wall": {
     "note": "The player's own wall, built from pieces and shot down by others.",
     "de": "Mauer",
-    "hes": "Mauer"
+    "hes": "Mauer",
+    "fr": "mur"
   },
   "wall block": {
     "note": "One tile of wall: what a shot removes.",
     "de": "Mauerblock",
-    "hes": "Mauerblock"
+    "hes": "Mauerblock",
+    "fr": "bloc de mur"
   },
   "piece": {
     "note": "A wall piece dealt to build with, like a falling-block puzzle's piece.",
     "de": "Teil",
-    "hes": "Teil"
+    "hes": "Teil",
+    "fr": "pièce"
   },
   "cannon": {
     "note": "A player's gun, placed inside sealed ground. 'Gun' in a text means the same thing.",
     "de": "Kanone",
-    "hes": "Kanone"
+    "hes": "Kanone",
+    "fr": "canon"
   },
   "seal": {
     "note": "To close a wall all the way round a castle or ground. 'Sealed' is the state; never 'enclose' in one text and 'seal' in the next with different words.",
     "de": "umschließen",
-    "hes": "eischließe"
+    "hes": "eischließe",
+    "fr": "encercler"
   },
   "ground": {
     "note": "Sealed land, which scores. Shown as 'Ground' in the scores.",
     "de": "Land",
-    "hes": "Land"
+    "hes": "Land",
+    "fr": "terrain"
   },
   "tile": {
     "note": "One square of the map.",
     "de": "Feld",
-    "hes": "Feld"
+    "hes": "Feld",
+    "fr": "case"
   },
   "round": {
     "note": "One build, cannon and combat cycle.",
     "de": "Runde",
-    "hes": "Rund"
+    "hes": "Rund",
+    "fr": "manche"
   },
   "build phase": {
     "de": "Bauphase",
-    "hes": "Bauphas"
+    "hes": "Bauphas",
+    "fr": "phase de construction"
   },
   "combat phase": {
     "de": "Kampfphase",
-    "hes": "Kampfphas"
+    "hes": "Kampfphas",
+    "fr": "phase de combat"
   },
   "overtime": {
     "note": "The few seconds after the build clock runs out, to place the piece held.",
     "de": "Nachspielzeit",
-    "hes": "Nachschbielzeit"
+    "hes": "Nachschbielzeit",
+    "fr": "prolongation"
   },
   "life": {
     "note": "Failing to seal a castle spends one; plural 'lives'.",
     "de": "Leben",
-    "hes": "Lewe"
+    "hes": "Lewe",
+    "fr": "vie"
   },
   "match": {
     "note": "One game from the first round to a winner.",
     "de": "Spiel",
-    "hes": "Schbiel"
+    "hes": "Schbiel",
+    "fr": "partie"
   },
   "table": {
     "note": "The lobby's game being set up: its seats, its rules, its map.",
     "de": "Tisch",
-    "hes": "Disch"
+    "hes": "Disch",
+    "fr": "table"
   },
   "seat": {
     "note": "A place at a table, a person's or a bot's.",
     "de": "Platz",
-    "hes": "Platz"
+    "hes": "Platz",
+    "fr": "place"
   },
   "host": {
     "note": "The player whose game runs the match. Kept as 'Host' in German.",
     "de": "Host",
-    "hes": "Host"
+    "hes": "Host",
+    "fr": "hôte"
   },
   "bot": {
     "de": "Bot",
-    "hes": "Bot"
+    "hes": "Bot",
+    "fr": "bot"
   },
   "level": {
     "note": "A bot's skill, 1 to 10; also a campaign's stage.",
     "de": "Stufe",
-    "hes": "Stuf"
+    "hes": "Stuf",
+    "fr": "niveau"
   },
   "look": {
     "note": "A visual style the board is drawn in ('Looks' in the menu). Not a fashion term.",
     "de": "Optik",
-    "hes": "Optik"
+    "hes": "Optik",
+    "fr": "apparence"
   },
   "special tower": {
     "de": "Spezialturm",
-    "hes": "Spezialturm"
+    "hes": "Spezialturm",
+    "fr": "tour spéciale"
   },
   "Big Bertha": {
     "note": "A tower's name, after the WWI howitzer. Use the name your language gives it, if any.",
     "de": "Dicke Bertha",
-    "hes": "Dicke Bertha"
+    "hes": "Dicke Bertha",
+    "fr": "Grosse Bertha"
   },
   "tournament": {
     "de": "Turnier",
-    "hes": "Dunier"
+    "hes": "Dunier",
+    "fr": "tournoi"
   },
   "campaign": {
     "note": "The mode against the sea's fleets and the land's soldiers.",
     "de": "Kampagne",
-    "hes": "Feldzuch"
+    "hes": "Feldzuch",
+    "fr": "campagne"
   },
   "mutator": {
     "note": "A rule changed for fun, chosen at the table.",
     "de": "Mutator",
-    "hes": "Mutator"
+    "hes": "Mutator",
+    "fr": "mutateur"
   },
   "grunts": {
     "note": "The campaign's soldiers on land.",
     "de": "Landtruppen",
-    "hes": "Landtruppe"
+    "hes": "Landtruppe",
+    "fr": "fantassins"
   },
   "team": {
     "de": "Team",
-    "hes": "Team"
+    "hes": "Team",
+    "fr": "équipe"
   },
   "Bollfort": {
     "note": "The game's name. Never translated, never changed."

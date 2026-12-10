@@ -78,7 +78,7 @@ describe.each(OTHERS)('in $name', ({ language }: { language: Language }) => {
     const host = lobbyMarkup(view());
     clean(host);
     expect(host).toContain(shown('lobby.start'));
-    expect(host).toContain('Team A');
+    expect(host).toContain(escape(t('team.name', { letter: 'A' })));
     clean(
       lobbyMarkup(
         view({

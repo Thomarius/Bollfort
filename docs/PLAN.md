@@ -701,6 +701,18 @@ stays in the list as any other language. The steps, in order:
   and each is a language of its own here. Each with its Steamworks files and the store
   page's languages, and the supporter styles' texts in it too (translated and marked with
   `--supporter`, committed in `supporter/`).
+  **French — done** (2026-12-10): released at once, not as a draft, and not read by the user
+  (the user's). Its 1,342 texts and the styles' 71, translated by AI in four parts and
+  then made to agree (_château, mur, encercler, manche, partie, salon, championnat,
+  corsaires_, the glossary's column); _tu_ to the player, _vous_ in the styles' shouts to
+  everyone, as German's _ihr_. French typography: U+202F before ! ? ; and U+00A0 before : and
+  inside « », so a mark never starts a line. Nothing breaks on them: Pixi wraps only at
+  breaking spaces, the client splits no text on `\s`, and `Intl`'s French numbers carry
+  U+202F already. One thing counts them: `howToPlay.test.ts` splits on `\s`, which a no-break
+  space matches, so a set-off mark is a word of its own there — four captions were shortened
+  to fit twenty. Seen at 1280×800 and 1024×768 with `tools/screenshots.sh`; "Comment jouer"
+  takes two lines in the menu's bottom row, which holds it. Steam's rich presence and
+  the achievements' sheet have French; the store page's French texts are still to be written.
 - **L8 — the supporter styles brought along** (the user's, 2026-12-10; done the same day, ahead
   of L7, so only the languages are left): all ten styles' texts parsed by `LocalesSchema`, so a
   new language needs no code there; their stylesheets' 31 font stacks name the script font, held

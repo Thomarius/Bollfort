@@ -3,6 +3,7 @@ import type { Language } from './languages.js';
 import en from '../../../config/locale/en.json' with { type: 'json' };
 import de from '../../../config/locale/de.json' with { type: 'json' };
 import hes from '../../../config/locale/hes.json' with { type: 'json' };
+import fr from '../../../config/locale/fr.json' with { type: 'json' };
 
 /*
  * The one place the locale files are read (PLAN §11 item 19): a line here for each language of
@@ -20,4 +21,5 @@ export const LOCALE_FILES: { readonly en: typeof en } & Readonly<Record<Language
   en,
   de,
   hes,
+  fr,
 };

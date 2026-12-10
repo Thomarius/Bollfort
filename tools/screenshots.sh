@@ -9,6 +9,10 @@
 #
 #   npm run dev -w @bollfort/client            # in another terminal, or BASE=...
 #   tools/screenshots.sh [outdir] [scene...]  # all scenes by default
+#   tools/screenshots.sh [outdir] --texts     # the scenes a language is checked in
+#
+# JOBS=4 browsers at once (the default), SCENE_TIMEOUT=120 seconds a scene at most. Run one
+# copy at a time: two overlapping multiply the browsers.
 #
 # In a language (PLAN §11 item 19, L6): GAME_LANG=de for a language's texts (not LANG, the
 # shell's own), PSEUDO=long or cjk for a stand-in for one not yet translated (`pseudo.ts`), each
@@ -223,6 +227,27 @@ SCENES=(
   "night-sea|$BASE/?autostart=1&players=3&seed=5&snapshot=combat&round=3&style=night|3000"
 )
 
+# The scenes whose words a new language must be seen in (docs/TRANSLATING.md, step 6): menus,
+# tables, banners and the HUD's texts, rather than every style's board.
+TEXT_SCENES="menu lobby lobby-eight tournament-new tournament-demo standings game-over life-lost
+  knocked-out summary overtime final-round final-stamp banner-wildwest banner-sports gains
+  winner-push build-night combat-night final-blueprint"
+if [[ "${1:-}" == "--texts" ]]; then
+  # shellcheck disable=SC2086
+  set -- $TEXT_SCENES
+fi
+
+# A browser a scene, at most JOBS at once. All 162 side by side (2026-12-10, French) started
+# 162 headless browsers — 370 once a second run overlapped — and the machine crawled: the
+# scenes caught only the loading screen, a few never finished, and the shell itself timed out.
+# Four at once on that machine kept every scene on time.
+JOBS=${JOBS:-4}
+# A scene that never settles is given up rather than waited on for ever: Playwright's own limit
+# closes its browser; the outer one is the backstop. Scene waits reach 25.5 s.
+SCENE_TIMEOUT=${SCENE_TIMEOUT:-120}
+# Interrupted, take the browsers down too, so none outlive the run.
+trap 'kill $(jobs -p) 2>/dev/null || true' INT TERM
+
 mkdir -p "$OUT"
 EXTRA=""
 [[ -n "${GAME_LANG:-}" ]] && EXTRA+="&lang=$GAME_LANG"
@@ -237,8 +262,10 @@ for scene in "${SCENES[@]}"; do
   # first (ARCHIVE 14b) — the first thing put in #app comes after it. Counted from the page's
   # start, with scenes shot side by side, the menu and lobby scenes caught only the loading
   # screen (2026-10-28).
-  (cd /tmp && npx -y "playwright@${PLAYWRIGHT:-1.63.0}" screenshot --viewport-size "${SIZE:-1400,900}" \
+  while (($(jobs -rp | wc -l) >= JOBS)); do wait -n || true; done
+  (cd /tmp && timeout $((SCENE_TIMEOUT + 30)) npx -y "playwright@${PLAYWRIGHT:-1.63.0}" screenshot \
+    --viewport-size "${SIZE:-1400,900}" --timeout $((SCENE_TIMEOUT * 1000)) \
     --wait-for-selector '#app > *' --wait-for-timeout "$wait" "$url" "$OUT/$name.png" >/dev/null 2>&1 &&
-    echo "$OUT/$name.png") &
+    echo "$OUT/$name.png" || echo "$name: failed or timed out" >&2) &
 done
 wait
