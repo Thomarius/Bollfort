@@ -77,6 +77,13 @@ export const RoyaleSaveSchema = z.strictObject({
   /** The boards to be taken down at the release, by id. */
   doomed: z.array(z.number().int().nonnegative()),
   finishing: z.boolean(),
+  /**
+   * Walls Haunted Towers' ghosts took for owners on other boards, by the game's player, not yet
+   * carried to them (SPECIAL_TOWERS §2.13); absent where there are none, as in saves before it.
+   */
+  credits: z
+    .array(z.tuple([z.number().int().nonnegative(), z.number().int().positive()]))
+    .optional(),
 });
 export type RoyaleSave = z.infer<typeof RoyaleSaveSchema>;
 

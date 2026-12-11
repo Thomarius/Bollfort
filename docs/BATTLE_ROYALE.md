@@ -147,6 +147,10 @@ whole (§7):
   the repair has already run and emptied it by the time the move is made.
 - **Kept through combat only**: a Lullaby's sleeps end with the battle (`wakeAll`), and a
   Subwoofer's waves are down before the move, so neither is carried.
+- **A Haunted Tower's ghosts** (SPECIAL_TOWERS §2.13): carried with the island their tile is on,
+  their owner named as the game's player (`ownerGame`), so a ghost finds its owner on whatever
+  board it strikes. Walls one takes for an owner on another battlefield wait in the coordinator
+  (`credits`, saved with the game) and are added to the owner's count as they are next carried.
 - **Not carried: the Drone Tower's aim**, the tile of its owner's last shot, which lay on an
   island not on the next board. The drones wait for the player's first shot there, as at a match's
   start (SPECIAL_TOWERS §2.10).

@@ -165,6 +165,48 @@ describe('a battle royale of bots', () => {
   }, 120_000);
 });
 
+describe("a Haunted Tower's ghost in a battle royale", () => {
+  it('scores for its owner on another battlefield, carried to them as they go home', () => {
+    let owner: number | null = null;
+    let credited = 0;
+    let carried = false;
+    playGame(3, false, (royale, result) => {
+      const fields = royale.boards.filter((b) => b.kind === 'battlefield');
+      if (owner === null && fields.length === 2 && fields[0]?.state.phase === 'combat') {
+        // A ghost on the first battlefield's first island, its owner on the other battlefield.
+        const [here, there] = fields as [Board, Board];
+        const s = here.state;
+        const island = s.players[0]?.islandId;
+        const tile = s.structure.findIndex((v, i) => v === 1 && s.islandId[i] === island);
+        owner = there.members[0] as number;
+        s.ghosts = [
+          { tile, owner: -1, ownerGame: owner, cost: 3, round: s.round - 1, delay: 5, struck: 0 },
+        ];
+        return;
+      }
+      if (owner === null) return;
+      for (const events of result.events.values()) {
+        for (const e of events) {
+          if (e.kind === 'ghost_struck') credited += e.destroyed.length;
+        }
+      }
+      const saved = new Map(royale.save().credits ?? []);
+      if (!carried && credited > 0 && !saved.has(owner)) {
+        // Gone from the waiting credits: carried home to its owner, whose count holds it.
+        const home = royale.boards.find((b) => b.kind === 'home' && b.members.includes(owner!));
+        expect(home).toBeDefined();
+        const seat = home!.members.indexOf(owner);
+        expect(home!.state.players[seat]?.wallsDestroyed).toBeGreaterThanOrEqual(credited);
+        carried = true;
+      } else if (!carried && credited > 0) {
+        expect(saved.get(owner)).toBe(credited);
+      }
+    });
+    expect(credited).toBeGreaterThan(0);
+    expect(carried).toBe(true);
+  }, 120_000);
+});
+
 describe('the standings between build and cannon phase (§9)', () => {
   const standings = defaultRoyale.standings as NonNullable<RoyaleConfig['standings']>;
   const ticks = (ms: number): number => Math.ceil((ms * 30) / 1000);

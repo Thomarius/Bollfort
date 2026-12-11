@@ -668,8 +668,8 @@ impact tower: whenever it is ready it fires first.
   of the ghost's own island: the strike moves with the island and reaches nothing of a
   neighbour's. It clears whatever wall of the island's player stands there then, rebuilt or new;
   a Fortified Tower there takes the hit for nothing, one hit for the whole strike, as from the Ring
-  of Fire (the user's). Each wall it clears scores as a shot's for the tower's owner, **where they
-  are on the board** (the user's; a battle royale's below). After its last strike the ghost is
+  of Fire (the user's). Each wall it clears scores as a shot's for the tower's owner, **wherever
+  they are** (the user's; a battle royale's below). After its last strike the ghost is
   gone; until then it stays, seen as before.
 - **Ghosts belong to the island, not the tower** (the user's): they strike though the tower is
   inert or gone and its owner out of the game. Only a **continue**, wiping the island, drops them —
@@ -685,8 +685,12 @@ impact tower: whenever it is ready it fires first.
   before the phase may end (`strikeGhosts`), so the last moment's on the battle's last tick.
 - **In a battle royale** a ghost moves with its island (`carryOut`, `buildBoard`), its owner named
   as the game's player (`ownerGame`), so that a ghost carried home, where its owner is not, finds
-  them again on the next battlefield. Where they are on another board, it strikes all the same
-  and credits no one.
+  them again on the next battlefield. **It always scores** (the user's, 2026-12-11; at first only
+  on its owner's board): where its owner is on another battlefield, the coordinator keeps the
+  walls it took (`Royale.credits`, in a host's save too) and adds them to the owner's count as
+  they are next carried (`Royale.carry`). Every battlefield fights on one clock, so a ghost
+  strikes, in combat, before its owner's own battle is down and they go home, where their build
+  phase's resolution scores it — no message of its own, no protocol change.
 - **Bots**: aim it as Bertha is aimed, where the ghost's strike takes the most wall — every block
   of the chosen rival's wall a candidate, the weakest wall's blocks counting three and the rest
   one, a `line` ghost's neighbours half each (`hauntedTarget`); this battle's walls, a guess at the

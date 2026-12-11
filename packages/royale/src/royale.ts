@@ -180,6 +180,14 @@ export class Royale {
   private next: number[][] | null = null;
   private nextBoardId = 0;
   private digest = 0x811c9dc5;
+  /**
+   * Walls a Haunted Tower's ghost took on a board its owner was not on, by the game's player,
+   * waiting to be added to their count as they are next carried (the user's, 2026-12-11: a ghost
+   * always scores). Every battlefield fights on one clock, so a ghost's strike, in combat, comes
+   * before its owner's own battle is down and they are carried home, where their build phase's
+   * resolution scores it.
+   */
+  private credits = new Map<number, number>();
   private readonly island: GeneratedIsland;
 
   constructor(private readonly options: RoyaleOptions) {
@@ -495,6 +503,7 @@ export class Royale {
       releaseAt: this.releaseAt,
       doomed: this.doomed.map((b) => b.id),
       finishing: this.finishing,
+      ...(this.credits.size === 0 ? {} : { credits: [...this.credits] }),
     };
   }
 
@@ -563,6 +572,7 @@ export class Royale {
       return board;
     });
     royale.finishing = save.finishing;
+    royale.credits = new Map(save.credits ?? []);
     return royale;
   }
 
@@ -580,7 +590,14 @@ export class Royale {
     if (this.finished) return result;
     for (const board of this.boards) {
       step(board.state);
-      result.events.set(board.id, drainEvents(board.state));
+      const events = drainEvents(board.state);
+      result.events.set(board.id, events);
+      for (const event of events) {
+        if (event.kind !== 'ghost_struck' || event.ghost.owner >= 0) continue;
+        const owner = event.ghost.ownerGame;
+        if (owner === undefined || event.destroyed.length === 0) continue;
+        this.credits.set(owner, (this.credits.get(owner) ?? 0) + event.destroyed.length);
+      }
     }
     // Kept for when the last boards are taken down.
     const clock = this.boards[0]?.state;
@@ -635,6 +652,16 @@ export class Royale {
     else if (!this.doomed.includes(board)) this.doomed.push(board);
   }
 
+  /** A player carried out of a board, with the walls ghosts took for them elsewhere added. */
+  private carry(state: MatchState, seat: number, members: readonly number[]): PlayerCarry {
+    const carry = carryOut(state, seat, members);
+    const id = members[seat] as number;
+    const credit = this.credits.get(id);
+    if (credit === undefined) return carry;
+    this.credits.delete(id);
+    return { ...carry, wallsDestroyed: carry.wallsDestroyed + credit };
+  }
+
   private take(result: RoyaleStep, board: Board): void {
     this.digest = fold(this.digest, hashMatchState(board.state));
     this.boards = this.boards.filter((b) => b !== board);
@@ -669,7 +696,7 @@ export class Royale {
         const home = this.board(
           'home',
           seats.map((seat) => board.members[seat] as number),
-          seats.map((seat) => carryOut(s, seat, board.members)),
+          seats.map((seat) => this.carry(s, seat, board.members)),
           {
             tick: s.tick,
             round: s.round,
@@ -847,7 +874,9 @@ export class Royale {
     const homes = [...this.boards];
     const carries = new Map<number, PlayerCarry>();
     for (const home of homes) {
-      home.members.forEach((id, seat) => carries.set(id, carryOut(home.state, seat, home.members)));
+      home.members.forEach((id, seat) =>
+        carries.set(id, this.carry(home.state, seat, home.members)),
+      );
     }
     for (const home of homes) this.take(result, home);
     for (const members of groups) {
