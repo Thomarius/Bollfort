@@ -78,6 +78,13 @@ export const AchievementsConfigSchema = z.strictObject({
    * (the user's, 2026-11-22).
    */
   ROCK_SOLID: z.strictObject({ towers: Count, walls: Count }),
+  /** Walls one Ring of Fire burns; in a campaign, the ships it sinks (the user's, 2026-12-11). */
+  UP_IN_FLAMES: z.strictObject({ walls: Count, ships: Count }),
+  /**
+   * A Haunted Tower's ghost opens a rival's sealed castle; in a campaign, one ghost's strike sinks
+   * `ships` (the user's, 2026-12-11).
+   */
+  BOO: z.strictObject({ ships: Count }),
   /** Special towers bought in a match the player wins. */
   TOWERING_VICTORY: z.strictObject({ towers: Count }),
   AMONG_FRIENDS: None,
@@ -185,6 +192,7 @@ export function achievementProblems(config: AchievementsConfig, ruleset: Ruleset
     ['CHAIN_REACTION', config.CHAIN_REACTION.walls, chain],
     ['CHAIN_REACTION', config.CHAIN_REACTION.targets, chain],
     ['SWEET_DREAMS', config.SWEET_DREAMS.guns, most(specials.lullaby, (v) => v.targets)],
+    ['UP_IN_FLAMES', config.UP_IN_FLAMES.walls, most(specials.firering, (v) => Math.ceil(v.burns))],
     // Laid over wall on every tile at most.
     [
       'ROCK_SOLID',

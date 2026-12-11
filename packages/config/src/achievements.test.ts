@@ -6,8 +6,8 @@ import { locales } from './locales.js';
 import { placeholders } from './locale.js';
 
 describe('the achievements’ config', () => {
-  it('lists the 50 the user chose, each earnable under the default rules', () => {
-    expect(ACHIEVEMENT_IDS).toHaveLength(50);
+  it('lists the 52 the user chose, each earnable under the default rules', () => {
+    expect(ACHIEVEMENT_IDS).toHaveLength(52);
     expect(Object.keys(defaultAchievements)).toEqual(ACHIEVEMENT_IDS);
     expect(achievementProblems(defaultAchievements, defaultRuleset)).toEqual([]);
   });

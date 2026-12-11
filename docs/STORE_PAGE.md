@@ -85,7 +85,7 @@ Checked against the code and the locales on 2026-11-06. German names are the gam
 - **Online**: on Steam, Steam lobbies — Public in the games list, Friends, Invite only; Steam
   names and avatars, Join from the friends list. The host can remove a guest in the lobby.
 - **Special towers** (Spezialtürme), a table's switch, off by default — the classic game
-  without: bought in the cannon phase for 2 or 3 cannons. Ten:
+  without: bought in the cannon phase for 2 or 3 cannons. Twelve:
 
   | English         | German              |
   | --------------- | ------------------- |
@@ -99,6 +99,8 @@ Checked against the code and the locales on 2026-11-06. German names are the gam
   | Lullaby Tower   | Schlafturm          |
   | Subwoofer       | Subwoofer           |
   | Fortified Tower | Wehrturm            |
+  | Ring of Fire    | Feuerring           |
+  | Haunted Tower   | Spukturm            |
 
 - **The campaign** (Kampagne; added 2026-12-04, `docs/CAMPAIGN.md`): one to three people, co-op
   online, against an enemy fleet — Raiders / Kaperschiffe that bombard the walls, Transports /
@@ -208,8 +210,8 @@ the fallback should Steam not autoplay and loop a video muted, **12.2 MB the six
 >
 > **Special towers**
 >
-> Switch them on for a wilder game: ten towers, from Big Bertha's crater to a chain of
-> lightning and a lullaby that sends enemy cannons to sleep. They are off by default, so the
+> Switch them on for a wilder game: twelve towers, from Big Bertha's crater to a chain of
+> lightning, a ring of fire and ghosts that strike your walls again. They are off by default, so the
 > classic game stays classic.
 >
 > _[6-special-towers]_
@@ -279,8 +281,8 @@ the fallback should Steam not autoplay and loop a video muted, **12.2 MB the six
 >
 > **Spezialtürme**
 >
-> Schalte sie für ein wilderes Spiel ein: zehn Türme, vom Krater der Dicken Bertha bis zu einer
-> Kette aus Blitzen und einem Schlaflied, das gegnerische Kanonen einschlafen lässt.
+> Schalte sie für ein wilderes Spiel ein: zwölf Türme, vom Krater der Dicken Bertha bis zu einer
+> Kette aus Blitzen, einem Feuerring und Geistern, die deine Mauern ein zweites Mal treffen.
 > Anfangs sind sie aus, damit das klassische Spiel klassisch bleibt.
 >
 > _[6-special-towers]_

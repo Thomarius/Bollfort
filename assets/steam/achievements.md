@@ -22,7 +22,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `upgrades_taken` | INT | Upgrades taken (bitmask) | 0 | yes | Client |
 | `upgrades_taken_count` | INT | Upgrades taken | 0 | yes | Client |
 
-## Achievements (50)
+## Achievements (52)
 
 | # | API name | Name | Description | Hidden | Progress stat | Min | Max | Icon |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | 21 | `CHAMPION` | Champion | Win a tournament. | no |  |  |  | `CHAMPION.png`, `CHAMPION_locked.png` |
 | 22 | `INVINCIBLE` | Invincible | Win a tournament without losing a match. | no |  |  |  | `INVINCIBLE.png`, `INVINCIBLE_locked.png` |
 | 23 | `SPECIAL_DELIVERY` | Special delivery | Buy a special tower. | no |  |  |  | `SPECIAL_DELIVERY.png`, `SPECIAL_DELIVERY_locked.png` |
-| 24 | `ALL_TOWERS` | Tower of Babel | Buy each of the ten special towers at least once. | no | `towers_bought_count` | 0 | 10 | `ALL_TOWERS.png`, `ALL_TOWERS_locked.png` |
+| 24 | `ALL_TOWERS` | Tower of Babel | Buy each of the twelve special towers at least once. | no | `towers_bought_count` | 0 | 12 | `ALL_TOWERS.png`, `ALL_TOWERS_locked.png` |
 | 25 | `BIG_BANG` | Big bang | Destroy 4 walls with one Big Bertha shot, or in the campaign deal 4 hits to ships and soldiers with one. | no |  |  |  | `BIG_BANG.png`, `BIG_BANG_locked.png` |
 | 26 | `HEAVYWEIGHT` | Heavyweight | Destroy 10 walls with the Biggest Bertha's shell, or in the campaign sink 2 ships with it. | no |  |  |  | `HEAVYWEIGHT.png`, `HEAVYWEIGHT_locked.png` |
 | 27 | `ARCHITECT_ZONING` | Zoning laws | Own 3 Architects at once, no tile within reach of two of them. | no |  |  |  | `ARCHITECT_ZONING.png`, `ARCHITECT_ZONING_locked.png` |
@@ -60,22 +60,24 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | 32 | `SWEET_DREAMS` | Sweet dreams | Put 3 guns to sleep with one Lullaby Tower shot. | no |  |  |  | `SWEET_DREAMS.png`, `SWEET_DREAMS_locked.png` |
 | 33 | `BASS_DROP` | Bass drop | Clear 3 walls with one Subwoofer wave, or in the campaign strike 3 ships and soldiers. | no |  |  |  | `BASS_DROP.png`, `BASS_DROP_locked.png` |
 | 34 | `ROCK_SOLID` | Rock solid | Own 3 Fortified Towers at once, each laid over at least 2 of your wall blocks. | no |  |  |  | `ROCK_SOLID.png`, `ROCK_SOLID_locked.png` |
-| 35 | `TOWERING_VICTORY` | Towering victory | Win a match, or clear a campaign level, in which you bought 3 special towers. | no |  |  |  | `TOWERING_VICTORY.png`, `TOWERING_VICTORY_locked.png` |
-| 36 | `AMONG_FRIENDS` | Among friends | Finish an online match or campaign level with another person at the table. | no |  |  |  | `AMONG_FRIENDS.png`, `AMONG_FRIENDS_locked.png` |
-| 37 | `TUTORIAL` | Basic training | Finish the tutorial. | no |  |  |  | `TUTORIAL.png`, `TUTORIAL_locked.png` |
-| 38 | `CAMPAIGN_TRAINING` | Sea legs | Finish the campaign's training. | no |  |  |  | `CAMPAIGN_TRAINING.png`, `CAMPAIGN_TRAINING_locked.png` |
-| 39 | `LEVEL_CLEARED` | Hold the shore | Clear a campaign level. | no |  |  |  | `LEVEL_CLEARED.png`, `LEVEL_CLEARED_locked.png` |
-| 40 | `CAMPAIGN_WON` | Victory at sea | Win a campaign. | no |  |  |  | `CAMPAIGN_WON.png`, `CAMPAIGN_WON_locked.png` |
-| 41 | `CAMPAIGN_VETERAN` | Old salt | Win a campaign on Veteran or Legend. | no |  |  |  | `CAMPAIGN_VETERAN.png`, `CAMPAIGN_VETERAN_locked.png` |
-| 42 | `CAMPAIGN_LEGEND` | Legendary | Win a campaign on Legend. | no |  |  |  | `CAMPAIGN_LEGEND.png`, `CAMPAIGN_LEGEND_locked.png` |
-| 43 | `ALL_HANDS` | All hands on deck | Clear a campaign level together with another person. | no |  |  |  | `ALL_HANDS.png`, `ALL_HANDS_locked.png` |
-| 44 | `FROST_SUNK` | Thaw | Sink a frost ship. | no |  |  |  | `FROST_SUNK.png`, `FROST_SUNK_locked.png` |
-| 45 | `RETURN_TO_SENDER` | Return to sender | Sink a transport before it puts a soldier ashore. | no |  |  |  | `RETURN_TO_SENDER.png`, `RETURN_TO_SENDER_locked.png` |
-| 46 | `KETTLED` | Kettled | Wall in 6 soldiers with one piece. | no |  |  |  | `KETTLED.png`, `KETTLED_locked.png` |
-| 47 | `BROADSIDE` | Broadside | Sink 8 ships in one combat phase. | no |  |  |  | `BROADSIDE.png`, `BROADSIDE_locked.png` |
-| 48 | `MIND_THE_MINE` | Mind the mine | Sink a ship with one of your sea mines. | no |  |  |  | `MIND_THE_MINE.png`, `MIND_THE_MINE_locked.png` |
-| 49 | `DAVY_JONES` | Davy Jones's locker | Sink 300 ships, in all. | no | `ships_sunk` | 0 | 300 | `DAVY_JONES.png`, `DAVY_JONES_locked.png` |
-| 50 | `FULLY_RIGGED` | Fully rigged | Take each of the six upgrades at least once. | no | `upgrades_taken_count` | 0 | 6 | `FULLY_RIGGED.png`, `FULLY_RIGGED_locked.png` |
+| 35 | `UP_IN_FLAMES` | Up in flames | Burn 4 walls with one Ring of Fire, or in the campaign sink 2 ships with one. | no |  |  |  | `UP_IN_FLAMES.png`, `UP_IN_FLAMES_locked.png` |
+| 36 | `BOO` | Boo! | Open a rival's sealed castle with a ghost from your Haunted Tower, or in the campaign sink 2 ships with one ghost's strike. | no |  |  |  | `BOO.png`, `BOO_locked.png` |
+| 37 | `TOWERING_VICTORY` | Towering victory | Win a match, or clear a campaign level, in which you bought 3 special towers. | no |  |  |  | `TOWERING_VICTORY.png`, `TOWERING_VICTORY_locked.png` |
+| 38 | `AMONG_FRIENDS` | Among friends | Finish an online match or campaign level with another person at the table. | no |  |  |  | `AMONG_FRIENDS.png`, `AMONG_FRIENDS_locked.png` |
+| 39 | `TUTORIAL` | Basic training | Finish the tutorial. | no |  |  |  | `TUTORIAL.png`, `TUTORIAL_locked.png` |
+| 40 | `CAMPAIGN_TRAINING` | Sea legs | Finish the campaign's training. | no |  |  |  | `CAMPAIGN_TRAINING.png`, `CAMPAIGN_TRAINING_locked.png` |
+| 41 | `LEVEL_CLEARED` | Hold the shore | Clear a campaign level. | no |  |  |  | `LEVEL_CLEARED.png`, `LEVEL_CLEARED_locked.png` |
+| 42 | `CAMPAIGN_WON` | Victory at sea | Win a campaign. | no |  |  |  | `CAMPAIGN_WON.png`, `CAMPAIGN_WON_locked.png` |
+| 43 | `CAMPAIGN_VETERAN` | Old salt | Win a campaign on Veteran or Legend. | no |  |  |  | `CAMPAIGN_VETERAN.png`, `CAMPAIGN_VETERAN_locked.png` |
+| 44 | `CAMPAIGN_LEGEND` | Legendary | Win a campaign on Legend. | no |  |  |  | `CAMPAIGN_LEGEND.png`, `CAMPAIGN_LEGEND_locked.png` |
+| 45 | `ALL_HANDS` | All hands on deck | Clear a campaign level together with another person. | no |  |  |  | `ALL_HANDS.png`, `ALL_HANDS_locked.png` |
+| 46 | `FROST_SUNK` | Thaw | Sink a frost ship. | no |  |  |  | `FROST_SUNK.png`, `FROST_SUNK_locked.png` |
+| 47 | `RETURN_TO_SENDER` | Return to sender | Sink a transport before it puts a soldier ashore. | no |  |  |  | `RETURN_TO_SENDER.png`, `RETURN_TO_SENDER_locked.png` |
+| 48 | `KETTLED` | Kettled | Wall in 6 soldiers with one piece. | no |  |  |  | `KETTLED.png`, `KETTLED_locked.png` |
+| 49 | `BROADSIDE` | Broadside | Sink 8 ships in one combat phase. | no |  |  |  | `BROADSIDE.png`, `BROADSIDE_locked.png` |
+| 50 | `MIND_THE_MINE` | Mind the mine | Sink a ship with one of your sea mines. | no |  |  |  | `MIND_THE_MINE.png`, `MIND_THE_MINE_locked.png` |
+| 51 | `DAVY_JONES` | Davy Jones's locker | Sink 300 ships, in all. | no | `ships_sunk` | 0 | 300 | `DAVY_JONES.png`, `DAVY_JONES_locked.png` |
+| 52 | `FULLY_RIGGED` | Fully rigged | Take each of the six upgrades at least once. | no | `upgrades_taken_count` | 0 | 6 | `FULLY_RIGGED.png`, `FULLY_RIGGED_locked.png` |
 
 ## german
 
@@ -104,7 +106,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `CHAMPION` | Pokalheld | Gewinne ein Turnier. |
 | `INVINCIBLE` | Ungeschlagen | Gewinne ein Turnier, ohne ein Spiel zu verlieren. |
 | `SPECIAL_DELIVERY` | Sonderlieferung | Kaufe einen Spezialturm. |
-| `ALL_TOWERS` | Turmbau zu Babel | Kaufe jeden der zehn Spezialtürme mindestens einmal. |
+| `ALL_TOWERS` | Turmbau zu Babel | Kaufe jeden der zwölf Spezialtürme mindestens einmal. |
 | `BIG_BANG` | Urknall | Zerstöre mit einem Schuss der Dicken Bertha 4 Mauerblöcke, oder erziele damit in der Kampagne 4 Treffer auf Schiffe und Soldaten. |
 | `HEAVYWEIGHT` | Schwergewicht | Zerstöre mit der Granate der Allerdicksten Bertha 10 Mauerblöcke, oder versenke mit ihr in der Kampagne 2 Schiffe. |
 | `ARCHITECT_ZONING` | Bebauungsplan | Besitze 3 Baumeister zugleich, kein Feld in Reichweite von zweien. |
@@ -115,6 +117,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `SWEET_DREAMS` | Schlaf, Kindlein, schlaf | Schicke mit einem Schuss des Schlafturms 3 Kanonen schlafen. |
 | `BASS_DROP` | Mit Wumms | Räume mit einer Welle des Subwoofers 3 Mauerblöcke weg, oder triff in der Kampagne 3 Schiffe und Soldaten. |
 | `ROCK_SOLID` | Felsenfest | Besitze 3 Wehrtürme zugleich, jeden auf mindestens 2 deiner Mauerblöcke gesetzt. |
+| `UP_IN_FLAMES` | In Flammen aufgegangen | Verbrenne mit einem Feuerring 4 Mauerblöcke, oder versenke mit einem in der Kampagne 2 Schiffe. |
+| `BOO` | Buh! | Öffne mit einem Geist deines Spukturms die umschlossene Burg eines Gegners, oder versenke in der Kampagne mit dem Schlag eines Geistes 2 Schiffe. |
 | `TOWERING_VICTORY` | Turmhoch überlegen | Gewinne ein Spiel oder schaffe ein Level der Kampagne, in dem du 3 Spezialtürme gekauft hast. |
 | `AMONG_FRIENDS` | Unter Freunden | Spiele ein Online-Spiel oder ein Level der Kampagne mit einer weiteren Person am Tisch zu Ende. |
 | `TUTORIAL` | Grundausbildung | Spiele das Tutorial zu Ende. |
@@ -159,7 +163,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `CHAMPION` | Champion | Gagne un tournoi. |
 | `INVINCIBLE` | Invincible | Gagne un tournoi sans perdre une partie. |
 | `SPECIAL_DELIVERY` | Livraison spéciale | Achète une tour spéciale. |
-| `ALL_TOWERS` | Tour de Babel | Achète chacune des dix tours spéciales au moins une fois. |
+| `ALL_TOWERS` | Tour de Babel | Achète chacune des douze tours spéciales au moins une fois. |
 | `BIG_BANG` | Big bang | Détruis 4 murs d’un seul tir de la Grosse Bertha, ou en campagne inflige 4 coups aux navires et soldats d’un seul tir. |
 | `HEAVYWEIGHT` | Poids lourd | Détruis 10 murs avec l’obus de la Très Grosse Bertha, ou en campagne coule 2 navires avec. |
 | `ARCHITECT_ZONING` | Plan d’urbanisme | Possède 3 Architectes à la fois, sans case à portée de deux d’entre eux. |
@@ -170,6 +174,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `SWEET_DREAMS` | Fais de beaux rêves | Endors 3 canons d’un seul tir de la Tour berceuse. |
 | `BASS_DROP` | Grosses basses | Rase 3 murs d’une seule onde du Subwoofer, ou en campagne frappe 3 navires et soldats. |
 | `ROCK_SOLID` | Solide comme un roc | Possède 3 Tours fortifiées à la fois, chacune posée sur au moins 2 de tes blocs de mur. |
+| `UP_IN_FLAMES` | Parti en fumée | Brûle 4 murs avec un seul Anneau de feu, ou en campagne coule 2 navires avec un seul. |
+| `BOO` | Bouh ! | Ouvre le château encerclé d’un rival avec un fantôme de ta Tour hantée, ou en campagne coule 2 navires d’un seul coup de fantôme. |
 | `TOWERING_VICTORY` | Victoire de haut vol | Gagne une partie, ou réussis un niveau de campagne, où tu as acheté 3 tours spéciales. |
 | `AMONG_FRIENDS` | Entre amis | Termine une partie en ligne ou un niveau de campagne avec une autre personne à la table. |
 | `TUTORIAL` | Classes | Termine le tutoriel. |
@@ -214,7 +220,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `CHAMPION` | Campeón | Gana un torneo. |
 | `INVINCIBLE` | Invencible | Gana un torneo sin perder ninguna partida. |
 | `SPECIAL_DELIVERY` | Envío especial | Compra una torre especial. |
-| `ALL_TOWERS` | Torre de Babel | Compra cada una de las diez torres especiales al menos una vez. |
+| `ALL_TOWERS` | Torre de Babel | Compra cada una de las doce torres especiales al menos una vez. |
 | `BIG_BANG` | Big bang | Destruye 4 muros con un disparo de la Gran Berta, o en la campaña inflige 4 impactos a barcos y soldados con uno. |
 | `HEAVYWEIGHT` | Peso pesado | Destruye 10 muros con el obús de la Grandísima Berta, o en la campaña hunde 2 barcos con él. |
 | `ARCHITECT_ZONING` | Plan urbanístico | Ten 3 Arquitectos a la vez, sin ninguna casilla al alcance de dos de ellos. |
@@ -225,6 +231,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `SWEET_DREAMS` | Dulces sueños | Duerme 3 cañones con un solo disparo de la Torre de nana. |
 | `BASS_DROP` | Bajo a tope | Arrasa 3 muros con una onda del Subwoofer, o en la campaña alcanza 3 barcos y soldados. |
 | `ROCK_SOLID` | Sólido como una roca | Ten 3 Torres fortificadas a la vez, cada una sobre al menos 2 de tus bloques de muro. |
+| `UP_IN_FLAMES` | Pasto de las llamas | Quema 4 muros con un solo Anillo de fuego, o en la campaña hunde 2 barcos con uno. |
+| `BOO` | ¡Bu! | Abre el castillo cercado de un rival con un fantasma de tu Torre encantada, o en la campaña hunde 2 barcos con el golpe de un solo fantasma. |
 | `TOWERING_VICTORY` | Victoria por todo lo alto | Gana una partida, o supera un nivel de campaña, en la que compraste 3 torres especiales. |
 | `AMONG_FRIENDS` | Entre amigos | Termina una partida en línea o un nivel de campaña con otra persona en la mesa. |
 | `TUTORIAL` | Instrucción básica | Termina el tutorial. |
@@ -269,7 +277,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `CHAMPION` | 冠军 | 赢得一场锦标赛。 |
 | `INVINCIBLE` | 所向无敌 | 一场不输地赢得一场锦标赛。 |
 | `SPECIAL_DELIVERY` | 特快专递 | 购买一座特殊塔。 |
-| `ALL_TOWERS` | 巴别塔 | 十种特殊塔每种至少购买一次。 |
+| `ALL_TOWERS` | 巴别塔 | 十二种特殊塔每种至少购买一次。 |
 | `BIG_BANG` | 大爆炸 | 用大贝尔塔一发摧毁4段城墙，或在战役中一发对船和士兵造成4次命中。 |
 | `HEAVYWEIGHT` | 重量级 | 用超级贝尔塔的炮弹摧毁10段城墙，或在战役中用它击沉2艘船。 |
 | `ARCHITECT_ZONING` | 城市规划 | 同时拥有3座建筑师，且没有任何格子同时在其中两座的范围内。 |
@@ -280,6 +288,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `SWEET_DREAMS` | 美梦 | 用摇篮曲塔一发让3门炮入睡。 |
 | `BASS_DROP` | 重低音 | 用低音炮一道声波清除3段城墙，或在战役中击中3个船和士兵。 |
 | `ROCK_SOLID` | 坚如磐石 | 同时拥有3座堡垒塔，每座至少覆盖你的2个墙块。 |
+| `UP_IN_FLAMES` | 付之一炬 | 用一个火环烧毁4段城墙，或在战役中用一个火环击沉2艘船。 |
+| `BOO` | 吓！ | 用闹鬼塔的幽灵打开对手一座已围合的城堡，或在战役中用一个幽灵的一击击沉2艘船。 |
 | `TOWERING_VICTORY` | 高塔之胜 | 赢得一场对局或通过一个战役关卡，期间购买了3座特殊塔。 |
 | `AMONG_FRIENDS` | 朋友之间 | 与另一位真人同桌，完成一场在线对局或战役关卡。 |
 | `TUTORIAL` | 新兵训练 | 完成教程。 |
@@ -324,7 +334,7 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `CHAMPION` | Чемпион | Выиграй турнир. |
 | `INVINCIBLE` | Непобедимый | Выиграй турнир, не проиграв ни одного матча. |
 | `SPECIAL_DELIVERY` | Особая доставка | Купи особую башню. |
-| `ALL_TOWERS` | Вавилонская башня | Купи каждую из десяти особых башен хотя бы раз. |
+| `ALL_TOWERS` | Вавилонская башня | Купи каждую из двенадцати особых башен хотя бы раз. |
 | `BIG_BANG` | Большой взрыв | Разрушь 4 стены одним выстрелом Толстой Берты или в кампании нанеси им 4 попадания по кораблям и солдатам. |
 | `HEAVYWEIGHT` | Тяжеловес | Разрушь 10 стен снарядом Огромной Берты или в кампании потопи им 2 корабля. |
 | `ARCHITECT_ZONING` | Генплан | Владей сразу 3 Архитекторами так, чтобы ни одна клетка не была в зоне двух из них. |
@@ -335,6 +345,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `SWEET_DREAMS` | Сладких снов | Усыпи 3 пушки одним выстрелом Башни колыбельной. |
 | `BASS_DROP` | Бас-дроп | Снеси 3 стены одной волной Сабвуфера или в кампании порази 3 цели среди кораблей и солдат. |
 | `ROCK_SOLID` | Как скала | Владей сразу 3 Укреплёнными башнями, каждая поверх не менее 2 твоих блоков стены. |
+| `UP_IN_FLAMES` | Сгорело дотла | Сожги 4 стены одним Огненным кольцом или в кампании потопи им 2 корабля. |
+| `BOO` | Бу! | Пробей огороженный замок соперника призраком своей Башни с призраками или в кампании потопи одним ударом призрака 2 корабля. |
 | `TOWERING_VICTORY` | Башенная победа | Выиграй матч или пройди уровень кампании, купив 3 особые башни. |
 | `AMONG_FRIENDS` | Среди друзей | Заверши онлайн-матч или уровень кампании вместе с другим человеком за столом. |
 | `TUTORIAL` | Курс молодого бойца | Пройди обучение. |

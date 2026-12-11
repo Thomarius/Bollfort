@@ -19,7 +19,8 @@ played by the user; the seventh and eighth, the Frost Cannon (§2.7) and the Lul
 built, balanced and played by the user (2026-10-23). **The Drone Tower** (§2.10, the user's
 design, 2026-11-20) is built, balanced and play-tested, and **replaces the Rapid Cannon** (§5 DR,
 ARCHIVE 16r). **The Fortified Tower** (§2.11, the user's design, 2026-11-21) was tried, and kept
-as the tenth (2026-11-22): ten towers. The Rapid Cannon is retired — not offered, never drawn,
+as the tenth (2026-11-22): ten towers. **The Ring of Fire** (§2.12) and **the Haunted Tower**
+(§2.13), the user's designs, were tried and kept the same day (2026-12-11): twelve. The Rapid Cannon is retired — not offered, never drawn,
 asked for by no achievement — its rules kept for the recordings that played it. Open: whether the drone's
 area outline stays, the user testing it further. Like PLAN.md it says what is configurable and why and leaves the
 values to `config/*.json`; when a package is done its summary moves to ARCHIVE.md and this file
@@ -580,7 +581,7 @@ no tower in a strip above them beside a bot's Random.
   "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into
   your ring." How to play's tower round takes it in.
 
-### 2.12 The Ring of Fire (a trial)
+### 2.12 The Ring of Fire
 
 The user's design (2026-12-11), on trial: built into the rules and the bots and measured before
 anything of it is built into the game (§5 RF). `firering` in the code — "ring" alone is the
@@ -623,7 +624,9 @@ starting ring everywhere else. An impact tower: whenever it is ready it fires fi
   count nothing. They buy and site it as an ordinary gun goes.
 - **Offered while on trial** (the user's, 2026-12-11, for their own play): in the default ruleset
   at the chosen levers, so the menu, the bots' draws and a person's random tower offer it, as the
-  Fortified Tower's trial was; asked for by no achievement (`TRIAL_KINDS`). Measured first with it
+  Fortified Tower's trial was; asked for by no achievement (`TRIAL_KINDS`). **Kept** (the user's,
+  2026-12-11): counted by Tower of Babel, and its own achievement, **Up in flames** (`UP_IN_FLAMES`:
+  four walls burnt by one ring, in the campaign two ships sunk; docs/STEAM_ACHIEVEMENTS.md). Measured first with it
   left out, the soaks setting it (`--set specials.firering=…`, which may add a key the file leaves
   out). The tower menu shows it as an eleventh card wherever its layout puts one — the layout to be
   decided with a twelfth tower (the user's). How to play's tower round takes it in.
@@ -644,7 +647,7 @@ starting ring everywhere else. An impact tower: whenever it is ready it fires fi
   is doomed, and as the fire reaches it a ship there takes two hits (`fleetHitsPerTile`), no more
   than it needs, a grunt there dies — `burns` hits in all, 6 and 8 there (`FireRing.hitsLeft`).
 
-### 2.13 The Haunted Tower (a trial)
+### 2.13 The Haunted Tower
 
 The user's design (2026-12-11), on trial as the Ring of Fire was: the rules and the bots built and
 measured first (§5 HT), the client after. **Your shots leave ghosts**: next round each ghost
@@ -702,7 +705,9 @@ impact tower: whenever it is ready it fires first.
   is cheap; a plan's cost stays the blocks it lays. Covering the ghost's tile alone would not do:
   stepping a straight wall round one tile keeps the two beside it in the strike.
 - **Offered while on trial** (the user's, 2026-12-11), as the Ring of Fire: in the default ruleset
-  at the chosen levers, asked for by no achievement (`TRIAL_KINDS`). With it the tower menu has
+  at the chosen levers, asked for by no achievement (`TRIAL_KINDS`). **Kept** (the user's,
+  2026-12-11): counted by Tower of Babel, and its own achievement, **Boo!** (`BOO`: a ghost opens a
+  rival's sealed castle, in the campaign one ghost's strike sinks two ships). With it the tower menu has
   twelve cards, **three rows of four** (the user's, 2026-12-11; two rows of five before, the Ring
   of Fire alone in a third). How to play's tower round takes it in (cost 3).
 - **Seen** (2026-12-11): every haunted tile a faint ghost hovering over it, bobbing on a beat of

@@ -14703,3 +14703,17 @@ card (the user's design, `docs/CAMPAIGN.md` §10, where the rules and every meas
 - **Mistakes on the way**: a waiting loop meant to start the full sweep after the first matched its
   own command line with `pgrep -f` and waited on itself for half an hour; start the next run when
   the background task's notification comes, never by searching for its command line.
+
+## 17m. Twelve towers: the Ring of Fire and the Haunted Tower kept, their achievements (2026-12-11)
+
+Both towers were kept (the user's), so they left `TRIAL_KINDS`, now empty, and Tower of Babel asks
+for twelve (its icon three rows of four, as the tower menu). Two achievements, the user's choice of
+name and condition (docs/STEAM_ACHIEVEMENTS.md, 35 and 36, the list now 52): **Up in flames**, one
+ring burns 4 walls, in the campaign sinks 2 ships — rated easy, the user's: Level 5 bots made it in
+every match with the ring, at either cost, and in 90 % and 100 % of campaign levels (5 or 6 walls
+and 3 ships, tried, leave the cost-2 ring out entirely); **Boo!**, a ghost opens a rival's sealed
+castle, in the campaign one ghost's strike sinks 2 ships — medium, 84 % and 50 % of Level 5 matches,
+35 % and 65 % of campaign levels. The detector had counted no wall a ring burnt or a ghost struck,
+for any achievement; they now count as a shot's. The store page's facts and paragraph name twelve
+towers, a ring of fire and ghosts in the lullaby's place. Rendering the icons, a `pkill -f vite` matched its
+own shell's command line and killed it: stop a server by its port's pid.

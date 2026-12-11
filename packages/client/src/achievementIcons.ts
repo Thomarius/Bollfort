@@ -52,6 +52,8 @@ export const ACHIEVEMENT_TIERS: Record<AchievementId, Tier> = {
   SWEET_DREAMS: 'easy',
   BASS_DROP: 'easy',
   ROCK_SOLID: 'medium',
+  UP_IN_FLAMES: 'easy',
+  BOO: 'medium',
   TOWERING_VICTORY: 'medium',
   AMONG_FRIENDS: 'easy',
   TUTORIAL: 'easy',
@@ -480,13 +482,12 @@ const PICTURES: Record<AchievementId, Picture> = {
       FIRE,
     ),
 
-  // Tower of Babel: the ten towers' emblems, in rows of three, four and three.
+  // Tower of Babel: the twelve towers' emblems.
   ALL_TOWERS: () =>
+    // Three rows of four, as the tower menu lays them out.
     COUNTED_KINDS.map((kind, i) => {
-      const row = i < 3 ? 0 : i < 7 ? 1 : 2;
-      const column = row === 0 ? i : row === 1 ? i - 3 : i - 7;
-      const x = (row === 1 ? 0.4 : 3.4) + column * 6;
-      return emblem(kind, x, 1.4 + row * 7.6, 5.6);
+      const row = Math.floor(i / 4);
+      return emblem(kind, 0.4 + (i % 4) * 6, 1.4 + row * 7.6, 5.6);
     }).join(''),
 
   // Heavyweight: the Biggest Bertha's bomb, and the shockwave round it.
@@ -574,6 +575,20 @@ const PICTURES: Record<AchievementId, Picture> = {
   ROCK_SOLID: () =>
     bricks(2.2, 14.6, 2, 3) +
     [0.6, 8.4, 16.2].map((x) => emblem('fortified', x, 7, 7.2, INK, DARK)).join(''),
+
+  // Up in flames: the Ring of Fire over a wall, gaps burnt in it.
+  UP_IN_FLAMES: () =>
+    emblem('firering', 3.6, -1.6, 16.8, GLOW) +
+    bricks(1.6, 15.6, 2, 3, ['0:0', '0:2', '1:2']) +
+    burst(4.6, 17.2, 1.4, 3.4, 6, FIRE) +
+    burst(19.4, 17.2, 1.4, 3.4, 6, FIRE) +
+    burst(15.6, 21.2, 1.4, 3.4, 6, FIRE),
+
+  // Boo!: the Haunted Tower's ghost rising out of the wall it breaks open.
+  BOO: () =>
+    bricks(1.6, 15.6, 2, 3, ['0:1']) +
+    burst(12, 17, 2.4, 5, 7, FIRE) +
+    emblem('haunted', 6.4, 0.2, 12.4, INK, DARK),
 
   // Towering victory: three towers under the crown.
   TOWERING_VICTORY: () =>

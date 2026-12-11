@@ -33,17 +33,18 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
 
 ## 2. The decisions (the user's, 2026-11-12)
 
-- **50 achievements**, the list of §4: the 35 chosen, Rock solid for the Fortified Tower,
+- **52 achievements**, the list of §4: the 35 chosen, Rock solid for the Fortified Tower,
   kept as the tenth tower (2026-11-22), Basic training for the tutorial (2026-11-22,
-  docs/TUTORIAL.md §6), and the campaign's thirteen (2026-12-02, §4.3).
+  docs/TUTORIAL.md §6), the campaign's thirteen (2026-12-02, §4.3), and Up in flames and Boo!
+  for the Ring of Fire and the Haunted Tower, kept as the eleventh and twelfth (2026-12-11).
 - **Both modes in one list, balanced rather than doubled** (the user's, 2026-12-02): what reads
-  the same in the campaign counts there too (§4.2) — among them the eight towers' own, since the
-  campaign's eight towers are eight of versus play's ten — and the campaign adds only what versus
-  play cannot give. 19 versus play's alone, 18 either mode's, 13 the campaign's.
+  the same in the campaign counts there too (§4.2) — among them the ten towers' own, since the
+  campaign's ten towers are ten of versus play's twelve — and the campaign adds only what versus
+  play cannot give. 19 versus play's alone, 20 either mode's, 13 the campaign's.
 - **Bot matches count**, with no level floor unless an achievement names one; floors are Level 5
   or Level 8, never Level 10.
 - **Grind in reason**: a stat asks for some 10–20 matches of ordinary play, never 100 or more.
-- **Special towers are a core feature**: each of the ten has its own achievement.
+- **Special towers are a core feature**: each of the twelve has its own achievement.
 - **No hidden achievements, none about the looks** (styles are subjective and hard to track).
 - **Online achievements few**: Among friends, and All hands on deck for a co-op campaign level
   cleared (2026-12-02); every other one reachable alone.
@@ -78,7 +79,7 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
    `awards.ts` is.
 6. **Thresholds in config** behind a schema (no rule hardcoded).
 
-## 4. The 50
+## 4. The 52
 
 Difficulty: **E** most players within their first few matches; **M** a skilled player in a fair
 share of matches, a casual one now and then; **H** a skilled player's goal; **stat** across
@@ -116,7 +117,7 @@ first measurement over all 34, or what the towers' rules say where they were not
 | 21  | Champion             | Pokalheld                  | `CHAMPION`          | Win a tournament                                                                                                                | M    | V    | not recorded                                                                      |
 | 22  | Invincible           | Ungeschlagen               | `INVINCIBLE`        | Win a tournament without losing a match                                                                                         | H    | V    | at Thomas's 74% a match, about one tournament in six                              |
 | 23  | Special delivery     | Sonderlieferung            | `SPECIAL_DELIVERY`  | Buy a special tower                                                                                                             | E    | both | —                                                                                 |
-| 24  | Tower of Babel       | Turmbau zu Babel           | `ALL_TOWERS`        | Buy each of the ten towers at least once                                                                                        | stat | both | one kind a match: ten matches with towers on                                      |
+| 24  | Tower of Babel       | Turmbau zu Babel           | `ALL_TOWERS`        | Buy each of the twelve towers at least once                                                                                     | stat | both | one kind a match: twelve matches with towers on                                   |
 | 25  | Big bang             | Urknall                    | `BIG_BANG`          | One Big Bertha shot destroys **4** walls; in the campaign deals **4** hits to ships and grunts                                  | M    | both | rules: the `plus5` crater takes 3 of a plain wall, 4–5 at a corner or a thick one |
 | 26  | Heavyweight          | Schwergewicht              | `HEAVYWEIGHT`       | The Biggest Bertha's one shell destroys **10** walls; in the campaign sinks **2** ships                                         | M    | both | a Level 5 bot's best: 10 at cost 2                                                |
 | 27  | Zoning laws          | Bebauungsplan              | `ARCHITECT_ZONING`  | Own three Architects at once, no tile within reach of two of them                                                               | M    | both | the user's design: placement, three rounds of buying                              |
@@ -127,22 +128,24 @@ first measurement over all 34, or what the towers' rules say where they were not
 | 32  | Sweet dreams         | Schlaf, Kindlein, schlaf   | `SWEET_DREAMS`      | One Lullaby shot puts **3** guns to sleep                                                                                       | E    | V    | Thomas did it in his one Lullaby match                                            |
 | 33  | Bass drop            | Mit Wumms                  | `BASS_DROP`         | One Subwoofer wave clears **3** walls; in the campaign strikes **3** ships and grunts                                           | E    | both | rules: three lanes at cost 3, each clearing the first wall it meets               |
 | 34  | Rock solid           | Felsenfest                 | `ROCK_SOLID`        | Own **3** Fortified Towers at once, each laid over at least **2** of your own wall blocks (2026-11-22)                          | M    | both | the user's design: placement, three rounds of buying; not recorded                |
-| 35  | Towering victory     | Turmhoch überlegen         | `TOWERING_VICTORY`  | Win a match, or clear a campaign level, in which you bought **3** towers                                                        | M    | both | Thomas bought 3 and won in his one tower match                                    |
-| 36  | Among friends        | Unter Freunden             | `AMONG_FRIENDS`     | Finish an online match or campaign level with another person at the table                                                       | E    | both | 17 of 34 recordings are rooms                                                     |
-| 37  | Basic training       | Grundausbildung            | `TUTORIAL`          | Finish the tutorial (docs/TUTORIAL.md), never counted from any other match                                                      | E    | V    | —                                                                                 |
-| 38  | Sea legs             | Seefest                    | `CAMPAIGN_TRAINING` | Finish the campaign's training (docs/CAMPAIGN_TUTORIAL.md), never counted from any other match                                  | E    | C    | —                                                                                 |
-| 39  | Hold the shore       | Die Küste gehalten         | `LEVEL_CLEARED`     | Clear a campaign level                                                                                                          | E    | C    | bots, a level: L3 46 %, L6 67 % (co-op 54 %, 92 %)                                |
-| 40  | Victory at sea       | Sieg zur See               | `CAMPAIGN_WON`      | Win a campaign: its final battle cleared, any difficulty                                                                        | M    | C    | bots, whole campaigns: L3 0 of 12, L6 4 of 12 (co-op 1 and 5 of 6)                |
-| 41  | Old salt             | Alter Seebär               | `CAMPAIGN_VETERAN`  | Win a campaign on Veteran or Legend                                                                                             | H    | C    | —                                                                                 |
-| 42  | Legendary            | Legendär                   | `CAMPAIGN_LEGEND`   | Win a campaign on Legend                                                                                                        | H    | C    | —                                                                                 |
-| 43  | All hands on deck    | Alle Mann an Deck          | `ALL_HANDS`         | Clear a campaign level with another person at the table: every person seated earns it                                           | E    | C    | bots in co-op: as Hold the shore, 54 % and 92 %                                   |
-| 44  | Thaw                 | Tauwetter                  | `FROST_SUNK`        | Your strike sinks a frost ship                                                                                                  | M    | C    | bots, a level: L3 3 %, L6 34 % (frost ships come late)                            |
-| 45  | Return to sender     | Zurück an den Absender     | `RETURN_TO_SENDER`  | Your strike sinks a transport before it puts a grunt ashore                                                                     | E    | C    | bots, a level: 81–86 %                                                            |
-| 46  | Kettled              | Eingekesselt               | `KETTLED`           | Wall in **6** grunts with one piece                                                                                             | M    | C    | bots, a level: L3 19 %, L6 21 % (co-op 31 %, 25 %)                                |
-| 47  | Broadside            | Breitseite                 | `BROADSIDE`         | Sink **8** ships in one combat phase                                                                                            | M    | C    | bots, a level: L3 12 %, L6 45 % (co-op 22 %, 46 %)                                |
-| 48  | Mind the mine        | Vorsicht, Mine!            | `MIND_THE_MINE`     | A sea mine of yours sinks a ship                                                                                                | E    | C    | bots, a level: 10 % and 24 %, most of all with Sea mines                          |
-| 49  | Davy Jones's locker  | Ab auf den Meeresgrund     | `DAVY_JONES`        | Ships sunk, **300** in all                                                                                                      | stat | C    | bots, a level: L3 15, L6 24 — some 13–20 levels                                   |
-| 50  | Fully rigged         | Voll getakelt              | `FULLY_RIGGED`      | Take each of the six upgrade cards at least once                                                                                | stat | C    | two or three an ordinary campaign: three or four campaigns                        |
+| 35  | Up in flames         | In Flammen aufgegangen     | `UP_IN_FLAMES`      | One Ring of Fire burns **4** walls; in the campaign sinks **2** ships (2026-12-11)                                              | E    | both | bots, Level 5: every match with the ring, either cost; campaign 90 %, 100 %       |
+| 36  | Boo!                 | Buh!                       | `BOO`               | A ghost of your Haunted Tower opens a rival's sealed castle; in the campaign one ghost's strike sinks **2** ships (2026-12-11)  | M    | both | bots, Level 5: cost 2 84 %, cost 3 50 % of matches; campaign 35 %, 65 %           |
+| 37  | Towering victory     | Turmhoch überlegen         | `TOWERING_VICTORY`  | Win a match, or clear a campaign level, in which you bought **3** towers                                                        | M    | both | Thomas bought 3 and won in his one tower match                                    |
+| 38  | Among friends        | Unter Freunden             | `AMONG_FRIENDS`     | Finish an online match or campaign level with another person at the table                                                       | E    | both | 17 of 34 recordings are rooms                                                     |
+| 39  | Basic training       | Grundausbildung            | `TUTORIAL`          | Finish the tutorial (docs/TUTORIAL.md), never counted from any other match                                                      | E    | V    | —                                                                                 |
+| 40  | Sea legs             | Seefest                    | `CAMPAIGN_TRAINING` | Finish the campaign's training (docs/CAMPAIGN_TUTORIAL.md), never counted from any other match                                  | E    | C    | —                                                                                 |
+| 41  | Hold the shore       | Die Küste gehalten         | `LEVEL_CLEARED`     | Clear a campaign level                                                                                                          | E    | C    | bots, a level: L3 46 %, L6 67 % (co-op 54 %, 92 %)                                |
+| 42  | Victory at sea       | Sieg zur See               | `CAMPAIGN_WON`      | Win a campaign: its final battle cleared, any difficulty                                                                        | M    | C    | bots, whole campaigns: L3 0 of 12, L6 4 of 12 (co-op 1 and 5 of 6)                |
+| 43  | Old salt             | Alter Seebär               | `CAMPAIGN_VETERAN`  | Win a campaign on Veteran or Legend                                                                                             | H    | C    | —                                                                                 |
+| 44  | Legendary            | Legendär                   | `CAMPAIGN_LEGEND`   | Win a campaign on Legend                                                                                                        | H    | C    | —                                                                                 |
+| 45  | All hands on deck    | Alle Mann an Deck          | `ALL_HANDS`         | Clear a campaign level with another person at the table: every person seated earns it                                           | E    | C    | bots in co-op: as Hold the shore, 54 % and 92 %                                   |
+| 46  | Thaw                 | Tauwetter                  | `FROST_SUNK`        | Your strike sinks a frost ship                                                                                                  | M    | C    | bots, a level: L3 3 %, L6 34 % (frost ships come late)                            |
+| 47  | Return to sender     | Zurück an den Absender     | `RETURN_TO_SENDER`  | Your strike sinks a transport before it puts a grunt ashore                                                                     | E    | C    | bots, a level: 81–86 %                                                            |
+| 48  | Kettled              | Eingekesselt               | `KETTLED`           | Wall in **6** grunts with one piece                                                                                             | M    | C    | bots, a level: L3 19 %, L6 21 % (co-op 31 %, 25 %)                                |
+| 49  | Broadside            | Breitseite                 | `BROADSIDE`         | Sink **8** ships in one combat phase                                                                                            | M    | C    | bots, a level: L3 12 %, L6 45 % (co-op 22 %, 46 %)                                |
+| 50  | Mind the mine        | Vorsicht, Mine!            | `MIND_THE_MINE`     | A sea mine of yours sinks a ship                                                                                                | E    | C    | bots, a level: 10 % and 24 %, most of all with Sea mines                          |
+| 51  | Davy Jones's locker  | Ab auf den Meeresgrund     | `DAVY_JONES`        | Ships sunk, **300** in all                                                                                                      | stat | C    | bots, a level: L3 15, L6 24 — some 13–20 levels                                   |
+| 52  | Fully rigged         | Voll getakelt              | `FULLY_RIGGED`      | Take each of the six upgrade cards at least once                                                                                | stat | C    | two or three an ordinary campaign: three or four campaigns                        |
 
 **Zoning laws** (27): the reach is the Architect's own (`inRepairReach`, 2.2 at cost 2 and 2.6 at
 cost 3, from the footprint's centre); "no tile within reach of two" is checked on the board as the
@@ -154,18 +157,26 @@ wall blocks — the board no longer shows them once it stands, so the placement 
 Earned as the third such tower is placed. The user's condition (2026-11-22): rivals shooting at
 the tower, first proposed, would have asked them to play badly.
 
+**Up in flames and Boo!** (35, 36; the user's, 2026-12-11, when the Ring of Fire and the Haunted
+Tower were kept): a ring's walls are those it burns (`ring_burnt`), a Fortified Tower's stone hit
+for nothing not one; a ghost's breach is Knock knock's, read as Look, no hands! reads a missile's.
+The walls rings and ghosts take count for every achievement a shot's walls do — before, they
+counted for none, not even Demolition crew. Up in flames is easy, the user's: Level 5 bots burnt
+four walls with one ring in every match they had it, at either cost, and only the cost-3 ring can
+burn more (5.5); with it, five or six walls and three ships made 100 % and 30 %, and the cost 2 never.
+
 ### 4.1 The stats
 
 Integers kept by Steam: `castles_sealed` (10), `walls_destroyed` (13), and `towers_bought` with
 `towers_bought_count` (24, a bitmask by tower kind and its count — the count is the progress
-Steam shows, the mask makes each tower count once). The count is of the ten towers played
+Steam shows, the mask makes each tower count once). The count is of the twelve towers played
 (`COUNTED_KINDS`): the Rapid Cannon, retired for the Drone Tower (2026-11-20), keeps its bit in the
 mask, which no match sets any more, and counts for nothing; the Fortified Tower, kept after its
 trial (2026-11-22), counts as any. Steam is the store of truth: nothing is kept beside it,
 so a match played with Steam not running counts for nothing.
 
-The campaign's (2026-12-02): `ships_sunk` (49), and `upgrades_taken` with `upgrades_taken_count`
-(50, a bitmask by `UPGRADE_KINDS` and its count, as the towers'). An upgrade counts once the
+The campaign's (2026-12-02): `ships_sunk` (51), and `upgrades_taken` with `upgrades_taken_count`
+(52, a bitmask by `UPGRADE_KINDS` and its count, as the towers'). An upgrade counts once the
 player plays a level with it: the detector reads it from the level's ruleset (`carry.upgrades`),
 so nothing on the campaign's screens reports it, and an upgrade taken after a campaign's last
 offer still counts at the next level played. `castles_sealed` counts campaign levels too;
@@ -173,7 +184,7 @@ offer still counts at the next level played. `castles_sealed` counts campaign le
 
 ### 4.2 Either mode's (2026-12-02, the user's)
 
-The eighteen marked **both** count in versus play and in any campaign level, under one API name
+The twenty marked **both** count in versus play and in any campaign level, under one API name
 and one description naming both readings. Reading versus play's conditions in the campaign:
 
 - **Breaking ground**: a campaign level played to its end, cleared or lost.
@@ -190,9 +201,11 @@ and one description naming both readings. Reading versus play's conditions in th
   on a ship by its cross, each grunt killed a hit; a ship's hits counted as they rise, so a ship
   hit before counts only what this shell added), Heavyweight's **ships** sunk by one shell, Chain
   reaction's, Straight through's and Bass drop's **targets** (ships and grunts struck, each once)
-  — and Look, no hands!'s ship sunk by a drone's missile. The sim names what struck every ship
+  — and Look, no hands!'s ship sunk by a drone's missile, Up in flames's **ships** sunk by one
+  ring and Boo!'s by one ghost's strike. The sim names what struck every ship
   hit, ship sunk and grunt killed (`by`, a `Strike` on those events: a shot by its kind and id, a
-  wave by its id, a mine, an Architect, a piece), never hashed nor sent; the numbers are each
+  wave by its id, a ring by its id, a ghost by its shot's id, a mine, an Architect, a piece),
+  never hashed nor sent; the numbers are each
   tower's own versus thresholds, checked against its levers by `achievementProblems`.
 
 ### 4.3 The campaign's (2026-12-02, the user's)

@@ -181,6 +181,21 @@ describe('a castle broken open', () => {
     hit(late, open, shot(0, 'drone'), [at(open, 11, 1)]);
     expect(late.unlocked).toEqual([]);
   });
+
+  it('is Boo! as well when a Haunted Tower’s ghost does it', () => {
+    const state = rings();
+    const watcher = new AchievementWatcher(defaultAchievements, { seat: 0, levels: [null, 5] });
+    watcher.observe(state, [phase('combat')]);
+    const tile = at(state, 11, 1);
+    state.structure[tile] = Structure.Empty;
+    const ghost = { tile, owner: 0, cost: 2, round: 1, delay: 1, struck: 0 };
+    watcher.observe(state, [
+      { kind: 'ghost_struck', tick: 10, ghost, tiles: [tile], destroyed: [tile] },
+    ]);
+    expect(watcher.drain()).toEqual(['FIRST_BREACH', 'BOO']);
+    // Its walls count as the seat's, as a shot's.
+    expect(watcher.stats.walls_destroyed).toBe(1);
+  });
 });
 
 describe('the seat’s resolution', () => {
@@ -414,6 +429,26 @@ describe('the special towers', () => {
     expect(watcher.unlocked).toEqual(['BASS_DROP', 'SWEET_DREAMS']);
   });
 
+  it('count a Ring of Fire’s walls burnt by the one ring', () => {
+    const state = stateFromAscii(THREE);
+    const watcher = new AchievementWatcher(defaultAchievements, seat);
+    const burnt = (ringId: number, tile: number, destroyed = true): MatchEvent => ({
+      kind: 'ring_burnt',
+      tick: 0,
+      ringId,
+      owner: 0,
+      tile,
+      destroyed,
+    });
+    // A Fortified Tower's stone, hit for nothing, burns no wall.
+    watcher.observe(state, [burnt(1, 5), burnt(1, 6), burnt(2, 7), burnt(1, 8, false)]);
+    watcher.observe(state, [burnt(1, 9)]);
+    expect(watcher.unlocked).toEqual([]);
+    expect(watcher.stats.walls_destroyed).toBe(4);
+    watcher.observe(state, [burnt(1, 10)]);
+    expect(watcher.unlocked).toEqual(['UP_IN_FLAMES']);
+  });
+
   it('mark each kind bought, once, and a win with three bought', () => {
     const state = stateFromAscii(THREE);
     const watcher = new AchievementWatcher(defaultAchievements, seat);
@@ -610,19 +645,21 @@ describe('the match’s end', () => {
 });
 
 describe('across matches', () => {
-  it('asks Tower of Babel for the ten towers played, never the retired Rapid Cannon', () => {
+  it('asks Tower of Babel for the twelve towers played, never the retired Rapid Cannon', () => {
     const bit = (kind: SpecialKind): number => 1 << SPECIAL_KINDS.indexOf(kind);
     const ten = COUNTED_KINDS.reduce((mask, kind) => mask | bit(kind), 0);
-    expect(COUNTED_KINDS).toHaveLength(10);
+    expect(COUNTED_KINDS).toHaveLength(12);
     expect(COUNTED_KINDS).toContain('fortified');
+    expect(COUNTED_KINDS).toContain('firering');
+    expect(COUNTED_KINDS).toContain('haunted');
     expect(COUNTED_KINDS).not.toContain('rapid');
     const totals = { castles_sealed: 0, walls_destroyed: 0, ships_sunk: 0, upgrades_taken: 0 };
     expect(statAchievements(defaultAchievements, { ...totals, towers_bought: ten })).toEqual([
       'ALL_TOWERS',
     ]);
-    // Nine played and the Rapid Cannon, bought before it was retired, are not the ten.
+    // Eleven played and the Rapid Cannon, bought before it was retired, are not the twelve.
     const nine = (ten & ~bit('fortified')) | bit('rapid');
-    expect(towersBoughtCount(nine)).toBe(9);
+    expect(towersBoughtCount(nine)).toBe(11);
     expect(statAchievements(defaultAchievements, { ...totals, towers_bought: nine })).toEqual([]);
   });
 
@@ -804,6 +841,21 @@ describe('a campaign level', () => {
     watcher.observe(state, shipHit(0, vessel(6), 2, { kind: 'drone', id: 9 }, true));
     expect(watcher.unlocked).toContain('HANDS_FREE');
     expect(watcher.stats.ships_sunk).toBe(5);
+  });
+
+  it('asks Up in flames and Boo! for two ships sunk by one ring, one ghost', () => {
+    const state = campaignLevel(1);
+    const watcher = new AchievementWatcher(defaultAchievements, { seat: 0, levels: [null] });
+    watcher.observe(state, [phase('combat')]);
+    // Two rings, two ghosts, a ship each: nothing.
+    watcher.observe(state, shipHit(0, vessel(1), 2, { kind: 'firering', id: 1 }, true));
+    watcher.observe(state, shipHit(0, vessel(2), 2, { kind: 'firering', id: 2 }, true));
+    watcher.observe(state, shipHit(0, vessel(3), 2, { kind: 'ghost', id: 3 }, true));
+    watcher.observe(state, shipHit(0, vessel(4), 2, { kind: 'ghost', id: 4 }, true));
+    expect(watcher.unlocked).toEqual([]);
+    watcher.observe(state, shipHit(0, vessel(5), 2, { kind: 'firering', id: 1 }, true));
+    watcher.observe(state, shipHit(0, vessel(6), 2, { kind: 'ghost', id: 4 }, true));
+    expect(watcher.unlocked).toEqual(['UP_IN_FLAMES', 'BOO']);
   });
 
   it('asks Broadside for its ships in one combat phase', () => {

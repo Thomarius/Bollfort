@@ -47,15 +47,15 @@ export const RETIRED_KINDS: readonly SpecialKind[] = ['rapid'];
 
 /**
  * Towers on trial: offered and played as any, but asked for by no achievement until it is decided
- * whether they stay. The Ring of Fire (2026-12-11, docs/SPECIAL_TOWERS.md §2.12) and the Haunted
- * Tower (§2.13).
+ * whether they stay. None now: the Ring of Fire and the Haunted Tower, on trial from 2026-12-11,
+ * were kept the same day (the user's, docs/SPECIAL_TOWERS.md §2.12, §2.13).
  */
-export const TRIAL_KINDS: readonly SpecialKind[] = ['firering', 'haunted'];
+export const TRIAL_KINDS: readonly SpecialKind[] = [];
 
 /**
- * The towers the achievements count: every kind but the retired and those on trial — ten since
- * the Fortified Tower was kept after its trial (the user's, 2026-11-22), which Tower of Babel asks
- * for.
+ * The towers the achievements count: every kind but the retired and those on trial — twelve since
+ * the Ring of Fire and the Haunted Tower were kept (the user's, 2026-12-11), which Tower of Babel
+ * asks for.
  */
 export const COUNTED_KINDS: readonly SpecialKind[] = SPECIAL_KINDS.filter(
   (kind) => !RETIRED_KINDS.includes(kind) && !TRIAL_KINDS.includes(kind),

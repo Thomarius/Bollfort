@@ -178,13 +178,12 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   co-op, approved as it is, co-op's colours included), the mutators, 24 styles, seven languages
   (English, German, French, Spanish, Simplified Chinese, Russian, Hessian — the user's joke; a new text goes into every locale file or
   `locale.test.ts` fails), the desktop app, achievements' detector. The menu is approved as it is.
-- **Special towers**: ten, **off by default for good** — a wacky addition, not the base game. A
-  new tower is balanced at Level 5 only, against its variants, no tower, and the strongest, a
-  middle and the weakest other tower at its cost (the user's). Two more on trial, rules, bots,
-  balance and client done, offered for the user's play, out of the achievements (`TRIAL_KINDS`):
-  the **Ring of Fire** (`firering`, SPECIAL_TOWERS §2.12) and the **Haunted Tower** (`haunted`,
-  §2.13, ghosts that strike again next battle), both offered in the campaign too, with rules of
-  their own there (CAMPAIGN §10). The tower menu: three rows of four.
+- **Special towers**: twelve, **off by default for good** — a wacky addition, not the base game.
+  A new tower is balanced at Level 5 only, against its variants, no tower, and the strongest, a
+  middle and the weakest other tower at its cost (the user's). The newest two, kept 2026-12-11
+  after their trial: the **Ring of Fire** (`firering`, SPECIAL_TOWERS §2.12) and the **Haunted
+  Tower** (`haunted`, §2.13, ghosts that strike again next battle), in the campaign too with rules
+  of their own (CAMPAIGN §10), each with its achievement. The tower menu: three rows of four.
 - **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
   without a very good reason**; `npm run soak` reruns it. Thomas plays at about bot Level 6,
   Mausica at 2–3 — the yardstick bots are tuned against.

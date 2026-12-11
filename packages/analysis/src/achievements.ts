@@ -132,6 +132,8 @@ export class AchievementWatcher {
   private barrageWalls = 0;
   private readonly lulled = new Map<number, number>();
   private readonly waveWalls = new Map<number, number>();
+  /** Walls each of the seat's Rings of Fire has burnt, by ring id (Up in flames). */
+  private readonly ringWalls = new Map<number, number>();
   /** Rivals the seat's Frost Cannon froze a tile of in this barrage, and in the last one. */
   private frozeNow = new Set<number>();
   private frozeLast = new Set<number>();
@@ -213,6 +215,8 @@ export class AchievementWatcher {
     const struck = new Set<number>();
     /** Rivals a missile of the seat's Drone Towers took a wall of in this step (Look, no hands). */
     const byDrone = new Set<number>();
+    /** Rivals a ghost of the seat's Haunted Towers took a wall of in this step (Boo!). */
+    const byGhost = new Set<number>();
 
     const destroyed = (shooter: number, tiles: readonly number[]): void => {
       if (tiles.length === 0) return;
@@ -237,7 +241,7 @@ export class AchievementWatcher {
             this.strikes = new Map();
             this.sunkInBarrage = 0;
             this.frozeNow = new Set();
-            if (this.wants('FIRST_BREACH') || this.wants('HANDS_FREE')) {
+            if (this.wants('FIRST_BREACH') || this.wants('HANDS_FREE') || this.wants('BOO')) {
               this.sealed = sealedCounts(state);
             }
           } else if (e.phase === 'build') {
@@ -288,6 +292,27 @@ export class AchievementWatcher {
             const n = (this.waveWalls.get(e.waveId) ?? 0) + 1;
             this.waveWalls.set(e.waveId, n);
             if (n >= this.config.BASS_DROP.walls) this.earn('BASS_DROP');
+          }
+          break;
+        case 'ring_burnt':
+          if (!e.destroyed) break;
+          destroyed(e.owner, [e.tile]);
+          if (e.owner === me && mine) {
+            const n = (this.ringWalls.get(e.ringId) ?? 0) + 1;
+            this.ringWalls.set(e.ringId, n);
+            if (n >= this.config.UP_IN_FLAMES.walls) this.earn('UP_IN_FLAMES');
+          }
+          break;
+        case 'ghost_struck':
+          // A ghost whose owner is on another battlefield (a battle royale's) takes walls for no
+          // one here.
+          if (e.ghost.owner < 0) break;
+          destroyed(e.ghost.owner, e.destroyed);
+          if (e.ghost.owner === me && mine) {
+            for (const tile of e.destroyed) {
+              const victim = this.playerOfIsland.get(state.islandId[tile] ?? 0);
+              if (victim !== undefined) byGhost.add(victim);
+            }
           }
           break;
         case 'gun_slept':
@@ -368,14 +393,16 @@ export class AchievementWatcher {
 
     // A breach is seen by counting afresh after the walls fell: `enclosedCastles` is not
     // refreshed by shots. Once a step, and only until the achievement is held.
-    // Look, no hands is the same breach, with a Drone Tower's missile among the walls that fell.
-    const breaches = this.wants('FIRST_BREACH') || this.wants('HANDS_FREE');
+    // Look, no hands is the same breach, with a Drone Tower's missile among the walls that fell;
+    // Boo! with a Haunted Tower's ghost.
+    const breaches = this.wants('FIRST_BREACH') || this.wants('HANDS_FREE') || this.wants('BOO');
     if (wallsFell && breaches && this.sealed.length > 0) {
       const now = sealedCounts(state);
       for (const v of mine ? struck : []) {
         if (now[v]! >= this.sealed[v]!) continue;
         this.earn('FIRST_BREACH');
         if (byDrone.has(v)) this.earn('HANDS_FREE');
+        if (byGhost.has(v)) this.earn('BOO');
       }
       this.sealed = now;
     }
@@ -426,6 +453,10 @@ export class AchievementWatcher {
     if (by.kind === 'biggest' && tally.sunk >= this.config.HEAVYWEIGHT.ships) {
       this.earn('HEAVYWEIGHT');
     }
+    if (by.kind === 'firering' && tally.sunk >= this.config.UP_IN_FLAMES.ships) {
+      this.earn('UP_IN_FLAMES');
+    }
+    if (by.kind === 'ghost' && tally.sunk >= this.config.BOO.ships) this.earn('BOO');
   }
 
   private earn(id: AchievementId): void {
