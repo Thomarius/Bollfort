@@ -25,8 +25,9 @@ import {
  *
  * `.` water   `,` empty land   `#` wall   `@` castle   `*` cannon
  * `B` Big Bertha   `A` Architect   `R` Rapid Cannon   `L` Lightning Tower, `G` Biggest Bertha
- *   Bertha, `X` Laser Tower, `F` Frost Cannon, `Z` Lullaby Tower, `W` Subwoofer, `D` Drone Tower, `K` Fortified Tower — special
- *   towers at cost 3; `b` `a` `r` `l` `g` `x` `f` `z` `w` `d` `k` the same at cost 2
+ *   Bertha, `X` Laser Tower, `F` Frost Cannon, `Z` Lullaby Tower, `W` Subwoofer, `D` Drone Tower, `K` Fortified Tower, `O` Ring
+ *   of Fire — special towers at cost 3; `b` `a` `r` `l` `g` `x` `f` `z` `w` `d` `k` `o` the same at
+ *   cost 2
  * `1`-`4` empty land belonging to that island (default is island 1)
  *
  * Adjacent `@`, `*` or tower glyphs are grouped into one structure by bounding box.
@@ -63,6 +64,8 @@ const GUN_GLYPHS: Readonly<Record<string, { kind: CannonKind; cost: number }>> =
   d: { kind: 'drone', cost: 2 },
   K: { kind: 'fortified', cost: 3 },
   k: { kind: 'fortified', cost: 2 },
+  O: { kind: 'firering', cost: 3 },
+  o: { kind: 'firering', cost: 2 },
 };
 
 export function stateFromAscii(
@@ -269,6 +272,7 @@ export function stateFromAscii(
     lostWalls: [],
     frozen: [],
     waves: [],
+    fireRings: [],
     nextCannonId: cannons.length,
     nextShotId: 0,
     campaign,

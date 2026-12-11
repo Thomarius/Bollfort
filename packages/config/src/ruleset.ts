@@ -32,6 +32,7 @@ export const SPECIAL_KINDS = [
   'subwoofer',
   'drone',
   'fortified',
+  'firering',
 ] as const;
 export const SpecialKindSchema = z.enum(SPECIAL_KINDS);
 export type SpecialKind = z.infer<typeof SpecialKindSchema>;
@@ -44,11 +45,19 @@ export type SpecialKind = z.infer<typeof SpecialKindSchema>;
 export const RETIRED_KINDS: readonly SpecialKind[] = ['rapid'];
 
 /**
- * The towers the achievements count: every kind but the retired — ten since the Fortified Tower
- * was kept after its trial (the user's, 2026-11-22), which Tower of Babel asks for.
+ * Towers on trial: in the rules and the bots, measured by the soaks, but absent from the default
+ * ruleset and asked for by no achievement until it is decided whether they stay. The Ring of Fire
+ * (2026-12-11, docs/SPECIAL_TOWERS.md §2.12).
+ */
+export const TRIAL_KINDS: readonly SpecialKind[] = ['firering'];
+
+/**
+ * The towers the achievements count: every kind but the retired and those on trial — ten since
+ * the Fortified Tower was kept after its trial (the user's, 2026-11-22), which Tower of Babel asks
+ * for.
  */
 export const COUNTED_KINDS: readonly SpecialKind[] = SPECIAL_KINDS.filter(
-  (kind) => !RETIRED_KINDS.includes(kind),
+  (kind) => !RETIRED_KINDS.includes(kind) && !TRIAL_KINDS.includes(kind),
 );
 
 /**
@@ -85,6 +94,8 @@ export const TOWER_VARIANTS = [
   'drone3',
   'fortified2',
   'fortified3',
+  'firering2',
+  'firering3',
 ] as const satisfies readonly `${SpecialKind}${TowerCost}`[];
 export const TowerVariantSchema = z.enum(TOWER_VARIANTS);
 export type TowerVariant = z.infer<typeof TowerVariantSchema>;
@@ -306,6 +317,29 @@ const FortifiedSchema = z.strictObject({
 });
 
 /**
+ * The Ring of Fire (2026-12-11, the user's, a trial): an impact tower whose shot spares the tile
+ * clicked and sets a ring of fire round it, `radius` from its centre. The fire runs round the ring
+ * both ways from the side nearest the tower and burns opponents' walls it reaches — `burns` of
+ * them at most, drawn as it is lit. Its reload an ordinary shot's flight to the tile clicked,
+ * times `flightFactor`.
+ */
+const FireRingSchema = z.strictObject({
+  ...towerFields,
+  /**
+   * The ring's radius in tiles: its tiles are those whose centre lies within half a tile of it
+   * from the clicked tile's centre. What the tower is, so one value at both costs (the user's).
+   */
+  radius: z.number().positive(),
+  /**
+   * Walls the ring burns at most, drawn at random among those on it as it is lit; a fraction is
+   * the chance of one more, as the Laser's `pierce`. The lever by cost.
+   */
+  burns: z.number().positive(),
+  /** How fast the fire runs round the ring, in ring tiles a second each way. */
+  fireTilesPerSecond: z.number().positive(),
+});
+
+/**
  * Special towers (docs/SPECIAL_TOWERS.md): a cannon with an ability of its own, bought in
  * the cannon phase for several ordinary ones. Whether they are played at all is `enabled`,
  * which a match's settings write; the rest is each variant's balance.
@@ -369,6 +403,11 @@ export const SpecialsSchema = z.strictObject({
    * not offered.
    */
   fortified: byCost(FortifiedSchema).optional(),
+  /**
+   * A ring of fire round the tile clicked (2026-12-11, a trial): absent from the default ruleset,
+   * so offered only where a ruleset sets it — the soaks, while it is measured.
+   */
+  firering: byCost(FireRingSchema).optional(),
 });
 export type Specials = z.infer<typeof SpecialsSchema>;
 export type BerthaVariant = z.infer<typeof BerthaSchema>;
@@ -382,6 +421,7 @@ export type LullabyVariant = z.infer<typeof LullabySchema>;
 export type SubwooferVariant = z.infer<typeof SubwooferSchema>;
 export type DroneVariant = z.infer<typeof DroneSchema>;
 export type FortifiedVariant = z.infer<typeof FortifiedSchema>;
+export type FireRingVariant = z.infer<typeof FireRingSchema>;
 export type VariantConfig =
   | BerthaVariant
   | ArchitectVariant
@@ -393,7 +433,8 @@ export type VariantConfig =
   | LullabyVariant
   | SubwooferVariant
   | DroneVariant
-  | FortifiedVariant;
+  | FortifiedVariant
+  | FireRingVariant;
 
 /** The variants the ruleset offers, in their order everywhere. */
 export function offeredVariants(specials: Specials): TowerVariant[] {

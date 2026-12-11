@@ -758,6 +758,7 @@
   "tower.subwoofer": "Subwoofer",
   "tower.drone": "Drohneturm",
   "tower.fortified": "Wehrtorm",
+  "tower.firering": "Feierring",
   "tower.berthaWhat": "Reißt e Kreuz aus fünf Mauerblöck raus unn feuert zuerst, sobald se parat is. Ihr Granat fliegt so schnell wie e Kanonekugel.",
   "tower.berthaFastWhat": "Reißt e Kreuz aus fünf Mauerblöck raus unn feuert zuerst, sobald se parat is. Ihr Granat fliegt schneller wie e Kanonekugel, also lädt se früher nach.",
   "tower.berthaSlowWhat": "Reißt e Kreuz aus fünf Mauerblöck raus unn feuert zuerst, sobald se parat is. Ihr Granat fliegt langsamer wie e Kanonekugel, also lädt se später nach.",
@@ -781,6 +782,7 @@
   "tower.droneSlowWhat": "E Drohn mit {n} Rakete, die vun selbst feuert, nie per Klick, uff en zufällische Mauerblock bis {r, plural, one {# Block} other {# Blöck}} um dein eigene letzte Schuss — dei Schüss lenke die also. Ihr Rakete fliege langsamer wie e Kanonekugel, also lädt se später nach.",
   "tower.fortifiedWhat": "Unkaputtbar Mauer, die wie e Kanon feuert. De einzische Torm, den de uff Mauern setze kannst: setz en in dein Ring.",
   "tower.fortifiedTwoWhat": "Unkaputtbar Mauer, die wie e Kanon feuert. De einzische Torm, den de uff Mauern setze kannst: setz en in dein Ring. Zwaa Kanone.",
+  "tower.fireringWhat": "Lässt des angeklickte Feld in Ruh un legt en Feierring mit {r, plural, one {# Block} other {# Blöck}} Abstand drumrum, der bis zu {n, plural, one {# Mauerblock} other {# Mauerblöck}} abfackelt, die er kreuzt — ziel newe die Mauer, net druff. Feuert zuerst, sobald er parat is.",
   "tower.cost": {
     "one": "{n} Kanon",
     "other": "{n} Kanone"

@@ -1083,6 +1083,20 @@
         "Garrison",
         "Holdfast",
         "Parapets"
+      ],
+      "firering": [
+        "Kindling",
+        "Furnace",
+        "Wildfire",
+        "Brimstone",
+        "Firestorm",
+        "Bonfire",
+        "Coals",
+        "Flames",
+        "Pyres",
+        "Torches",
+        "Scorchers",
+        "Firebrands"
       ]
     }
   }

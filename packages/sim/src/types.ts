@@ -194,6 +194,28 @@ export interface Wave {
 }
 
 /**
+ * A Ring of Fire's ring burning (docs/SPECIAL_TOWERS.md §2.12): lit round the tile clicked at
+ * (`x`, `y`), where it comes nearest the tower (`start`, a place in `ringOffsets`' order), its fire
+ * running round both ways `fireTilesPerSecond` from `launchTick`.
+ */
+export interface FireRing {
+  /** The shot that lit it: the tower's reload, which lands nothing. */
+  id: number;
+  cannonId: number;
+  owner: number;
+  cost: number;
+  x: number;
+  y: number;
+  start: number;
+  /**
+   * The walls drawn to burn that the fire has not reached yet, as places in the ring's order,
+   * the soonest reached first.
+   */
+  doomed: number[];
+  launchTick: number;
+}
+
+/**
  * A tile frozen by a Frost Cannon: nothing may be built on it until `thawTick` of the build
  * phase after the shot landed. Until that phase opens, `thawTick` is `FREEZE_PENDING`; from then
  * on the tick it thaws, or `FROZEN_TO_END` for a freeze that lasts the whole phase.
@@ -384,6 +406,21 @@ export type MatchEvent =
       x: number;
       y: number;
       destroyed: number | null;
+    }
+  | {
+      /** A Ring of Fire has been lit, the walls it will burn drawn. */
+      kind: 'ring_lit';
+      tick: number;
+      ring: FireRing;
+    }
+  | {
+      /** A ring's fire has reached a wall drawn for it: burnt, or gone or a Fortified Tower's. */
+      kind: 'ring_burnt';
+      tick: number;
+      ringId: number;
+      owner: number;
+      tile: number;
+      destroyed: boolean;
     }
   | {
       /** A Frost Cannon's shot has landed: the tile it froze for the next build phase. */
@@ -582,6 +619,11 @@ export interface MatchState {
    * waits for them as for shots. Empty in a match without them, and then not hashed.
    */
   waves: Wave[];
+  /**
+   * The Rings of Fire still burning (docs/SPECIAL_TOWERS.md §2.12); the intermission waits for
+   * them as for shots. Empty in a match without them, and then not hashed.
+   */
+  fireRings: FireRing[];
   /** A campaign level's fleet and counters (docs/CAMPAIGN.md); null in versus play. */
   campaign: CampaignState | null;
   /** The Grunts mutator's landings and grunts (docs/MUTATORS.md §6); null without it. */

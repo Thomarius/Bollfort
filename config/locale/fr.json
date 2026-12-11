@@ -785,6 +785,7 @@
   "tower.subwoofer": "Subwoofer",
   "tower.drone": "Tour à drones",
   "tower.fortified": "Tour fortifiée",
+  "tower.firering": "Anneau de feu",
   "tower.berthaWhat": "Rase une croix de cinq blocs de mur, et tire en premier dès qu’elle est prête. Son obus vole aussi vite que celui d’un canon.",
   "tower.berthaFastWhat": "Rase une croix de cinq blocs de mur, et tire en premier dès qu’elle est prête. Son obus vole plus vite que celui d’un canon : elle recharge plus tôt.",
   "tower.berthaSlowWhat": "Rase une croix de cinq blocs de mur, et tire en premier dès qu’elle est prête. Son obus vole moins vite que celui d’un canon : elle recharge plus tard.",
@@ -809,6 +810,7 @@
   "tower.droneSlowWhat": "Un drone avec {n, plural, one {# missile} many {# missiles} other {# missiles}} qui tire tout seul, jamais sur un clic, sur un bloc de mur tiré au hasard à {r, plural, one {# bloc} many {# blocs} other {# blocs}} au plus de ton dernier tir — ce sont donc tes tirs qui le guident. Ses missiles volent moins vite qu’un boulet : il recharge plus tard.",
   "tower.fortifiedWhat": "Un mur indestructible qui tire comme un canon. La seule tour à poser sur les murs : intègre-la à ton enceinte.",
   "tower.fortifiedTwoWhat": "Un mur indestructible qui tire comme un canon. La seule tour à poser sur les murs : intègre-la à ton enceinte. Deux canons.",
+  "tower.fireringWhat": "Épargne la case visée et allume autour d’elle un anneau de feu de {r, plural, one {# bloc} many {# blocs} other {# blocs}} de rayon, qui brûle jusqu’à {n, plural, one {# bloc de mur} many {# blocs de mur} other {# blocs de mur}} qu’il croise — vise à côté du mur, pas dessus. Tire en premier dès qu’elle est prête.",
   "tower.cost": {
     "one": "{n} canon",
     "many": "{n} canons",

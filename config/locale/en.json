@@ -761,6 +761,7 @@
   "tower.subwoofer": "Subwoofer",
   "tower.drone": "Drone Tower",
   "tower.fortified": "Fortified Tower",
+  "tower.firering": "Ring of Fire",
   "tower.berthaWhat": "Clears a cross of five wall blocks, and fires first whenever it is ready. Its shell flies as fast as a cannon's.",
   "tower.berthaFastWhat": "Clears a cross of five wall blocks, and fires first whenever it is ready. Its shell flies faster than a cannon's, so it reloads sooner.",
   "tower.berthaSlowWhat": "Clears a cross of five wall blocks, and fires first whenever it is ready. Its shell flies slower than a cannon's, so it reloads later.",
@@ -784,6 +785,7 @@
   "tower.droneSlowWhat": "A drone with {n, plural, one {# missile} other {# missiles}} that fires by itself, never by a click, at a wall block drawn at random within {r, plural, one {# block} other {# blocks}} of your own last shot — so your own shots aim it. Its missiles fly slower than a cannonball, so it reloads later.",
   "tower.fortifiedWhat": "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into your ring.",
   "tower.fortifiedTwoWhat": "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into your ring. Two guns.",
+  "tower.fireringWhat": "Spares the tile clicked and sets a ring of fire {r, plural, one {# block} other {# blocks}} round it, which burns up to {n, plural, one {# wall block} other {# wall blocks}} it crosses — aim beside the wall, not at it. Fires first whenever it is ready.",
   "tower.cost": {
     "one": "{n} cannon",
     "other": "{n} cannons"

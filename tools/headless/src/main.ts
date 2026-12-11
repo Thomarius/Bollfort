@@ -176,8 +176,9 @@ function overridden<T>(
       if (typeof next !== 'object' || next === null) usageError(`${flag}: no ${path.join('.')}`);
       node = next as Record<string, unknown>;
     }
+    // A key the file leaves out may be set — a tower on trial, kept out of the default ruleset
+    // (`specials.firering`); the schemas are strict, so a key misspelt is refused all the same.
     const last = path.at(-1) as string;
-    if (!(last in node)) usageError(`${flag}: no ${path.join('.')}`);
     node[last] = value;
   }
   const parsed = schema.safeParse(out);

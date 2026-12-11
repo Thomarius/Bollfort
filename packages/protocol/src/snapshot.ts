@@ -94,6 +94,18 @@ const CannonSchema = z.strictObject({
   barrels: z.number().int().positive().optional(),
 });
 
+const FireRingSchema = z.strictObject({
+  id: z.number().int().nonnegative(),
+  cannonId: z.number().int().nonnegative(),
+  owner: z.number().int().nonnegative(),
+  cost: z.number().int().positive(),
+  x: z.number().int(),
+  y: z.number().int(),
+  start: z.number().int().nonnegative(),
+  doomed: z.array(z.number().int().nonnegative()),
+  launchTick: z.number().int(),
+});
+
 const WaveSchema = z.strictObject({
   id: z.number().int().nonnegative(),
   cannonId: z.number().int().nonnegative(),
@@ -277,6 +289,8 @@ export const SnapshotSchema = z
       .optional(),
     /** The Subwoofers' waves in flight; absent from a snapshot of a match without any. */
     waves: z.array(WaveSchema).optional(),
+    /** The Rings of Fire burning; absent from a snapshot of a match without any. */
+    fireRings: z.array(FireRingSchema).optional(),
     nextCannonId: z.number().int().nonnegative(),
     nextShotId: z.number().int().nonnegative(),
     winners: z.array(z.number().int().nonnegative()),
@@ -330,6 +344,9 @@ export function captureSnapshot(state: MatchState): Snapshot {
             ...(w.absorbed === undefined ? {} : { absorbed: [...w.absorbed] }),
           })),
         }
+      : {}),
+    ...(state.fireRings.length > 0
+      ? { fireRings: state.fireRings.map((r) => ({ ...r, doomed: [...r.doomed] })) }
       : {}),
     nextCannonId: state.nextCannonId,
     nextShotId: state.nextShotId,
@@ -398,6 +415,7 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
     lanes: w.lanes.map((l) => ({ ...l })),
     ...(absorbed === undefined ? {} : { absorbed: [...absorbed] }),
   }));
+  state.fireRings = (snapshot.fireRings ?? []).map((r) => ({ ...r, doomed: [...r.doomed] }));
   state.nextCannonId = snapshot.nextCannonId;
   state.nextShotId = snapshot.nextShotId;
   state.winners = [...snapshot.winners];

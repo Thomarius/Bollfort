@@ -107,6 +107,8 @@ const byKind = new Map<string, { shots: number; walls: number }>();
 const slept = new Map<string, number>();
 /** Each Subwoofer wave's cost, by its id, for its lanes' walls as they fall. */
 const waveCost = new Map<number, number>();
+/** Each Ring of Fire's cost, by its id, for its walls as they burn. */
+const ringCost = new Map<number, number>();
 
 /** Chebyshev distance from (x, y) to the nearest live opponent's wall, up to 3; 3 means farther. */
 function nearestOpponentWall(state: MatchState, shooter: number, x: number, y: number): number {
@@ -320,6 +322,23 @@ function shotObserver(
         else if (event.destroyed !== null) {
           k.walls++;
           destroyedBy.set(event.destroyed, owner);
+        }
+        byKind.set(kind, k);
+      } else if (event.kind === 'ring_lit' || event.kind === 'ring_burnt') {
+        // A Ring of Fire's rings, likewise: a ring a shot, each wall as its fire burns it.
+        const owner = event.kind === 'ring_lit' ? event.ring.owner : event.owner;
+        if (event.kind === 'ring_lit') {
+          ringCost.set(event.ring.id, event.ring.cost);
+          launched.delete(event.ring.id);
+        }
+        const cost =
+          event.kind === 'ring_lit' ? event.ring.cost : (ringCost.get(event.ringId) ?? 0);
+        const kind = `${keyOf[owner] as string} firering${cost}`;
+        const k = byKind.get(kind) ?? { shots: 0, walls: 0 };
+        if (event.kind === 'ring_lit') k.shots++;
+        else if (event.destroyed) {
+          k.walls++;
+          destroyedBy.set(event.tile, owner);
         }
         byKind.set(kind, k);
       }

@@ -168,7 +168,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 ## Status
 
 The latest release is **v0.11.2** (2026-11-20, protocol 37, recording format 4); the code since
-is at **protocol 65** — a test session needs the server rebuilt and every page reloaded after
+is at **protocol 66** — a test session needs the server rebuilt and every page reloaded after
 either changes. Releases before v0.10.3 were deleted with their tags, since they named the
 original (ARCHIVE 15zx); the history before v0.10.0 was rewritten without AI attribution lines,
 the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in brief:
@@ -179,7 +179,9 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   (English, German, French, Spanish, Simplified Chinese, Russian, Hessian — the user's joke; a new text goes into every locale file or
   `locale.test.ts` fails), the desktop app, achievements' detector. The menu is approved as it is.
 - **Special towers**: ten, **off by default for good** — a wacky addition, not the base game. A
-  new tower is balanced at Level 5 only, against its variants and no tower (the user's).
+  new tower is balanced at Level 5 only, against its variants and no tower (the user's). An
+  eleventh, the **Ring of Fire** (`firering`, SPECIAL_TOWERS §2.12), is on trial: rules, bots and
+  balance done, its client next; out of the default ruleset and the achievements (`TRIAL_KINDS`).
 - **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
   without a very good reason**; `npm run soak` reruns it. Thomas plays at about bot Level 6,
   Mausica at 2–3 — the yardstick bots are tuned against.

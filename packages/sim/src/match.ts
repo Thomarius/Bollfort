@@ -25,6 +25,7 @@ import { fire, resolveImpacts } from './shots.js';
 import { startFreezes, thawExpired } from './frost.js';
 import { wakeAll } from './lullaby.js';
 import { advanceWaves, inFlight } from './subwoofer.js';
+import { advanceFireRings } from './fireRing.js';
 import { launchDrones } from './drone.js';
 import { repairWalls } from './specials.js';
 import { denseTeams, tableTeamSize, teamScore } from './teams.js';
@@ -189,6 +190,7 @@ export function createMatch(options: MatchOptions): MatchState {
     lostWalls: [],
     frozen: [],
     waves: [],
+    fireRings: [],
     campaign: null,
     raid: null,
     hazardsRound: 0,
@@ -432,6 +434,7 @@ function stripEliminated(state: MatchState, playerId: number): void {
   const islandId = (state.players[playerId] as PlayerState).islandId;
   removeGuns(state, playerId);
   state.waves = state.waves.filter((wave) => wave.owner !== playerId);
+  state.fireRings = state.fireRings.filter((ring) => ring.owner !== playerId);
   // The Grunts mutator's grunts on the island go with it, out or wiped for a continue.
   clearIslandGrunts(state, islandId);
   for (let i = 0; i < state.owner.length; i++) {
@@ -1009,6 +1012,8 @@ export function step(state: MatchState): void {
   if (state.campaign !== null) landFleetShots(state);
   // The Subwoofers' waves travel on, landing in the intermission too, which waits for them.
   advanceWaves(state);
+  // The Rings of Fire burn on likewise.
+  advanceFireRings(state);
   // The Drone Towers launch on their own — after the barrels this tick freed, and before the
   // phase may end, as a click on this tick would have been.
   launchDrones(state);
@@ -1194,6 +1199,7 @@ const CANNON_KIND_CODES: readonly string[] = [
   'subwoofer',
   'drone',
   'fortified',
+  'firering',
 ];
 /** How a match ended, by a fixed number: versus play's first, as they always were. */
 const MATCH_END_CODES: readonly MatchEnd[] = [
@@ -1227,6 +1233,8 @@ const VARIANT_CODES: readonly TowerVariant[] = [
   'drone3',
   'fortified2',
   'fortified3',
+  'firering2',
+  'firering3',
 ];
 
 export function hashMatchState(state: MatchState, version = HASH_VERSION): string {
@@ -1354,6 +1362,16 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
         h.u32(w.absorbed.length);
         for (const id of w.absorbed) h.i32(id);
       }
+    }
+  }
+  // The Rings of Fire burning, only while there are any: a match without them hashes as it did.
+  if (state.fireRings.length > 0) {
+    h.u32(state.fireRings.length);
+    for (const r of state.fireRings) {
+      h.i32(r.id).i32(r.cannonId).i32(r.owner).i32(r.cost).i32(r.launchTick);
+      h.i32(r.x).i32(r.y).i32(r.start);
+      h.u32(r.doomed.length);
+      for (const k of r.doomed) h.i32(k);
     }
   }
   // The Drone Towers' anchors, only once a player has one: a match without them hashes as it

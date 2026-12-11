@@ -11,7 +11,10 @@ import {
   Structure,
   Terrain,
   craterTilesOf,
+  fireRingOf,
   heldValue,
+  ringCandidates,
+  ringOffsets,
   isAwake,
   firesItself,
   neverFires,
@@ -194,6 +197,16 @@ export class Gunner {
       // The Biggest Bertha's shell takes all its crater as it lands, ten seconds on: the
       // guns shooting into it meanwhile took what it would have, and it cleared 42% of the wall
       // it was aimed at, where a tester's cleared 73% (2026-10-19).
+      // A Ring of Fire's walls drawn to burn, which its fire is still on its way to.
+      if (shot.kind === 'firering') {
+        const ring = state.fireRings.find((r) => r.id === shot.id);
+        const offsets = ring === undefined ? [] : ringOffsets(fireRingOf(state, ring.cost).radius);
+        for (const k of ring?.doomed ?? []) {
+          const [dx, dy] = offsets[k] as readonly [number, number];
+          taken.add((ring!.y + dy) * state.width + ring!.x + dx);
+        }
+        continue;
+      }
       if (shot.kind !== 'biggest') continue;
       for (const [dx, dy] of craterTilesOf(state.ruleset, shot.kind, shot.cost)) {
         const x = shot.toX + dx;
@@ -302,6 +315,9 @@ export class Gunner {
     taken: ReadonlySet<number>,
   ): number | null {
     const weakest = new Set(weakestWall(state, opponent));
+    // A ring is worth its walls burnt, castle or none: aimed even with every castle open, when an
+    // ordinary shot's aim centred four rings in five on a wall, which a ring spares (2026-12-11).
+    if (tower.kind === 'firering') return this.ringTarget(state, tower, opponent, weakest, taken);
     if (weakest.size === 0) return null;
     if (tower.kind === 'lightning') return this.lightningTarget(state, tower, weakest, taken);
     if (tower.kind === 'laser') return this.laserTarget(state, tower, opponent, weakest, taken);
@@ -475,6 +491,67 @@ export class Gunner {
       if (score > bestScore) {
         bestScore = score;
         best = i;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Where a Ring of Fire burns most (docs/SPECIAL_TOWERS.md §2.12): every centre whose ring can
+   * reach a block of the opponent's wall, its ring found as the rules will light it
+   * (`ringCandidates`), scored by the walls it will burn — all of a rival's wall on the ring, or
+   * where it holds more than `burns`, that many times the share of its candidates they are, as the
+   * draw takes them evenly — and only then by how many of them are the weakest wall's. Filling its
+   * burns comes first and opening a castle second: weighed three to one as the Laser's aim is, two
+   * blocks of the weakest wall outscored six other walls, and of the rings bots lit with a full
+   * one on offer, three in four at cost 3 fell short (2026-12-11, §5 RF). An opponent's Fortified
+   * Tower on the ring takes its share and burns nothing, and a wall its own fire is already headed
+   * for counts nothing. Its own shots' tiles are passed over.
+   */
+  private ringTarget(
+    state: MatchState,
+    tower: Cannon,
+    opponent: number,
+    weakest: ReadonlySet<number>,
+    taken: ReadonlySet<number>,
+  ): number | null {
+    const { radius, burns } = fireRingOf(state, tower.cost);
+    const reach = Math.floor(radius + 0.5);
+    const island = state.players[opponent]?.islandId;
+    let best: number | null = null;
+    let bestWalls = 0;
+    let bestWeakest = 0;
+    const seen = new Set<number>();
+    for (let block = 0; block < state.structure.length; block++) {
+      if (state.structure[block] !== Structure.Wall || state.owner[block] !== island) continue;
+      const bx = block % state.width;
+      const by = (block - bx) / state.width;
+      for (let cy = Math.max(0, by - reach); cy <= Math.min(state.height - 1, by + reach); cy++) {
+        for (let cx = Math.max(0, bx - reach); cx <= Math.min(state.width - 1, bx + reach); cx++) {
+          const centre = cy * state.width + cx;
+          if (seen.has(centre) || taken.has(centre)) continue;
+          seen.add(centre);
+          const candidates = ringCandidates(state, this.playerId, radius, cx, cy);
+          if (candidates.length === 0) continue;
+          let walls = 0;
+          let weak = 0;
+          for (const { i } of candidates) {
+            if (state.structure[i] !== Structure.Wall || taken.has(i)) continue;
+            walls++;
+            if (weakest.has(i)) weak++;
+          }
+          const share = Math.min(1, burns / candidates.length);
+          const expected = walls * share;
+          const expectedWeak = weak * share;
+          if (
+            expected > bestWalls ||
+            (expected === bestWalls && expected > 0 && expectedWeak > bestWeakest)
+          ) {
+            bestWalls = expected;
+            bestWeakest = expectedWeak;
+            best = centre;
+          }
+        }
       }
     }
     return best;

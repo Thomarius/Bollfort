@@ -4,6 +4,7 @@ import {
   applyEnclosure,
   craterOffsets,
   lullTargets,
+  ringCandidates,
   stateFromAscii,
   withSpecials,
   type MatchState,
@@ -128,6 +129,84 @@ describe('a bot firing Big Bertha', () => {
     // The thin east side, not the doubled west, and a whole cross of it: three blocks.
     expect(action.x).toBeGreaterThan(18);
     expect(walls).toBe(3);
+  });
+});
+
+describe('a bot firing a Ring of Fire', () => {
+  it('aims beside the rival’s wall, where its ring holds as many walls as it burns', () => {
+    const ruleset = withSpecials(defaultRuleset);
+    const variant = {
+      footprint: [2, 2] as [number, number],
+      flightFactor: 1,
+      radius: 2,
+      burns: 3,
+      fireTilesPerSecond: 12,
+    };
+    const rules = { ...ruleset, specials: { ...ruleset.specials, firering: { '3': variant } } };
+    const state = stateFromAscii(
+      `
+      .............................
+      .##########......##########..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .#,@@,,OO,#......#,,,@@,,,#..
+      .#,@@,,OO,#......#,,,@@,,,#..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .##########......##########..
+      .............................
+    `,
+      rules,
+      BOARD[1],
+    );
+    applyEnclosure(state);
+    const action = bot().think(state, new Rng(1));
+    expect(action?.kind).toBe('fire');
+    if (action?.kind !== 'fire') return;
+    const walls = ringCandidates(state, 0, 2, action.x, action.y).filter(
+      ({ i }) => state.structure[i] === 1 && state.owner[i] === 2,
+    );
+    // Every burn it has a wall of the rival’s ring to take.
+    expect(walls.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('a bot firing a Ring of Fire with every castle open', () => {
+  it('aims where its ring burns its fill, not at a wall as a gun would', () => {
+    const ruleset = withSpecials(defaultRuleset);
+    const variant = {
+      footprint: [2, 2] as [number, number],
+      flightFactor: 1,
+      radius: 2,
+      burns: 6,
+      fireTilesPerSecond: 12,
+    };
+    const rules = { ...ruleset, specials: { ...ruleset.specials, firering: { '3': variant } } };
+    // The rival's ring breached on its west side, so there is no weakest wall to aim at.
+    const state = stateFromAscii(
+      `
+      .............................
+      .##########......##########..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .#,@@,,OO,#......,,,,@@,,,#..
+      .#,@@,,OO,#......#,,,@@,,,#..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .##########......##########..
+      .............................
+    `,
+      rules,
+      BOARD[1],
+    );
+    applyEnclosure(state);
+    const action = bot().think(state, new Rng(1));
+    expect(action?.kind).toBe('fire');
+    if (action?.kind !== 'fire') return;
+    const walls = ringCandidates(state, 0, 2, action.x, action.y).filter(
+      ({ i }) => state.structure[i] === 1 && state.owner[i] === 2,
+    );
+    // A ring round a corner of the rival's ring holds six of its walls or more.
+    expect(walls.length).toBeGreaterThanOrEqual(6);
+    expect(state.structure[action.y * state.width + action.x]).not.toBe(1);
   });
 });
 

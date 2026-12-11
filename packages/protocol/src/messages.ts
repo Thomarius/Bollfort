@@ -74,8 +74,10 @@ import { SnapshotSchema } from './snapshot.js';
  * and the standings' `release`, the tick the outs take effect. 65: a battle royale's room handed
  * over to a successor's app as its host goes out (BATTLE_ROYALE §11.5, BRH3) — the save to the
  * successor's page in `royaleHandover`'s parts, its `handoverReady`, and `royaleMoved` to every page.
+ * 66: the Ring of Fire on trial (docs/SPECIAL_TOWERS.md §2.12, 2026-12-11) — its kind and variants,
+ * and the snapshot's `fireRings`.
  */
-export const PROTOCOL_VERSION = 65;
+export const PROTOCOL_VERSION = 66;
 
 /**
  * A player's intent, as a page sends it. The server overwrites `player` with the sender's own

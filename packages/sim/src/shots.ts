@@ -7,6 +7,7 @@ import { isAwake, singLullaby } from './lullaby.js';
 import { fireLaser, laserCount, traceLaser } from './laser.js';
 import { strikeLightning } from './lightning.js';
 import { sendWave, subwooferOf, waveRays, waveTargets } from './subwoofer.js';
+import { lightRing } from './fireRing.js';
 import {
   craterTilesOf,
   firesItself,
@@ -201,6 +202,9 @@ export function fire(
   if (shot.kind === 'lightning') strikeLightning(state, shot);
   if (beam !== null) fireLaser(state, shot, beam);
   if (rays !== null) sendWave(state, shot, rays);
+  // The Ring of Fire's reload is the flight to the tile clicked, as any shot's: its ring is lit
+  // round that tile, which only an aim beside the wall makes worth anything.
+  if (shot.kind === 'firering') lightRing(state, shot);
   return { shot };
 }
 

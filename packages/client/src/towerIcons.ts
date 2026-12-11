@@ -91,6 +91,15 @@ export const EMBLEMS: Record<SpecialKind, readonly (readonly number[])[]> = {
       0.659, 0.76, 0.724, 0.687, 0.766, 0.598, 0.78, 0.5, 0.766, 0.402, 0.724, 0.313, 0.659, 0.24,
     ],
   ],
+  // A ring of fire, a trial's placeholder: a flame standing in a ring.
+  firering: [
+    [0.5, 0.18, 0.62, 0.38, 0.6, 0.56, 0.5, 0.64, 0.4, 0.56, 0.38, 0.38],
+    [
+      0.5, 0.02, 0.82, 0.14, 0.98, 0.5, 0.82, 0.86, 0.5, 0.98, 0.18, 0.86, 0.02, 0.5, 0.18, 0.14,
+      0.5, 0.02, 0.5, 0.14, 0.26, 0.22, 0.14, 0.5, 0.26, 0.78, 0.5, 0.86, 0.74, 0.78, 0.86, 0.5,
+      0.74, 0.22, 0.5, 0.14,
+    ],
+  ],
   // A keep: a tower under a battlement of three merlons, wider than the tower.
   fortified: [
     [

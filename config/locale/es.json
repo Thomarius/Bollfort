@@ -784,6 +784,7 @@
   "tower.subwoofer": "Subwoofer",
   "tower.drone": "Torre de drones",
   "tower.fortified": "Torre fortificada",
+  "tower.firering": "Anillo de fuego",
   "tower.berthaWhat": "Arrasa una cruz de cinco bloques de muro y dispara la primera en cuanto está lista. Su obús vuela tan rápido como el de un cañón.",
   "tower.berthaFastWhat": "Arrasa una cruz de cinco bloques de muro y dispara la primera en cuanto está lista. Su obús vuela más rápido que el de un cañón, así que recarga antes.",
   "tower.berthaSlowWhat": "Arrasa una cruz de cinco bloques de muro y dispara la primera en cuanto está lista. Su obús vuela más lento que el de un cañón, así que recarga después.",
@@ -808,6 +809,7 @@
   "tower.droneSlowWhat": "Un dron con {n, plural, one {# misil} many {# misiles} other {# misiles}} que dispara solo, nunca con un clic, a un bloque de muro elegido al azar a {r, plural, one {# bloque} many {# bloques} other {# bloques}} como mucho de tu último disparo: son tus disparos los que lo guían. Sus misiles vuelan más lento que una bala de cañón, así que recarga después.",
   "tower.fortifiedWhat": "Un muro indestructible que dispara como un cañón. La única torre que puedes colocar sobre muros: intégrala en tu anillo.",
   "tower.fortifiedTwoWhat": "Un muro indestructible que dispara como un cañón. La única torre que puedes colocar sobre muros: intégrala en tu anillo. Dos cañones.",
+  "tower.fireringWhat": "Respeta la casilla elegida y prende a su alrededor un anillo de fuego de {r, plural, one {# bloque} many {# bloques} other {# bloques}} de radio, que quema hasta {n, plural, one {# bloque de muro} many {# bloques de muro} other {# bloques de muro}} de los que cruza: apunta junto al muro, no a él. Dispara la primera en cuanto está lista.",
   "tower.cost": {
     "one": "{n} cañón",
     "many": "{n} cañones",

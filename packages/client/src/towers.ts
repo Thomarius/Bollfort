@@ -36,6 +36,7 @@ const NAME_KEY = {
   subwoofer: 'tower.subwoofer',
   drone: 'tower.drone',
   fortified: 'tower.fortified',
+  firering: 'tower.firering',
 } as const;
 
 /** A tower's name, without its cost. */
@@ -140,6 +141,10 @@ export function towerWhat(variant: TowerVariant, ruleset: Ruleset = defaultRules
       // The 3×3's two barrels are drawn as two guns (`render/fortified.ts`), and told so.
       if (!('fires' in config)) return '';
       return t((config.barrels ?? 1) > 1 ? 'tower.fortifiedTwoWhat' : 'tower.fortifiedWhat');
+    case 'firering':
+      // Its walls burnt are told whole: a fraction's chance of one more is the soaks' lever.
+      if (!('burns' in config)) return '';
+      return t('tower.fireringWhat', { r: config.radius, n: Math.floor(config.burns) });
   }
 }
 

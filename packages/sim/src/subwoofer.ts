@@ -218,12 +218,21 @@ export function advanceWaves(state: MatchState): void {
   state.waves = state.waves.filter((w) => w.lanes.some((l) => !l.done));
 }
 
-/** Whether anything is still in the air — a shot or a wave — that the intermission waits for. */
+/**
+ * Whether anything is still in the air — a shot, a wave or a ring burning — that the intermission
+ * waits for.
+ */
 export function inFlight(
-  state: Pick<MatchState, 'shots' | 'waves'> & { campaign?: MatchState['campaign'] },
+  state: Pick<MatchState, 'shots' | 'waves'> & {
+    fireRings?: MatchState['fireRings'];
+    campaign?: MatchState['campaign'];
+  },
 ): boolean {
   // A campaign's fleet's shots too, which a phase's end waits for as for the players'.
   return (
-    state.shots.length > 0 || state.waves.length > 0 || (state.campaign?.shots.length ?? 0) > 0
+    state.shots.length > 0 ||
+    state.waves.length > 0 ||
+    (state.fireRings?.length ?? 0) > 0 ||
+    (state.campaign?.shots.length ?? 0) > 0
   );
 }

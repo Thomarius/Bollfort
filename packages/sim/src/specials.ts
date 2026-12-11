@@ -44,17 +44,19 @@ export function isImpactTower(kind: CannonKind): boolean {
     kind === 'laser' ||
     kind === 'frost' ||
     kind === 'lullaby' ||
-    kind === 'subwoofer'
+    kind === 'subwoofer' ||
+    kind === 'firering'
   );
 }
 
 /**
  * Whether a kind's shot does nothing where it lands — the Lightning Tower's strike and the Laser
  * Tower's beam are done on the tick it is fired, the Subwoofer's wave travels on its own
- * (`state.waves`) — so no shell flies: what stays in the air is only its reload.
+ * (`state.waves`), the Ring of Fire's ring burns on its own (`state.fireRings`) — so no shell
+ * flies: what stays in the air is only its reload.
  */
 export function strikesOnFiring(kind: CannonKind): boolean {
-  return kind === 'lightning' || kind === 'laser' || kind === 'subwoofer';
+  return kind === 'lightning' || kind === 'laser' || kind === 'subwoofer' || kind === 'firering';
 }
 
 /**

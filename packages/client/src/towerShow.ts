@@ -94,6 +94,8 @@ const GLYPH: Record<TowerVariant, string> = {
   drone3: 'D',
   fortified2: 'k',
   fortified3: 'K',
+  firering2: 'o',
+  firering3: 'O',
 };
 
 /** Before the first shot of a loop, after its last lands, and before the repair. */

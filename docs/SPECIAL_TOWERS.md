@@ -580,7 +580,56 @@ no tower in a strip above them beside a bot's Random.
   "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into
   your ring." How to play's tower round takes it in.
 
-### 2.12 In the campaign
+### 2.12 The Ring of Fire (a trial)
+
+The user's design (2026-12-11), on trial: built into the rules and the bots and measured before
+anything of it is built into the game (§5 RF). `firering` in the code — "ring" alone is the
+starting ring everywhere else. An impact tower: whenever it is ready it fires first.
+
+- **The shot spares the tile clicked and sets a ring of fire round it**: every tile whose centre
+  lies within half a tile of `radius` from the clicked tile's centre, compared as squared distances
+  in doubled units, so exactly (`ringOffsets`). At radius 2 that is 12 tiles, a ring five across;
+  at 2.5, 20 tiles, two thick on the diagonals. Such a band is 8-connected all the way round, which
+  is all it takes: a sealing wall is 4-connected, so it cannot cross a diagonal step of the ring
+  without standing on one of its tiles — the ring is never slipped through, as the Laser's line
+  never is (§2.6), and `fireRing.test.ts` checks it for every radius from 1 to 5.
+- **What it may burn**: any live opponent's wall on the ring, across a channel too; its owner's
+  own, a teammate's and the rubble of the eliminated it passes over, as every strike does
+  (`strikeCandidates`). An opponent's **Fortified Tower** on the ring is one wall among them however
+  many of its tiles lie on it: drawn, it takes the burn for nothing and the fire passes (§2.11).
+- **At most `burns` walls**, drawn at random among those on the ring **as it is lit** (the user's,
+  2026-12-11), all of them where there are no more; a fraction is the chance of one more, as the
+  Laser's `pierce`, drawn for every ring from its own stream (`streamFor(seed, firering:id)`). A
+  drawn wall another shot clears before the fire arrives is a burn lost. Each wall burnt scores as
+  one shot's.
+- **The fire runs round the ring** (the user's, 2026-12-11), lit at the ring's tile nearest the
+  tower (the first in the ring's order on a tie, as a 2×2 tower's centre is a tile's corner), both
+  ways at `fireTilesPerSecond` ring tiles a second, until it meets itself on the far side; each
+  drawn wall burns as the fire reaches it. The rings burning are a list in the match
+  (`fireRings`), hashed and carried in the snapshot only while there are any, so a match without
+  them hashes as before; the intermission waits for a ring as for a wave.
+- **Its reload is an ordinary shot's flight to the tile clicked**, times `flightFactor`; the shot
+  stays in the air that long and lands nothing (`strikesOnFiring`). **Half as fast as every other
+  gun** (the user's, 2026-12-11): `flightFactor` 2 at both costs — the only tower so slow, its big
+  effect earned by a big reload.
+- **The levers, chosen** (the user's, 2026-12-11, after the soaks of §5 RF): `radius` **2** at both
+  costs, since the radius is what the tower is; `burns` **4 at cost 2, 5.5 at cost 3** (a sixth
+  burn half the time), the lever by cost; `fireTilesPerSecond` 12, the ring's six steps each way
+  run in half a second.
+- **Bots** try every centre within reach of the chosen opponent's wall — castles sealed or not —
+  and light the ring as the rules will (`ringCandidates`): scored by the walls it will burn, all on
+  the ring or where it holds more than it burns that many times the share of candidates they are,
+  and only then by how many are the weakest wall's. Walls their own rings are still headed for
+  count nothing. They buy and site it as an ordinary gun goes.
+- **Kept out of the game while on trial**: `specials.firering` is absent from the default ruleset,
+  so no menu, bot draw or random tower offers it, and no achievement asks for it (`TRIAL_KINDS`); the soaks set it (`--set specials.firering=…`,
+  which may now add a key the file leaves out). Its name and a line of text are in every locale,
+  and a placeholder emblem — a flame in a ring — in `towerIcons.ts`; nothing draws its fire yet.
+- **Not yet**: the ring under the cursor while it is ready, the fire racing round with a burst at
+  each wall, a whoosh as it lights; its campaign rules (ships and grunts on the ring), since no
+  campaign offers it.
+
+### 2.13 In the campaign
 
 The campaign offers the towers as an upgrade, the Special tower card (`docs/CAMPAIGN.md` §10, CA17,
 2026-11-29): every tower but the Frost Cannon and the Lullaby Tower, at its versus variants, bought from a level's first
@@ -1195,6 +1244,130 @@ gained only three points there.
 
 Built into the client and the default ruleset for the user's own play (2026-11-21, §2.11), and
 kept as the tenth tower after it (2026-11-22), with its own achievement.
+
+### RF — The Ring of Fire (a trial, 2026-12-11)
+
+The user's steps: the rules in the sim with ASCII tests (`fireRing.test.ts`), the bots' aim, then
+the soaks — both radii, 2 and 2.5, at Level 5 first (each variant against no tower and the two head
+to head, 96 matches a pairing), then the usual set against every other tower at its cost on the
+seeds of §5 BS. The client (the ring under the cursor, the fire, the emblem) only after, by the
+user's go-ahead.
+
+**RF1 and RF2 built, the balance chosen** (2026-12-11, §2.12): radius 2, flight 2, burns 4 / 5.5,
+the user's, with no further soaks. The soaks against the other towers ran against three at each
+cost — the strongest, one in the middle and the weakest — rather than all nine (the user's).
+**RF3, the client, is next.** The history: A first look, four matches at Level 5, cost 3 against
+cost 2 at radius 2: a ring burnt 2.12 walls at cost 2 (at most 3) and 2.65 at cost 3 (at most 5),
+a cannon's shot 0.79. The recordings replayed exactly.
+
+**Measured** (2026-12-11, `soaks/firering-r2`, `soaks/firering-r2.5`, the uncommitted work on
+1930792f, seeds 1000), Level 5, 96 matches a pairing (±4–5; one pairing reads as ±10, §5 CS),
+`burns` 3 / 5, flight 1, 12 tiles a second; walls a ring from 8 recorded matches each (a cannon's
+shot 0.78):
+
+| radius | cost 2 / cost 3 against none | 3 against 2 | walls a ring, cost 2 / 3 |
+| ------ | ---------------------------- | ----------- | ------------------------ |
+| 2      | 75 / 79                      | 53          | 2.00 / 2.69              |
+| 2.5    | 60 / 93                      | 60          | 2.30 / 3.18              |
+
+Then at radius 2, the user's choice (2026-12-11), the two levers apart, the same seeds
+(`soaks/firering-r2-b2-3`, `soaks/firering-r2-f1.3`):
+
+| burns, flight       | cost 2 / cost 3 against none | 3 against 2 |
+| ------------------- | ---------------------------- | ----------- |
+| 3 / 5, 1 (as above) | 75 / 79                      | 53          |
+| 2 / 3, 1            | 70 / 72                      | 65          |
+| 3 / 5, 1.3          | 63 / 77                      | 46          |
+
+Fewer burns brought both down a few points but left them at the goal's edge, and cost 3 too far
+above cost 2 head to head. The slower reload brought cost 2 inside the goal (63) and kept the two
+even head to head (46), while cost 3 stays above it (77) — read against the head to head, within
+the ±10 of a single pairing.
+
+**Half as fast as every other gun** (the user's, 2026-12-11): no tower yet reloads at twice a
+gun's flight, and this one is to earn its big effect with a big reload — `flightFactor` 2, then
+`burns` tuned from 3 / 5. At radius 2 (`soaks/firering-r2-f2-b3-5`, seeds 1000, 96 matches; then
+`-s2000`, seeds 2000, 384 matches a pairing, ±3):
+
+| burns, flight | matches | cost 2 / cost 3 against none | 3 against 2 | walls a ring, cost 2 / 3 |
+| ------------- | ------- | ---------------------------- | ----------- | ------------------------ |
+| 3 / 5, 2      | 96      | 58 / 65                      | 54          |                          |
+| 3 / 5, 2      | 384     | **58 / 55**                  | **47**      | 2.40 / 3.15              |
+| 3 / 6, 2      | 384     | — / **63**                   |             |                          |
+
+**Inside the goal at both costs, at the first try**: half as many rings, each burning a little more
+than at flight 1 (the walls stand longer between them), and the two variants even. Cost 3 is not
+the stronger, as a dearer variant is meant to be (§1), but within the noise of it. At `burns` 6
+(the user's, `soaks/firering-r2-f2-b3-6-s2000`, against no tower only) cost 3 won 63 (±2), eight
+points up and five above cost 2's 58: the dearer the stronger, inside the goal.
+
+At 3 / 6, cost 3 against cost 2 won **55** (±3, 384 matches, seeds 2000). Then against three towers
+at each cost rather than all nine (the user's, 2026-12-11: the strongest, the weakest and one in
+the middle by the means of §5 BS, DR and CS), 96 matches a pairing on the seeds of §5 BS
+(`soaks/firering-r2-f2-b3-6-rivals`; the others average 44–56):
+
+| cost 2 rival             | share  | cost 3 rival              | share  |
+| ------------------------ | ------ | ------------------------- | ------ |
+| Lightning (strongest)    | 33     | Lightning (strongest)     | 32     |
+| Big Bertha (middle)      | 41     | Biggest Bertha (middle)   | 44     |
+| Biggest Bertha (weakest) | 48     | Fortified Tower (weakest) | 35     |
+| **mean**                 | **41** |                           | **37** |
+
+**Fair against no tower and between its costs, weak against the other towers**: below their band at
+both costs, and losing even to the weakest. Each share is ±10 on its own, the means of three about
+±6.
+
+**The bots' aim was most of it** (the user's question, 2026-12-11): the ring was aimed as a ring only
+while the opponent had a weakest wall, and `weakestWall` is empty once every castle is open — early
+in most barrages. Then it took an ordinary shot's target, a wall, and the ring was centred on it. In
+8 recorded matches at 3 / 6, 77–81% of rings had no weakest wall to aim at and 76% were centred on
+a wall; a ring holding its full burns 69% at cost 2 and 23% at cost 3, where a full ring was on
+offer somewhere 97–99% of the time. And where the weakest wall was there, two of its blocks (at
+three) outscored six other walls. **Changed** (`ringTarget`): every centre within reach of the
+opponent's wall, castles sealed or not, scored by the walls the ring will burn and only then by
+the weakest wall's among them. Rings full 89% / 54%, centred on a wall 30–34%, walls a ring
+2.40 / 3.15 → 2.76 / 4.36. Measured again (`soaks/firering-aim2-*`):
+
+| at 3 / 6, flight 2  | against none | 3 against 2 | against Lightning / middle / weakest (mean) |
+| ------------------- | ------------ | ----------- | ------------------------------------------- |
+| cost 2, the old aim | 58           | 55          | 33 / 41 / 48 (41)                           |
+| cost 2, the new aim | 56           | 70          | 27 / 29 / 46 (34)                           |
+| cost 3, the old aim | 63           |             | 32 / 44 / 35 (37)                           |
+| cost 3, the new aim | **75**       |             | 53 / 66 / 59 (**59**)                       |
+
+The better aim made cost 3 strong — above the goal against none and against cost 2, above the
+others' band against the towers — and left cost 2 where it was: its rings were mostly full already.
+
+**4 / 5** (the user's, 2026-12-11; `soaks/firering-aim2-b4-5-*`), flight 2, radius 2, the new aim:
+
+| variant     | against none (384) | 3 against 2 (384) | against Lightning / middle / weakest (mean) |
+| ----------- | ------------------ | ----------------- | ------------------------------------------- |
+| cost 2, 4   | **64**             |                   | 49 / 51 / 52 (**51**)                       |
+| cost 3, 5   | **65**             | **48**            | 52 / 49 / 50 (**50**)                       |
+| cost 3, 5.5 | 70                 | 53                | 51 / 58 / 55 (55)                           |
+
+**Inside the goal everywhere**: 64 / 65 against none (50–70), 48 head to head (40–60), and a mean of
+51 / 50 against the strongest, a middle and the weakest tower at each cost, in the middle of the
+others' 44–56. Cost 3 is no stronger than cost 2, as at 3 / 5 — within the goal, not the dearer
+the stronger (§1). At 5.5 (the user's, `soaks/firering-aim2-b4-5.5-*`; a sixth burn half the
+time) cost 3 is the stronger — 53 against cost 2, 55 against the towers — but against none at the
+goal's very edge, 70.
+
+**Above the goal at cost 3 at both radii** (50–70 against none), and at cost 2 at radius 2;
+inside it head to head. For reference, the Laser's 2 / 2.5 walls pierced won 66 / 67 and Big
+Bertha's 2.5 walls a shot about 58–71 (§5 BS). A ring burns more walls than either, at an ordinary
+gun's reload. The levers to bring it down are `burns` and `flightFactor`; which, and the radius, are
+the user's to choose before the next soaks. The harness's recordings of tables with towers do not
+parse as they are written: the bots' tower placements carry their siting's `pinned` and `clear`
+into the action (`Siting.site`), which the recording's schema refuses; stripped, they replay
+exactly. Older than this trial, and left for now.
+
+```bash
+R='"footprint":[2,2],"flightFactor":1,"fireTilesPerSecond":12'
+npx tsx tools/headless/src/towerSoak.ts --out soaks/firering-r2 --levels 5 --matches 96 \
+  --pairs firering2:none,firering3:none,firering3:firering2 \
+  --set "specials.firering={\"2\":{$R,\"radius\":2,\"burns\":3},\"3\":{$R,\"radius\":2,\"burns\":5}}"
+```
 
 ### After ST8 — the decisions
 

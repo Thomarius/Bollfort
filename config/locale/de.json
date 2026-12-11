@@ -758,6 +758,7 @@
   "tower.subwoofer": "Subwoofer",
   "tower.drone": "Drohnenturm",
   "tower.fortified": "Wehrturm",
+  "tower.firering": "Feuerring",
   "tower.berthaWhat": "Reißt ein Kreuz aus fünf Mauerblöcken und feuert zuerst, sobald sie bereit ist. Ihre Granate fliegt so schnell wie eine Kanonenkugel.",
   "tower.berthaFastWhat": "Reißt ein Kreuz aus fünf Mauerblöcken und feuert zuerst, sobald sie bereit ist. Ihre Granate fliegt schneller als eine Kanonenkugel, also lädt sie früher nach.",
   "tower.berthaSlowWhat": "Reißt ein Kreuz aus fünf Mauerblöcken und feuert zuerst, sobald sie bereit ist. Ihre Granate fliegt langsamer als eine Kanonenkugel, also lädt sie später nach.",
@@ -781,6 +782,7 @@
   "tower.droneSlowWhat": "Eine Drohne mit {n, plural, one {# Rakete} other {# Raketen}}, die von selbst feuert, nie per Klick, auf einen zufälligen Mauerblock bis {r, plural, one {# Block} other {# Blöcke}} um deinen eigenen letzten Schuss — deine Schüsse lenken sie also. Ihre Raketen fliegen langsamer als eine Kanonenkugel, also lädt sie später nach.",
   "tower.fortifiedWhat": "Unzerstörbare Mauer, die wie eine Kanone feuert. Der einzige Turm, den du auf Mauern setzen kannst: setz ihn in deinen Ring.",
   "tower.fortifiedTwoWhat": "Unzerstörbare Mauer, die wie eine Kanone feuert. Der einzige Turm, den du auf Mauern setzen kannst: setz ihn in deinen Ring. Zwei Geschütze.",
+  "tower.fireringWhat": "Verschont das angeklickte Feld und legt einen Feuerring mit {r, plural, one {# Block} other {# Blöcken}} Abstand darum, der bis zu {n, plural, one {# Mauerblock} other {# Mauerblöcke}} verbrennt, die er kreuzt — ziel neben die Mauer, nicht auf sie. Feuert zuerst, sobald er bereit ist.",
   "tower.cost": {
     "one": "{n} Kanone",
     "other": "{n} Kanonen"
