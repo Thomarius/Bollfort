@@ -640,7 +640,9 @@ starting ring everywhere else. An impact tower: whenever it is ready it fires fi
   sun at a badge's size. **Heard** as it lights, in place of a cannon's shot: one of six whooshes
   drawn at random (`fire_ring`, the user's: yodguard's "Fire Magic" 1–6 from Pixabay, trimmed from
   eight seconds to the second or so heard, `sfx/tower_firering.mp3` and `.2`–`.6`).
-- **Not yet**: its campaign rules (ships and grunts on the ring), since no campaign offers it.
+- **In the campaign** (the user's, 2026-12-11; `docs/CAMPAIGN.md` §10): every place of the ring
+  is doomed, and as the fire reaches it a ship there takes two hits (`fleetHitsPerTile`), no more
+  than it needs, a grunt there dies — `burns` hits in all, 6 and 8 there (`FireRing.hitsLeft`).
 
 ### 2.13 The Haunted Tower (a trial)
 
@@ -713,8 +715,13 @@ impact tower: whenever it is ready it fires first.
   build phase would, and has it strike in the next battle (`TowerShow.nextBattle`). **Heard** as a
   ghost strikes: a moan (`ghost_strike`, the user's `sfx/tower_haunted.mp3`); its shot sounds as a
   cannon's.
-- **Not yet**: its campaign rules — there are no islands of rivals to haunt there, to be
-  discussed now that the tower works (the user's).
+- **In the campaign** (the user's, 2026-12-11; `docs/CAMPAIGN.md` §10), with no rival's island to
+  haunt: every shot leaves a ghost where it lands, hit or miss, whenever it lands; after 5 s of
+  combat (`fleetDelayMs`) it spends its hits (`fleetHits`, 3 and 4) on the ships and grunts within
+  `fleetRadius` (5), the nearest first, a ship taking what it needs; with none in reach it tries
+  again 5 s later, from battle to battle until the level ends. There a ghost's `delay` is the ticks
+  of combat left on its clock, and `shotId` names its strike (both hashed only when set, so versus
+  play's hashes stand). Its strike rises at its target.
 
 ### 2.14 In the campaign
 
@@ -722,7 +729,9 @@ The campaign offers the towers as an upgrade, the Special tower card (`docs/CAMP
 2026-11-29): every tower but the Frost Cannon and the Lullaby Tower, at its versus variants, bought from a level's first
 round at a discount, each made to work against ships and grunts — Big Bertha's tiles as hits, the
 Biggest Bertha sinking outright, bolts that jump between ships, beams and waves through ships,
-homing drones, an Architect that mends what ships broke and clears grunts.
+homing drones, an Architect that mends what ships broke and clears grunts, a ring of fire that
+burns the ships it runs through, ghosts that strike the ships near them later (the last two from
+2026-12-11).
 Where a lever needs another value against ships, the campaign sets its own (`upgrades.tower.variants`
 in `config/campaign.default.json`); the rules and levers of this document stay versus play's.
 

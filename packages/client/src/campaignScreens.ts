@@ -170,6 +170,8 @@ const TOWER_SHORT: Partial<Record<SpecialKind, TextKey>> = {
   subwoofer: 'campaign.towerShort.subwoofer',
   drone: 'campaign.towerShort.drone',
   fortified: 'campaign.towerShort.fortified',
+  firering: 'campaign.towerShort.firering',
+  haunted: 'campaign.towerShort.haunted',
 };
 
 /** A tower's line on its card, or nothing for one the campaign does not offer. */

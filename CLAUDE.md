@@ -183,7 +183,8 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   middle and the weakest other tower at its cost (the user's). Two more on trial, rules, bots,
   balance and client done, offered for the user's play, out of the achievements (`TRIAL_KINDS`):
   the **Ring of Fire** (`firering`, SPECIAL_TOWERS §2.12) and the **Haunted Tower** (`haunted`,
-  §2.13, ghosts that strike again next battle). The tower menu: three rows of four.
+  §2.13, ghosts that strike again next battle), both offered in the campaign too, with rules of
+  their own there (CAMPAIGN §10). The tower menu: three rows of four.
 - **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
   without a very good reason**; `npm run soak` reruns it. Thomas plays at about bot Level 6,
   Mausica at 2–3 — the yardstick bots are tuned against.

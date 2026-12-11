@@ -14680,3 +14680,26 @@ a newcomer to throw firepower away, on rails trimmed to as few cards as possible
   now asks the same `allows` and shows nothing there.
 - **Declined** (the user's): a few words beside the meter the first few times it shows. How to
   play and the meter's own pips are enough.
+
+## 17l. The Ring of Fire and the Haunted Tower in the campaign (2026-12-11, CAMPAIGN §10)
+
+The two towers on trial in versus play were given campaign rules and offered on the Special tower
+card (the user's design, `docs/CAMPAIGN.md` §10, where the rules and every measurement stand).
+
+- **The base had moved since `rebalance-1`** (2026-12-04): the ships' aim of 16f5d1de no longer
+  piles fire on the castle furthest left, and the same seeds cleared level 4 with the Level 4 bot
+  27 % of the time, not 15 %. As agreed beforehand, every upgrade was swept again on the same
+  cells (`soaks/campaign-trials`, 156 cells, some 2½ hours on four workers): the order of the old
+  towers held, their gains rose with the easier base (Big Bertha 2 +9.5 → +16.2).
+- **Ring of Fire**: a ring tile on a ship one hit, burns as in versus play: +13.8, +13.2. Two hits a
+  tile: +14.7, +15.5 — the rings spent their burns first. Burns 6 and 8: +24.2, +28.3, kept.
+- **Haunted Tower**: ghosts that faded at the battle's end mostly never struck — a 5 s clock in a
+  10 s battle, and no ghost from a shot landing after it — and cost 2 lost levels (−6.0). Ghosts
+  that stay and retry (the user's intention, clarified): +1.5, +16.0. Single levers on the cost 2
+  (hits, radius, clock, targets) and pairs stayed below the cost-2 band (best +14.8). A ghost's hits
+  shared out over the nearest targets, a ship taking only what it needs, 3 and 4 hits within 5
+  tiles: +24.3, +29.5, kept. The several-targets lever (`fleetTargets`, each target the full hits)
+  was dropped for the sharing.
+- **Mistakes on the way**: a waiting loop meant to start the full sweep after the first matched its
+  own command line with `pgrep -f` and waited on itself for half an hour; start the next run when
+  the background task's notification comes, never by searching for its command line.

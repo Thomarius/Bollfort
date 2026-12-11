@@ -6,6 +6,7 @@ import {
   variantConfig,
   variantCost,
   variantKind,
+  type HauntedVariant,
   type Ruleset,
   type SpecialKind,
   type Specials,
@@ -292,6 +293,21 @@ export function campaignTowerWhat(
     }
     case 'fortified':
       return t('campaign.towerWhat.fortified');
+    case 'firering':
+      return t('campaign.towerWhat.firering', {
+        r: config['radius'] ?? 0,
+        h: config['fleetHitsPerTile'] ?? 1,
+        n: chanceCount(config['burns'] ?? 0),
+      });
+    case 'haunted': {
+      // Its ghost the same at both costs but for its hits; its shot a cannon's, or a line of three.
+      const wide = (variantConfig(specials, variant) as HauntedVariant).shot === 'line';
+      return t(wide ? 'campaign.towerWhat.hauntedWide' : 'campaign.towerWhat.haunted', {
+        s: Math.round((config['fleetDelayMs'] ?? 5000) / 1000),
+        n: config['fleetHits'] ?? 1,
+        r: config['fleetRadius'] ?? 3,
+      });
+    }
     default:
       return towerWhat(variant, { ...defaultRuleset, specials });
   }

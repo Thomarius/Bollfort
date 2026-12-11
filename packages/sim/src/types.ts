@@ -24,11 +24,12 @@ export type CannonKind = 'cannon' | SpecialKind;
 /**
  * What struck a campaign's ship or grunt, on its events (docs/STEAM_ACHIEVEMENTS.md §4): a gun's
  * shot, a bolt or a beam by its kind and the shot's id, a Subwoofer's wave by the wave's id, an
- * Architect's clearing by the tower's id; a mine, or a piece walling grunts in, with id -1. Only
- * the achievements read it, to count one strike's targets; events are neither hashed nor sent.
+ * Architect's clearing by the tower's id; a mine, or a piece walling grunts in, with id -1; a Haunted
+ * Tower's ghost by the id of the shot that left it. Only the achievements read it, to count one
+ * strike's targets; events are neither hashed nor sent.
  */
 export interface Strike {
-  kind: CannonKind | 'mine' | 'piece';
+  kind: CannonKind | 'mine' | 'piece' | 'ghost';
   id: number;
 }
 
@@ -213,6 +214,11 @@ export interface FireRing {
    */
   doomed: number[];
   launchTick: number;
+  /**
+   * A campaign's (CAMPAIGN §10): the hits it may still deal, a ship struck once for every tile of
+   * the ring its fire finds it on; there `doomed` is every place of the ring. Absent in versus play.
+   */
+  hitsLeft?: number;
 }
 
 /**
@@ -238,6 +244,11 @@ export interface Ghost {
    * carried onto a board finds them there (`buildBoard`). Absent in any other match.
    */
   ownerGame?: number;
+  /**
+   * A campaign's (CAMPAIGN §10): the shot that left it, naming its strike; there `delay` counts
+   * down the ticks of combat until it is due. Absent in versus play.
+   */
+  shotId?: number;
 }
 
 /**

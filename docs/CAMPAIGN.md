@@ -619,10 +619,11 @@ tower chosen is that player's for the campaign (`carry.towers`); **no player tak
 Unlike versus play, a tower may be bought **from each level's first round** (its opening cannon
 placement), **one cannon cheaper there** (`upgrades.tower.discount`; two made a cost-2 tower free
 and doubled Big Bertha's gain, the measurements below); otherwise versus play's rules: once a round,
-three standing at most, inert outside sealed ground, scoring as the cannons it cost. **Eight
+three standing at most, inert outside sealed ground, scoring as the cannons it cost. **Ten
 towers**: the Frost Cannon and the Lullaby Tower are never offered (`upgrades.tower.kinds`) — the
 Lullaby disturbs a rival's guns in versus play but found no place against a fleet (the user's,
-2026-11-29, below).
+2026-11-29, below). The Ring of Fire and the Haunted Tower, versus play's trials, joined on
+2026-12-11 (the user's), measured below.
 A level's ruleset switches `specials` on where anyone brings a tower, and `createMatch` gives each
 player the one their upgrades name. How each works against the fleet (the user's, 2026-11-28/29):
 
@@ -668,6 +669,21 @@ player the one their upgrades name. How each works against the fleet (the user's
   is aimed at once a battle (`fleet.aim.stoneOncePerBattle`, on), a shot on it counting it struck. Grunts already met it as wall: they slide along it and their blow on it
   falls on nothing. Its cost-3 variant, 3 × 3, may find no room in the opening ring beside the
   castle; then it waits for a later round.
+- **Ring of Fire** (the user's, 2026-12-11): lit as in versus play, round the tile clicked, the
+  fire running round both ways from the place nearest the tower. Every place of the ring is
+  doomed: as the fire reaches it, a ship there takes **`fleetHitsPerTile` hits (2)**, no more than it
+  needs to sink, and a grunt there dies, one hit — **`burns` hits in all (6 at cost 2, 8 at
+  cost 3)**, a ring's count kept as it burns (`FireRing.hitsLeft`). A ship the ring runs through
+  at several tiles is struck at each. The team's walls on it stand.
+- **Haunted Tower** (the user's, 2026-12-11): its shot hits as a cannon's — cost 3's line of three
+  a hit for each tile on a ship, as Big Bertha's cross — and **every shot leaves a ghost where it
+  lands**, hit or miss, after the battle too. A ghost's clock counts **5 s of combat**
+  (`fleetDelayMs`), running in combat only; when it runs out, the ghost spends **`fleetHits` (3 at
+  cost 2, 4 at cost 3)** on the ships and grunts within **`fleetRadius` (5)** of its tile, the
+  nearest first — a ship taking as many as it still needs to sink, a grunt one — until they are
+  spent or none is left in reach, and is gone. With none in reach it starts its clock again: a
+  ghost stays from battle to battle until it strikes, or the level ends (the user's). Its strikes
+  are named `ghost` with the shot's id (`Strike`).
 
 **The Lullaby Tower was tried and dropped** (the user's, 2026-11-29): its shot hit as a cannon's and
 put the ships nearest to sleep, standing still and holding fire. Passing a sleeping ship's turn to
@@ -680,7 +696,11 @@ every 0.73 s, so a lullaby costs it a few shots of some eighty a level, and stop
 play: in the campaign guns count for less than the walls, §10's sweeps), and aim an impact tower
 where it does most (`FleetAim.towerTarget`): Big Bertha's tiles on ships, the Biggest Bertha's
 ships and grunts as they will stand when she lands, a bolt's targets in reach of its jumps, a beam's
-or a wave's targets on its line; a bolt and a beam need no lead, a wave a little. The Drone Tower, the Architect and the Fortified Tower fire as any gun.
+or a wave's targets on its line; a bolt and a beam need no lead, a wave a little. A Ring of Fire
+is aimed beside its targets, never on them — every tile within its radius of a ship or grunt a
+candidate centre, scored by the hits its ring would deal as they stand now, `burns` at most; a
+Haunted Tower as a shot, its line's tiles beside it half each, and half its ghost's hits where
+anything is in reach. The Drone Tower, the Architect and the Fortified Tower fire as any gun.
 
 **How the towers were set** (the user's, 2026-11-29, `soaks/towers-1` to `-3`): as the stat
 upgrades were, Normal's levels 4–6, the Level 4 and Level 6 bots, 100 seeds a cell, each tower's
@@ -751,6 +771,46 @@ moving ship; the cost-2 Big Bertha, a slow shell needing one, stood below every 
 her middle tile two hits and a flight of 0.85 (`soaks/rebalance-2`, the base again identical) she
 gained **+9.5** (20, 65, 15, 49, 22, 36 %), among the stat upgrades and below her cost-3 one:
 **kept** (the user's, 2026-12-04). The Lightning and the Laser are still being weighed.
+
+**Measured again** (2026-12-11, `soaks/campaign-trials`, the user's, for the Ring of Fire and the
+Haunted Tower): the same cells and seeds. **The base had moved**: the ships' aim no longer sends
+most of its fire at the castle furthest left (16f5d1de, 2026-12-05), and level 4 with the Level 4
+bot was cleared 27 % of the time, not 15 % — so every upgrade was measured again (27, 83, 10, 49,
+1, 10 % with none):
+
+| Upgrade                                           | Gain                       |
+| ------------------------------------------------- | -------------------------- |
+| Lightning Tower 3, 2                              | +32.2, +23.5               |
+| **Haunted Tower 3, 2** (chosen, below)            | **+29.5, +24.3**           |
+| **Ring of Fire 3, 2** (chosen, below)             | **+28.3, +24.2**           |
+| Drone Tower 3, 2                                  | +26.0, +21.5               |
+| Laser Tower 3, 2                                  | +25.7, +25.5               |
+| Fortified Tower 3, 2                              | +25.2, +15.8               |
+| Subwoofer 3, 2                                    | +21.0, +17.3               |
+| Biggest Bertha 3, 2                               | +19.2, +15.0               |
+| Big Bertha 3, 2                                   | +18.3, +16.2               |
+| Architect 3, 2                                    | +16.0, +15.5               |
+| Quick shells, Sea mines, Heavy shells, Icebreaker | +14.3, +12.5, +12.0, +10.8 |
+| Ready guns                                        | +6.2                       |
+
+**The Ring of Fire** came in at +13.2 and +13.8 with a hit a tile and versus play's burns (4,
+5.5) — the cost 3 no better than the cost 2, every ring spending its burns (4.3 hits a ring). Two
+hits a tile (the user's) made +15.5 and +14.7 (`soaks/campaign-ring2`); with burns 6 and 8 as well,
+**+28.3 and +24.2** (`soaks/campaign-ring-burns`): **kept** (the user's, 2026-12-11). A level with
+it takes fewer rounds (6.8 against 8.3 at level 4, Level 4 bot).
+
+**The Haunted Tower** came in at +4.2 and **−6.0** with a ghost of 1 and 2 hits within 3 tiles
+that faded at the battle's end: of the ghosts left at level 5, 61 % faded before their 5 s came —
+only a shot landing in a battle's first half could ever strike — and a fifth of the shots landed
+after the battle and left none. Ghosts that **stay from battle to battle** and try again (the
+user's) made +16.0 and +1.5 (`soaks/campaign-haunted`). For the cost 2, one lever at a time (all at
+the base above): 2 hits +10.8, a 3 s clock +6.8, a radius of 5 +6.0, the hits on the 2 nearest
+targets each +4.3; 2 hits within 5 +14.0, and with a 3 s clock too +14.8 (`soaks/campaign-h2-*`);
+the cost 3 with 3 hits within 5, +21.7. The ghost's hits on the nearest target alone were wasted on
+a nearly sunk ship or a grunt; **shared out, the nearest first, a ship taking only what it needs**
+(the user's), **3 hits at cost 2 and 4 at cost 3 within 5 tiles** made **+24.3 and +29.5**
+(`soaks/campaign-haunted-shared`): **kept** (the user's, 2026-12-11), both towers beside the
+Laser and below the cost-3 Lightning.
 
 ### 10.1 CA18's upgrades: Sea mines and the Icebreaker
 

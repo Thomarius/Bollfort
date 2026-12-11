@@ -424,6 +424,14 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
       'its middle on a ship is 2 hits, each other tile on a ship a hit',
     );
     expect(campaignTowerWhat('laser3')).toContain('first 2–3 ships');
+    expect(campaignTowerWhat('firering2')).toContain('up to 2 hits');
+    expect(campaignTowerWhat('firering2')).toContain('6 hits in all at most');
+    expect(campaignTowerWhat('firering3')).toContain('8 hits in all at most');
+    expect(campaignTowerWhat('haunted2')).toBe(
+      "Its shot hits as a cannon's and leaves a ghost where it lands, hit or miss. After 5 seconds of battle the ghost deals 3 hits to the ships and soldiers within 5 blocks, the nearest first; with none in reach it tries again later, battle after battle. Fires first whenever it is ready.",
+    );
+    expect(campaignTowerWhat('haunted3')).toContain('one either side');
+    expect(campaignTowerWhat('haunted3')).toContain('deals 4 hits');
   });
 
   it("puts the level just cleared over the next one's intro", () => {

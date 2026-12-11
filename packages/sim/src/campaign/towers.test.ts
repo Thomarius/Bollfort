@@ -3,6 +3,8 @@ import type { CampaignLevelRules, Ruleset, TowerVariant } from '@bollfort/config
 import { campaignSpecials, variantCost, variantKind } from '@bollfort/config';
 
 import { droneFleetTargets, launchDrones } from '../drone.js';
+import { advanceFireRings } from '../fireRing.js';
+import { strikeGhosts } from '../ghosts.js';
 import { step } from '../match.js';
 import { fire, resolveImpacts } from '../shots.js';
 import { repairWalls, specialRefusal, towerPrice } from '../specials.js';
@@ -300,6 +302,141 @@ describe('the special towers in a campaign (CAMPAIGN §10)', () => {
       kind: 'architect',
       id: state.cannons[0]!.id,
     });
+  });
+
+  it('the Haunted Tower: its line shot a hit for each of its tiles on a ship', () => {
+    const state = withTower('haunted3');
+    const shot = fire(state, 0, 2, 5);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    landAll(state);
+    // Across or down from (2, 5), two of the three tiles lie on ship 1: two hits, sunk.
+    expect(events(state, 'ship_hit')).toMatchObject([{ shipId: 1, hits: 2, sunk: true }]);
+  });
+
+  it('the Haunted Tower: the ghost a shot leaves strikes the nearest ship in reach, later', () => {
+    const state = withTower('haunted2');
+    const length = Math.ceil((state.ruleset.phases.combatMs * state.ruleset.tickRateHz) / 1000);
+    state.phaseEndTick = state.tick + length;
+    // A miss at (4, 2): ship 0's middle (1, 2) three tiles off, ship 1's (3, 5) farther.
+    const shot = fire(state, 0, 4, 2);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    landAll(state);
+    expect(events(state, 'ship_hit')).toEqual([]);
+    expect(state.ghosts).toMatchObject([{ tile: at(state, 4, 2), shotId: shot.shot.id }]);
+    const due = state.tick + 5 * state.ruleset.tickRateHz;
+    while (state.tick < due - 1) {
+      state.tick++;
+      strikeGhosts(state);
+    }
+    expect(events(state, 'ghost_struck')).toEqual([]);
+    state.tick++;
+    strikeGhosts(state);
+    expect(events(state, 'ghost_struck')).toMatchObject([{ tiles: [at(state, 1, 2)] }]);
+    expect(events(state, 'ship_hit')).toMatchObject([
+      { shipId: 0, hits: 1, by: { kind: 'ghost', id: shot.shot.id } },
+    ]);
+    expect(state.ghosts).toEqual([]);
+  });
+
+  it('the Haunted Tower: a ghost with nothing in reach tries again later, battle after battle', () => {
+    const state = withTower('haunted3');
+    const rate = state.ruleset.tickRateHz;
+    state.phaseEndTick = state.tick + 10 * rate;
+    const shot = fire(state, 0, 8, 7);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    landAll(state);
+    const tick = (n: number): void => {
+      for (let k = 0; k < n; k++) {
+        state.tick++;
+        strikeGhosts(state);
+      }
+    };
+    // Its clock runs out with nothing in reach: it starts again.
+    tick(5 * rate);
+    expect(events(state, 'ghost_struck')).toEqual([]);
+    expect(state.ghosts).toMatchObject([{ delay: 5 * rate }]);
+    // A grunt steps into reach, and waits for the ghost's next try.
+    fleet(state).grunts = [grunt(0, 8, 5)];
+    tick(5 * rate - 1);
+    expect(fleet(state).grunts).toHaveLength(1);
+    // The battle ends: the clock stops, and the ghost stays into the next battle.
+    state.phase = 'build';
+    tick(30 * rate);
+    expect(state.ghosts).toMatchObject([{ delay: 1 }]);
+    state.phase = 'combat';
+    state.phaseEndTick = state.tick + 10 * rate;
+    tick(1);
+    expect(fleet(state).grunts).toEqual([]);
+    expect(events(state, 'grunt_killed').map((e) => e.by)).toEqual([
+      { kind: 'ghost', id: shot.shot.id },
+    ]);
+    expect(state.ghosts).toEqual([]);
+  });
+
+  it('the Haunted Tower: a shot landing after the battle leaves a ghost too', () => {
+    const state = withTower('haunted2');
+    const shot = fire(state, 0, 8, 7);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    state.phase = 'intermission';
+    landAll(state);
+    expect(state.ghosts).toMatchObject([{ tile: at(state, 8, 7), shotId: shot.shot.id }]);
+  });
+
+  it("the Haunted Tower: a ghost's hits shared out, the nearest first, none wasted", () => {
+    const state = withTower('haunted2', { haunted2: { fleetHits: 4, fleetRadius: 3 } });
+    // A miss at (4, 2): the grunt at (5, 4), then ship 0's middle (1, 2), in reach; ship 1's
+    // (3, 5) just out of it. Four hits: the grunt one, ship 0 the two it needs, one left with nothing.
+    fleet(state).grunts = [grunt(0, 5, 4)];
+    const shot = fire(state, 0, 4, 2);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    landAll(state);
+    for (let k = 0; k < 5 * state.ruleset.tickRateHz; k++) {
+      state.tick++;
+      strikeGhosts(state);
+    }
+    expect(events(state, 'ghost_struck')).toMatchObject([
+      { tiles: [at(state, 5, 4), at(state, 1, 2)] },
+    ]);
+    expect(fleet(state).grunts).toEqual([]);
+    expect(events(state, 'ship_hit')).toMatchObject([{ shipId: 0, hits: 2, sunk: true }]);
+    expect(ship(state, 1)?.hits).toBe(0);
+  });
+
+  it('the Ring of Fire: a hit for each ring tile on a ship, a grunt killed, burns at most', () => {
+    const state = withTower('firering2', { firering2: { burns: 4 } });
+    // Round (2, 3) at radius 2, lit at its south-east: the grunt's (4, 3), ship 1's (3, 5) and
+    // (2, 5), then ship 0's (1, 1) and (0, 2) — five targets, four burns, so ship 0 takes one.
+    fleet(state).grunts = [grunt(0, 4, 3)];
+    const shot = fire(state, 0, 2, 3);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    for (let t = 0; t < 200 && state.fireRings.length > 0; t++) {
+      state.tick++;
+      advanceFireRings(state);
+    }
+    expect(fleet(state).grunts).toEqual([]);
+    expect(events(state, 'ship_sunk').map((e) => e.ship.id)).toEqual([1]);
+    expect(events(state, 'ship_hit').map((e) => e.shipId)).toEqual([1, 1, 0]);
+    expect(ship(state, 0)?.hits).toBe(1);
+    expect(events(state, 'ship_hit')[0]?.by).toEqual({ kind: 'firering', id: shot.shot.id });
+    // The team's walls on the ring stand.
+    expect(state.structure[at(state, 11, 3)]).toBe(Structure.Wall);
+  });
+
+  it("the Ring of Fire's campaign lever: two hits a tile, while the ship needs them", () => {
+    const state = withTower('firering2', { firering2: { burns: 4, fleetHitsPerTile: 2 } });
+    fleet(state).grunts = [grunt(0, 4, 3)];
+    const shot = fire(state, 0, 2, 3);
+    if (!('shot' in shot)) throw new Error(shot.rejection);
+    for (let t = 0; t < 200 && state.fireRings.length > 0; t++) {
+      state.tick++;
+      advanceFireRings(state);
+    }
+    // The grunt one, ship 1's first tile two and sinks it, ship 0's first tile the one left.
+    expect(fleet(state).grunts).toEqual([]);
+    expect(events(state, 'ship_hit')).toMatchObject([
+      { shipId: 1, hits: 2, sunk: true },
+      { shipId: 0, hits: 1, sunk: false },
+    ]);
   });
 
   it('the Fortified Tower: no ship aims at it, as it is no wall', () => {

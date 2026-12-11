@@ -1,5 +1,7 @@
 import type { FireRingVariant, TowerCost } from '@bollfort/config';
 
+import { hitsToSink, shipStruck, strikeShip } from './campaign/gunnery.js';
+import { gruntAt, killGrunts } from './campaign/grunts.js';
 import { streamFor } from './rng.js';
 import { opposingStone, strikeCandidates, strikeWall } from './shots.js';
 import type { FireRing, MatchState, Shot } from './types.js';
@@ -148,6 +150,10 @@ export function lightRing(state: MatchState, shot: Shot): void {
   const config = fireRingOf(state, shot.cost);
   const cx = shot.toX;
   const cy = shot.toY;
+  if (state.campaign !== null) {
+    lightSeaRing(state, shot, config.radius, config.burns);
+    return;
+  }
   const candidates = ringCandidates(state, shot.owner, config.radius, cx, cy);
   const rng = streamFor(state.seed, `firering:${shot.id}`);
   const allowed = burnsAllowed(config.burns, rng);
@@ -181,6 +187,54 @@ export function lightRing(state: MatchState, shot: Shot): void {
 }
 
 /**
+ * A campaign's ring (the user's, 2026-12-11; CAMPAIGN §10): every place of it doomed, in the order
+ * the fire reaches them, for whatever stands there as it comes — a ship struck once for each tile
+ * of the ring it is found on, a grunt killed — `burns` hits in all at most.
+ */
+function lightSeaRing(state: MatchState, shot: Shot, radius: number, burns: number): void {
+  const n = ringOffsets(radius).length;
+  const start = ringStart(radius, shot.toX, shot.toY, shot.fromX, shot.fromY);
+  const doomed = ringTiles(state, radius, shot.toX, shot.toY)
+    .map((t) => t.k)
+    .sort((a, b) => ringStep(n, start, a) - ringStep(n, start, b) || a - b);
+  const ring: FireRing = {
+    id: shot.id,
+    cannonId: shot.cannonId,
+    owner: shot.owner,
+    cost: shot.cost,
+    x: shot.toX,
+    y: shot.toY,
+    start,
+    doomed,
+    launchTick: state.tick,
+    hitsLeft: burnsAllowed(burns, streamFor(state.seed, `firering:${shot.id}`)),
+  };
+  state.fireRings.push(ring);
+  state.events.push({ kind: 'ring_lit', tick: state.tick, ring: { ...ring, doomed: [] } });
+}
+
+/**
+ * A campaign ring's fire reaching tile (x, y), while it has hits left: a ship there struck
+ * `fleetHitsPerTile` times, no more than it needs to sink nor the ring has left; else a grunt
+ * killed, for one.
+ */
+function burnAtSea(state: MatchState, ring: FireRing, x: number, y: number): void {
+  const left = ring.hitsLeft ?? 0;
+  if (left <= 0) return;
+  const by = { kind: 'firering' as const, id: ring.id };
+  const ship = shipStruck(state, x, y);
+  const i = y * state.width + x;
+  let spent = 1;
+  if (ship !== null) {
+    const perTile = fireRingOf(state, ring.cost).fleetHitsPerTile ?? 1;
+    spent = Math.max(1, Math.min(perTile, left, hitsToSink(state, ring.owner, ship.id)));
+    strikeShip(state, ring.owner, ship.id, by, spent);
+  } else if (gruntAt(state, i) !== null) killGrunts(state, ring.owner, [i], by);
+  else return;
+  ring.hitsLeft = left - spent;
+}
+
+/**
  * How far round a ring the fire has run each way at this tick, in ring tiles from where it was lit
  * — a fraction between ticks, for drawing.
  */
@@ -206,6 +260,10 @@ export function advanceFireRings(state: MatchState): void {
       const k = ring.doomed.shift() as number;
       const [dx, dy] = offsets[k] as readonly [number, number];
       const i = (ring.y + dy) * state.width + (ring.x + dx);
+      if (ring.hitsLeft !== undefined) {
+        burnAtSea(state, ring, ring.x + dx, ring.y + dy);
+        continue;
+      }
       const stone = opposingStone(state, ring.owner, i);
       const destroyed = !stone && strikeWall(state, ring.owner, i);
       state.events.push({

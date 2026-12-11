@@ -245,7 +245,9 @@
         "laser",
         "subwoofer",
         "drone",
-        "fortified"
+        "fortified",
+        "firering",
+        "haunted"
       ],
       "discount": 1,
       "variants": {
@@ -256,7 +258,11 @@
         "biggest2": { "flightMs": 5000 },
         "biggest3": { "flightMs": 5000 },
         "drone2": { "flightFactor": 1 },
-        "drone3": { "flightFactor": 1 }
+        "drone3": { "flightFactor": 1 },
+        "firering2": { "burns": 6, "fleetHitsPerTile": 2 },
+        "firering3": { "burns": 8, "fleetHitsPerTile": 2 },
+        "haunted2": { "fleetDelayMs": 5000, "fleetRadius": 5, "fleetHits": 3 },
+        "haunted3": { "fleetDelayMs": 5000, "fleetRadius": 5, "fleetHits": 4 }
       }
     }
   },

@@ -104,6 +104,7 @@ const FireRingSchema = z.strictObject({
   start: z.number().int().nonnegative(),
   doomed: z.array(z.number().int().nonnegative()),
   launchTick: z.number().int(),
+  hitsLeft: z.number().int().nonnegative().optional(),
 });
 
 const GhostSchema = z.strictObject({
@@ -114,6 +115,7 @@ const GhostSchema = z.strictObject({
   delay: z.number().int().nonnegative(),
   struck: z.number().int().nonnegative(),
   ownerGame: z.number().int().nonnegative().optional(),
+  shotId: z.number().int().nonnegative().optional(),
 });
 
 const WaveSchema = z.strictObject({
@@ -428,10 +430,15 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
     lanes: w.lanes.map((l) => ({ ...l })),
     ...(absorbed === undefined ? {} : { absorbed: [...absorbed] }),
   }));
-  state.fireRings = (snapshot.fireRings ?? []).map((r) => ({ ...r, doomed: [...r.doomed] }));
-  state.ghosts = (snapshot.ghosts ?? []).map(({ ownerGame, ...g }) => ({
+  state.fireRings = (snapshot.fireRings ?? []).map(({ hitsLeft, ...r }) => ({
+    ...r,
+    doomed: [...r.doomed],
+    ...(hitsLeft === undefined ? {} : { hitsLeft }),
+  }));
+  state.ghosts = (snapshot.ghosts ?? []).map(({ ownerGame, shotId, ...g }) => ({
     ...g,
     ...(ownerGame === undefined ? {} : { ownerGame }),
+    ...(shotId === undefined ? {} : { shotId }),
   }));
   state.nextCannonId = snapshot.nextCannonId;
   state.nextShotId = snapshot.nextShotId;

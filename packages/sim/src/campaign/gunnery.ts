@@ -10,6 +10,7 @@ import {
 
 import { NEIGHBOURS_4 } from '../grid.js';
 import { flightTicks } from '../shots.js';
+import { hauntedShotTiles } from '../ghosts.js';
 import { craterTilesOf, noteLostWall } from '../specials.js';
 import { ticksFor } from '../match.js';
 import { isqrt } from '../math.js';
@@ -366,7 +367,12 @@ export function hitShips(state: MatchState, shot: Shot): boolean {
       : null;
   const perTile = bertha?.fleetHitsPerTile ?? 1;
   const centre = bertha?.fleetCentreHits ?? perTile;
-  for (const [ox, oy] of craterTilesOf(state.ruleset, shot.kind, shot.cost)) {
+  // A Haunted Tower's `line` shot hits a ship once for each of its three tiles on it, as a cross.
+  const offsets =
+    shot.kind === 'haunted'
+      ? hauntedShotTiles(state, shot)
+      : craterTilesOf(state.ruleset, shot.kind, shot.cost);
+  for (const [ox, oy] of offsets) {
     const x = shot.toX + ox;
     const y = shot.toY + oy;
     if (x < 0 || y < 0 || x >= state.width || y >= state.height) continue;

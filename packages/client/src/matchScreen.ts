@@ -1283,7 +1283,12 @@ export async function runSession(
           // own, and every wall it took bursting as a shot's (SPECIAL_TOWERS §2.13).
           const { width } = session.state;
           const at = (i: number) => ({ x: i % width, y: Math.floor(i / width) });
-          const centre = at(event.ghost.tile);
+          // A campaign's ghost strikes a ship or grunt near it, not its own tile: it rises there.
+          const centre = at(
+            session.state.campaign === null
+              ? event.ghost.tile
+              : (event.tiles[0] ?? event.ghost.tile),
+          );
           scene.noteGhostStrike(centre.x, centre.y, event.tiles.map(at));
           const debris = event.destroyed.map((i) => ({
             ...at(i),

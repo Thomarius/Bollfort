@@ -1383,6 +1383,8 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
       h.i32(r.x).i32(r.y).i32(r.start);
       h.u32(r.doomed.length);
       for (const k of r.doomed) h.i32(k);
+      // A campaign's only, so versus play's rings hash as they did.
+      if (r.hitsLeft !== undefined) h.i32(r.hitsLeft);
     }
   }
   // The Haunted Towers' ghosts, only while there are any: a match without them hashes as it did.
@@ -1391,6 +1393,8 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
     for (const g of state.ghosts) {
       h.i32(g.tile).i32(g.owner).i32(g.cost).i32(g.round).i32(g.delay).i32(g.struck);
       h.i32(g.ownerGame ?? -1);
+      // A campaign's only, so versus play's ghosts hash as they did.
+      if (g.shotId !== undefined) h.i32(g.shotId);
     }
   }
   // The Drone Towers' anchors, only once a player has one: a match without them hashes as it

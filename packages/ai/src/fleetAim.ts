@@ -16,9 +16,12 @@ import {
   craterTilesOf,
   distanceSquared,
   findReadyCannon,
+  fireRingOf,
+  hauntedOf,
   isAwake,
   isImpactTower,
   isLoaded,
+  ringOffsets,
   shipPosition,
   shotFlightTicks,
   strikesOnFiring,
@@ -234,6 +237,23 @@ export class FleetAim {
       spots.push({ ...at, now });
     }
     for (const grunt of fleet.grunts) spots.push({ x: grunt.x, y: grunt.y });
+    // A Ring of Fire spares the tile clicked: its fire meets what stands on the ring round it, so
+    // it is aimed at a tile near the targets, never on them.
+    if (tower.kind === 'firering') {
+      const reach = Math.ceil(fireRingOf(state, tower.cost).radius);
+      const centres = new Map<number, { x: number; y: number }>();
+      for (const spot of spots) {
+        for (let dy = -reach; dy <= reach; dy++) {
+          for (let dx = -reach; dx <= reach; dx++) {
+            const x = spot.x + dx;
+            const y = spot.y + dy;
+            centres.set(y * state.width + x, { x, y });
+          }
+        }
+      }
+      spots.length = 0;
+      spots.push(...centres.values());
+    }
     let best: (typeof spots)[number] | null = null;
     let bestScore = 0;
     for (const spot of spots) {
@@ -302,6 +322,49 @@ export class FleetAim {
           });
         }
         return lanes;
+      }
+      case 'haunted': {
+        // The shot's tiles on ships — a `line` shot's two beside its own half the time each way —
+        // and, where anything is near enough for its ghost, the hits that ghost will strike later,
+        // worth half as much: the target may be gone by then.
+        const config = hauntedOf(state, tower.cost);
+        const delay = this.delayOf(state, tower, x, y) ?? 0;
+        const tileHits = (tx: number, ty: number): number => {
+          if (tx < 0 || ty < 0 || tx >= state.width || ty >= state.height) return 0;
+          if (gruntAt(ty * state.width + tx)) return 1;
+          return fleet.ships.some((s) => this.strikes(s, tx, ty, state.tick + delay)) ? 1 : 0;
+        };
+        let score = tileHits(x, y);
+        if (config.shot === 'line') {
+          score +=
+            (tileHits(x - 1, y) + tileHits(x + 1, y) + tileHits(x, y - 1) + tileHits(x, y + 1)) / 2;
+        }
+        if (targetsNear(state, x, y, config.fleetRadius ?? 3).length > 0) {
+          score += (config.fleetHits ?? 1) / 2;
+        }
+        return score;
+      }
+      case 'firering': {
+        // The ring's tiles on each ship as it will stand when the shot is fired, each worth its
+        // hits a tile, no more than it takes to sink it, and the grunts on the ring — `burns` at
+        // most.
+        const config = fireRingOf(state, tower.cost);
+        const perShip = new Map<number, number>();
+        let grunts = 0;
+        for (const [ox, oy] of ringOffsets(config.radius)) {
+          const tx = x + ox;
+          const ty = y + oy;
+          if (tx < 0 || ty < 0 || tx >= state.width || ty >= state.height) continue;
+          const ship = fleet.ships.find((s) => this.strikes(s, tx, ty, state.tick));
+          if (ship !== undefined) perShip.set(ship.id, (perShip.get(ship.id) ?? 0) + 1);
+          else if (gruntAt(ty * state.width + tx)) grunts++;
+        }
+        let hits = grunts;
+        for (const ship of fleet.ships) {
+          const tiles = (perShip.get(ship.id) ?? 0) * (config.fleetHitsPerTile ?? 1);
+          hits += Math.min(tiles, this.hitsToSink(state, ship));
+        }
+        return Math.min(hits, Math.ceil(config.burns));
       }
       default:
         return 0;

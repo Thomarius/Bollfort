@@ -340,6 +340,11 @@ const FireRingSchema = z.strictObject({
   burns: z.number().positive(),
   /** How fast the fire runs round the ring, in ring tiles a second each way. */
   fireTilesPerSecond: z.number().positive(),
+  /**
+   * A campaign's (CAMPAIGN §10): the hits a ring tile on a ship deals, as long as the ship needs
+   * that many to sink, `burns` bounding them all (the user's, 2026-12-11); absent for one.
+   */
+  fleetHitsPerTile: z.number().int().positive().optional(),
 });
 
 /**
@@ -362,6 +367,17 @@ const HauntedSchema = z.strictObject({
    * lever by cost (the user's).
    */
   strikes: z.array(GhostAreaSchema).min(1),
+  /**
+   * In a campaign (the user's, 2026-12-11; CAMPAIGN §10), where the ships sail on: every shot
+   * leaves a ghost where it lands, hit or miss, whenever it lands. After `fleetDelayMs` of combat
+   * it spends `fleetHits` on the ships and grunts within `fleetRadius` tiles of that tile, the
+   * nearest first, a ship taking what it needs to sink and a grunt one; with none in reach it
+   * tries again `fleetDelayMs` later, from battle to battle until the level ends. Set by the campaign's `upgrades.tower.variants`;
+   * versus play never reads them.
+   */
+  fleetDelayMs: ms.optional(),
+  fleetRadius: z.number().positive().optional(),
+  fleetHits: z.number().int().positive().optional(),
 });
 
 /**
