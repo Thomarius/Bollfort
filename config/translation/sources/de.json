@@ -300,7 +300,10 @@
   "campaign.freeRetry": "Lost in the first round: this retry is free.",
   "campaign.freeRetryShort": "Free retry",
   "campaign.freeSeat": "Free the seat",
-  "campaign.frostEvery": "and another frost ship every {n} rounds",
+  "campaign.frostEvery": {
+    "one": "and another frost ship every round",
+    "other": "and another frost ship every {n} rounds"
+  },
   "campaign.frostSighted": "Frost ship sighted!",
   "campaign.frostSunk": "Frost ships sunk",
   "campaign.frostships": "Frost ships",

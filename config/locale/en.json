@@ -1070,7 +1070,10 @@
   "campaign.raiders": "Raiders",
   "campaign.transports": "Transports",
   "campaign.frostships": "Frost ships",
-  "campaign.frostEvery": "and another frost ship every {n} rounds",
+  "campaign.frostEvery": {
+    "one": "and another frost ship every round",
+    "other": "and another frost ship every {n} rounds"
+  },
   "campaign.score": "Score: {n}",
   "campaign.play": "Play the level",
   "campaign.points": "Points this level: {n}",

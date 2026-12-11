@@ -175,8 +175,8 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
 
 - **Built and closed** (the users' decision, 2026-12-09, ARCHIVE 17i): versus matches, bots of
   levels 1–10 with personalities, tournaments, the demo, the tutorial, the campaign (solo and
-  co-op, approved as it is, co-op's colours included), the mutators, 24 styles, six languages
-  (English, German, French, Spanish, Simplified Chinese, Hessian — the user's joke; a new text goes into every locale file or
+  co-op, approved as it is, co-op's colours included), the mutators, 24 styles, seven languages
+  (English, German, French, Spanish, Simplified Chinese, Russian, Hessian — the user's joke; a new text goes into every locale file or
   `locale.test.ts` fails), the desktop app, achievements' detector. The menu is approved as it is.
 - **Special towers**: ten, **off by default for good** — a wacky addition, not the base game. A
   new tower is balanced at Level 5 only, against its variants and no tower (the user's).
@@ -190,7 +190,7 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
   answer to the Steamworks registration** (2026-11-11) for S4 and AC5; until then App ID 480
   (`BOLLFORT_STEAM=1` builds the Steam app; the Steam bench plays against the VM
   `bollfort-guest`). Under Steam on Linux the app must start without Chromium's sandbox.
-- **Many languages** (PLAN §11 item 19, 2026-12-10): French, Spanish (of Spain) and Simplified Chinese done and released, then the rest in Steam's
+- **Many languages** (PLAN §11 item 19, 2026-12-10): French, Spanish (of Spain), Simplified Chinese and Russian done and released, then the rest in Steam's
   order of popularity (PLAN L7), Chinese, Japanese and Korean too but never Arabic or Hebrew;
   translated by AI, the community's corrections taken in. A language is its file in
   `config/locale/`, its row in `LANGUAGE_TABLE` (`config/src/languages.ts`) and its line in

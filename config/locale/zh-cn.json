@@ -1039,7 +1039,9 @@
   "campaign.raiders": "劫掠船",
   "campaign.transports": "运兵船",
   "campaign.frostships": "冰霜船",
-  "campaign.frostEvery": "且每{n}回合再来一艘冰霜船",
+  "campaign.frostEvery": {
+    "other": "且每{n}回合再来一艘冰霜船"
+  },
   "campaign.score": "得分：{n}",
   "campaign.play": "开始本关",
   "campaign.points": "本关得分：{n}",

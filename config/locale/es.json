@@ -1095,7 +1095,11 @@
   "campaign.raiders": "Corsarios",
   "campaign.transports": "Transportes",
   "campaign.frostships": "Barcos de hielo",
-  "campaign.frostEvery": "y otro barco de hielo cada {n} rondas",
+  "campaign.frostEvery": {
+    "one": "y otro barco de hielo cada ronda",
+    "many": "y otro barco de hielo cada {n} rondas",
+    "other": "y otro barco de hielo cada {n} rondas"
+  },
   "campaign.score": "Puntuación: {n}",
   "campaign.play": "Jugar el nivel",
   "campaign.points": "Puntos en este nivel: {n}",

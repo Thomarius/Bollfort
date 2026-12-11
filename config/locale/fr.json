@@ -1096,7 +1096,11 @@
   "campaign.raiders": "Corsaires",
   "campaign.transports": "Transports",
   "campaign.frostships": "Navires de givre",
-  "campaign.frostEvery": "et un navire de givre de plus toutes les {n} manches",
+  "campaign.frostEvery": {
+    "one": "et un navire de givre de plus à chaque manche",
+    "many": "et un navire de givre de plus toutes les {n} manches",
+    "other": "et un navire de givre de plus toutes les {n} manches"
+  },
   "campaign.score": "Score : {n}",
   "campaign.play": "Jouer le niveau",
   "campaign.points": "Points de ce niveau : {n}",

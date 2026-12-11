@@ -1067,7 +1067,10 @@
   "campaign.raiders": "Kaperschiffe",
   "campaign.transports": "Truppeschiffe",
   "campaign.frostships": "Frostschiffe",
-  "campaign.frostEvery": "un alle {n} Runde noch e Frostschiff",
+  "campaign.frostEvery": {
+    "one": "un jed Rund noch e Frostschiff",
+    "other": "un alle {n} Runde noch e Frostschiff"
+  },
   "campaign.score": "Punkte: {n}",
   "campaign.play": "Level schbiele",
   "campaign.points": "Punkte in dem Level: {n}",

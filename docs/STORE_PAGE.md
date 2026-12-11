@@ -12,7 +12,7 @@ ARCHIVE once the page is live.
   disclaimer. The "inspired by" line stays in the game, the README and the release notes. (The
   YouTube trailer's description names it in the disclaimer; that text is not reused here.)
 - **No links in the description**, and none implied (Valve's rule too, §2).
-- **English, German, French, Spanish and Simplified Chinese** are the declared languages (French from 2026-12-10, Spanish and Simplified Chinese from 2026-12-11, PLAN §11 item 19 L7; their store texts are still to be written); Hessian stays an in-game joke.
+- **English, German, French, Spanish, Simplified Chinese and Russian** are the declared languages (French from 2026-12-10, Spanish, Simplified Chinese and Russian from 2026-12-11, PLAN §11 item 19 L7; their store texts are still to be written); Hessian stays an in-game joke.
 - **Free**, the whole game, every style, no DLC.
 - **Screenshots only of play.**
 - **The Steam build has only Steam's online services**: Steam lobbies (Public, Friends, Invite
@@ -123,7 +123,7 @@ Checked against the code and the locales on 2026-11-06. German names are the gam
   Pirates / Piraten, Anime, Mythos, Wild West / Wilder Westen.
 - **Controls**: the mouse — two buttons and the wheel — or a controller through the same actions,
   with the Steam Deck in mind (STEAM.md §8). No keyboard needed.
-- **Languages**: English, German, French, Spanish and Simplified Chinese, interface and texts; no voice.
+- **Languages**: English, German, French, Spanish, Simplified Chinese and Russian, interface and texts; no voice.
 - **Audio**: all from OpenGameArt.org and Pixabay, credited in the game.
 
 ## 4. To type in
@@ -315,7 +315,7 @@ the fallback should Steam not autoplay and loop a video muted, **12.2 MB the six
   Steam build; Steam Deck later, by review. **Steam Achievements at launch** (the user's,
   2026-12-04: built, AC1–AC4 and AC6, `docs/STEAM_ACHIEVEMENTS.md`; their entry in Steamworks is
   AC5, waiting on the App ID). No cloud at launch (STEAM.md §10).
-- **Languages**: English, German, French, Spanish and Simplified Chinese — interface, subtitles (the texts); no audio.
+- **Languages**: English, German, French, Spanish, Simplified Chinese and Russian — interface, subtitles (the texts); no audio.
 - **System requirements** (measured 2026-11-07 on Windows and Linux, ARCHIVE 15zp):
 
   |           | Minimum                                               | Recommended                  |

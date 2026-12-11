@@ -52,5 +52,14 @@
     "wildwest.call.cannonPlace": "推出火药桶！",
     "wildwest.call.final": "正午决斗！",
     "wildwest.words": "砰！|轰！|啪！|嘭！|轰隆！"
+  },
+  "ru": {
+    "style.wildwest": "Дикий Запад",
+    "wildwest.call.castleSelect": "Застолбите участок!",
+    "wildwest.call.combat": "Стреляйте!",
+    "wildwest.call.build": "Чините заборы!",
+    "wildwest.call.cannonPlace": "Катите бочки!",
+    "wildwest.call.final": "Ровно полдень!",
+    "wildwest.words": "БАБАХ!|БУМ!|БАЦ!|БЛАМ!|ТРАХ!"
   }
 }

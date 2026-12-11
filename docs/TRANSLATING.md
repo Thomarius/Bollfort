@@ -136,6 +136,12 @@ splits on `\s`, which matches both, so a mark set off counts as a word.
 in `registry.test.ts` and the Steamworks files in `steamworks.test.ts` — now read
 `LANGUAGE_TABLE`, and the language not spoken is Arabic, which never will be.
 
+**A count in a plain text** cannot take a language's plural forms: English writes "{n} blocks"
+and gets away with it, Russian cannot (3 блока, 5 блоков). Write such a text as a plural in
+English when it is new; until the old ones are (PLAN §11 item 19, L9), a translation words
+around it — a label and a colon ("Куплено в этом раунде: {tower}"), or a preposition that
+governs the case ("не менее {walls} стен", "в пределах {r} блоков").
+
 **Agree the terms before the parts are handed out**: Spanish (2026-12-11) gave each part, beside
 the glossary, the words French had chosen differently in its parts — room, a campaign's
 continue, league, knockout, matchday, ships, raiders, every tower's name, eliminated — and the

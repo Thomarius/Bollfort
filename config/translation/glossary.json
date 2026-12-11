@@ -5,7 +5,8 @@
     "hes": "Burch",
     "fr": "château",
     "es": "castillo",
-    "zh-cn": "城堡"
+    "zh-cn": "城堡",
+    "ru": "замок"
   },
   "wall": {
     "note": "The player's own wall, built from pieces and shot down by others.",
@@ -13,7 +14,8 @@
     "hes": "Mauer",
     "fr": "mur",
     "es": "muro",
-    "zh-cn": "城墙"
+    "zh-cn": "城墙",
+    "ru": "стена"
   },
   "wall block": {
     "note": "One tile of wall: what a shot removes.",
@@ -21,7 +23,8 @@
     "hes": "Mauerblock",
     "fr": "bloc de mur",
     "es": "bloque de muro",
-    "zh-cn": "墙块"
+    "zh-cn": "墙块",
+    "ru": "блок стены"
   },
   "piece": {
     "note": "A wall piece dealt to build with, like a falling-block puzzle's piece.",
@@ -29,7 +32,8 @@
     "hes": "Teil",
     "fr": "pièce",
     "es": "pieza",
-    "zh-cn": "方块"
+    "zh-cn": "方块",
+    "ru": "фигура"
   },
   "cannon": {
     "note": "A player's gun, placed inside sealed ground. 'Gun' in a text means the same thing.",
@@ -37,7 +41,8 @@
     "hes": "Kanone",
     "fr": "canon",
     "es": "cañón",
-    "zh-cn": "大炮"
+    "zh-cn": "大炮",
+    "ru": "пушка"
   },
   "seal": {
     "note": "To close a wall all the way round a castle or ground. 'Sealed' is the state; never 'enclose' in one text and 'seal' in the next with different words.",
@@ -45,7 +50,8 @@
     "hes": "eischließe",
     "fr": "encercler",
     "es": "cercar",
-    "zh-cn": "围合"
+    "zh-cn": "围合",
+    "ru": "огородить"
   },
   "ground": {
     "note": "Sealed land, which scores. Shown as 'Ground' in the scores.",
@@ -53,7 +59,8 @@
     "hes": "Land",
     "fr": "terrain",
     "es": "terreno",
-    "zh-cn": "领地"
+    "zh-cn": "领地",
+    "ru": "земля"
   },
   "tile": {
     "note": "One square of the map.",
@@ -61,7 +68,8 @@
     "hes": "Feld",
     "fr": "case",
     "es": "casilla",
-    "zh-cn": "格"
+    "zh-cn": "格",
+    "ru": "клетка"
   },
   "round": {
     "note": "One build, cannon and combat cycle.",
@@ -69,21 +77,24 @@
     "hes": "Rund",
     "fr": "manche",
     "es": "ronda",
-    "zh-cn": "回合"
+    "zh-cn": "回合",
+    "ru": "раунд"
   },
   "build phase": {
     "de": "Bauphase",
     "hes": "Bauphas",
     "fr": "phase de construction",
     "es": "fase de construcción",
-    "zh-cn": "建造阶段"
+    "zh-cn": "建造阶段",
+    "ru": "фаза стройки"
   },
   "combat phase": {
     "de": "Kampfphase",
     "hes": "Kampfphas",
     "fr": "phase de combat",
     "es": "fase de combate",
-    "zh-cn": "战斗阶段"
+    "zh-cn": "战斗阶段",
+    "ru": "фаза боя"
   },
   "overtime": {
     "note": "The few seconds after the build clock runs out, to place the piece held.",
@@ -91,7 +102,8 @@
     "hes": "Nachschbielzeit",
     "fr": "prolongation",
     "es": "prórroga",
-    "zh-cn": "加时"
+    "zh-cn": "加时",
+    "ru": "добавочное время"
   },
   "life": {
     "note": "Failing to seal a castle spends one; plural 'lives'.",
@@ -99,7 +111,8 @@
     "hes": "Lewe",
     "fr": "vie",
     "es": "vida",
-    "zh-cn": "生命"
+    "zh-cn": "生命",
+    "ru": "жизнь"
   },
   "match": {
     "note": "One game from the first round to a winner.",
@@ -107,7 +120,8 @@
     "hes": "Schbiel",
     "fr": "partie",
     "es": "partida",
-    "zh-cn": "对局"
+    "zh-cn": "对局",
+    "ru": "матч"
   },
   "table": {
     "note": "The lobby's game being set up: its seats, its rules, its map.",
@@ -115,7 +129,8 @@
     "hes": "Disch",
     "fr": "table",
     "es": "mesa",
-    "zh-cn": "房间"
+    "zh-cn": "房间",
+    "ru": "стол"
   },
   "seat": {
     "note": "A place at a table, a person's or a bot's.",
@@ -123,7 +138,8 @@
     "hes": "Platz",
     "fr": "place",
     "es": "puesto",
-    "zh-cn": "席位"
+    "zh-cn": "席位",
+    "ru": "место"
   },
   "host": {
     "note": "The player whose game runs the match. Kept as 'Host' in German.",
@@ -131,14 +147,16 @@
     "hes": "Host",
     "fr": "hôte",
     "es": "anfitrión",
-    "zh-cn": "房主"
+    "zh-cn": "房主",
+    "ru": "хост"
   },
   "bot": {
     "de": "Bot",
     "hes": "Bot",
     "fr": "bot",
     "es": "bot",
-    "zh-cn": "机器人"
+    "zh-cn": "机器人",
+    "ru": "бот"
   },
   "level": {
     "note": "A bot's skill, 1 to 10; also a campaign's stage.",
@@ -146,7 +164,8 @@
     "hes": "Stuf",
     "fr": "niveau",
     "es": "nivel",
-    "zh-cn": "等级"
+    "zh-cn": "等级",
+    "ru": "уровень"
   },
   "look": {
     "note": "A visual style the board is drawn in ('Looks' in the menu). Not a fashion term.",
@@ -154,14 +173,16 @@
     "hes": "Optik",
     "fr": "apparence",
     "es": "aspecto",
-    "zh-cn": "外观"
+    "zh-cn": "外观",
+    "ru": "оформление"
   },
   "special tower": {
     "de": "Spezialturm",
     "hes": "Spezialturm",
     "fr": "tour spéciale",
     "es": "torre especial",
-    "zh-cn": "特殊塔"
+    "zh-cn": "特殊塔",
+    "ru": "особая башня"
   },
   "Big Bertha": {
     "note": "A tower's name, after the WWI howitzer. Use the name your language gives it, if any.",
@@ -169,14 +190,16 @@
     "hes": "Dicke Bertha",
     "fr": "Grosse Bertha",
     "es": "Gran Berta",
-    "zh-cn": "大贝尔塔"
+    "zh-cn": "大贝尔塔",
+    "ru": "Толстая Берта"
   },
   "tournament": {
     "de": "Turnier",
     "hes": "Dunier",
     "fr": "tournoi",
     "es": "torneo",
-    "zh-cn": "锦标赛"
+    "zh-cn": "锦标赛",
+    "ru": "турнир"
   },
   "campaign": {
     "note": "The mode against the sea's fleets and the land's soldiers.",
@@ -184,7 +207,8 @@
     "hes": "Feldzuch",
     "fr": "campagne",
     "es": "campaña",
-    "zh-cn": "战役"
+    "zh-cn": "战役",
+    "ru": "кампания"
   },
   "mutator": {
     "note": "A rule changed for fun, chosen at the table.",
@@ -192,7 +216,8 @@
     "hes": "Mutator",
     "fr": "mutateur",
     "es": "mutador",
-    "zh-cn": "变异规则"
+    "zh-cn": "变异规则",
+    "ru": "мутатор"
   },
   "grunts": {
     "note": "The campaign's soldiers on land.",
@@ -200,14 +225,16 @@
     "hes": "Landtruppe",
     "fr": "fantassins",
     "es": "infantería",
-    "zh-cn": "步兵"
+    "zh-cn": "步兵",
+    "ru": "пехота"
   },
   "team": {
     "de": "Team",
     "hes": "Team",
     "fr": "équipe",
     "es": "equipo",
-    "zh-cn": "队伍"
+    "zh-cn": "队伍",
+    "ru": "команда"
   },
   "Bollfort": {
     "note": "The game's name. Never translated, never changed."

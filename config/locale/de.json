@@ -1067,7 +1067,10 @@
   "campaign.raiders": "Kaperschiffe",
   "campaign.transports": "Truppentransporter",
   "campaign.frostships": "Frostschiffe",
-  "campaign.frostEvery": "und alle {n} Runden ein weiteres Frostschiff",
+  "campaign.frostEvery": {
+    "one": "und jede Runde ein weiteres Frostschiff",
+    "other": "und alle {n} Runden ein weiteres Frostschiff"
+  },
   "campaign.score": "Punkte: {n}",
   "campaign.play": "Level spielen",
   "campaign.points": "Punkte in diesem Level: {n}",

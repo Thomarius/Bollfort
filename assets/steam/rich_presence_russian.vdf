@@ -1,0 +1,15 @@
+"lang"
+{
+	"Language"	"russian"
+	"Tokens"
+	{
+		"#Lobby"	"В лобби"
+		"#Match"	"В матче, раунд %round% из %rounds%"
+		"#MatchRound"	"В матче, раунд %round%"
+		"#MatchOpening"	"В матче, начало"
+		"#TournamentLobby"	"В турнире, между матчами"
+		"#TournamentMatch"	"В матче турнира, раунд %round% из %rounds%"
+		"#TournamentRound"	"В матче турнира, раунд %round%"
+		"#TournamentOpening"	"В матче турнира, начало"
+	}
+}
