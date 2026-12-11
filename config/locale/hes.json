@@ -485,6 +485,8 @@
   "howTo.tournament": "Dunier: Gewinn jedes Schbiel, dann kimmste ins Finale.",
   "howTo.choose": "Such der dei Burch aus: Die kriegt e Mauer unn e Kron. Is e Lewe futsch, suchste neu aus.",
   "howTo.castles": "Jed eigeschlosse Burch bringt in de nächste Rund e Kanon, die mit de Kron zwaa: Mehr Burche, mehr Kanone.",
+  "howTo.skip": "Kaa Platz mehr für Kanone? Klick {n, plural, one {aamol} other {#-mol}}, wo kaa hiepasst, dann sin die annern fort.",
+  "howTo.padSkip": "Kaa Platz mehr für Kanone? Drück {n, plural, one {aamol} other {#-mol}} {accept}, wo kaa hiepasst, dann sin die annern fort.",
   "howTo.teams": "Teams teile sich aa Punktzahl unn aan Haufe Lewe. Ihr derft aach uff de Insel vum Partner baue.",
   "howTo.section.basics": "Grundlage",
   "howTo.section.building": "Baue",

@@ -132,6 +132,9 @@ Notes:
 - **Turns count from the piece as dealt**: in the tutorial each new piece starts unturned, so a gap
   always wants the same turns; a match keeps the turn from piece to piece. The cards never say how
   many (the user's).
+- **Skipping the cannons left is not taught** (the user's, 2026-12-11, ARCHIVE 17k): an advanced
+  option, wrong for a player with two or three guns; How to play explains it. The rails refuse
+  `skip_cannons`, and the skip meter is hidden while they do.
 - **Big Bertha is handed over in round 2**, as the rival's life is lost: from the start, the HUD
   spoke of her ("not at the opening") before she was introduced.
 

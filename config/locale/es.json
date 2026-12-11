@@ -502,6 +502,8 @@
   "howTo.tournament": "Torneo: gana cada partida para llegar a la final.",
   "howTo.choose": "Elige tu castillo: recibe un anillo de muro y una corona. Vuelves a elegir tras perder una vida.",
   "howTo.castles": "Cada castillo cercado da un cañón para la ronda siguiente, el coronado dos: más castillos, más cañones.",
+  "howTo.skip": "¿No caben más cañones? Haz clic {n, plural, one {una vez} many {# veces} other {# veces}} donde no cabe ninguno para renunciar al resto.",
+  "howTo.padSkip": "¿No caben más cañones? Pulsa {accept} {n, plural, one {una vez} many {# veces} other {# veces}} donde no cabe ninguno para renunciar al resto.",
   "howTo.teams": "Los equipos comparten puntuación y reserva de vidas. También puedes construir en la isla de tu compañero.",
   "howTo.section.basics": "Lo básico",
   "howTo.section.building": "Construcción",

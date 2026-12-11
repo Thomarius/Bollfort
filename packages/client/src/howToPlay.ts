@@ -1,4 +1,10 @@
-import { defaultArtConfig, defaultRoyale, type SpecialKind, type TextKey } from '@bollfort/config';
+import {
+  defaultArtConfig,
+  defaultRoyale,
+  defaultRuleset,
+  type SpecialKind,
+  type TextKey,
+} from '@bollfort/config';
 import {
   Structure,
   Terrain,
@@ -10,7 +16,7 @@ import {
 } from '@bollfort/sim';
 
 import { escape } from './html.js';
-import { t } from './i18n.js';
+import { t, type TextParams } from './i18n.js';
 import { withIcon } from './icons.js';
 import { padText, pads } from './pads.js';
 
@@ -30,6 +36,7 @@ const PAD_CAPTIONS: Partial<Record<TextKey, TextKey>> = {
   'howTo.towerSwitch': 'howTo.padTowerSwitch',
   'howTo.fire': 'howTo.padFire',
   'howTo.zoom': 'howTo.padZoom',
+  'howTo.skip': 'howTo.padSkip',
 };
 import { motionReduced } from './motion.js';
 import { wheelZooms } from './mouseWheelSetting.js';
@@ -58,6 +65,8 @@ import { howToPageShown } from './steam/achievements.js';
 export interface HowToPage {
   /** Looked up as the page is shown, so it is in the language in use then. */
   caption: TextKey;
+  /** What the caption's placeholders are filled with, its controller's caption's too. */
+  params?: TextParams;
   loopMs: number;
   stillMs: number;
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, ms: number): void;
@@ -237,6 +246,29 @@ export const CASTLES = board(`
   .,,,,,,,,,,,,,,,,,,,,.
   ......................
 `);
+
+/**
+ * A sealed ring with no room left for a gun: eight guns a tile apart round the castle, so no
+ * two-by-two of free ground remains. (Guns touching would be read as one by `stateFromAscii`.)
+ */
+export const SKIP_FULL = board(`
+  ..............
+  .,,,,,,,,,,,,.
+  .,##########,.
+  .,#**,**,**#,.
+  .,#**,**,**#,.
+  .,#,,,,,,,,#,.
+  .,#**,@@,**#,.
+  .,#**,@@,**#,.
+  .,#,,,,,,,,#,.
+  .,#**,**,**#,.
+  .,#**,**,**#,.
+  .,##########,.
+  .,,,,,,,,,,,,.
+  ..............
+`);
+/** Where the page clicks, the ghost's top left: a free row between guns, where none fits. */
+export const SKIP_CLICK = { x: 4, y: 5 };
 
 /**
  * Two islands of one team, red's ring sealed and blue's open by a block; then the block laid
@@ -986,6 +1018,95 @@ const castlesPage: HowToPage = {
     ctx.globalAlpha = 1;
   },
 };
+
+/** Refused cannon clicks in a row that give up the cannons left (PLAN §11 item 16). */
+const SKIP_AFTER = defaultRuleset.cannons.skipAfterMisses;
+/** When the page's clicks land, and how long the outcome is held after the last. */
+const SKIP_FIRST_CLICK = 700;
+const SKIP_CLICK_GAP = 450;
+
+/**
+ * Skipping the cannons left (`cannons.skipAfterMisses`): a full ring, two cannons still to place,
+ * and the cursor clicking where none fits. Each refusal lights a pip of the meter the game shows
+ * by the cursor (`skipMeterHtml`), hidden until the first, as in play; at the last the two
+ * cannons left are given up.
+ */
+function skipPage(limit: number): HowToPage {
+  const clicks = Array.from({ length: limit }, (_, k) => SKIP_FIRST_CLICK + k * SKIP_CLICK_GAP);
+  const done = clicks[limit - 1] as number;
+  return {
+    caption: 'howTo.skip',
+    params: { n: limit },
+    loopMs: done + 3200,
+    stillMs: done + 900,
+    draw(ctx, w, h, ms) {
+      const at = fit(SKIP_FULL, w * 0.04, h * 0.04, w * 0.56, h * 0.92);
+      drawBoard(ctx, SKIP_FULL, at);
+      const made = clicks.filter((click) => ms >= click).length;
+      const skipped = made >= limit;
+      // The ghost where no cannon fits, red, flashing with each refused click; gone once the
+      // phase is over.
+      const gx = at.ox + SKIP_CLICK.x * at.t;
+      const gy = at.oy + SKIP_CLICK.y * at.t;
+      if (!skipped) {
+        const flash = clicks.some((click) => ms >= click && ms < click + 180);
+        ctx.fillStyle = BAD;
+        ctx.globalAlpha = flash ? 0.6 : 0.3;
+        ctx.fillRect(gx, gy, at.t * 2, at.t * 2);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = BAD;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(gx, gy, at.t * 2, at.t * 2);
+      }
+      drawPointer(ctx, gx + at.t * 1.2, gy + at.t * 1.2, at.t * 1.6);
+      // Beside the board, the cannons still to place, and under them the meter.
+      const px = w * 0.66;
+      const r = h * 0.06;
+      const gone = ease(span(ms, done, done + 500));
+      for (let k = 0; k < 2; k++) {
+        const x = px + r + k * r * 2.6;
+        const y = h * 0.36;
+        ctx.globalAlpha = 1 - gone * 0.75;
+        drawGun(ctx, x, y, r);
+        ctx.globalAlpha = 1;
+        if (gone > 0) {
+          ctx.strokeStyle = BAD;
+          ctx.lineWidth = Math.max(2, r * 0.2);
+          ctx.beginPath();
+          ctx.moveTo(x - r * gone, y + r * gone);
+          ctx.lineTo(x + r * gone, y - r * gone);
+          ctx.stroke();
+        }
+      }
+      if (made === 0) return;
+      const my = h * 0.58;
+      const s = r * 1.1;
+      ctx.fillStyle = skipped ? BAD : INK;
+      ctx.beginPath();
+      for (const dx of [0, s * 0.75]) {
+        ctx.moveTo(px + dx, my - s / 2);
+        ctx.lineTo(px + dx + s * 0.75, my);
+        ctx.lineTo(px + dx, my + s / 2);
+        ctx.closePath();
+      }
+      ctx.fill();
+      const pip = r * 0.32;
+      for (let k = 0; k < limit; k++) {
+        const x = px + s * 1.9 + pip + k * pip * 2.8;
+        ctx.beginPath();
+        ctx.arc(x, my, pip, 0, Math.PI * 2);
+        if (k < made) {
+          ctx.fillStyle = BAD;
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+    },
+  };
+}
 
 /**
  * Teams: red lays the block that seals blue's castle — it lands in blue, a block belonging to
@@ -2315,7 +2436,18 @@ export function howToChapters(royale: boolean): HowToChapter[] {
       title: 'howTo.section.building',
       pages: [choosePage, sealPage, cornerPage, zoomPage],
     },
-    { id: 'combat', title: 'howTo.section.combat', pages: [gunsPage, castlesPage, combatPage] },
+    {
+      id: 'combat',
+      title: 'howTo.section.combat',
+      // Skipping after the guns a castle earns: more guns, and the way to refuse them. Only
+      // while the default rules skip at all.
+      pages: [
+        gunsPage,
+        castlesPage,
+        ...(SKIP_AFTER === null ? [] : [skipPage(SKIP_AFTER)]),
+        combatPage,
+      ],
+    },
     {
       id: 'extras',
       title: 'howTo.section.extras',
@@ -2416,7 +2548,7 @@ export function openHowToPlay(
         <span class="dots">${pages
           .map(
             ({ page }, i) =>
-              `<button class="dot" data-page="${i}" aria-label="${escape(t(page.caption))}"></button>`,
+              `<button class="dot" data-page="${i}" aria-label="${escape(t(page.caption, page.params))}"></button>`,
           )
           .join('')}</span>
         <button class="next" aria-label="${t('howTo.next')}" data-main>›</button>
@@ -2447,8 +2579,10 @@ export function openHowToPlay(
   const writeCaption = (): void => {
     const { page } = pages[at]!;
     const padKey = PAD_CAPTIONS[page.caption];
-    const html = padKey === undefined ? null : padText((marks) => t(padKey, marks));
-    if (html === null) caption.textContent = t(mouseCaption(page.caption));
+    const params = page.params ?? {};
+    const html =
+      padKey === undefined ? null : padText((marks) => t(padKey, { ...params, ...marks }));
+    if (html === null) caption.textContent = t(mouseCaption(page.caption), params);
     else caption.innerHTML = html;
   };
   const show = (to: number): void => {

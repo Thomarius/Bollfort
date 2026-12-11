@@ -488,6 +488,8 @@
   "howTo.tournament": "Tournament: win each match to reach the final.",
   "howTo.choose": "Choose your castle: it gets a ring of wall and a crown. You choose again after losing a life.",
   "howTo.castles": "Each sealed castle earns a gun for the next round, the crowned one two: more castles, more guns.",
+  "howTo.skip": "No room for more guns? Click {n, plural, one {once} other {# times}} where none fits to give up the cannons left.",
+  "howTo.padSkip": "No room for more guns? Press {accept} {n, plural, one {once} other {# times}} where none fits to give up the cannons left.",
   "howTo.teams": "Teams share one score and one pool of lives. You may build on your partner's island too.",
   "howTo.section.basics": "Basics",
   "howTo.section.building": "Building",

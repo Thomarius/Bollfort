@@ -16,6 +16,8 @@
   "howTo.padMouse": "{accept} and {turn} are a controller's buttons, drawn as their icons. Twenty words at most.",
   "howTo.padTowerSwitch": "{turn} is a controller's button, drawn as its icon. Twenty words at most.",
   "howTo.padFire": "{accept} is a controller's button, drawn as its icon. Twenty words at most.",
+  "howTo.skip": "Placing cannons, a click where no cannon fits is refused; {n} refused in a row (5) give up the cannons still to place, for a player whose ground is full. Twenty words at most.",
+  "howTo.padSkip": "As howTo.skip; {accept} is a controller's button, drawn as its icon. Twenty words at most.",
   "hud.towerOfferPad": "{turn} is a controller's button, drawn as its icon; {tower} a tower's name; {cost} a number of cannons.",
   "hud.towerPlacingPad": "{turn} is a controller's button, drawn as its icon; {tower} a tower's name.",
   "desktop.refused": "{detail} is the router's own error, in English, shown as it came.",

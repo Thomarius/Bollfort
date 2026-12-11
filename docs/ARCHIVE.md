@@ -14457,8 +14457,7 @@ fit (ARCHIVE 12z), its remaining steps dropped (the user's decision, 2026-10-14;
     pip a refusal under the gun icons by the cursor shows the run. Bots of Level 5 and up skip
     too, every mode (`ai.cannonSkip`, ARCHIVE 17h): from eight guns firing rather than stand one
     beside a pinned wall, and once their guns could fire more than they have clicks for, wherever
-    no spot is three tiles clear. Open: the feature is nowhere introduced or explained to players
-    yet (How to play, the tutorial).
+    no spot is three tiles clear. Explained by How to play since 2026-12-11 (ARCHIVE 17k).
 
 17. **Mutators — built, M1–M4** (the users' play of them next) (the user's, 2026-12-02; `docs/MUTATORS.md`): optional rule
     variations for versus, chosen at the table, any combination but Easy patching with Purist.
@@ -14658,3 +14657,26 @@ different, on purpose: the over-the-board summary against the page; each mode's 
 with their way out); the charts (scores, the place against the cut, the fleet's report); the
 tournament's engraved cup and road, the campaign's path; the battle royale's results shown at
 once to all but the winners.
+
+## 17k. Skipping the cannons left, explained (2026-12-11, PLAN §11 item 16)
+
+The skip (ARCHIVE 17h) was told nowhere: the meter by the cursor, a skip mark and a pip a refused
+click, shows only once a click has been refused, and says nothing of what comes at the last. Of the
+two places weighed, **How to play takes it and the tutorial does not** (the user's, 2026-12-11).
+The tutorial is a beginner's, with two or three guns and every one needed — bots skip only from
+eight guns firing, or more guns than clicks to fire them — and a task of giving a gun up would teach
+a newcomer to throw firepower away, on rails trimmed to as few cards as possible.
+
+- **A page in Combat, after the castles' guns** (`skipPage`, `howTo.skip`, `howTo.padSkip`): the
+  page before says more castles bring more guns, this one how to refuse them. A sealed ring with
+  eight guns a tile apart round its castle, so no two-by-two of free ground is left (a test holds
+  it); the cursor clicks where none fits, the ghost red, a pip lit a click, and at the last the two
+  cannons still to place are struck through. The count is the default ruleset's, passed to the
+  caption as a plural (`HowToPage.params`), and the page is left out should the default ever turn
+  skipping off. The caption test now counts a caption's words as it reads, its inline plurals in
+  their last form, not their ICU source.
+- **No meter where the skip is refused**: the tutorial's and the training's rails refuse
+  `skip_cannons`, yet the meter filled to five and emptied with nothing happening. `cannonMisses`
+  now asks the same `allows` and shows nothing there.
+- **Declined** (the user's): a few words beside the meter the first few times it shows. How to
+  play and the meter's own pips are enough.

@@ -401,6 +401,15 @@ describe('skipping the cannons left (cannons.skipAfterMisses)', () => {
     expect(applyAction(state, { kind: 'skip_cannons', player: 0 })).toBe('skip_off');
   });
 
+  it('shows no meter where rails refuse the skip, as the tutorial’s do', () => {
+    const { state, controls, sent, click } = placing(3);
+    controls.allows = (action) => action.kind !== 'skip_cannons';
+    for (let k = 0; k < 4; k++) click(0, 0);
+    expect(controls.cannonMisses()).toBeNull();
+    expect(sent).not.toContain('skip_cannons');
+    expect(state.players[0]!.cannonsToPlace).toBe(3);
+  });
+
   it('is refused outside the cannon phase', () => {
     const { state } = placing(3);
     state.phase = 'build';

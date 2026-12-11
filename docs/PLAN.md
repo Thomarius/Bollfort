@@ -624,8 +624,8 @@ users' recorded campaign levels (`--replay recordings/ --achievements`). The ope
 of CAMPAIGN.md §17 stay for feedback.
 
 **Item 16 — Skipping the cannons left — kept** (ARCHIVE 17h; `cannons.skipAfterMisses`, `skip_cannons`,
-protocol 48; bots of Level 5 and up skip too, `ai.cannonSkip`). **Open**: the feature is
-nowhere introduced or explained to players yet (How to play, the tutorial).
+protocol 48; bots of Level 5 and up skip too, `ai.cannonSkip`). Explained by a page of How to
+play's Combat (ARCHIVE 17k); deliberately not in the tutorial, nor in words beside the skip meter (the user's). Done.
 
 **Item 18 — Battle royale — built, out of the next release** (`docs/BATTLE_ROYALE.md`; experimental,
 `royale.menuButton`). Solo tested by the users (2026-12-09). **Open**: Duos with the users

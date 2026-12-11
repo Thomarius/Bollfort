@@ -576,11 +576,13 @@ export class Controls {
 
   /**
    * The run of refused cannon clicks towards skipping the rest, for the meter by the cursor; null
-   * while the rules have no skipping.
+   * while the rules have no skipping, or the tutorial's and the training's rails refuse it: a
+   * meter filling to nothing there would tell a beginner of a skip that never comes.
    */
   cannonMisses(): { count: number; limit: number } | null {
     const limit = this.state.ruleset.cannons.skipAfterMisses;
     if (limit === null) return null;
+    if (!this.allows({ kind: 'skip_cannons', player: this.humanPlayer })) return null;
     const count = this.misses.start === this.placementKey() ? this.misses.count : 0;
     return { count, limit };
   }

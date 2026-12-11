@@ -485,6 +485,8 @@
   "howTo.tournament": "Turnier: Gewinne jedes Spiel, um ins Finale zu kommen.",
   "howTo.choose": "Wähle deine Burg: Sie bekommt eine Mauer und eine Krone. Nach einem verlorenen Leben wählst du neu.",
   "howTo.castles": "Jede umschlossene Burg bringt in der nächsten Runde eine Kanone, die gekrönte zwei: Mehr Burgen, mehr Kanonen.",
+  "howTo.skip": "Kein Platz für mehr Kanonen? Klicke {n, plural, one {einmal} other {#-mal}}, wo keine hinpasst, um die übrigen aufzugeben.",
+  "howTo.padSkip": "Kein Platz für mehr Kanonen? Drücke {n, plural, one {einmal} other {#-mal}} {accept}, wo keine hinpasst, um die übrigen aufzugeben.",
   "howTo.teams": "Teams teilen sich eine Punktzahl und einen Vorrat an Leben. Ihr dürft auch auf der Insel des Partners bauen.",
   "howTo.section.basics": "Grundlagen",
   "howTo.section.building": "Bauen",

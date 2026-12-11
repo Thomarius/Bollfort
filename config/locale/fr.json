@@ -503,6 +503,8 @@
   "howTo.tournament": "Tournoi : gagne chaque partie pour atteindre la finale.",
   "howTo.choose": "Choisis ton château : il reçoit une enceinte et une couronne. Après une vie perdue, tu choisis à nouveau.",
   "howTo.castles": "Chaque château encerclé rapporte un canon pour la manche suivante, celui couronné deux : plus de châteaux, plus de canons.",
+  "howTo.skip": "Plus de place pour un canon ? Clique {n, plural, one {une fois} many {# fois} other {# fois}} là où aucun ne tient pour renoncer aux autres.",
+  "howTo.padSkip": "Plus de place pour un canon ? {accept} {n, plural, one {une fois} many {# fois} other {# fois}} là où aucun ne tient pour renoncer aux autres.",
   "howTo.teams": "Une équipe partage un score et une réserve de vies. Tu peux aussi construire sur l’île de ton partenaire.",
   "howTo.section.basics": "Bases",
   "howTo.section.building": "Construction",

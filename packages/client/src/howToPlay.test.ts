@@ -1,5 +1,5 @@
 import { Structure, type MatchState, type Phase } from '@bollfort/sim';
-import { LANGUAGES } from '@bollfort/config';
+import { LANGUAGES, choosePlurals, defaultRuleset } from '@bollfort/config';
 import { locales } from '@bollfort/config/locales';
 import { describe, expect, it } from 'vitest';
 
@@ -14,6 +14,8 @@ import {
   CORNER_TURNED,
   GUNS,
   HOW_TO_PLAY,
+  SKIP_CLICK,
+  SKIP_FULL,
   howToChapters,
   SEAL_CLOSED,
   SEAL_GAP,
@@ -32,9 +34,9 @@ describe('how to play', () => {
     expect(loopTime(1000 + 27000 + 5, 1000, 27000)).toBe(5);
   });
 
-  it('is twenty-seven pages, each standing still inside its own loop', () => {
+  it('is twenty-eight pages, each standing still inside its own loop', () => {
     const pages = HOW_TO_PLAY.flatMap((chapter) => chapter.pages);
-    expect(pages).toHaveLength(27);
+    expect(pages).toHaveLength(28);
     expect(new Set(pages.map((page) => page.caption)).size).toBe(pages.length);
     for (const page of pages) {
       expect(page.stillMs).toBeGreaterThanOrEqual(0);
@@ -44,13 +46,15 @@ describe('how to play', () => {
 
   // Twenty words at most (the user's, 2026-12-03; ten before): a caption names the point the
   // picture shows, and the panel keeps three lines for it. Every caption, the controller's and
-  // the wheel's too, in every language, since German runs longer than English.
+  // the wheel's too, in every language, since German runs longer than English. A count inside
+  // a caption is counted as it reads, in its plural's last form, not as its ICU source.
   it('captions every page in twenty words or fewer, in every language', () => {
     const notCaptions = /^howTo\.(section\.|back$|next$|close$)/;
     for (const language of LANGUAGES) {
       for (const [key, text] of Object.entries(locales[language])) {
         if (!key.startsWith('howTo.') || notCaptions.test(key)) continue;
-        expect(String(text).split(/\s+/).length, `${key} (${language})`).toBeLessThanOrEqual(20);
+        const reads = choosePlurals(String(text), {}, () => 'other');
+        expect(reads.split(/\s+/).length, `${key} (${language})`).toBeLessThanOrEqual(20);
       }
     }
   });
@@ -80,6 +84,25 @@ describe('how to play', () => {
     expect(GUNS.enclosure.cannonActive.filter(Boolean)).toHaveLength(1);
     const live = GUNS.state.cannons[GUNS.enclosure.cannonActive.indexOf(true)]!;
     expect(GUNS.enclosure.territory[live.y * GUNS.state.width + live.x]).not.toBe(0);
+  });
+
+  it('leaves no room in the sealed ring for one more cannon, where the page clicks above all', () => {
+    const { state, enclosure } = SKIP_FULL;
+    expect(enclosure.castleEnclosed).toEqual([true]);
+    expect(enclosure.cannonActive.every(Boolean)).toBe(true);
+    const free = (x: number, y: number): boolean =>
+      enclosure.territory[y * state.width + x] !== 0 &&
+      state.structure[y * state.width + x] === Structure.Empty &&
+      !state.cannons.some((c) => x >= c.x && y >= c.y && x < c.x + c.w && y < c.y + c.h);
+    const fits = (x: number, y: number): boolean =>
+      free(x, y) && free(x + 1, y) && free(x, y + 1) && free(x + 1, y + 1);
+    expect(state.cannons).toHaveLength(8);
+    for (let y = 0; y + 1 < state.height; y++) {
+      for (let x = 0; x + 1 < state.width; x++) expect(fits(x, y), `${x},${y}`).toBe(false);
+    }
+    expect(free(SKIP_CLICK.x, SKIP_CLICK.y)).toBe(true);
+    // The page is shown only while the default rules skip at all, its count theirs.
+    expect(defaultRuleset.cannons.skipAfterMisses).not.toBeNull();
   });
 
   it('aims at an opponent’s wall', () => {

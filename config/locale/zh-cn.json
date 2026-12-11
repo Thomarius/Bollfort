@@ -468,6 +468,8 @@
   "howTo.tournament": "锦标赛：赢下每场对局，直通决赛。",
   "howTo.choose": "选择你的城堡：它会获得一圈城墙和王冠。失去生命后重新选择。",
   "howTo.castles": "每座围合的城堡下回合得一门大炮，戴王冠的得两门：城堡越多，大炮越多。",
+  "howTo.skip": "放不下更多大炮了？在放不下的地方点击{n}次，就会放弃剩下的大炮。",
+  "howTo.padSkip": "放不下更多大炮了？在放不下的地方按{n}次{accept}，就会放弃剩下的大炮。",
   "howTo.teams": "队伍共享分数和生命。你也可以在队友的岛上建造。",
   "howTo.section.basics": "基础",
   "howTo.section.building": "建造",
