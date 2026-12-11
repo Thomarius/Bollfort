@@ -9,7 +9,7 @@ import { locales } from '@bollfort/config/locales';
 import { describe, expect, it } from 'vitest';
 
 import { allTexts, audioManifest, ownPalette, styleDataProblems } from './data.js';
-import type { StyleData, StyleDefinition } from './definition.js';
+import type { StyleData, StyleDefinition, StyleTexts } from './definition.js';
 import {
   STYLES,
   STYLE_IDS,
@@ -150,12 +150,15 @@ describe('a style with parts of its own', () => {
     const bad: StyleData = {
       id: 'sepia',
       looks: ['build'],
-      texts: {
-        en: { 'style.sepia': 'Sepia', 'noir.words': 'x', 'call.combat': 'x' },
-        de: {},
-        hes: {},
-        fr: {},
-      },
+      // Every language empty but English, read from the table so a new language needs no edit.
+      texts: Object.fromEntries(
+        LANGUAGES.map((language) => [
+          language,
+          language === 'en'
+            ? { 'style.sepia': 'Sepia', 'noir.words': 'x', 'call.combat': 'x' }
+            : {},
+        ]),
+      ) as StyleTexts,
       palette: { players },
     };
     expect(styleDataProblems([bad])).toEqual([

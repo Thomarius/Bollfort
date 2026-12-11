@@ -48,6 +48,7 @@ export const LANGUAGE_TABLE = {
   de: { name: 'Deutsch', intl: 'de-DE', page: 'de', steam: 'german' },
   hes: { name: 'Hessisch', intl: 'de-DE', page: 'de', steam: null },
   fr: { name: 'Français', intl: 'fr-FR', page: 'fr', steam: 'french' },
+  es: { name: 'Español', intl: 'es-ES', page: 'es', steam: 'spanish' },
 } as const satisfies Record<string, LanguageInfo>;
 
 export type Language = keyof typeof LANGUAGE_TABLE;

@@ -60,7 +60,8 @@ describe('the texts', () => {
     expect(detectLanguage(['EN'])).toBe('en');
     expect(detectLanguage(['de-AT', 'en'])).toBe('de');
     expect(detectLanguage(['fr-FR', 'de'])).toBe('fr');
-    expect(detectLanguage(['it-IT', 'de'])).toBe('de');
+    // Arabic is never to be spoken (PLAN §11 item 19), so it stays the language not known.
+    expect(detectLanguage(['ar-EG', 'de'])).toBe('de');
     expect(detectLanguage(['xx'])).toBe('en');
     expect(detectLanguage([])).toBe('en');
   });

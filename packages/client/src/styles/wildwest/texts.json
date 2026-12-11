@@ -34,5 +34,14 @@
     "wildwest.call.cannonPlace": "Sortez les barils !",
     "wildwest.call.final": "Midi pile !",
     "wildwest.words": "KA-BLAM!|BOUM!|KA-POW!|BLAM!|KRAKOUM!"
+  },
+  "es": {
+    "style.wildwest": "Lejano Oeste",
+    "wildwest.call.castleSelect": "¡Reclamad vuestra tierra!",
+    "wildwest.call.combat": "¡Desenfundad!",
+    "wildwest.call.build": "¡Reparad las cercas!",
+    "wildwest.call.cannonPlace": "¡Sacad los barriles!",
+    "wildwest.call.final": "¡Hora del duelo!",
+    "wildwest.words": "¡KA-BLAM!|¡BUM!|¡KA-POW!|¡BLAM!|¡KRABUM!"
   }
 }

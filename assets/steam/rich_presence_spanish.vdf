@@ -1,0 +1,15 @@
+"lang"
+{
+	"Language"	"spanish"
+	"Tokens"
+	{
+		"#Lobby"	"En la sala de espera"
+		"#Match"	"En una partida, ronda %round% de %rounds%"
+		"#MatchRound"	"En una partida, ronda %round%"
+		"#MatchOpening"	"En una partida, la apertura"
+		"#TournamentLobby"	"En un torneo, entre partidas"
+		"#TournamentMatch"	"En una partida de torneo, ronda %round% de %rounds%"
+		"#TournamentRound"	"En una partida de torneo, ronda %round%"
+		"#TournamentOpening"	"En una partida de torneo, la apertura"
+	}
+}

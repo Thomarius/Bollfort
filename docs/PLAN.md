@@ -713,6 +713,14 @@ stays in the list as any other language. The steps, in order:
   to fit twenty. Seen at 1280×800 and 1024×768 with `tools/screenshots.sh`; "Comment jouer"
   takes two lines in the menu's bottom row, which holds it. Steam's rich presence and
   the achievements' sheet have French; the store page's French texts are still to be written.
+  **Spanish (of Spain) — done** (2026-12-11): `es`, Steam's `spanish`; Latin American Spanish
+  (`latam`) stays its own language, later in the order. Released at once as French was; the
+  user reads a little Spanish, the last language they can. Its 1,342 texts and the styles' 71,
+  translated in four parts given the glossary's new column (_castillo, muro, cercar, ronda,
+  partida, sala, liga, eliminatorias, corsarios, reintento_) and French's lessons up front, so
+  the parts agreed. _Tú_ to the player, _vosotros_ in the shouts to everyone. ¡ and ¿ open, no
+  space before a mark; a narrow no-break space before %. The four tests that listed the
+  languages now read the table. Screenshots with `--texts` alone, nothing else running.
 - **L8 — the supporter styles brought along** (the user's, 2026-12-10; done the same day, ahead
   of L7, so only the languages are left): all ten styles' texts parsed by `LocalesSchema`, so a
   new language needs no code there; their stylesheets' 31 font stacks name the script font, held

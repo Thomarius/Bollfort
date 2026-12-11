@@ -128,10 +128,16 @@ breaks a line at either, and fonts without U+202F show a whole space, which stil
 One test counts them: the twenty-word limit on How to play's captions (`howToPlay.test.ts`)
 splits on `\s`, which matches both, so a mark set off counts as a word.
 
-**Tests that name the languages**, to update with each: `detectLanguage` in `i18n.test.ts`
-(it used a browser asking for French to prove a language not spoken falls back), the list in
-`quitChoice.test.ts`, the style texts in `registry.test.ts` (the typecheck asks), and the
-Steamworks files in `steamworks.test.ts`.
+**No test names the languages any more** (2026-12-11): the four French had to edit —
+`detectLanguage` in `i18n.test.ts`, the quit dialog's in `quitChoice.test.ts`, a style's texts
+in `registry.test.ts` and the Steamworks files in `steamworks.test.ts` — now read
+`LANGUAGE_TABLE`, and the language not spoken is Arabic, which never will be.
+
+**Agree the terms before the parts are handed out**: Spanish (2026-12-11) gave each part, beside
+the glossary, the words French had chosen differently in its parts — room, a campaign's
+continue, league, knockout, matchday, ships, raiders, every tower's name, eliminated — and the
+parts came back agreeing, with no pass afterwards. The how-to captions' twenty words were
+checked by each part too.
 
 ## Corrections from players
 

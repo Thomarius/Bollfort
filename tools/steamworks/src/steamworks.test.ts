@@ -3,7 +3,12 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ACHIEVEMENT_IDS, achievementProgress, defaultAchievements } from '@bollfort/config';
+import {
+  ACHIEVEMENT_IDS,
+  STEAM_LANGUAGES,
+  achievementProgress,
+  defaultAchievements,
+} from '@bollfort/config';
 
 import {
   ICON_DIR,
@@ -19,10 +24,12 @@ import { quote, vdf } from './vdf.js';
 describe('rich presence’s localisation files', () => {
   it('are written for each language Steam lists, from the game’s texts', () => {
     const files = presenceFiles();
-    expect(files.map((f) => f.name)).toEqual([
+    expect(files.map((f) => f.name)).toEqual(
+      Object.values(STEAM_LANGUAGES).map((word) => `rich_presence_${word}.vdf`),
+    );
+    expect(files.map((f) => f.name).slice(0, 2)).toEqual([
       'rich_presence_english.vdf',
       'rich_presence_german.vdf',
-      'rich_presence_french.vdf',
     ]);
     const english = files[0]!.text;
     expect(english).toContain('"Language"\t"english"');

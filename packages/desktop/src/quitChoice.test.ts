@@ -1,9 +1,6 @@
+import { LOCALE_FILES } from '@bollfort/config/localeFiles';
 import { describe, expect, it } from 'vitest';
 
-import de from '../../../config/locale/de.json' with { type: 'json' };
-import en from '../../../config/locale/en.json' with { type: 'json' };
-import fr from '../../../config/locale/fr.json' with { type: 'json' };
-import hes from '../../../config/locale/hes.json' with { type: 'json' };
 import { QUIT_CHOICES, QUIT_CHOICE_KEYS, quitChoiceOf } from './quitChoice.js';
 
 describe("the quit warning's choice (BATTLE_ROYALE §11.6)", () => {
@@ -17,7 +14,7 @@ describe("the quit warning's choice (BATTLE_ROYALE §11.6)", () => {
   });
 
   it('has words for every button in every language', () => {
-    for (const texts of [en, de, hes, fr] as Record<string, unknown>[]) {
+    for (const texts of Object.values(LOCALE_FILES) as Record<string, unknown>[]) {
       for (const choice of QUIT_CHOICES) {
         expect(typeof texts[QUIT_CHOICE_KEYS[choice]]).toBe('string');
       }

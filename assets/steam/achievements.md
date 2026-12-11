@@ -186,3 +186,58 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Attention, mine ! | Coule un navire avec une de tes mines marines. |
 | `DAVY_JONES` | Par le fond | Coule 300 navires, au total. |
 | `FULLY_RIGGED` | Toutes voiles dehors | Prends chacune des six améliorations au moins une fois. |
+
+## spanish
+
+| API name | Name | Description |
+| --- | --- | --- |
+| `FIRST_MATCH` | Primera piedra | Termina una partida o un nivel de campaña. |
+| `FIRST_WIN` | Rey del castillo | Gana una partida. |
+| `POCKET` | Dinero de bolsillo | Termina una fase de construcción con un bolsillo: terreno cercado sin castillo dentro. |
+| `JUST_IN_TIME` | Justo a tiempo | Sin ningún castillo cercado, cerca uno con tu pieza de prórroga. |
+| `FIRST_BREACH` | Toc, toc | Abre el castillo cercado de un rival con uno de tus disparos. |
+| `READ_THE_MANUAL` | Lee el manual | Abre todas las páginas de Cómo jugar. |
+| `FULL_ESTATE` | Póker de castillos | Termina una fase de construcción con los cuatro castillos de tu isla cercados. |
+| `LAND_GRAB` | Acaparador | Termina una fase de construcción con 150 casillas de terreno cercado. |
+| `EMPIRE` | Venga a nosotros tu reino | Termina una fase de construcción con 220 casillas de terreno cercado. |
+| `SEAL_OF_APPROVAL` | Sello de calidad | Ten 200 castillos cercados al final de fases de construcción, en total. |
+| `BIG_BARRAGE` | Echar la casa abajo | Destruye 40 muros en una fase de combate. |
+| `LIGHTS_OUT` | Se apagan las luces | Un rival pierde una vida tras una fase de combate en la que destruiste más muro suyo que nadie. |
+| `DEMOLITION_CREW` | Equipo de demolición | Destruye 2500 muros, en total. |
+| `SEASONED` | Curtido | Gana una partida con todos los bots rivales en el nivel 5 o superior. |
+| `WARLORD` | Señor de la guerra | Gana una partida con todos los bots rivales en el nivel 8 o superior. |
+| `UNTOUCHABLE` | Intocable | Termina una partida sin perder ninguna vida. |
+| `SOLE_SURVIVOR` | Único superviviente | Gana antes de la última ronda eliminando a todos los demás. |
+| `GOOD_NEIGHBOUR` | Buen vecino | Ayuda a cercar el castillo de un compañero: bloques tuyos en su muro al final de una fase de construcción. |
+| `IN_GOOD_COMPANY` | En buena compañía | Gana una partida por equipos. |
+| `SEASON_TICKET` | Abono de temporada | Juega un torneo hasta el final. |
+| `CHAMPION` | Campeón | Gana un torneo. |
+| `INVINCIBLE` | Invencible | Gana un torneo sin perder ninguna partida. |
+| `SPECIAL_DELIVERY` | Envío especial | Compra una torre especial. |
+| `ALL_TOWERS` | Torre de Babel | Compra cada una de las diez torres especiales al menos una vez. |
+| `BIG_BANG` | Big bang | Destruye 4 muros con un disparo de la Gran Berta, o en la campaña inflige 4 impactos a barcos y soldados con uno. |
+| `HEAVYWEIGHT` | Peso pesado | Destruye 10 muros con el obús de la Grandísima Berta, o en la campaña hunde 2 barcos con él. |
+| `ARCHITECT_ZONING` | Plan urbanístico | Ten 3 Arquitectos a la vez, sin ninguna casilla al alcance de dos de ellos. |
+| `HANDS_FREE` | ¡Mira, sin manos! | Abre el castillo cercado de un rival con un misil de tu Torre de drones, o en la campaña hunde un barco con uno. |
+| `CHAIN_REACTION` | Reacción en cadena | Destruye 3 muros con un golpe de la Torre de rayos, o en la campaña alcanza 3 barcos y soldados. |
+| `STRAIGHT_THROUGH` | De parte a parte | Arrasa 3 muros con un rayo de la Torre láser, o en la campaña atraviesa 3 barcos y soldados. |
+| `COLD_SHOULDER` | Recibimiento glacial | Un rival pierde una vida en una fase de construcción con una casilla suya congelada por tu Cañón de escarcha. |
+| `SWEET_DREAMS` | Dulces sueños | Duerme 3 cañones con un solo disparo de la Torre de nana. |
+| `BASS_DROP` | Bajo a tope | Arrasa 3 muros con una onda del Subwoofer, o en la campaña alcanza 3 barcos y soldados. |
+| `ROCK_SOLID` | Sólido como una roca | Ten 3 Torres fortificadas a la vez, cada una sobre al menos 2 de tus bloques de muro. |
+| `TOWERING_VICTORY` | Victoria por todo lo alto | Gana una partida, o supera un nivel de campaña, en la que compraste 3 torres especiales. |
+| `AMONG_FRIENDS` | Entre amigos | Termina una partida en línea o un nivel de campaña con otra persona en la mesa. |
+| `TUTORIAL` | Instrucción básica | Termina el tutorial. |
+| `CAMPAIGN_TRAINING` | Pies de marinero | Termina el entrenamiento de la campaña. |
+| `LEVEL_CLEARED` | Defiende la costa | Supera un nivel de campaña. |
+| `CAMPAIGN_WON` | Victoria en el mar | Gana una campaña. |
+| `CAMPAIGN_VETERAN` | Lobo de mar | Gana una campaña en Veterano o Leyenda. |
+| `CAMPAIGN_LEGEND` | Legendario | Gana una campaña en Leyenda. |
+| `ALL_HANDS` | Todos a cubierta | Supera un nivel de campaña junto con otra persona. |
+| `FROST_SUNK` | Deshielo | Hunde un barco de hielo. |
+| `RETURN_TO_SENDER` | Devuelto al remitente | Hunde un transporte antes de que desembarque un soldado. |
+| `KETTLED` | Acorralados | Encierra a 6 soldados con una sola pieza. |
+| `BROADSIDE` | Andanada | Hunde 8 barcos en una fase de combate. |
+| `MIND_THE_MINE` | Ojo con la mina | Hunde un barco con una de tus minas marinas. |
+| `DAVY_JONES` | Al fondo del mar | Hunde 300 barcos, en total. |
+| `FULLY_RIGGED` | A toda vela | Elige cada una de las seis mejoras al menos una vez. |
