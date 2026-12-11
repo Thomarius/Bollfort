@@ -1278,6 +1278,20 @@ export async function runSession(
           structuresChanged = true;
           break;
         }
+        case 'ring_burnt': {
+          // A Ring of Fire's wall burnt as its fire reached it: a burst and debris, as a shot's.
+          // The fire itself is drawn from the match, where the rings are (`TowerMarks.drawRings`).
+          if (!event.destroyed) break;
+          const { width } = session.state;
+          const [x, y] = [event.tile % width, Math.floor(event.tile / width)];
+          const owner = (session.state.islandId[event.tile] as number) - 1;
+          scene.noteImpact(x, y, [{ x, y, owner }]);
+          scene.noteBlast(x, y, [[0, 0]]);
+          const human = session.humanPlayer;
+          if (human >= 0 && !motionReduced() && owner === human) scene.shake();
+          structuresChanged = true;
+          break;
+        }
         case 'ice_formed':
           // Ice age (docs/MUTATORS.md §5.1): each tile frosted over as a Frost Cannon's would be.
           for (const tile of event.tiles) {
@@ -1495,6 +1509,7 @@ export async function runSession(
       if (event.kind === 'lightning_struck') effect = 'lightning';
       else if (event.kind === 'laser_fired') effect = 'laser';
       else if (event.kind === 'wave_sent') effect = 'wave';
+      else if (event.kind === 'ring_lit') effect = 'ring';
       else if (event.kind === 'shot_fired' && event.shot.kind === 'biggest')
         biggestShots.add(event.shot.id);
       else if (event.kind === 'shot_impact' && biggestShots.delete(event.shotId))

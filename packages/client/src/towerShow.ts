@@ -1,6 +1,7 @@
 import { defaultRuleset, variantCost, variantKind, type TowerVariant } from '@bollfort/config';
 import {
   advanceWaves,
+  advanceFireRings,
   applyEnclosure,
   drainEvents,
   fire,
@@ -59,6 +60,12 @@ const ALONG_TOP = { x: 22, y: 2 } as const;
  * quite level; aimed at the wall itself, its upper lane crept a row up by the far wall.
  */
 const FAR_EAST = { x: 27, y: 4 } as const;
+/**
+ * The Ring of Fire's aim: inside the rival's ring by its north-west corner, on a gun the ring
+ * spares, so the ring crosses the west wall and the top wall — six blocks, more than it burns —
+ * and it is seen to be aimed beside the wall, not at it.
+ */
+const BESIDE_CORNER = { x: 19, y: 4 } as const;
 /**
  * The rival's barrage on the chooser's Architect, at (8, 4): the east wall beside it, which
  * both costs rebuild; the top wall above it, which only cost 3's wider reach takes in; and a
@@ -218,6 +225,7 @@ export class TowerShow {
       state.tick++;
       resolveImpacts(state);
       advanceWaves(state);
+      advanceFireRings(state);
       if (this.dronesLeft > 0) {
         const before = state.nextShotId;
         launchDrones(state);
@@ -316,6 +324,8 @@ export class TowerShow {
       ];
     } else if (variant !== null && variantKind(variant) === 'laser') {
       this.plan = [{ player: 0, ...ALONG_TOP, at: AIM_MS }];
+    } else if (variant !== null && variantKind(variant) === 'firering') {
+      this.plan = [{ player: 0, ...BESIDE_CORNER, at: AIM_MS }];
     } else if (variant !== null && variantKind(variant) === 'subwoofer') {
       // Two waves at the rival's wall facing it, the second once reloaded: the first opens a gap
       // as wide as the wave, the second goes through it to the wall behind.
@@ -337,6 +347,7 @@ export class TowerShow {
     }
     state.shots = [];
     state.waves = [];
+    state.fireRings = [];
     state.lostWalls = [];
     state.frozen = [];
     // The Drone Tower's aim with them: the next loop's shot sets it again.

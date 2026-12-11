@@ -291,6 +291,9 @@ describe('the lobby with special towers', () => {
     expect(towerWhat('biggest2')).toContain('13 tiles');
     expect(towerWhat('biggest3')).toContain('21 tiles');
     expect(towerWhat('biggest3')).toContain('10 seconds');
+    // The Ring of Fire's burns rounded up, so cost 3's 5.5 is told as six (the user's).
+    expect(towerWhat('firering2')).toContain('up to 4 wall blocks');
+    expect(towerWhat('firering3')).toContain('up to 6 wall blocks');
     // The Laser's walls pierced, and a fraction told as the chance of one more.
     expect(towerWhat('laser2')).toContain('first 2 wall blocks');
     expect(towerWhat('laser2')).not.toContain('one more');
@@ -335,13 +338,15 @@ describe('the tower menu', () => {
       { kind: 'subwoofer', costs: [2, 3] },
       { kind: 'drone', costs: [2, 3] },
       { kind: 'fortified', costs: [2, 3] },
+      { kind: 'firering', costs: [2, 3] },
     ]);
     const html = towerMenuMarkup('bertha2');
-    // No tower in the strip, the ten towers in two rows of five beneath it.
+    // No tower in the strip, the eleven towers beneath it — the Ring of Fire on trial (its layout
+    // to be decided with a twelfth, the user's, 2026-12-11).
     expect(html).toContain(
       '<div class="picks"><button type="button" class="pick" data-kind="none">',
     );
-    expect(html.match(/class="card[ "]/g)).toHaveLength(10);
+    expect(html.match(/class="card[ "]/g)).toHaveLength(11);
     expect(html).toContain('class="card chosen" data-kind="bertha"');
     // A person's menu has no Random.
     expect(html).not.toContain('pick random');
@@ -384,6 +389,7 @@ describe('the tower menu', () => {
         'laser',
         'lightning',
         'lullaby',
+        'firering',
         'subwoofer',
       ]);
       setLanguage('de');
@@ -394,6 +400,7 @@ describe('the tower menu', () => {
         'lightning',
         'bertha',
         'drone',
+        'firering',
         'frost',
         'laser',
         'lullaby',

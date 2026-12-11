@@ -142,9 +142,10 @@ export function towerWhat(variant: TowerVariant, ruleset: Ruleset = defaultRules
       if (!('fires' in config)) return '';
       return t((config.barrels ?? 1) > 1 ? 'tower.fortifiedTwoWhat' : 'tower.fortifiedWhat');
     case 'firering':
-      // Its walls burnt are told whole: a fraction's chance of one more is the soaks' lever.
+      // Its walls burnt told rounded up — cost 3's 5.5 as six, though a sixth burns half the time
+      // — so the dearer variant is seen to be the stronger (the user's, 2026-12-11).
       if (!('burns' in config)) return '';
-      return t('tower.fireringWhat', { r: config.radius, n: Math.floor(config.burns) });
+      return t('tower.fireringWhat', { r: config.radius, n: Math.ceil(config.burns) });
   }
 }
 

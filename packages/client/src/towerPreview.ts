@@ -124,7 +124,8 @@ export class TowerPreview {
             e.kind === 'shot_impact' ||
             e.kind === 'lightning_struck' ||
             e.kind === 'laser_fired' ||
-            (e.kind === 'wave_ended' && e.destroyed !== null),
+            (e.kind === 'wave_ended' && e.destroyed !== null) ||
+            (e.kind === 'ring_burnt' && e.destroyed),
         )
       ) {
         if (!inFlight(show.state)) break;
@@ -204,6 +205,15 @@ export class TowerPreview {
           const owner = (state.islandId[event.destroyed] as number) - 1;
           scene.noteImpact(event.x, event.y, [{ x: event.x, y: event.y, owner }]);
           scene.noteBlast(event.x, event.y, [[0, 0]]);
+          changed = true;
+          break;
+        }
+        case 'ring_burnt': {
+          if (!event.destroyed) break;
+          const [x, y] = [event.tile % state.width, Math.floor(event.tile / state.width)];
+          const owner = (state.islandId[event.tile] as number) - 1;
+          scene.noteImpact(x, y, [{ x, y, owner }]);
+          scene.noteBlast(x, y, [[0, 0]]);
           changed = true;
           break;
         }

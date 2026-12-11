@@ -621,13 +621,26 @@ starting ring everywhere else. An impact tower: whenever it is ready it fires fi
   the ring or where it holds more than it burns that many times the share of candidates they are,
   and only then by how many are the weakest wall's. Walls their own rings are still headed for
   count nothing. They buy and site it as an ordinary gun goes.
-- **Kept out of the game while on trial**: `specials.firering` is absent from the default ruleset,
-  so no menu, bot draw or random tower offers it, and no achievement asks for it (`TRIAL_KINDS`); the soaks set it (`--set specials.firering=…`,
-  which may now add a key the file leaves out). Its name and a line of text are in every locale,
-  and a placeholder emblem — a flame in a ring — in `towerIcons.ts`; nothing draws its fire yet.
-- **Not yet**: the ring under the cursor while it is ready, the fire racing round with a burst at
-  each wall, a whoosh as it lights; its campaign rules (ships and grunts on the ring), since no
-  campaign offers it.
+- **Offered while on trial** (the user's, 2026-12-11, for their own play): in the default ruleset
+  at the chosen levers, so the menu, the bots' draws and a person's random tower offer it, as the
+  Fortified Tower's trial was; asked for by no achievement (`TRIAL_KINDS`). Measured first with it
+  left out, the soaks setting it (`--set specials.firering=…`, which may add a key the file leaves
+  out). The tower menu shows it as an eleventh card wherever its layout puts one — the layout to be
+  decided with a twelfth tower (the user's). How to play's tower round takes it in.
+- **Seen** (RF3, 2026-12-11): while it is ready, the ring it would light outlined under the cursor
+  in amber, the tile aimed at left out, small flames dancing on each of its tiles — its own sign,
+  so the cursor's generic glow stays the Laser's alone. A ring burning: its tiles a faint glow, the
+  fuse, until the fire comes, then flames standing on each, tall at the front and lower behind it,
+  running round both ways from where it was lit to meet on the far side, a fraction of a tick on so
+  it glides; then they die down over 0.65 s (`TowerMarks.drawRings`, read from the match, as the
+  waves are). Each wall it burns bursts as a shot's landing does, debris and the screen's shake
+  for one's own. The tower menu's preview lights it inside the rival's ring by its north-west corner
+  (`BESIDE_CORNER`), six walls on the ring. **Its emblem a ring of eight small flames** (the user's,
+  2026-12-11), each standing upright on the ring as fire rises: pointing outward, they read as a
+  sun at a badge's size. **Heard** as it lights, in place of a cannon's shot: one of six whooshes
+  drawn at random (`fire_ring`, the user's: yodguard's "Fire Magic" 1–6 from Pixabay, trimmed from
+  eight seconds to the second or so heard, `sfx/tower_firering.mp3` and `.2`–`.6`).
+- **Not yet**: its campaign rules (ships and grunts on the ring), since no campaign offers it.
 
 ### 2.13 In the campaign
 
@@ -1256,7 +1269,8 @@ user's go-ahead.
 **RF1 and RF2 built, the balance chosen** (2026-12-11, §2.12): radius 2, flight 2, burns 4 / 5.5,
 the user's, with no further soaks. The soaks against the other towers ran against three at each
 cost — the strongest, one in the middle and the weakest — rather than all nine (the user's).
-**RF3, the client, is next.** The history: A first look, four matches at Level 5, cost 3 against
+**RF3, the client, built** (2026-12-11, §2.12): offered in the default ruleset for the user's play.
+The history: A first look, four matches at Level 5, cost 3 against
 cost 2 at radius 2: a ring burnt 2.12 walls at cost 2 (at most 3) and 2.65 at cost 3 (at most 5),
 a cannon's shot 0.79. The recordings replayed exactly.
 

@@ -181,7 +181,7 @@ the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in br
 - **Special towers**: ten, **off by default for good** — a wacky addition, not the base game. A
   new tower is balanced at Level 5 only, against its variants and no tower (the user's). An
   eleventh, the **Ring of Fire** (`firering`, SPECIAL_TOWERS §2.12), is on trial: rules, bots and
-  balance done, its client next; out of the default ruleset and the achievements (`TRIAL_KINDS`).
+  balance and its client done, offered for the user's play; out of the achievements (`TRIAL_KINDS`).
 - **Balance** (ARCHIVE 12h): the weekend soak found the points game on target. **Change no rule
   without a very good reason**; `npm run soak` reruns it. Thomas plays at about bot Level 6,
   Mausica at 2–3 — the yardstick bots are tuned against.

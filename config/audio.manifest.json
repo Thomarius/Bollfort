@@ -87,6 +87,11 @@
       "file": "sfx/tower_lullaby.mp3",
       "volume": 0.6
     },
+    "fire_ring": {
+      "file": "sfx/tower_firering.mp3",
+      "volume": 0.6,
+      "variants": 6
+    },
     "subwoofer": {
       "file": "sfx/tower_subwoofer.mp3",
       "volume": 0.6
@@ -213,6 +218,48 @@
     }
   },
   "credits": {
+    "sfx/tower_firering.mp3": {
+      "title": "Fire Magic 1",
+      "author": "yodguard",
+      "licence": "Pixabay Content License",
+      "source": "https://pixabay.com/sound-effects/fire-magic-1-378636/",
+      "changes": "trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps"
+    },
+    "sfx/tower_firering.2.mp3": {
+      "title": "Fire Magic 2",
+      "author": "yodguard",
+      "licence": "Pixabay Content License",
+      "source": "https://pixabay.com/sound-effects/fire-magic-2-378638/",
+      "changes": "trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps"
+    },
+    "sfx/tower_firering.3.mp3": {
+      "title": "Fire Magic 3",
+      "author": "yodguard",
+      "licence": "Pixabay Content License",
+      "source": "https://pixabay.com/sound-effects/fire-magic-3-378640/",
+      "changes": "trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps"
+    },
+    "sfx/tower_firering.4.mp3": {
+      "title": "Fire Magic 4",
+      "author": "yodguard",
+      "licence": "Pixabay Content License",
+      "source": "https://pixabay.com/sound-effects/fire-magic-4-378637/",
+      "changes": "trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps"
+    },
+    "sfx/tower_firering.5.mp3": {
+      "title": "Fire Magic 5",
+      "author": "yodguard",
+      "licence": "Pixabay Content License",
+      "source": "https://pixabay.com/sound-effects/fire-magic-5-378639/",
+      "changes": "trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps"
+    },
+    "sfx/tower_firering.6.mp3": {
+      "title": "Fire Magic 6",
+      "author": "yodguard",
+      "licence": "Pixabay Content License",
+      "source": "https://pixabay.com/sound-effects/fire-magic-6-378641/",
+      "changes": "trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps"
+    },
     "music/music_menu.mp3": {
       "title": "Medieval: The Old Tower Inn",
       "author": "RandomMind",

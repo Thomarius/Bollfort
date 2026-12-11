@@ -45,9 +45,8 @@ export type SpecialKind = z.infer<typeof SpecialKindSchema>;
 export const RETIRED_KINDS: readonly SpecialKind[] = ['rapid'];
 
 /**
- * Towers on trial: in the rules and the bots, measured by the soaks, but absent from the default
- * ruleset and asked for by no achievement until it is decided whether they stay. The Ring of Fire
- * (2026-12-11, docs/SPECIAL_TOWERS.md §2.12).
+ * Towers on trial: offered and played as any, but asked for by no achievement until it is decided
+ * whether they stay. The Ring of Fire (2026-12-11, docs/SPECIAL_TOWERS.md §2.12).
  */
 export const TRIAL_KINDS: readonly SpecialKind[] = ['firering'];
 
@@ -404,8 +403,8 @@ export const SpecialsSchema = z.strictObject({
    */
   fortified: byCost(FortifiedSchema).optional(),
   /**
-   * A ring of fire round the tile clicked (2026-12-11, a trial): absent from the default ruleset,
-   * so offered only where a ruleset sets it — the soaks, while it is measured.
+   * A ring of fire round the tile clicked (2026-12-11, a trial). Absent from rulesets written
+   * before it, and then not offered.
    */
   firering: byCost(FireRingSchema).optional(),
 });

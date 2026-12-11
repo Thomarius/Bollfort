@@ -4,11 +4,15 @@ import {
   FROZEN_TO_END,
   circleOffsets,
   droneOf,
+  fireRingOf,
   inRepairReach,
   isAwake,
   isFrozen,
   sleepThreshold,
   repairRadiusOf,
+  ringOffsets,
+  ringReach,
+  ringStep,
   subwooferOf,
   ticksFor,
   waveRays,
@@ -449,6 +453,52 @@ function drawFlames(g: Graphics, cx: number, cy: number, r: number, nowMs: numbe
   }
 }
 
+/**
+ * One tongue of fire standing on a tile's centre, `size` tall, flickering and swaying on beats of
+ * its own (`seed`): an outer flame and an inner one, the base a little wider than a tile's third.
+ * The Ring of Fire's, burning round its ring and, smaller, under the cursor.
+ */
+function drawTongue(
+  g: Graphics,
+  cx: number,
+  cy: number,
+  size: number,
+  nowMs: number,
+  seed: number,
+  alpha: number,
+): void {
+  const t = motionReduced() ? 0 : nowMs;
+  const flicker = 0.55 + 0.45 * Math.sin(t * 0.017 + seed * 1.7) * Math.cos(t * 0.011 + seed * 2.9);
+  const sway = size * 0.16 * Math.sin(t * 0.008 + seed * 1.3);
+  for (const [colour, strength, height, half] of [
+    [FLAME_OUTER, 0.85, 1, 0.36],
+    [FLAME_INNER, 0.95, 0.55, 0.2],
+  ] as const) {
+    const h = size * height * (0.6 + 0.4 * flicker);
+    const w = size * half;
+    const base = cy + size * 0.32;
+    const [tipX, tipY] = [cx + sway * height, base - h];
+    g.moveTo(cx - w, base);
+    g.quadraticCurveTo(cx - w * 0.9, base - h * 0.55, tipX, tipY);
+    g.quadraticCurveTo(cx + w * 0.9, base - h * 0.55, cx + w, base);
+    g.closePath();
+    g.fill({ color: colour, alpha: strength * alpha });
+  }
+}
+
+/** How long a ring's flames take to die down once its fire has met itself. */
+const RING_EMBER_MS = 650;
+/** How far behind its front, in ring tiles, a ring's fire burns at full height. */
+const RING_FRONT = 1.5;
+
+/** A ring whose fire has run its course, dying down for `RING_EMBER_MS`. */
+interface RingEmbers {
+  x: number;
+  y: number;
+  radius: number;
+  ms: number;
+}
+
 /** The Frost Cannon's snowflakes circling the cursor while it is ready, and one turn's length. */
 const FROST_FLAKES = 6;
 const FROST_TURN_MS = 5200;
@@ -535,6 +585,12 @@ export class TowerMarks {
   /** The Subwoofers' waves and cooldowns, every frame while any counts down or travels. */
   private readonly waves = new Graphics();
   private wavesShown = false;
+  /** The Rings of Fire burning, and those dying down, drawn every frame while there are any. */
+  private readonly rings = new Graphics();
+  private ringsShown = false;
+  /** Every ring burning at the last frame, by id, to let it die down once the match drops it. */
+  private ringsSeen = new Map<number, RingEmbers>();
+  private embers: RingEmbers[] = [];
   /** The towers' emblems, drawn again only when one changes. */
   private readonly emblems = new Graphics();
   /**
@@ -567,6 +623,7 @@ export class TowerMarks {
       this.emblems,
       this.droneLayer,
       this.waves,
+      this.rings,
       this.sleep,
       this.effects,
       this.ghost,
@@ -730,6 +787,71 @@ export class TowerMarks {
           }
         }
       }
+    }
+  }
+
+  /**
+   * The Rings of Fire (the user's, 2026-12-11, docs/SPECIAL_TOWERS.md §2.12): each ring's tiles
+   * faintly glowing as a fuse, then burning as its fire runs round from where it was lit, both ways,
+   * a fraction of a tick on so it glides — tall at the front, lower behind — until the two fronts
+   * meet; then its flames die down. The burning is read from the match (`fireRings`); only the
+   * dying down is kept here. Cleared once, then left alone, while nothing burns.
+   */
+  drawRings(state: MatchState, view: ViewTransform, tickFraction: number, deltaMs: number): void {
+    // Rings the match has dropped since the last frame: their fire has met itself.
+    const seen = new Map<number, RingEmbers>();
+    for (const ring of state.fireRings) {
+      const radius = fireRingOf(state, ring.cost).radius;
+      seen.set(ring.id, this.ringsSeen.get(ring.id) ?? { x: ring.x, y: ring.y, radius, ms: 0 });
+    }
+    for (const [id, ring] of this.ringsSeen) if (!seen.has(id)) this.embers.push(ring);
+    this.ringsSeen = seen;
+    for (const e of this.embers) e.ms += deltaMs;
+    this.embers = this.embers.filter((e) => e.ms < RING_EMBER_MS);
+    if (state.fireRings.length === 0 && this.embers.length === 0) {
+      if (this.ringsShown) clearDrawn(this.rings);
+      this.ringsShown = false;
+      return;
+    }
+    this.ringsShown = true;
+    const g = this.rings;
+    g.clear();
+    const t = view.tile;
+    const now = performance.now();
+    const centre = (x: number, y: number) => [tileX(view, x + 0.5), tileY(view, y + 0.5)] as const;
+    const inMap = (x: number, y: number) => x >= 0 && y >= 0 && x < state.width && y < state.height;
+    for (const ring of state.fireRings) {
+      const offsets = ringOffsets(fireRingOf(state, ring.cost).radius);
+      const n = offsets.length;
+      const reach = ringReach(state, ring, state.tick + tickFraction);
+      // Under every tile a glow: faint where the fire has yet to come, the fuse, bright behind it.
+      const lit: { x: number; y: number; behind: number; k: number }[] = [];
+      offsets.forEach(([dx, dy], k) => {
+        const [x, y] = [ring.x + dx, ring.y + dy];
+        if (!inMap(x, y)) return;
+        const behind = reach - ringStep(n, ring.start, k);
+        const [cx, cy] = centre(x, y);
+        g.circle(cx, cy, t * 0.42);
+        g.fill({ color: FLAME_OUTER, alpha: behind < 0 ? 0.12 : 0.3 });
+        if (behind >= 0) lit.push({ x, y, behind, k });
+      });
+      // The flames, tall where the front has just passed and burning lower behind it.
+      for (const { x, y, behind, k } of lit) {
+        const [cx, cy] = centre(x, y);
+        const front = Math.max(0, 1 - behind / RING_FRONT);
+        drawTongue(g, cx, cy, t * (0.75 + 0.55 * front), now, k + ring.id * 13, 1);
+      }
+    }
+    for (const e of this.embers) {
+      const fade = 1 - e.ms / RING_EMBER_MS;
+      ringOffsets(e.radius).forEach(([dx, dy], k) => {
+        const [x, y] = [e.x + dx, e.y + dy];
+        if (!inMap(x, y)) return;
+        const [cx, cy] = centre(x, y);
+        g.circle(cx, cy, t * 0.42);
+        g.fill({ color: FLAME_OUTER, alpha: 0.3 * fade });
+        drawTongue(g, cx, cy, t * 0.75 * fade, now, k, fade);
+      });
     }
   }
 
@@ -901,6 +1023,7 @@ export class TowerMarks {
     const own = playerColour(art, humanPlayer, 'light');
     this.drawLaserLine(state, view, ghost, own);
     this.drawSubwoofer(state, view, ghost, own);
+    this.drawRingAim(state, view, ghost);
     if (
       ghost.aiming &&
       ghost.tile !== null &&
@@ -1120,6 +1243,44 @@ export class TowerMarks {
       }
     }
     drawBassRings(this.ghost, cx, cy, t * 1.1, colour, performance.now());
+  }
+
+  /**
+   * A ready Ring of Fire under the cursor (the user's, 2026-12-11): the ring it would light round the
+   * tile aimed at, outlined — the tile itself spared — and small flames dancing on it, its own sign
+   * as the other towers have theirs. Which walls burn is for the player to read, as for the Laser.
+   */
+  private drawRingAim(state: MatchState, view: ViewTransform, ghost: Ghost): void {
+    const next = ghost.nextTower;
+    if (!ghost.aiming || ghost.tile === null || next?.kind !== 'firering') return;
+    if (ghost.impact?.ready !== true) return;
+    const { x, y } = ghost.tile;
+    const tiles = new Set<number>();
+    const radius = fireRingOf(state, next.cost).radius;
+    for (const [dx, dy] of ringOffsets(radius)) {
+      const [tx, ty] = [x + dx, y + dy];
+      if (tx < 0 || ty < 0 || tx >= state.width || ty >= state.height) continue;
+      tiles.add(ty * state.width + tx);
+      this.ghost.rect(tileX(view, tx), tileY(view, ty), view.tile, view.tile);
+    }
+    this.ghost.fill({ color: FLAME_OUTER, alpha: 0.14 });
+    outlineTiles(this.ghost, view, tiles, state.width);
+    this.ghost.stroke({ width: Math.max(1.5, view.tile / 9), color: IMPACT_GLOW, alpha: 0.85 });
+    const now = performance.now();
+    let k = 0;
+    for (const i of tiles) {
+      const tx = i % state.width;
+      const ty = (i - tx) / state.width;
+      drawTongue(
+        this.ghost,
+        tileX(view, tx + 0.5),
+        tileY(view, ty + 0.5),
+        view.tile * 0.5,
+        now,
+        k++,
+        0.7,
+      );
+    }
   }
 
   /**

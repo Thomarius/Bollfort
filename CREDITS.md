@@ -48,3 +48,9 @@ Made from `config/audio.manifest.json` and the credits the styles bring themselv
 ### Sound effects
 
 - Every file in `sfx/`: by various authors, [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from <https://opengameart.org/>.
+- `sfx/tower_firering.mp3`: “Fire Magic 1” by yodguard, [Pixabay Content License](https://pixabay.com/service/license-summary/), from <https://pixabay.com/sound-effects/fire-magic-1-378636/>. Changes: trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps
+- `sfx/tower_firering.2.mp3`: “Fire Magic 2” by yodguard, [Pixabay Content License](https://pixabay.com/service/license-summary/), from <https://pixabay.com/sound-effects/fire-magic-2-378638/>. Changes: trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps
+- `sfx/tower_firering.3.mp3`: “Fire Magic 3” by yodguard, [Pixabay Content License](https://pixabay.com/service/license-summary/), from <https://pixabay.com/sound-effects/fire-magic-3-378640/>. Changes: trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps
+- `sfx/tower_firering.4.mp3`: “Fire Magic 4” by yodguard, [Pixabay Content License](https://pixabay.com/service/license-summary/), from <https://pixabay.com/sound-effects/fire-magic-4-378637/>. Changes: trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps
+- `sfx/tower_firering.5.mp3`: “Fire Magic 5” by yodguard, [Pixabay Content License](https://pixabay.com/service/license-summary/), from <https://pixabay.com/sound-effects/fire-magic-5-378639/>. Changes: trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps
+- `sfx/tower_firering.6.mp3`: “Fire Magic 6” by yodguard, [Pixabay Content License](https://pixabay.com/service/license-summary/), from <https://pixabay.com/sound-effects/fire-magic-6-378641/>. Changes: trimmed to the audible sound with a 0.1 s fade-out, re-encoded as MP3 at 128 kbps

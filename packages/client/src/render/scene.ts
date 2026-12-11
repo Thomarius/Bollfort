@@ -963,6 +963,7 @@ export class Scene {
     const art = front.art;
     this.towers.draw(state, this.view, art, humanPlayer);
     this.towers.drawWaves(state, this.view, art, tickFraction);
+    this.towers.drawRings(state, this.view, tickFraction, deltaMs);
     this.towers.drawEffects(this.view, deltaMs);
     this.sea.drawMines(state, this.view, art, tickFraction);
     this.sea.drawHealth(state, this.view);

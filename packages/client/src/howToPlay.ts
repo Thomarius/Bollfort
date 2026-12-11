@@ -1231,6 +1231,7 @@ const TOWER_ROUND: readonly { kind: SpecialKind; cost: number }[] = [
   { kind: 'subwoofer', cost: 3 },
   { kind: 'drone', cost: 2 },
   { kind: 'fortified', cost: 3 },
+  { kind: 'firering', cost: 2 },
 ];
 const TOWER_MS = 3000;
 

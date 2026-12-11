@@ -189,6 +189,21 @@ describe('the tower menu’s preview, played by the rules', () => {
     }
   });
 
+  it('lights the Ring of Fire beside the rival’s corner, burning its walls as the fire runs', () => {
+    for (const [variant, least] of [
+      ['firering2', 4],
+      ['firering3', 5],
+    ] as const) {
+      const { events } = play(variant, 3000);
+      const lit = events.find((e) => e.kind === 'ring_lit');
+      expect(lit?.kind === 'ring_lit' && [lit.ring.x, lit.ring.y]).toEqual([19, 4]);
+      // Six of the rival's walls on the ring, more than either burns: every burn takes one.
+      const burnt = events.filter((e) => e.kind === 'ring_burnt' && e.destroyed);
+      expect(burnt.length).toBeGreaterThanOrEqual(least);
+      expect(burnt.length).toBeLessThanOrEqual(6);
+    }
+  });
+
   it('loops: the walls come back and it plays again', () => {
     for (const variant of [null, ...offeredVariants(defaultRuleset.specials)]) {
       const show = new TowerShow(variant);

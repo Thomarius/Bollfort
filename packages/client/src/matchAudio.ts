@@ -163,6 +163,8 @@ export class MatchAudio {
           if (event.shot.kind === 'lightning' || event.shot.kind === 'laser') break;
           // The Subwoofer's is heard as its wave sets off (`wave_sent`), on the same tick.
           if (event.shot.kind === 'subwoofer') break;
+          // The Ring of Fire's whoosh as it lights (`ring_lit`), on the same tick.
+          if (event.shot.kind === 'firering') break;
           if (event.shot.kind === 'bertha') this.heavy.set(event.shot.id, 'tower_impact');
           if (event.shot.kind === 'biggest') this.heavy.set(event.shot.id, 'tower_biggest_impact');
           // A Drone Tower's missile has its own launch; it lands as any shot.
@@ -260,6 +262,11 @@ export class MatchAudio {
           if (event.tick - this.wooferTick < SUBWOOFER_GAP_TICKS) break;
           this.wooferTick = event.tick;
           this.audio.play('subwoofer', 1, 0, this.pan(event.wave.lanes[0]?.ax ?? 0));
+          break;
+
+        case 'ring_lit':
+          // One of its whooshes, at random, as its fire is lit round the tile aimed at.
+          this.audio.play('fire_ring', 1, 0, this.pan(event.ring.x));
           break;
 
         case 'laser_fired':

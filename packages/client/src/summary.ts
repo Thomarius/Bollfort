@@ -96,6 +96,10 @@ export class MatchLog {
             this.broke(event.owner, event.waveId, [event.destroyed], state);
           }
           break;
+        // A Ring of Fire's walls, each as its fire burns it.
+        case 'ring_burnt':
+          if (event.destroyed) this.broke(event.owner, event.ringId, [event.tile], state);
+          break;
         case 'piece_placed':
           this.pieces.set(event.player, (this.pieces.get(event.player) ?? 0) + 1);
           break;
