@@ -4,6 +4,7 @@ import {
   LANGUAGE_NAMES,
   OFFERED_LANGUAGES,
   PAGE_LANGS,
+  choosePlurals,
   detectLanguage,
   isLanguage,
   type Language,
@@ -113,21 +114,23 @@ export type TextParams = Record<string, string | number>;
 
 /**
  * The text for `key` in the language in use, its `{placeholders}` filled from `params`. A
- * plural takes the form its `n` asks for, by the language's own rules. A text a language
+ * plural takes the form its `n` asks for, by the language's own rules, and an inline plural
+ * (`{r, plural, one {# block} other {# blocks}}`) the form its own count asks for. A text a language
  * lacks is shown in English, never as its key.
  */
 export function t(key: AnyTextKey, params: TextParams = {}): string {
   // The shared locale's texts and the styles' own (`styles/data.ts`), merged once.
   const text: LocaleText | undefined = allTexts[current][key] ?? allTexts.en[key];
   if (text === undefined) return key;
+  const rules = plurals(INTL[current], 'cardinal');
   let form: string;
   if (typeof text === 'string') {
     form = text;
   } else {
     const n = typeof params.n === 'number' ? params.n : 0;
-    const which = plurals(INTL[current], 'cardinal').select(n);
-    form = text[which] ?? text.other;
+    form = text[rules.select(n)] ?? text.other;
   }
+  form = choosePlurals(form, params, (n) => rules.select(n));
   if (pseudo !== null) form = pseudoText(form, pseudo);
   return form.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const value = params[name];

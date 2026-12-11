@@ -31,6 +31,16 @@ describe('the texts', () => {
     expect(t('banner.livesLeft', { name: 'Ada', n: 0 })).toBe('Ada — 0 lives left');
   });
 
+  // PLAN L9: a sentence with several counts gives each noun its own count's form.
+  it('takes each count’s own form in a sentence', () => {
+    expect(t('tower.lightningWhat', { n: 1, r: 4 })).toMatch(/jumps once to walls within 4 blocks/);
+    expect(t('tower.lightningWhat', { n: 3, r: 1 })).toMatch(
+      /jumps 3 times to walls within 1 block /,
+    );
+    expect(t('hud.accuracyTip', { hits: 1, shots: 1 })).toBe('1 of 1 shot hit');
+    expect(t('tower.biggestWhat', { s: 1.5, n: 13 })).toMatch(/flies 1.5 seconds/);
+  });
+
   it('writes places, lists and decimals in English', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(ordinal)).toEqual([
       '1st',

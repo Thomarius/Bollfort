@@ -49,15 +49,119 @@ export const LocalesSchema = z.strictObject(
   Object.fromEntries(LANGUAGES.map((language) => [language, LocaleSchema])),
 ) as unknown as z.ZodType<Record<Language, Locale>>;
 
-/** The placeholders a text uses, across all its forms. */
+/**
+ * A count's plural inside a sentence, written as ICU writes it:
+ * `{r, plural, one {# block} other {# blocks}}`, `#` standing for the count (PLAN L9). A text
+ * holding several counts gives each its own, so each noun agrees with its number — which a
+ * plural of the whole text, chosen by `n` alone, cannot do. `start` and `end` bound it in the text.
+ */
+export interface InlinePlural {
+  readonly name: string;
+  readonly forms: Readonly<Partial<Record<string, string>>>;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Every inline plural in `text`, in order; throws on one written wrongly. */
+export function inlinePlurals(text: string): InlinePlural[] {
+  const found: InlinePlural[] = [];
+  const opening = /\{(\w+),\s*plural,\s*/g;
+  for (let match = opening.exec(text); match !== null; match = opening.exec(text)) {
+    const forms: Record<string, string> = {};
+    let at = opening.lastIndex;
+    for (;;) {
+      while (text[at] === ' ') at++;
+      if (text[at] === '}') break;
+      const form = /^(\w+)\s*\{/.exec(text.slice(at));
+      if (form === null) throw new Error(`a plural written wrongly in “${text}”`);
+      const open = at + form[0].length - 1;
+      let depth = 0;
+      let close = open;
+      for (; close < text.length; close++) {
+        if (text[close] === '{') depth++;
+        else if (text[close] === '}' && --depth === 0) break;
+      }
+      if (close >= text.length) throw new Error(`a plural left open in “${text}”`);
+      forms[form[1]!] = text.slice(open + 1, close);
+      at = close + 1;
+    }
+    found.push({ name: match[1]!, forms, start: match.index, end: at + 1 });
+    opening.lastIndex = at + 1;
+  }
+  return found;
+}
+
+/**
+ * `text` with each inline plural replaced by the form its count asks for, its `#` written as the
+ * count's placeholder, so the count is filled and formatted as any other. `select` names a
+ * number's form by the language's rules; a count given as anything but a number takes `other`.
+ */
+export function choosePlurals(
+  text: string,
+  params: Readonly<Record<string, string | number>>,
+  select: (n: number) => string,
+): string {
+  if (!text.includes('plural,')) return text;
+  let written = '';
+  let from = 0;
+  for (const plural of inlinePlurals(text)) {
+    const value = params[plural.name];
+    const which = typeof value === 'number' ? select(value) : 'other';
+    const form = plural.forms[which] ?? plural.forms.other ?? '';
+    written += text.slice(from, plural.start) + form.replace(/#/g, `{${plural.name}}`);
+    from = plural.end;
+  }
+  return written + text.slice(from);
+}
+
+/** The placeholders a text uses, across all its forms and its inline plurals'. */
 export function placeholders(text: LocaleText): Set<string> {
   const found = new Set<string>();
   const forms = typeof text === 'string' ? [text] : Object.values(text);
+  const gather = (form: string): void => {
+    let rest = '';
+    let from = 0;
+    for (const plural of inlinePlurals(form)) {
+      found.add(plural.name);
+      for (const body of Object.values(plural.forms)) gather(body!);
+      rest += form.slice(from, plural.start);
+      from = plural.end;
+    }
+    rest += form.slice(from);
+    for (const match of rest.matchAll(/\{(\w+)\}/g)) found.add(match[1]!);
+  };
+  for (const form of forms) if (form !== undefined) gather(form);
+  return found;
+}
+
+/**
+ * What is wrong with a text's inline plurals in a language whose cardinal rules name
+ * `categories`: a form it lacks, `other` above all, or one no rule names. Empty when right.
+ */
+export function inlinePluralProblems(text: LocaleText, categories: readonly string[]): string[] {
+  const problems: string[] = [];
+  const forms = typeof text === 'string' ? [text] : Object.values(text);
   for (const form of forms) {
     if (form === undefined) continue;
-    for (const match of form.matchAll(/\{(\w+)\}/g)) found.add(match[1]!);
+    let plurals: InlinePlural[];
+    try {
+      plurals = inlinePlurals(form);
+    } catch (error) {
+      problems.push((error as Error).message);
+      continue;
+    }
+    for (const plural of plurals) {
+      for (const wanted of new Set([...categories, 'other'])) {
+        if (!(wanted in plural.forms)) problems.push(`{${plural.name}} lacks ${wanted}`);
+      }
+      for (const given of Object.keys(plural.forms)) {
+        if (!(PLURAL_FORMS as readonly string[]).includes(given)) {
+          problems.push(`{${plural.name}} has no form ${given}`);
+        }
+      }
+    }
   }
-  return found;
+  return problems;
 }
 
 /**

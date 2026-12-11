@@ -735,13 +735,17 @@ stays in the list as any other language. The steps, in order:
   way: `campaign.frostEvery` was a plain string while the campaign's interval reaches 1 —
   English said "every 1 rounds" — and is now a plural in every language; the achievements
   whose thresholds stood before a noun say "не менее N", right for every count not ending in 1.
-- **L9 — counts in plain texts** (found with Russian, 2026-12-11; open): about sixty English
-  texts put a count before a noun in a plain string ("{n} blocks", "{s} seconds", the
-  towers' and tutorial's texts, the achievements'), so a language cannot give the noun its
-  plural form: English itself says "1 blocks" where a value is 1, and Russian, Polish,
-  Ukrainian and Czech need three or four forms. Making them plurals in English — the count
-  as `n`, which `t` picks the form by — fixes every language at once, and is worth doing before
-  Polish. Russian words around the worst meanwhile (TRANSLATING.md).
+- **L9 — counts in plain texts** (found with Russian, 2026-12-11; done the same day): sixty
+  English texts put a count before a noun in a plain string ("{n} blocks", "{s} seconds", the
+  towers' and tutorial's texts, the achievements'), so a language could not give the noun its
+  plural form: English itself said "1 blocks" where a value was 1, and Russian, Polish,
+  Ukrainian and Czech need three or four forms. A plural of the whole text, chosen by `n`, could
+  not serve: a third of them hold two to four counts (the Lullaby Tower's: guns, blocks,
+  seconds, lullabies). So a count is now an **inline plural**, ICU's
+  `{r, plural, one {# block} other {# blocks}}`, each its own (`choosePlurals` and
+  `inlinePlurals` in `config/src/locale.ts`, used by `t` and the Steam achievements' file;
+  `locale.test.ts` asks each for its language's forms). English, German, Hessian, French,
+  Spanish and Russian were rewritten so, Russian's word-arounds undone; Chinese needs none.
 - **L8 — the supporter styles brought along** (the user's, 2026-12-10; done the same day, ahead
   of L7, so only the languages are left): all ten styles' texts parsed by `LocalesSchema`, so a
   new language needs no code there; their stylesheets' 31 font stacks name the script font, held

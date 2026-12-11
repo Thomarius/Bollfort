@@ -6,6 +6,7 @@ import {
   INTL_LOCALES,
   STEAM_LANGUAGES,
   achievementProgress,
+  choosePlurals,
   defaultAchievements,
   type AchievementId,
   type AchievementStat,
@@ -52,7 +53,9 @@ export function achievementText(
   };
   const numbers = new Intl.NumberFormat(INTL_LOCALES[language]);
   const values = defaultAchievements[id] as Record<string, number>;
-  const desc = text(`achievement.${id}.desc`).replace(/\{(\w+)\}/g, (_, key: string) => {
+  const rules = new Intl.PluralRules(INTL_LOCALES[language]);
+  const sentence = choosePlurals(text(`achievement.${id}.desc`), values, (n) => rules.select(n));
+  const desc = sentence.replace(/\{(\w+)\}/g, (_, key: string) => {
     const value = values[key];
     if (value === undefined) throw new Error(`${id}: no threshold ${key}`);
     return numbers.format(value);

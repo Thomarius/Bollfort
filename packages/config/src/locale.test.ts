@@ -9,6 +9,8 @@ import {
   LANGUAGE_NAMES,
   OFFERED_LANGUAGES,
   STEAM_LANGUAGES,
+  choosePlurals,
+  inlinePluralProblems,
   isDraft,
   languageOfSteam,
   localeProblems,
@@ -55,9 +57,44 @@ describe('the locales', () => {
     }
   });
 
+  // A count inside a sentence (PLAN L9) is held to the same rules: Russian's "{r, plural, …}"
+  // needs `one`, `few`, `many` and `other`, English's `one` and `other`.
+  it('gives every inline plural each form its language’s rules ask for', () => {
+    for (const language of LANGUAGES) {
+      const categories = new Intl.PluralRules(INTL_LOCALES[language]).resolvedOptions()
+        .pluralCategories;
+      for (const [key, text] of Object.entries(locales[language])) {
+        expect(inlinePluralProblems(text, categories), `${key} (${language})`).toEqual([]);
+      }
+    }
+  });
+
   it('counts a plural’s placeholders across all its forms', () => {
     expect([...placeholders('{name} — {n} lives left')].sort()).toEqual(['n', 'name']);
     expect([...placeholders({ one: 'a life', other: '{n} lives' })]).toEqual(['n']);
+    expect(
+      [...placeholders('{n, plural, one {a {kind} block} other {# blocks}} by {name}')].sort(),
+    ).toEqual(['kind', 'n', 'name']);
+  });
+
+  it('chooses each count’s own form in a sentence', () => {
+    const text =
+      'jumps {n, plural, one {once} other {# times}} within {r, plural, one {# block} other {# blocks}}';
+    const english = (n: number): string => (n === 1 ? 'one' : 'other');
+    expect(choosePlurals(text, { n: 1, r: 4 }, english)).toBe('jumps once within {r} blocks');
+    expect(choosePlurals(text, { n: 3, r: 1 }, english)).toBe('jumps {n} times within {r} block');
+    expect(choosePlurals('{n} points', { n: 1 }, english)).toBe('{n} points');
+  });
+
+  it('reports an inline plural lacking a form, or written wrongly', () => {
+    expect(
+      inlinePluralProblems('{r, plural, one {# блок} other {# блока}}', ['one', 'few']),
+    ).toEqual(['{r} lacks few']);
+    expect(inlinePluralProblems('{r, plural, one {# block} lots {# blocks}}', ['one'])).toEqual([
+      '{r} lacks other',
+      '{r} has no form lots',
+    ]);
+    expect(inlinePluralProblems('{r, plural, one {# block', ['one'])).toHaveLength(1);
   });
 
   it('lets a draft lack texts, but not add or garble one', () => {

@@ -29,6 +29,12 @@ of `LANGUAGE_TABLE` in `packages/config/src/languages.ts`.
   language may need `few` and `many` (Polish, Russian), or only `other` (Chinese, Japanese). The
   tool shows a box for each form your language needs, from `Intl.PluralRules`. `ordinal`
   ("1st", "2nd") takes the _ordinal_ forms, not the plural's.
+- **A count inside a sentence is a plural of its own**, written as ICU writes it:
+  `within {r, plural, one {# block} other {# blocks}}`, `#` standing for the count. Give it every
+  form your language needs (`locale.test.ts` checks), in the case the sentence governs
+  ("в пределах {r, plural, one {# блока} few {# блоков} many {# блоков} other {# блока}}"); a
+  form may drop the number ("once"). A language without plurals (Chinese) writes `{r}` plainly,
+  and a language may add an inline plural where English has none.
 - **Speak to the player informally** (German _du_, French _tu_, Spanish _tú_) and keep it
   short: clear, concise arcade wording, as in English. A text much longer than English's may
   not fit; the tool marks those.
@@ -136,11 +142,11 @@ splits on `\s`, which matches both, so a mark set off counts as a word.
 in `registry.test.ts` and the Steamworks files in `steamworks.test.ts` — now read
 `LANGUAGE_TABLE`, and the language not spoken is Arabic, which never will be.
 
-**A count in a plain text** cannot take a language's plural forms: English writes "{n} blocks"
-and gets away with it, Russian cannot (3 блока, 5 блоков). Write such a text as a plural in
-English when it is new; until the old ones are (PLAN §11 item 19, L9), a translation words
-around it — a label and a colon ("Куплено в этом раунде: {tower}"), or a preposition that
-governs the case ("не менее {walls} стен", "в пределах {r} блоков").
+**A count in a plain text** cannot take a language's plural forms: English wrote "{n} blocks"
+and got away with it, save for "1 blocks"; Russian cannot (3 блока, 5 блоков). Since L9
+(2026-12-11) such a count is an inline plural in English, each count of a sentence its own, so
+the sentence's every noun agrees; write a new one so from the start. A whole-text plural (an
+object) is still right for a text with one count, `n`, that changes the whole sentence.
 
 **Agree the terms before the parts are handed out**: Spanish (2026-12-11) gave each part, beside
 the glossary, the words French had chosen differently in its parts — room, a campaign's

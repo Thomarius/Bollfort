@@ -10,7 +10,7 @@ import {
 
 import { escape } from './html.js';
 import { ICONS } from './icons.js';
-import { formatNumber, ordinal, t } from './i18n.js';
+import { ordinal, t } from './i18n.js';
 import type { LobbyTab, TournamentTab } from './lobby.js';
 import { rankMoves, roadOf, stakesOf, type RoadStop } from './tournamentRoad.js';
 import { isLastStep, settingsChips, stageName } from './tournamentText.js';
@@ -85,7 +85,7 @@ function lastResult(save: Save, progress: Progress): string {
   const score = last.match.scores?.[place - 1];
   const line =
     t('tournament.placeOf', { place: ordinal(place), of: last.match.teams.length }) +
-    (score === undefined ? '' : ` · ${t('tournament.points', { n: formatNumber(score) })}`);
+    (score === undefined ? '' : ` · ${t('tournament.points', { n: score })}`);
   const others = last.match.teams
     .filter((id) => id !== HOST_TEAM)
     .map((id) => teamLabel(save, id))
