@@ -43,5 +43,14 @@
     "wildwest.call.cannonPlace": "¡Sacad los barriles!",
     "wildwest.call.final": "¡Hora del duelo!",
     "wildwest.words": "¡KA-BLAM!|¡BUM!|¡KA-POW!|¡BLAM!|¡KRABUM!"
+  },
+  "zh-cn": {
+    "style.wildwest": "狂野西部",
+    "wildwest.call.castleSelect": "圈下你们的地盘！",
+    "wildwest.call.combat": "拔枪！",
+    "wildwest.call.build": "修好篱笆！",
+    "wildwest.call.cannonPlace": "推出火药桶！",
+    "wildwest.call.final": "正午决斗！",
+    "wildwest.words": "砰！|轰！|啪！|嘭！|轰隆！"
   }
 }

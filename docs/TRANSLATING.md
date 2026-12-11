@@ -82,7 +82,10 @@ from the English as it now is.
    `npm install -w @bollfort/client @fontsource-variable/noto-sans-jp` (`-sc`, `-tc`, `-kr`),
    imported in `packages/client/src/main.ts`, then `npm run licences`. Each adds 4–6 MB to the
    build (measured 2026-12-10: JP 5.5, SC 4.5, TC 4.3, KR 3.7), split by characters so a page
-   fetches only what its text uses; `style.css` already chooses it by the page's `lang`.
+   fetches only what its text uses; `style.css` already chooses it by the page's `lang`. Noto
+   Sans SC is in, with Simplified Chinese (2026-12-11): its page `lang` is `zh-CN`, which
+   `:lang(zh)` takes, and a browser's `zh`, `zh-Hans` or `zh-SG` is told apart from a
+   Traditional tag by `detectLanguage`, so a Traditional reader is never handed Simplified.
 5. The texts, translated and recorded (`--mark`, and `--mark <code> --supporter` for the
    supporter styles'); `npm run check` passes. Then the Steamworks files written afresh
    (`npx tsx tools/steamworks/src/write.ts presence` and `… achievements`, `docs/TOOLS.md`),

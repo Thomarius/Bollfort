@@ -1,0 +1,15 @@
+"lang"
+{
+	"Language"	"schinese"
+	"Tokens"
+	{
+		"#Lobby"	"在大厅中"
+		"#Match"	"对局中，第%round%/%rounds%回合"
+		"#MatchRound"	"对局中，第%round%回合"
+		"#MatchOpening"	"对局中，开局"
+		"#TournamentLobby"	"锦标赛中，对局间隙"
+		"#TournamentMatch"	"锦标赛对局中，第%round%/%rounds%回合"
+		"#TournamentRound"	"锦标赛对局中，第%round%回合"
+		"#TournamentOpening"	"锦标赛对局中，开局"
+	}
+}

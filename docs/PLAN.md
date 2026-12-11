@@ -721,6 +721,13 @@ stays in the list as any other language. The steps, in order:
   the parts agreed. _Tú_ to the player, _vosotros_ in the shouts to everyone. ¡ and ¿ open, no
   space before a mark; a narrow no-break space before %. The four tests that listed the
   languages now read the table. Screenshots with `--texts` alone, nothing else running.
+  **Simplified Chinese — done** (2026-12-11): `zh-cn`, page `zh-CN`, Steam's `schinese`, with
+  Noto Sans SC (4.6 MB, OFL-1.1, split by characters). Released at once. Its texts and the
+  styles' in four parts on the glossary's column (_城堡, 城墙, 围合, 回合, 对局, 房间, 联赛,
+  淘汰赛, 劫掠船, 续关_), full-width marks, plurals of one form, ordinals as 第{n}名; the
+  established Chinese names for the styles (赛博朋克, 万圣节, 樱花). The lobby's Table and
+  Room are both 房间, never on screen together. `detectLanguage` now reads a browser's `zh`,
+  `zh-Hans` or `zh-SG` as Simplified and keeps Traditional tags for `zh-tw` (a test).
 - **L8 — the supporter styles brought along** (the user's, 2026-12-10; done the same day, ahead
   of L7, so only the languages are left): all ten styles' texts parsed by `LocalesSchema`, so a
   new language needs no code there; their stylesheets' 31 font stacks name the script font, held

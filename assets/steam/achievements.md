@@ -241,3 +241,58 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Ojo con la mina | Hunde un barco con una de tus minas marinas. |
 | `DAVY_JONES` | Al fondo del mar | Hunde 300 barcos, en total. |
 | `FULLY_RIGGED` | A toda vela | Elige cada una de las seis mejoras al menos una vez. |
+
+## schinese
+
+| API name | Name | Description |
+| --- | --- | --- |
+| `FIRST_MATCH` | 破土动工 | 完成一场对局或一个战役关卡。 |
+| `FIRST_WIN` | 城堡之王 | 赢得一场对局。 |
+| `POCKET` | 零花钱 | 在建造阶段结束时拥有一块飞地：没有城堡的围合领地。 |
+| `JUST_IN_TIME` | 千钧一发 | 在没有任何城堡被围合时，用加时方块围合一座。 |
+| `FIRST_BREACH` | 咚咚咚 | 用你的射击打开对手一座已围合的城堡。 |
+| `READ_THE_MANUAL` | 认真读说明书 | 打开“玩法说明”的每一页。 |
+| `FULL_ESTATE` | 四城齐全 | 建造阶段结束时，你岛上的四座城堡全部已围合。 |
+| `LAND_GRAB` | 圈地 | 建造阶段结束时拥有150格已围合的领地。 |
+| `EMPIRE` | 天下归一 | 建造阶段结束时拥有220格已围合的领地。 |
+| `SEAL_OF_APPROVAL` | 盖章认证 | 累计在建造阶段结束时围合200座城堡。 |
+| `BIG_BARRAGE` | 地动山摇 | 在一个战斗阶段内摧毁40段城墙。 |
+| `LIGHTS_OUT` | 熄灯 | 在一个战斗阶段中你摧毁对手城墙最多，随后该对手失去一条生命。 |
+| `DEMOLITION_CREW` | 拆迁队 | 累计摧毁2,500段城墙。 |
+| `SEASONED` | 身经百战 | 在所有对手机器人都在5级或更高时赢得一场对局。 |
+| `WARLORD` | 军阀 | 在所有对手机器人都在8级或更高时赢得一场对局。 |
+| `UNTOUCHABLE` | 毫发无伤 | 不失去一条生命完成一场对局。 |
+| `SOLE_SURVIVOR` | 唯一幸存者 | 在最后一回合之前淘汰所有其他人获胜。 |
+| `GOOD_NEIGHBOUR` | 好邻居 | 帮队友围合城堡：建造阶段结束时，其城墙中有你的方块。 |
+| `IN_GOOD_COMPANY` | 良朋相伴 | 赢得一场组队对局。 |
+| `SEASON_TICKET` | 季票 | 打完一整场锦标赛。 |
+| `CHAMPION` | 冠军 | 赢得一场锦标赛。 |
+| `INVINCIBLE` | 所向无敌 | 一场不输地赢得一场锦标赛。 |
+| `SPECIAL_DELIVERY` | 特快专递 | 购买一座特殊塔。 |
+| `ALL_TOWERS` | 巴别塔 | 十种特殊塔每种至少购买一次。 |
+| `BIG_BANG` | 大爆炸 | 用大贝尔塔一发摧毁4段城墙，或在战役中一发对船和士兵造成4次命中。 |
+| `HEAVYWEIGHT` | 重量级 | 用超级贝尔塔的炮弹摧毁10段城墙，或在战役中用它击沉2艘船。 |
+| `ARCHITECT_ZONING` | 城市规划 | 同时拥有3座建筑师，且没有任何格子同时在其中两座的范围内。 |
+| `HANDS_FREE` | 看，不用手！ | 用无人机塔的导弹打开对手一座已围合的城堡，或在战役中用它击沉一艘船。 |
+| `CHAIN_REACTION` | 连锁反应 | 用闪电塔一击摧毁3段城墙，或在战役中击中3个船和士兵。 |
+| `STRAIGHT_THROUGH` | 一穿到底 | 用激光塔一道光束清除3段城墙，或在战役中贯穿3个船和士兵。 |
+| `COLD_SHOULDER` | 冷眼相待 | 你的冰霜炮冻结了对手的格子，对手在该建造阶段失去一条生命。 |
+| `SWEET_DREAMS` | 美梦 | 用摇篮曲塔一发让3门炮入睡。 |
+| `BASS_DROP` | 重低音 | 用低音炮一道声波清除3段城墙，或在战役中击中3个船和士兵。 |
+| `ROCK_SOLID` | 坚如磐石 | 同时拥有3座堡垒塔，每座至少覆盖你的2个墙块。 |
+| `TOWERING_VICTORY` | 高塔之胜 | 赢得一场对局或通过一个战役关卡，期间购买了3座特殊塔。 |
+| `AMONG_FRIENDS` | 朋友之间 | 与另一位真人同桌，完成一场在线对局或战役关卡。 |
+| `TUTORIAL` | 新兵训练 | 完成教程。 |
+| `CAMPAIGN_TRAINING` | 初涉海战 | 完成战役训练。 |
+| `LEVEL_CLEARED` | 守住海岸 | 通过一个战役关卡。 |
+| `CAMPAIGN_WON` | 海上大捷 | 赢得一场战役。 |
+| `CAMPAIGN_VETERAN` | 老水手 | 在老兵或传奇难度下赢得一场战役。 |
+| `CAMPAIGN_LEGEND` | 传奇 | 在传奇难度下赢得一场战役。 |
+| `ALL_HANDS` | 全员就位 | 与另一位真人一起通过一个战役关卡。 |
+| `FROST_SUNK` | 解冻 | 击沉一艘冰霜船。 |
+| `RETURN_TO_SENDER` | 原路退回 | 在运兵船让士兵登陆之前将其击沉。 |
+| `KETTLED` | 瓮中捉鳖 | 用一个方块围住6名士兵。 |
+| `BROADSIDE` | 舷侧齐射 | 在一个战斗阶段内击沉8艘船。 |
+| `MIND_THE_MINE` | 小心水雷 | 用你的一颗水雷击沉一艘船。 |
+| `DAVY_JONES` | 葬身海底 | 累计击沉300艘船。 |
+| `FULLY_RIGGED` | 全副武装 | 六种升级每种至少选择一次。 |

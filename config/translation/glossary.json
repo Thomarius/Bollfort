@@ -4,183 +4,210 @@
     "de": "Burg",
     "hes": "Burch",
     "fr": "château",
-    "es": "castillo"
+    "es": "castillo",
+    "zh-cn": "城堡"
   },
   "wall": {
     "note": "The player's own wall, built from pieces and shot down by others.",
     "de": "Mauer",
     "hes": "Mauer",
     "fr": "mur",
-    "es": "muro"
+    "es": "muro",
+    "zh-cn": "城墙"
   },
   "wall block": {
     "note": "One tile of wall: what a shot removes.",
     "de": "Mauerblock",
     "hes": "Mauerblock",
     "fr": "bloc de mur",
-    "es": "bloque de muro"
+    "es": "bloque de muro",
+    "zh-cn": "墙块"
   },
   "piece": {
     "note": "A wall piece dealt to build with, like a falling-block puzzle's piece.",
     "de": "Teil",
     "hes": "Teil",
     "fr": "pièce",
-    "es": "pieza"
+    "es": "pieza",
+    "zh-cn": "方块"
   },
   "cannon": {
     "note": "A player's gun, placed inside sealed ground. 'Gun' in a text means the same thing.",
     "de": "Kanone",
     "hes": "Kanone",
     "fr": "canon",
-    "es": "cañón"
+    "es": "cañón",
+    "zh-cn": "大炮"
   },
   "seal": {
     "note": "To close a wall all the way round a castle or ground. 'Sealed' is the state; never 'enclose' in one text and 'seal' in the next with different words.",
     "de": "umschließen",
     "hes": "eischließe",
     "fr": "encercler",
-    "es": "cercar"
+    "es": "cercar",
+    "zh-cn": "围合"
   },
   "ground": {
     "note": "Sealed land, which scores. Shown as 'Ground' in the scores.",
     "de": "Land",
     "hes": "Land",
     "fr": "terrain",
-    "es": "terreno"
+    "es": "terreno",
+    "zh-cn": "领地"
   },
   "tile": {
     "note": "One square of the map.",
     "de": "Feld",
     "hes": "Feld",
     "fr": "case",
-    "es": "casilla"
+    "es": "casilla",
+    "zh-cn": "格"
   },
   "round": {
     "note": "One build, cannon and combat cycle.",
     "de": "Runde",
     "hes": "Rund",
     "fr": "manche",
-    "es": "ronda"
+    "es": "ronda",
+    "zh-cn": "回合"
   },
   "build phase": {
     "de": "Bauphase",
     "hes": "Bauphas",
     "fr": "phase de construction",
-    "es": "fase de construcción"
+    "es": "fase de construcción",
+    "zh-cn": "建造阶段"
   },
   "combat phase": {
     "de": "Kampfphase",
     "hes": "Kampfphas",
     "fr": "phase de combat",
-    "es": "fase de combate"
+    "es": "fase de combate",
+    "zh-cn": "战斗阶段"
   },
   "overtime": {
     "note": "The few seconds after the build clock runs out, to place the piece held.",
     "de": "Nachspielzeit",
     "hes": "Nachschbielzeit",
     "fr": "prolongation",
-    "es": "prórroga"
+    "es": "prórroga",
+    "zh-cn": "加时"
   },
   "life": {
     "note": "Failing to seal a castle spends one; plural 'lives'.",
     "de": "Leben",
     "hes": "Lewe",
     "fr": "vie",
-    "es": "vida"
+    "es": "vida",
+    "zh-cn": "生命"
   },
   "match": {
     "note": "One game from the first round to a winner.",
     "de": "Spiel",
     "hes": "Schbiel",
     "fr": "partie",
-    "es": "partida"
+    "es": "partida",
+    "zh-cn": "对局"
   },
   "table": {
     "note": "The lobby's game being set up: its seats, its rules, its map.",
     "de": "Tisch",
     "hes": "Disch",
     "fr": "table",
-    "es": "mesa"
+    "es": "mesa",
+    "zh-cn": "房间"
   },
   "seat": {
     "note": "A place at a table, a person's or a bot's.",
     "de": "Platz",
     "hes": "Platz",
     "fr": "place",
-    "es": "puesto"
+    "es": "puesto",
+    "zh-cn": "席位"
   },
   "host": {
     "note": "The player whose game runs the match. Kept as 'Host' in German.",
     "de": "Host",
     "hes": "Host",
     "fr": "hôte",
-    "es": "anfitrión"
+    "es": "anfitrión",
+    "zh-cn": "房主"
   },
   "bot": {
     "de": "Bot",
     "hes": "Bot",
     "fr": "bot",
-    "es": "bot"
+    "es": "bot",
+    "zh-cn": "机器人"
   },
   "level": {
     "note": "A bot's skill, 1 to 10; also a campaign's stage.",
     "de": "Stufe",
     "hes": "Stuf",
     "fr": "niveau",
-    "es": "nivel"
+    "es": "nivel",
+    "zh-cn": "等级"
   },
   "look": {
     "note": "A visual style the board is drawn in ('Looks' in the menu). Not a fashion term.",
     "de": "Optik",
     "hes": "Optik",
     "fr": "apparence",
-    "es": "aspecto"
+    "es": "aspecto",
+    "zh-cn": "外观"
   },
   "special tower": {
     "de": "Spezialturm",
     "hes": "Spezialturm",
     "fr": "tour spéciale",
-    "es": "torre especial"
+    "es": "torre especial",
+    "zh-cn": "特殊塔"
   },
   "Big Bertha": {
     "note": "A tower's name, after the WWI howitzer. Use the name your language gives it, if any.",
     "de": "Dicke Bertha",
     "hes": "Dicke Bertha",
     "fr": "Grosse Bertha",
-    "es": "Gran Berta"
+    "es": "Gran Berta",
+    "zh-cn": "大贝尔塔"
   },
   "tournament": {
     "de": "Turnier",
     "hes": "Dunier",
     "fr": "tournoi",
-    "es": "torneo"
+    "es": "torneo",
+    "zh-cn": "锦标赛"
   },
   "campaign": {
     "note": "The mode against the sea's fleets and the land's soldiers.",
     "de": "Kampagne",
     "hes": "Feldzuch",
     "fr": "campagne",
-    "es": "campaña"
+    "es": "campaña",
+    "zh-cn": "战役"
   },
   "mutator": {
     "note": "A rule changed for fun, chosen at the table.",
     "de": "Mutator",
     "hes": "Mutator",
     "fr": "mutateur",
-    "es": "mutador"
+    "es": "mutador",
+    "zh-cn": "变异规则"
   },
   "grunts": {
     "note": "The campaign's soldiers on land.",
     "de": "Landtruppen",
     "hes": "Landtruppe",
     "fr": "fantassins",
-    "es": "infantería"
+    "es": "infantería",
+    "zh-cn": "步兵"
   },
   "team": {
     "de": "Team",
     "hes": "Team",
     "fr": "équipe",
-    "es": "equipo"
+    "es": "equipo",
+    "zh-cn": "队伍"
   },
   "Bollfort": {
     "note": "The game's name. Never translated, never changed."

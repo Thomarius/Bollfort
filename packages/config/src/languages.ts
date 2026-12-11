@@ -49,6 +49,7 @@ export const LANGUAGE_TABLE = {
   hes: { name: 'Hessisch', intl: 'de-DE', page: 'de', steam: null },
   fr: { name: 'Français', intl: 'fr-FR', page: 'fr', steam: 'french' },
   es: { name: 'Español', intl: 'es-ES', page: 'es', steam: 'spanish' },
+  'zh-cn': { name: '简体中文', intl: 'zh-CN', page: 'zh-CN', steam: 'schinese' },
 } as const satisfies Record<string, LanguageInfo>;
 
 export type Language = keyof typeof LANGUAGE_TABLE;
@@ -112,8 +113,19 @@ export function detectLanguage(preferences: readonly string[]): Language {
     if (isOffered(tag)) return tag;
     const code = tag.split('-')[0]!;
     if (isOffered(code)) return code;
+    const chinese = code === 'zh' ? chineseOf(tag) : null;
+    if (chinese !== null && isOffered(chinese)) return chinese;
   }
   return 'en';
+}
+
+/**
+ * Which Chinese a browser's tag asks for, as the game names them: browsers send "zh", "zh-CN",
+ * "zh-Hans-CN" or "zh-SG" for Simplified, "zh-TW", "zh-Hant" or "zh-HK" for Traditional. A
+ * Traditional reader is never handed Simplified: until `zh-tw` is spoken, English.
+ */
+function chineseOf(tag: string): string {
+  return /-(hant|tw|hk|mo)(-|$)/.test(tag) ? 'zh-tw' : 'zh-cn';
 }
 
 /**

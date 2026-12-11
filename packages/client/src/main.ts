@@ -3,7 +3,9 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/rubik';
 // A script the two lack comes with its first language (`--script-font` in style.css): Noto
-// Sans of Fontsource, as `@fontsource-variable/noto-sans-jp` (docs/TRANSLATING.md).
+// Sans of Fontsource, as `@fontsource-variable/noto-sans-jp` (docs/TRANSLATING.md). Simplified
+// Chinese's (2026-12-11): 4.6 MB, split by characters, a page fetching only what it shows.
+import '@fontsource-variable/noto-sans-sc';
 import {
   defaultConfigBundle,
   defaultTeams,

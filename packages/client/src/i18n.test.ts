@@ -66,6 +66,15 @@ describe('the texts', () => {
     expect(detectLanguage([])).toBe('en');
   });
 
+  it('tells the Chinese apart by script, never handing Traditional readers Simplified', () => {
+    for (const tag of ['zh', 'zh-CN', 'zh-Hans', 'zh-Hans-CN', 'zh-SG']) {
+      expect(detectLanguage([tag, 'en']), tag).toBe('zh-cn');
+    }
+    for (const tag of ['zh-TW', 'zh-Hant', 'zh-Hant-HK', 'zh-HK', 'zh-MO']) {
+      expect(detectLanguage([tag, 'en']), tag).not.toBe('zh-cn');
+    }
+  });
+
   it('takes a language asked for by the address only if it speaks it', () => {
     expect(isLanguage('en')).toBe(true);
     expect(isLanguage('xx')).toBe(false);
