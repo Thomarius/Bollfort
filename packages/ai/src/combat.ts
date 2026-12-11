@@ -2,12 +2,14 @@ import {
   variantConfig,
   variantOf,
   type BotProfile,
+  type HauntedVariant,
   type LaserVariant,
   type LullabyVariant,
   type LightningVariant,
   type TowerCost,
 } from '@bollfort/config';
 import {
+  NEIGHBOURS_4,
   Structure,
   Terrain,
   craterTilesOf,
@@ -323,6 +325,9 @@ export class Gunner {
     if (tower.kind === 'laser') return this.laserTarget(state, tower, opponent, weakest, taken);
     if (tower.kind === 'subwoofer') return this.waveTarget(state, tower, opponent, weakest, taken);
     if (tower.kind === 'lullaby') return this.lullabyTarget(state, tower, opponent, weakest, taken);
+    if (tower.kind === 'haunted') {
+      return this.hauntedTarget(state, tower, opponent, weakest, taken);
+    }
     const offsets = craterTilesOf(state.ruleset, tower.kind, tower.cost);
     const rivalWall = (i: number): boolean => {
       if (state.structure[i] !== Structure.Wall) return false;
@@ -374,6 +379,56 @@ export class Gunner {
           bestScore = score;
           best = centre;
         }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Where a Haunted Tower's shot is best (SPECIAL_TOWERS §2.13): a block of the rival's wall, which
+   * its shot clears and its ghost strikes again in the battles after with the tiles beside it — the
+   * block whose shot and strikes take the most wall, the weakest wall's blocks counting three as in
+   * Bertha's crater, the block itself as well as those round it. A `line` takes one pair of its
+   * four neighbours, drawn as it lands or strikes: each counts half; a `cross` all four, whole. The
+   * walls round it are this battle's, a guess at the later ones'. Its own shots' tiles are passed
+   * over.
+   */
+  private hauntedTarget(
+    state: MatchState,
+    tower: Cannon,
+    opponent: number,
+    weakest: ReadonlySet<number>,
+    taken: ReadonlySet<number>,
+  ): number | null {
+    const config = variantConfig(
+      state.ruleset.specials,
+      variantOf('haunted', tower.cost as TowerCost),
+    ) as HauntedVariant;
+    // Each neighbour's worth: half for the shot's line, and for each strike its share.
+    const share =
+      (config.shot === 'line' ? 0.5 : 0) +
+      config.strikes.reduce((sum, area) => sum + (area === 'cross' ? 1 : 0.5), 0);
+    const weigh = (i: number): number => (weakest.has(i) ? 3 : 1);
+    let best: number | null = null;
+    let bestScore = -1;
+    const island = state.players[opponent]?.islandId;
+    for (let block = 0; block < state.structure.length; block++) {
+      if (state.islandId[block] !== island || taken.has(block)) continue;
+      if (!strikable(state, this.playerId, block)) continue;
+      const bx = block % state.width;
+      const by = (block - bx) / state.width;
+      let score = weigh(block);
+      for (const [dx, dy] of NEIGHBOURS_4) {
+        const x = bx + dx;
+        const y = by + dy;
+        if (x < 0 || y < 0 || x >= state.width || y >= state.height) continue;
+        const i = y * state.width + x;
+        if (state.islandId[i] !== state.islandId[block]) continue;
+        if (strikable(state, this.playerId, i)) score += share * weigh(i);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = block;
       }
     }
     return best;

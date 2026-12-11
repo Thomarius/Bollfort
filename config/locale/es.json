@@ -810,6 +810,9 @@
   "tower.fortifiedWhat": "Un muro indestructible que dispara como un cañón. La única torre que puedes colocar sobre muros: intégrala en tu anillo.",
   "tower.fortifiedTwoWhat": "Un muro indestructible que dispara como un cañón. La única torre que puedes colocar sobre muros: intégrala en tu anillo. Dos cañones.",
   "tower.fireringWhat": "Respeta la casilla elegida y prende a su alrededor un anillo de fuego de {r, plural, one {# bloque} many {# bloques} other {# bloques}} de radio, que quema hasta {n, plural, one {# bloque de muro} many {# bloques de muro} other {# bloques de muro}} de los que cruza: apunta junto al muro, no a él. Dispara la primera en cuanto está lista.",
+  "tower.haunted": "Torre encantada",
+  "tower.hauntedWhat": "El bloque de muro alcanzado queda encantado: en la siguiente batalla, en el mismo momento, un fantasma vuelve a golpear ahí y un bloque a cada lado, a izquierda y derecha o arriba y abajo. Dispara la primera en cuanto está lista.",
+  "tower.hauntedWideWhat": "Destruye el bloque alcanzado y uno a cada lado. El bloque alcanzado queda encantado: en la siguiente batalla, en el mismo momento, un fantasma vuelve a golpear ahí y los cuatro bloques de alrededor. Dispara la primera en cuanto está lista.",
   "tower.cost": {
     "one": "{n} cañón",
     "many": "{n} cañones",

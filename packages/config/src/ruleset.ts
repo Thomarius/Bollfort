@@ -33,6 +33,7 @@ export const SPECIAL_KINDS = [
   'drone',
   'fortified',
   'firering',
+  'haunted',
 ] as const;
 export const SpecialKindSchema = z.enum(SPECIAL_KINDS);
 export type SpecialKind = z.infer<typeof SpecialKindSchema>;
@@ -46,9 +47,10 @@ export const RETIRED_KINDS: readonly SpecialKind[] = ['rapid'];
 
 /**
  * Towers on trial: offered and played as any, but asked for by no achievement until it is decided
- * whether they stay. The Ring of Fire (2026-12-11, docs/SPECIAL_TOWERS.md §2.12).
+ * whether they stay. The Ring of Fire (2026-12-11, docs/SPECIAL_TOWERS.md §2.12) and the Haunted
+ * Tower (§2.13).
  */
-export const TRIAL_KINDS: readonly SpecialKind[] = ['firering'];
+export const TRIAL_KINDS: readonly SpecialKind[] = ['firering', 'haunted'];
 
 /**
  * The towers the achievements count: every kind but the retired and those on trial — ten since
@@ -95,6 +97,8 @@ export const TOWER_VARIANTS = [
   'fortified3',
   'firering2',
   'firering3',
+  'haunted2',
+  'haunted3',
 ] as const satisfies readonly `${SpecialKind}${TowerCost}`[];
 export const TowerVariantSchema = z.enum(TOWER_VARIANTS);
 export type TowerVariant = z.infer<typeof TowerVariantSchema>;
@@ -339,6 +343,28 @@ const FireRingSchema = z.strictObject({
 });
 
 /**
+ * The Haunted Tower (2026-12-11, the user's, a trial): an impact tower whose shot lands as an
+ * ordinary one, and the wall it clears is haunted — a ghost on that tile which strikes it again in
+ * the battles after, at the moment into the battle the shot landed, and the tiles beside it with
+ * it. Its reload an ordinary shot's flight, times `flightFactor`.
+ */
+const GhostAreaSchema = z.enum(['line', 'cross']);
+const HauntedSchema = z.strictObject({
+  ...towerFields,
+  /**
+   * What its shot clears: `single`, the tile hit, as a cannon's; `line`, that and the two beside
+   * it left and right or above and below, drawn as it lands. Only the tile hit is haunted.
+   */
+  shot: z.enum(['single', 'line']),
+  /**
+   * The ghost's strikes, one a battle from the next on, each striking its tile and beside it:
+   * `line`, the two beside it one way or the other, drawn as it strikes; `cross`, all four. The
+   * lever by cost (the user's).
+   */
+  strikes: z.array(GhostAreaSchema).min(1),
+});
+
+/**
  * Special towers (docs/SPECIAL_TOWERS.md): a cannon with an ability of its own, bought in
  * the cannon phase for several ordinary ones. Whether they are played at all is `enabled`,
  * which a match's settings write; the rest is each variant's balance.
@@ -407,6 +433,11 @@ export const SpecialsSchema = z.strictObject({
    * before it, and then not offered.
    */
   firering: byCost(FireRingSchema).optional(),
+  /**
+   * Ghosts that strike again in the next combat (2026-12-11, a trial). Absent from rulesets
+   * written before it, and then not offered.
+   */
+  haunted: byCost(HauntedSchema).optional(),
 });
 export type Specials = z.infer<typeof SpecialsSchema>;
 export type BerthaVariant = z.infer<typeof BerthaSchema>;
@@ -421,6 +452,7 @@ export type SubwooferVariant = z.infer<typeof SubwooferSchema>;
 export type DroneVariant = z.infer<typeof DroneSchema>;
 export type FortifiedVariant = z.infer<typeof FortifiedSchema>;
 export type FireRingVariant = z.infer<typeof FireRingSchema>;
+export type HauntedVariant = z.infer<typeof HauntedSchema>;
 export type VariantConfig =
   | BerthaVariant
   | ArchitectVariant
@@ -433,7 +465,8 @@ export type VariantConfig =
   | SubwooferVariant
   | DroneVariant
   | FortifiedVariant
-  | FireRingVariant;
+  | FireRingVariant
+  | HauntedVariant;
 
 /** The variants the ruleset offers, in their order everywhere. */
 export function offeredVariants(specials: Specials): TowerVariant[] {

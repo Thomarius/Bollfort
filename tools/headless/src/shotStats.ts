@@ -341,6 +341,15 @@ function shotObserver(
           destroyedBy.set(event.tile, owner);
         }
         byKind.set(kind, k);
+      } else if (event.kind === 'ghost_struck' && event.ghost.owner >= 0) {
+        // A Haunted Tower's ghosts, apart from its shots: a strike a shot, each wall it took.
+        const owner = event.ghost.owner;
+        const kind = `${keyOf[owner] as string} ghost${event.ghost.cost}`;
+        const k = byKind.get(kind) ?? { shots: 0, walls: 0 };
+        k.shots++;
+        k.walls += event.destroyed.length;
+        for (const tile of event.destroyed) destroyedBy.set(tile, owner);
+        byKind.set(kind, k);
       }
     }
     if (state.phase === 'combat' && phase !== null) {

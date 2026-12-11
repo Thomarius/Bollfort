@@ -217,6 +217,8 @@ function copyOf(state: MatchState, events: MatchState['events'] = []): MatchStat
     frozen: state.frozen.map((f) => ({ ...f })),
     waves: state.waves.map((w) => ({ ...w, lanes: w.lanes.map((l) => ({ ...l })) })),
     fireRings: state.fireRings.map((r) => ({ ...r, doomed: [...r.doomed] })),
+    // Ghosts are replaced, never changed in place (`hauntWalls`, `strikeGhosts`): the list shared.
+    ghosts: state.ghosts,
     // A campaign's fleet and grunts move as a rollout steps, so they are its own (CAMPAIGN CA5).
     campaign: state.campaign === null ? null : copyCampaign(state.campaign),
     // The Grunts mutator's grunts walk and land as a rollout steps, so they are its own too.

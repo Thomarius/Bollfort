@@ -294,6 +294,9 @@ describe('the lobby with special towers', () => {
     // The Ring of Fire's burns rounded up, so cost 3's 5.5 is told as six (the user's).
     expect(towerWhat('firering2')).toContain('up to 4 wall blocks');
     expect(towerWhat('firering3')).toContain('up to 6 wall blocks');
+    // The Haunted Tower's two told by their shot: a block, or a block and one either side.
+    expect(towerWhat('haunted2')).toContain('The wall block it hits is haunted');
+    expect(towerWhat('haunted3')).toContain('Destroys the block it hits and one either side');
     // The Laser's walls pierced, and a fraction told as the chance of one more.
     expect(towerWhat('laser2')).toContain('first 2 wall blocks');
     expect(towerWhat('laser2')).not.toContain('one more');
@@ -339,14 +342,15 @@ describe('the tower menu', () => {
       { kind: 'drone', costs: [2, 3] },
       { kind: 'fortified', costs: [2, 3] },
       { kind: 'firering', costs: [2, 3] },
+      { kind: 'haunted', costs: [2, 3] },
     ]);
     const html = towerMenuMarkup('bertha2');
-    // No tower in the strip, the eleven towers beneath it — the Ring of Fire on trial (its layout
-    // to be decided with a twelfth, the user's, 2026-12-11).
+    // No tower in the strip, the twelve towers beneath it in three rows of four — the Ring of Fire
+    // and the Haunted Tower on trial (the user's, 2026-12-11).
     expect(html).toContain(
       '<div class="picks"><button type="button" class="pick" data-kind="none">',
     );
-    expect(html.match(/class="card[ "]/g)).toHaveLength(11);
+    expect(html.match(/class="card[ "]/g)).toHaveLength(12);
     expect(html).toContain('class="card chosen" data-kind="bertha"');
     // A person's menu has no Random.
     expect(html).not.toContain('pick random');
@@ -386,6 +390,7 @@ describe('the tower menu', () => {
         'drone',
         'fortified',
         'frost',
+        'haunted',
         'laser',
         'lightning',
         'lullaby',
@@ -404,6 +409,7 @@ describe('the tower menu', () => {
         'frost',
         'laser',
         'lullaby',
+        'haunted',
         'subwoofer',
         'fortified',
       ]);

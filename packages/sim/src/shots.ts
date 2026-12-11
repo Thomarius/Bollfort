@@ -8,6 +8,7 @@ import { fireLaser, laserCount, traceLaser } from './laser.js';
 import { strikeLightning } from './lightning.js';
 import { sendWave, subwooferOf, waveRays, waveTargets } from './subwoofer.js';
 import { lightRing } from './fireRing.js';
+import { hauntWalls, hauntedShotTiles } from './ghosts.js';
 import {
   craterTilesOf,
   firesItself,
@@ -343,7 +344,11 @@ export function resolveImpacts(state: MatchState): void {
     // (`fireLaser`): what is in the air until now is only their reload, which lands nothing.
     if (strikesOnFiring(shot.kind)) continue;
 
-    const offsets = craterTilesOf(state.ruleset, shot.kind, shot.cost);
+    // A Haunted Tower's `line` shot clears the two beside its tile too, drawn as it lands.
+    const offsets =
+      shot.kind === 'haunted'
+        ? hauntedShotTiles(state, shot)
+        : craterTilesOf(state.ruleset, shot.kind, shot.cost);
     const destroyed: number[] = [];
     const crater: number[] = [];
     for (const [ox, oy] of offsets) {
@@ -365,6 +370,8 @@ export function resolveImpacts(state: MatchState): void {
     });
     // A Frost Cannon's lands as any shot, and freezes the tile it hit for the next build phase.
     if (shot.kind === 'frost') freezeTile(state, shot);
+    // A Haunted Tower's, and every wall it cleared is haunted for the next battle.
+    if (shot.kind === 'haunted') hauntWalls(state, shot, destroyed);
     // A Lullaby Tower's, and the enemy gun nearest it falls asleep.
     if (shot.kind === 'lullaby') singLullaby(state, shot);
     // A campaign's ship near where it lands takes the hit (docs/CAMPAIGN.md §5.6), and a grunt

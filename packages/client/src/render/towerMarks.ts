@@ -170,6 +170,58 @@ interface FrostBurst {
   ms: number;
 }
 
+/** A Haunted Tower's ghost striking: a flash over the tiles it struck, the ghost rising from them. */
+interface GhostStrike {
+  x: number;
+  y: number;
+  tiles: readonly { x: number; y: number }[];
+  ms: number;
+}
+
+/** A ghost's pale body, over its tile and in its strike. */
+const GHOST = 0xeef3ff;
+/** Its eyes and mouth. */
+const GHOST_EYES = 0x1a1a2e;
+/** A haunted tile's ghost: faint, over the board, so the tile shows through it. */
+const GHOST_ALPHA = 0.55;
+/** How long a ghost bobs up and down over its tile, each on a beat of its own. */
+const GHOST_BOB_MS = 1800;
+/** A ghost's strike: the flash and the ghost rising out of it, fading. */
+const GHOST_STRIKE_MS = 750;
+
+/**
+ * A ghost a tile tall at (cx, cy), its centre, `size` its height: a round head, a body falling to a
+ * ragged hem, two dark eyes and a mouth open in a moan. Stretched by `stretch` as it rises to strike.
+ */
+function drawGhostShape(
+  g: Graphics,
+  cx: number,
+  cy: number,
+  size: number,
+  alpha: number,
+  stretch = 1,
+): void {
+  const w = size * 0.62;
+  const top = cy - (size * stretch) / 2;
+  const hem = cy + (size * stretch) / 2;
+  const r = w / 2;
+  g.moveTo(cx - r, top + r);
+  g.arc(cx, top + r, r, Math.PI, 0);
+  g.lineTo(cx + r, hem);
+  // Three scallops along the hem, right to left.
+  for (let k = 1; k <= 6; k++) {
+    g.lineTo(cx + r - (w * k) / 6, k % 2 === 1 ? hem - size * 0.14 : hem);
+  }
+  g.closePath();
+  g.fill({ color: GHOST, alpha });
+  g.stroke({ width: Math.max(1, size / 18), color: GHOST_EYES, alpha: alpha * 0.45 });
+  const eyeY = top + r * 0.95;
+  g.ellipse(cx - r * 0.38, eyeY, r * 0.16, r * 0.24);
+  g.ellipse(cx + r * 0.38, eyeY, r * 0.16, r * 0.24);
+  g.ellipse(cx, eyeY + r * 0.62, r * 0.14, r * 0.2);
+  g.fill({ color: GHOST_EYES, alpha: Math.min(1, alpha * 1.4) });
+}
+
 /** Walls an Architect rebuilt, shimmering as they come back. */
 interface Repair {
   tiles: readonly number[];
@@ -579,6 +631,9 @@ export class TowerMarks {
   /** The tiles frozen last frame, so a freeze gone since shatters. */
   private frozenTiles = new Set<number>();
   private shatters: FrostBurst[] = [];
+  /** The Haunted Towers' ghosts over their tiles, every frame while there are any. */
+  private readonly hauntings = new Graphics();
+  private hauntingsShown = false;
   /** The guns a Lullaby Tower has put to sleep, every frame while any sleeps. */
   private readonly sleep = new Graphics();
   private sleepShown = false;
@@ -613,6 +668,7 @@ export class TowerMarks {
   private bolts: Bolt[] = [];
   private beams: Beam[] = [];
   private frostBursts: FrostBurst[] = [];
+  private ghostStrikes: GhostStrike[] = [];
   private repairs: Repair[] = [];
 
   constructor() {
@@ -620,6 +676,7 @@ export class TowerMarks {
       this.reach,
       this.droneArea,
       this.ice,
+      this.hauntings,
       this.emblems,
       this.droneLayer,
       this.waves,
@@ -644,6 +701,7 @@ export class TowerMarks {
     this.drawReach(state, view, art, humanPlayer);
     this.drawDroneArea(state, view, art, humanPlayer);
     this.drawIce(state, view);
+    this.drawHauntings(state, view);
     this.drawSleep(state, view);
     let key = `${viewKey(view)}|${art.players.map((p) => p.light).join(',')}`;
     for (const c of state.cannons) {
@@ -731,6 +789,37 @@ export class TowerMarks {
         }
       }
       if (cracked > 0) g.stroke({ width: Math.max(1, t / 14), color: ICE_DARK, alpha: 0.75 });
+    }
+  }
+
+  /**
+   * A faint ghost hovering over every haunted tile (the user's Haunted Tower, 2026-12-11), seen by
+   * everyone until it has struck its last: the tile only, not what its strike will take with it.
+   * Each bobs on a beat of its own. Cleared once, then left alone, while there are none.
+   */
+  private drawHauntings(state: MatchState, view: ViewTransform): void {
+    if (state.ghosts.length === 0) {
+      if (this.hauntingsShown) clearDrawn(this.hauntings);
+      this.hauntingsShown = false;
+      return;
+    }
+    this.hauntingsShown = true;
+    const g = this.hauntings;
+    g.clear();
+    const t = view.tile;
+    const clock = motionReduced() ? 0 : performance.now();
+    for (const ghost of state.ghosts) {
+      const x = ghost.tile % state.width;
+      const y = (ghost.tile - x) / state.width;
+      const beat = ((clock + ghost.tile * 613) % GHOST_BOB_MS) / GHOST_BOB_MS;
+      const bob = clock === 0 ? 0 : Math.sin(beat * Math.PI * 2) * t * 0.08;
+      drawGhostShape(
+        g,
+        tileX(view, x + 0.5),
+        tileY(view, y + 0.5) - t * 0.08 + bob,
+        t * 0.9,
+        GHOST_ALPHA,
+      );
     }
   }
 
@@ -1303,6 +1392,11 @@ export class TowerMarks {
     this.frostBursts.push({ x, y, ms: 0 });
   }
 
+  /** A Haunted Tower's ghost has struck at (x, y), these tiles with it. */
+  noteGhostStrike(x: number, y: number, tiles: readonly { x: number; y: number }[]): void {
+    this.ghostStrikes.push({ x, y, tiles, ms: 0 });
+  }
+
   /** A Bertha's shot has landed here, clearing these tiles round it. */
   noteBlast(x: number, y: number, crater: readonly (readonly [number, number])[]): void {
     this.blasts.push({ x, y, crater, reach: craterReach(crater), ms: 0 });
@@ -1349,6 +1443,7 @@ export class TowerMarks {
       this.bolts.length === 0 &&
       this.beams.length === 0 &&
       this.frostBursts.length === 0 &&
+      this.ghostStrikes.length === 0 &&
       this.shatters.length === 0
     ) {
       clearDrawn(this.effects);
@@ -1501,6 +1596,26 @@ export class TowerMarks {
       });
     }
     this.frostBursts = this.frostBursts.filter((b) => b.ms < FROST_BURST_MS);
+    for (const strike of this.ghostStrikes) {
+      strike.ms += deltaMs;
+      // A pale flash over every tile it struck, and the ghost rising out of its own, stretching and
+      // fading as it goes.
+      const t = still ? 0.3 : Math.min(1, strike.ms / GHOST_STRIKE_MS);
+      const fade = still ? 0.6 : 1 - t;
+      for (const tile of strike.tiles) {
+        g.rect(tileX(view, tile.x), tileY(view, tile.y), view.tile, view.tile);
+      }
+      g.fill({ color: GHOST, alpha: 0.7 * fade * fade });
+      drawGhostShape(
+        g,
+        tileX(view, strike.x + 0.5),
+        tileY(view, strike.y + 0.5) - view.tile * 0.9 * t,
+        view.tile * (1 + 0.4 * t),
+        0.9 * fade,
+        1 + 0.5 * t,
+      );
+    }
+    this.ghostStrikes = this.ghostStrikes.filter((s) => s.ms < GHOST_STRIKE_MS);
     for (const shatter of this.shatters) {
       shatter.ms += deltaMs;
       // The block breaking into shards that fly apart and fade, and a splash where it stood.

@@ -125,6 +125,59 @@ describe("a battle royale's board", () => {
       ),
     ).toBe(hashMatchState(back));
   });
+
+  it("carries a Haunted Tower's ghost with its island, its owner found again on the next board", () => {
+    // Game players 7, 3 and 5 on a battlefield, seats 0 to 2.
+    const named = (i: number, gameId: number, carry: BoardSeat['carry'] = null): BoardSeat => ({
+      ...seat(i, carry),
+      gameId,
+    });
+    const field = fresh([named(0, 7), named(1, 3), named(2, 5)]);
+    toTheBattle(field);
+    // Seat 0's ghost on seat 1's island, at one of its walls.
+    const victim = field.players[1]?.islandId as number;
+    const wall = field.structure.findIndex(
+      (s, i) => s === Structure.Wall && field.islandId[i] === victim,
+    );
+    field.ghosts = [{ tile: wall, owner: 0, cost: 3, round: field.round, delay: 40, struck: 1 }];
+    const clock = {
+      tick: field.tick,
+      round: field.round,
+      phase: field.phase,
+      pendingPhase: field.pendingPhase,
+      phaseEndTick: field.phaseEndTick,
+    };
+    const board = (seats: BoardSeat[]): MatchState =>
+      buildBoard({
+        seed: SEED,
+        ruleset: RULES,
+        terrainConfig: defaultTerrainConfig,
+        royale: defaultRoyale,
+        island,
+        seats,
+        ...clock,
+      });
+
+    const out = carryOut(field, 1, [7, 3, 5]);
+    expect(out.ghosts).toEqual([expect.objectContaining({ owner: 7, delay: 40 })]);
+    expect(carryOut(field, 0, [7, 3, 5]).ghosts).toBeUndefined();
+
+    // Home alone, where its owner is not: it credits no one there, but remembers them.
+    const home = board([named(1, 3, out)]);
+    expect(home.ghosts).toEqual([
+      expect.objectContaining({ owner: -1, ownerGame: 7, cost: 3, delay: 40 }),
+    ]);
+    const again = carryOut(home, 0, [3]);
+    expect(again).toEqual(out);
+
+    // The next battlefield, its owner in another seat: found there.
+    const next = board([named(2, 5), named(0, 7), named(1, 3, again)]);
+    expect(next.ghosts).toEqual([expect.objectContaining({ owner: 1, ownerGame: 7 })]);
+    // Moved with the island: on its wall, wherever the island now lies.
+    const tile = next.ghosts[0]?.tile as number;
+    expect(next.structure[tile]).toBe(Structure.Wall);
+    expect(next.islandId[tile]).toBe(next.players[2]?.islandId);
+  });
 });
 
 /** A board's guns numbered by owner and place, so two numberings of one board compare alike. */

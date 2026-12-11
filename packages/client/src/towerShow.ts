@@ -3,6 +3,7 @@ import {
   advanceWaves,
   advanceFireRings,
   applyEnclosure,
+  strikeGhosts,
   drainEvents,
   fire,
   inFlight,
@@ -103,12 +104,16 @@ const GLYPH: Record<TowerVariant, string> = {
   fortified3: 'K',
   firering2: 'o',
   firering3: 'O',
+  haunted2: 'h',
+  haunted3: 'H',
 };
 
 /** Before the first shot of a loop, after its last lands, and before the repair. */
 const AIM_MS = 700;
 const AFTER_MS = 1400;
 const REPAIR_MS = 600;
+/** The Haunted Tower's: the ghost over the gap, then over the wall rebuilt, before it strikes. */
+const HAUNT_MS = 1100;
 /**
  * A Fortified Tower's placing, as the loop opens: the ring whole, then the tower's square held over
  * its wall from `GHOST_MS`, and set down on it at `PLACE_MS` — the only tower placed on walls, which
@@ -207,6 +212,13 @@ export class TowerShow {
   private dronesLeft = 0;
   /** When this loop's Fortified Tower is set down; null once it stands, or for any other tower. */
   private placeAt: number | null = null;
+  /**
+   * The Haunted Tower's next battle: when the walls its shot cleared stand again, rebuilt as in a
+   * build phase under its ghost, and the battle begins in which the ghost strikes them; null before
+   * its shot has landed and once that battle has begun.
+   */
+  private rebuildAt: number | null = null;
+  private haunting = false;
 
   constructor(readonly variant: TowerVariant | null) {
     this.state = showState(variant);
@@ -226,6 +238,7 @@ export class TowerShow {
       resolveImpacts(state);
       advanceWaves(state);
       advanceFireRings(state);
+      strikeGhosts(state);
       if (this.dronesLeft > 0) {
         const before = state.nextShotId;
         launchDrones(state);
@@ -240,7 +253,17 @@ export class TowerShow {
       this.plan.shift();
     }
     const quiet =
-      this.placeAt === null && this.plan.length === 0 && this.dronesLeft <= 0 && !inFlight(state);
+      this.placeAt === null &&
+      this.plan.length === 0 &&
+      this.dronesLeft <= 0 &&
+      !inFlight(state) &&
+      state.ghosts.length === 0;
+    // A ghost over the gap its shot made: the wall rebuilt under it, then the battle after, in
+    // which it strikes again.
+    if (state.ghosts.length > 0 && !this.haunting && this.plan.length === 0 && !inFlight(state)) {
+      this.rebuildAt ??= this.ms + HAUNT_MS;
+      if (this.ms >= this.rebuildAt) this.nextBattle();
+    }
     if (quiet && this.repairAt === null && this.doneAt === null) {
       if (this.isArchitect()) this.repairAt = this.ms + REPAIR_MS;
       else this.doneAt = this.ms;
@@ -287,6 +310,23 @@ export class TowerShow {
     this.placeAt = null;
   }
 
+  /**
+   * The walls back as they were, as their owner rebuilds them in the build phase, and the next
+   * battle begun, its clock set so that the ghost's moment comes `HAUNT_MS` on.
+   */
+  private nextBattle(): void {
+    const state = this.state;
+    state.structure.set(this.structure);
+    state.owner.set(this.owner);
+    const ghost = state.ghosts[0];
+    const length = Math.ceil((state.ruleset.phases.combatMs * state.ruleset.tickRateHz) / 1000);
+    const wait = Math.ceil((HAUNT_MS * state.ruleset.tickRateHz) / 1000);
+    state.round++;
+    state.phaseEndTick = state.tick + length - (ghost?.delay ?? 0) + wait;
+    this.haunting = true;
+    this.rebuildAt = null;
+  }
+
   /** How far into its tick the show is, 0 to 1, for the waves to glide between ticks. */
   get tickFraction(): number {
     return this.ticks - Math.floor(this.ticks);
@@ -302,6 +342,8 @@ export class TowerShow {
     this.doneAt = null;
     this.repairAt = null;
     this.placeAt = null;
+    this.rebuildAt = null;
+    this.haunting = false;
     const variant = this.variant;
     if (variant !== null && variantKind(variant) === 'architect') {
       this.plan = ON_ARCHITECT.map((t) => ({ player: 1, ...t, at: AIM_MS }));
@@ -348,6 +390,8 @@ export class TowerShow {
     state.shots = [];
     state.waves = [];
     state.fireRings = [];
+    state.ghosts = [];
+    state.phaseEndTick = Number.MAX_SAFE_INTEGER;
     state.lostWalls = [];
     state.frozen = [];
     // The Drone Tower's aim with them: the next loop's shot sets it again.

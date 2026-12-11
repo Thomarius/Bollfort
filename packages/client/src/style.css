@@ -8562,8 +8562,8 @@ body.reduced-motion .tournament-ending .cup .shine {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  /* Five cards to a row, two rows for the ten towers (none in the strip above them since the
-     Fortified Tower made eleven choices, 2026-11-22), and wide enough for German's
+  /* Four cards to a row, three rows for the twelve towers (none in the strip above them since
+     the Fortified Tower made eleven choices, 2026-11-22), and wide enough for German's
      "Allerdickste" on a card's first line. */
   width: min(52rem, 94vw);
   max-height: 92vh;
@@ -8599,9 +8599,10 @@ body.reduced-motion .tower-menu .panel {
 
 .tower-menu .cards {
   display: grid;
-  /* Two rows of five, the widest word (German's "Allerdickste") on one line; two to a row
-     where the panel is too narrow for five, so the ten still fill their rows. */
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Three rows of four for the twelve towers (the user's, 2026-12-11, with the Haunted Tower;
+     two rows of five before), the widest word (German's "Allerdickste") on one line; two to a
+     row where the panel is too narrow for four, so the twelve still fill their rows. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.6rem;
 }
 

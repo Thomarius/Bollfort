@@ -125,7 +125,8 @@ export class TowerPreview {
             e.kind === 'lightning_struck' ||
             e.kind === 'laser_fired' ||
             (e.kind === 'wave_ended' && e.destroyed !== null) ||
-            (e.kind === 'ring_burnt' && e.destroyed),
+            (e.kind === 'ring_burnt' && e.destroyed) ||
+            e.kind === 'ghost_struck',
         )
       ) {
         if (!inFlight(show.state)) break;
@@ -205,6 +206,18 @@ export class TowerPreview {
           const owner = (state.islandId[event.destroyed] as number) - 1;
           scene.noteImpact(event.x, event.y, [{ x: event.x, y: event.y, owner }]);
           scene.noteBlast(event.x, event.y, [[0, 0]]);
+          changed = true;
+          break;
+        }
+        case 'ghost_struck': {
+          const at = (i: number) => ({ x: i % state.width, y: Math.floor(i / state.width) });
+          const centre = at(event.ghost.tile);
+          scene.noteGhostStrike(centre.x, centre.y, event.tiles.map(at));
+          scene.noteImpact(
+            centre.x,
+            centre.y,
+            event.destroyed.map((i) => ({ ...at(i), owner: (state.islandId[i] as number) - 1 })),
+          );
           changed = true;
           break;
         }

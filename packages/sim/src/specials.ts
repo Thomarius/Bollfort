@@ -45,7 +45,8 @@ export function isImpactTower(kind: CannonKind): boolean {
     kind === 'frost' ||
     kind === 'lullaby' ||
     kind === 'subwoofer' ||
-    kind === 'firering'
+    kind === 'firering' ||
+    kind === 'haunted'
   );
 }
 

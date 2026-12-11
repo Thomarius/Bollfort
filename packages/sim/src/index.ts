@@ -18,6 +18,7 @@ export * from './frost.js';
 export * from './lullaby.js';
 export * from './subwoofer.js';
 export * from './fireRing.js';
+export * from './ghosts.js';
 export * from './drone.js';
 export * from './match.js';
 export * from './campaign/terrain.js';

@@ -216,6 +216,31 @@ export interface FireRing {
 }
 
 /**
+ * A Haunted Tower's ghost (docs/SPECIAL_TOWERS.md §2.13): a wall its shot cleared, struck again in
+ * the next combat at the moment into the battle the shot landed, the tiles beside it with it.
+ */
+export interface Ghost {
+  tile: number;
+  /**
+   * The tower's owner on this board, credited with the walls it clears; -1 where they are on
+   * another of a battle royale's boards, and then no one is.
+   */
+  owner: number;
+  cost: number;
+  /** The round of the battle it was made in or last struck in: it strikes in the next. */
+  round: number;
+  /** Its strikes made, an index into its variant's `strikes`. */
+  struck: number;
+  /** When it strikes, in ticks into the battle (`battleMoment`). */
+  delay: number;
+  /**
+   * A battle royale's: the owner's player in the game, whatever board they are on, so a ghost
+   * carried onto a board finds them there (`buildBoard`). Absent in any other match.
+   */
+  ownerGame?: number;
+}
+
+/**
  * A tile frozen by a Frost Cannon: nothing may be built on it until `thawTick` of the build
  * phase after the shot landed. Until that phase opens, `thawTick` is `FREEZE_PENDING`; from then
  * on the tick it thaws, or `FROZEN_TO_END` for a freeze that lasts the whole phase.
@@ -423,6 +448,20 @@ export type MatchEvent =
       destroyed: boolean;
     }
   | {
+      /** A Haunted Tower's shot has cleared a wall: a ghost on its tile, for the next battle. */
+      kind: 'ghost_haunted';
+      tick: number;
+      ghost: Ghost;
+    }
+  | {
+      /** A ghost has struck: the tiles it struck, its own first, and the walls that fell. */
+      kind: 'ghost_struck';
+      tick: number;
+      ghost: Ghost;
+      tiles: number[];
+      destroyed: number[];
+    }
+  | {
       /** A Frost Cannon's shot has landed: the tile it froze for the next build phase. */
       kind: 'tile_frozen';
       tick: number;
@@ -624,6 +663,11 @@ export interface MatchState {
    * them as for shots. Empty in a match without them, and then not hashed.
    */
   fireRings: FireRing[];
+  /**
+   * The Haunted Towers' ghosts waiting to strike (docs/SPECIAL_TOWERS.md §2.13), each on its
+   * tile's island. Empty in a match without them, and then not hashed.
+   */
+  ghosts: Ghost[];
   /** A campaign level's fleet and counters (docs/CAMPAIGN.md); null in versus play. */
   campaign: CampaignState | null;
   /** The Grunts mutator's landings and grunts (docs/MUTATORS.md §6); null without it. */

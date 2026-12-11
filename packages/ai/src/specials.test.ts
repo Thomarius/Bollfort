@@ -12,6 +12,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { Bot } from './bot.js';
+import { weakestWall } from './tactics.js';
 
 /** The bot's sealed ring on island 1, a rival's sealed ring on island 2 beside it. */
 const BOARD = [
@@ -167,6 +168,44 @@ describe('a bot firing a Ring of Fire', () => {
     );
     // Every burn it has a wall of the rival’s ring to take.
     expect(walls.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('a bot firing a Haunted Tower', () => {
+  it('aims where its ghost takes the most wall, the weakest wall’s counting three', () => {
+    const ruleset = withSpecials(defaultRuleset);
+    const variant = {
+      footprint: [2, 2] as [number, number],
+      flightFactor: 1,
+      shot: 'single' as const,
+      strikes: ['cross' as const],
+    };
+    const rules = { ...ruleset, specials: { ...ruleset.specials, haunted: { '3': variant } } };
+    // A block inside the rival's south-east corner at (25, 6), which makes (26, 6) its weakest
+    // wall — and the block with the most wall round it: a ghost there takes four more.
+    const state = stateFromAscii(
+      `
+      .............................
+      .##########......##########..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .#,@@,,HH,#......#,,,@@,,,#..
+      .#,@@,,HH,#......#,,,@@,,,#..
+      .#,,,,,,,,#......#,,,,,,,,#..
+      .#,,,,,,,,#......#,,,,,,,##..
+      .##########......##########..
+      .............................
+    `,
+      rules,
+      BOARD[1],
+    );
+    applyEnclosure(state);
+    expect(weakestWall(state, 1)).toEqual([6 * state.width + 26]);
+    expect(bot().think(state, new Rng(1))).toMatchObject({ kind: 'fire', x: 26, y: 6 });
+
+    // A `line` ghost the same: half of each neighbour, the weakest block still ahead.
+    const line = { ...variant, strikes: ['line' as const] };
+    state.ruleset = { ...rules, specials: { ...rules.specials, haunted: { '3': line } } };
+    expect(bot().think(state, new Rng(1))).toMatchObject({ kind: 'fire', x: 26, y: 6 });
   });
 });
 

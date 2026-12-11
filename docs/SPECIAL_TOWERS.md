@@ -642,7 +642,77 @@ starting ring everywhere else. An impact tower: whenever it is ready it fires fi
   eight seconds to the second or so heard, `sfx/tower_firering.mp3` and `.2`–`.6`).
 - **Not yet**: its campaign rules (ships and grunts on the ring), since no campaign offers it.
 
-### 2.13 In the campaign
+### 2.13 The Haunted Tower (a trial)
+
+The user's design (2026-12-11), on trial as the Ring of Fire was: the rules and the bots built and
+measured first (§5 HT), the client after. **Your shots leave ghosts**: next round each ghost
+strikes again where its wall stood, at the same moment of the combat. `haunted` in the code. An
+impact tower: whenever it is ready it fires first.
+
+- **It fires an ordinary shot**: a cannon's flight, times `flightFactor` (1, the user's), its
+  reload; it lands and clears the wall it hits as a cannon's does, one tile, scoring as one — or,
+  a lever (`shot: line`, §5 HT), that and the two beside it one way or the other, drawn as it lands.
+- **The wall its shot hits is haunted** (`hauntWalls`), if the shot cleared it: a ghost on that
+  tile — only that one, so a shot leaves one ghost at most — with the moment
+  into the battle its shot landed — ticks from the battle's start, 1 to the battle's length
+  (`battleMoment`). A shot landing in the intermission after the battle takes the last moment, so
+  its ghost strikes as the next battle ends (the user's). A shot that clears nothing haunts
+  nothing.
+- **In the next battle the ghost strikes its tile at that moment**, and the tiles beside it with
+  it — and again in each battle after while it has strikes left, the lever by cost, `strikes`, one
+  area a battle: **`line`**, the two beside it left and right or above and below, **drawn as it
+  strikes** (the user's: so the victim knows the tile alone), from the seed and the ghost
+  (`streamFor(seed, haunted:round:tile)`); **`cross`**, all four. **Chosen** (the user's,
+  2026-12-11, after the soaks of §5 HT): **cost 2 a one-tile shot and one `line` strike; cost 3 a
+  `line` shot and one `cross` strike**. Only tiles
+  of the ghost's own island: the strike moves with the island and reaches nothing of a
+  neighbour's. It clears whatever wall of the island's player stands there then, rebuilt or new;
+  a Fortified Tower there takes the hit for nothing, one hit for the whole strike, as from the Ring
+  of Fire (the user's). Each wall it clears scores as a shot's for the tower's owner, **where they
+  are on the board** (the user's; a battle royale's below). After its last strike the ghost is
+  gone; until then it stays, seen as before.
+- **Ghosts belong to the island, not the tower** (the user's): they strike though the tower is
+  inert or gone and its owner out of the game. Only a **continue**, wiping the island, drops them —
+  it starts afresh, as with the Frost Cannon's freezes — and an elimination, which leaves the
+  island as rubble nothing clears. **The Architect** removes no ghost, but rebuilds what one
+  clears as any shot's loss, after the battle.
+- **Seen by everyone through the build phase** (the user's), as frozen tiles are — the tile alone,
+  not what the strike will take with it (the user's): the victim may build round it, and that
+  planning is the tower's effect.
+- **Determinism**: the ghosts are a list in the match (`ghosts`) — tile, owner, cost, round,
+  moment — hashed and carried in the snapshot only while there are any (protocol 67), and shared by
+  a rollout's copy, since they are replaced and never changed in place. A ghost strikes in combat
+  before the phase may end (`strikeGhosts`), so the last moment's on the battle's last tick.
+- **In a battle royale** a ghost moves with its island (`carryOut`, `buildBoard`), its owner named
+  as the game's player (`ownerGame`), so that a ghost carried home, where its owner is not, finds
+  them again on the next battlefield. Where they are on another board, it strikes all the same
+  and credits no one.
+- **Bots**: aim it as Bertha is aimed, where the ghost's strike takes the most wall — every block
+  of the chosen rival's wall a candidate, the weakest wall's blocks counting three and the rest
+  one, a `line` ghost's neighbours half each (`hauntedTarget`); this battle's walls, a guess at the
+  next one's. In building, every tile a ghost on their own island may strike — its tile and the
+  four beside it — costs a seal `HAUNTED_EXTRA` (2) blocks more in the cut (`SealGraph`), a cost
+  and not a ban (the user's), so a side of the wall with three of them steps a row out where that
+  is cheap; a plan's cost stays the blocks it lays. Covering the ghost's tile alone would not do:
+  stepping a straight wall round one tile keeps the two beside it in the strike.
+- **Offered while on trial** (the user's, 2026-12-11), as the Ring of Fire: in the default ruleset
+  at the chosen levers, asked for by no achievement (`TRIAL_KINDS`). With it the tower menu has
+  twelve cards, **three rows of four** (the user's, 2026-12-11; two rows of five before, the Ring
+  of Fire alone in a third). How to play's tower round takes it in (cost 3).
+- **Seen** (2026-12-11): every haunted tile a faint ghost hovering over it, bobbing on a beat of
+  its own, seen by everyone in every phase until it has struck its last (`drawHauntings`); as one
+  strikes, a pale flash over every tile it struck and the ghost rising from its own, stretching
+  and fading, each wall it took bursting as a shot's, the screen's shake for one's own
+  (`noteGhostStrike`). **Its emblem a ghost holding up a lantern** (the user's): a round head
+  over a ragged hem, the lantern hanging from its arm by the handle. The tower menu's preview fires
+  it at the rival's wall facing it, leaves its ghost over the gap, rebuilds the wall under it as a
+  build phase would, and has it strike in the next battle (`TowerShow.nextBattle`). **Heard** as a
+  ghost strikes: a moan (`ghost_strike`, the user's `sfx/tower_haunted.mp3`); its shot sounds as a
+  cannon's.
+- **Not yet**: its campaign rules — there are no islands of rivals to haunt there, to be
+  discussed now that the tower works (the user's).
+
+### 2.14 In the campaign
 
 The campaign offers the towers as an upgrade, the Special tower card (`docs/CAMPAIGN.md` §10, CA17,
 2026-11-29): every tower but the Frost Cannon and the Lullaby Tower, at its versus variants, bought from a level's first
@@ -1381,6 +1451,51 @@ R='"footprint":[2,2],"flightFactor":1,"fireTilesPerSecond":12'
 npx tsx tools/headless/src/towerSoak.ts --out soaks/firering-r2 --levels 5 --matches 96 \
   --pairs firering2:none,firering3:none,firering3:firering2 \
   --set "specials.firering={\"2\":{$R,\"radius\":2,\"burns\":3},\"3\":{$R,\"radius\":2,\"burns\":5}}"
+```
+
+### HT — The Haunted Tower (a trial, 2026-12-11)
+
+The user's steps, as the Ring of Fire's: the rules with ASCII tests (`ghosts.test.ts`, the carry in
+`move.test.ts`), the bots' aim and their seal round a ghost (`hauntedSeal.test.ts`), the soaks at
+Level 5, then the client. Recordings of bot matches with the tower replay exactly (stripped of the
+bots' `pinned` and `clear`, §5 RF). In two matches a ghost's strike took 1.25 walls at cost 2 and
+1.35 at cost 3 (one cross), a cannon's shot 0.8: a ghost mostly strikes where the wall was shot
+away and its victim has built round it since.
+
+**Measured** (2026-12-11, `soaks/haunted-a`, `soaks/haunted-3main`, `-3a`, `-3b`, uncommitted on
+fab307b0, seeds 1000), Level 5, 96 matches a pairing (±5), flight 1 at both costs, cost 2 a single
+shot and one `line` strike:
+
+| cost 3                                        | against none | against cost 2 |
+| --------------------------------------------- | ------------ | -------------- |
+| single shot, `cross` once                     | 51           | 48             |
+| single shot, `line` then `cross` (the user's) | 55           | 52             |
+| a: single shot, `line` then `line`            | 54           | 57             |
+| b: `line` shot, `cross` once                  | 64           | 54             |
+
+**HT3, the client, built** (2026-12-11, §2.13), the tower offered for the user's play.
+
+Cost 2 against none: 67. One strike of a cross was no stronger than cost 2's line; a second strike
+lifted cost 3 a little, by either area; a line shot lifted it most, the three walls it clears now
+counting more than a ghost's strike next battle, which its victim sees coming. **Chosen: b**, and
+cost 2 as it is (the user's, 2026-12-11).
+
+**Against the other towers** (the user's, 2026-12-11: the strongest, one in the middle and the
+weakest at each cost, as for the Ring of Fire; `soaks/haunted-rivals`, seeds 1000, 96 matches a
+pairing, each ±10 on its own, the means about ±6; the others average 44–56):
+
+| cost 2 rival             | share  | cost 3 rival              | share  |
+| ------------------------ | ------ | ------------------------- | ------ |
+| Lightning (strongest)    | 38     | Lightning (strongest)     | 42     |
+| Big Bertha (middle)      | 41     | Biggest Bertha (middle)   | 57     |
+| Biggest Bertha (weakest) | 51     | Fortified Tower (weakest) | 49     |
+| **mean**                 | **43** |                           | **49** |
+
+```bash
+H='"footprint":[2,2],"flightFactor":1'
+npx tsx tools/headless/src/towerSoak.ts --out soaks/haunted-3b --levels 5 --matches 96 \
+  --pairs haunted3:none,haunted3:haunted2 \
+  --set "specials.haunted={\"2\":{$H,\"shot\":\"single\",\"strikes\":[\"line\"]},\"3\":{$H,\"shot\":\"line\",\"strikes\":[\"cross\"]}}"
 ```
 
 ### After ST8 — the decisions

@@ -264,6 +264,16 @@ export class MatchAudio {
           this.audio.play('subwoofer', 1, 0, this.pan(event.wave.lanes[0]?.ax ?? 0));
           break;
 
+        case 'ghost_struck':
+          // A moan as a Haunted Tower's ghost strikes, wherever it is: everyone sees its tile.
+          this.audio.play(
+            'ghost_strike',
+            1,
+            0,
+            this.pan(this.stereo === null ? 0 : event.ghost.tile % this.stereo.width),
+          );
+          break;
+
         case 'ring_lit':
           // One of its whooshes, at random, as its fire is lit round the tile aimed at.
           this.audio.play('fire_ring', 1, 0, this.pan(event.ring.x));

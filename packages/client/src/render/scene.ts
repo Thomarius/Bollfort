@@ -1265,6 +1265,10 @@ export class Scene {
   }
 
   /** A Frost Cannon's shot has frozen this tile: its burst, over whichever look is in front. */
+  noteGhostStrike(x: number, y: number, tiles: readonly { x: number; y: number }[]): void {
+    this.towers.noteGhostStrike(x, y, tiles);
+  }
+
   noteFrost(x: number, y: number): void {
     this.towers.noteFrost(x, y);
   }

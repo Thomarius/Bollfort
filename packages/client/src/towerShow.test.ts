@@ -204,6 +204,23 @@ describe('the tower menu’s preview, played by the rules', () => {
     }
   });
 
+  it('haunts the wall it hits, and the ghost strikes it again once it is rebuilt', () => {
+    for (const [variant, shot, strike] of [
+      ['haunted2', 1, 3],
+      ['haunted3', 3, 5],
+    ] as const) {
+      const { events } = play(variant, 4000);
+      const impact = events.find((e) => e.kind === 'shot_impact');
+      expect(impact?.kind === 'shot_impact' && impact.destroyed.length).toBeLessThanOrEqual(shot);
+      const haunted = events.find((e) => e.kind === 'ghost_haunted');
+      expect(haunted).toBeDefined();
+      // Struck again, on the rebuilt wall, the area of its cost.
+      const struck = events.find((e) => e.kind === 'ghost_struck');
+      expect(struck?.kind === 'ghost_struck' && struck.tiles.length).toBe(strike);
+      expect(struck?.kind === 'ghost_struck' && struck.destroyed.length).toBeGreaterThan(0);
+    }
+  });
+
   it('loops: the walls come back and it plays again', () => {
     for (const variant of [null, ...offeredVariants(defaultRuleset.specials)]) {
       const show = new TowerShow(variant);

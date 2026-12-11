@@ -1278,6 +1278,25 @@ export async function runSession(
           structuresChanged = true;
           break;
         }
+        case 'ghost_struck': {
+          // A Haunted Tower's ghost striking: a flash over its tiles and the ghost rising from its
+          // own, and every wall it took bursting as a shot's (SPECIAL_TOWERS §2.13).
+          const { width } = session.state;
+          const at = (i: number) => ({ x: i % width, y: Math.floor(i / width) });
+          const centre = at(event.ghost.tile);
+          scene.noteGhostStrike(centre.x, centre.y, event.tiles.map(at));
+          const debris = event.destroyed.map((i) => ({
+            ...at(i),
+            owner: (session.state.islandId[i] as number) - 1,
+          }));
+          scene.noteImpact(centre.x, centre.y, debris);
+          const human = session.humanPlayer;
+          if (human >= 0 && !motionReduced() && debris.some((d) => d.owner === human)) {
+            scene.shake();
+          }
+          if (event.destroyed.length > 0) structuresChanged = true;
+          break;
+        }
         case 'ring_burnt': {
           // A Ring of Fire's wall burnt as its fire reached it: a burst and debris, as a shot's.
           // The fire itself is drawn from the match, where the rings are (`TowerMarks.drawRings`).

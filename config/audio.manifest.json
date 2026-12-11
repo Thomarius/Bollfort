@@ -87,6 +87,10 @@
       "file": "sfx/tower_lullaby.mp3",
       "volume": 0.6
     },
+    "ghost_strike": {
+      "file": "sfx/tower_haunted.mp3",
+      "volume": 0.6
+    },
     "fire_ring": {
       "file": "sfx/tower_firering.mp3",
       "volume": 0.6,

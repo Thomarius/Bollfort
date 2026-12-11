@@ -783,6 +783,9 @@
   "tower.fortifiedWhat": "Unkaputtbar Mauer, die wie e Kanon feuert. De einzische Torm, den de uff Mauern setze kannst: setz en in dein Ring.",
   "tower.fortifiedTwoWhat": "Unkaputtbar Mauer, die wie e Kanon feuert. De einzische Torm, den de uff Mauern setze kannst: setz en in dein Ring. Zwaa Kanone.",
   "tower.fireringWhat": "Lässt des angeklickte Feld in Ruh un legt en Feierring mit {r, plural, one {# Block} other {# Blöck}} Abstand drumrum, der bis zu {n, plural, one {# Mauerblock} other {# Mauerblöck}} abfackelt, die er kreuzt — ziel newe die Mauer, net druff. Feuert zuerst, sobald er parat is.",
+  "tower.haunted": "Spuktorm",
+  "tower.hauntedWhat": "Der getroffene Mauerblock werd heimgesucht: In de nächst Schlacht haut do im selbe Moment e Geist nochemol druff, dezu je en Block links un rechts odder drüwwer un drunner. Feuert zuerst, sobald er parat is.",
+  "tower.hauntedWideWhat": "Macht den getroffene Block un je ein denewe kaputt. Der getroffene Block werd heimgesucht: In de nächst Schlacht haut do im selbe Moment e Geist nochemol druff, dezu die vier Blöck drumrum. Feuert zuerst, sobald er parat is.",
   "tower.cost": {
     "one": "{n} Kanon",
     "other": "{n} Kanone"

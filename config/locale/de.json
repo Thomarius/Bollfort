@@ -783,6 +783,9 @@
   "tower.fortifiedWhat": "Unzerstörbare Mauer, die wie eine Kanone feuert. Der einzige Turm, den du auf Mauern setzen kannst: setz ihn in deinen Ring.",
   "tower.fortifiedTwoWhat": "Unzerstörbare Mauer, die wie eine Kanone feuert. Der einzige Turm, den du auf Mauern setzen kannst: setz ihn in deinen Ring. Zwei Geschütze.",
   "tower.fireringWhat": "Verschont das angeklickte Feld und legt einen Feuerring mit {r, plural, one {# Block} other {# Blöcken}} Abstand darum, der bis zu {n, plural, one {# Mauerblock} other {# Mauerblöcke}} verbrennt, die er kreuzt — ziel neben die Mauer, nicht auf sie. Feuert zuerst, sobald er bereit ist.",
+  "tower.haunted": "Spukturm",
+  "tower.hauntedWhat": "Der getroffene Mauerblock wird heimgesucht: In der nächsten Schlacht schlägt dort im selben Moment ein Geist erneut zu, dazu je ein Block links und rechts oder darüber und darunter. Feuert zuerst, sobald er bereit ist.",
+  "tower.hauntedWideWhat": "Zerstört den getroffenen Block und je einen daneben. Der getroffene Block wird heimgesucht: In der nächsten Schlacht schlägt dort im selben Moment ein Geist erneut zu, dazu die vier Blöcke darum. Feuert zuerst, sobald er bereit ist.",
   "tower.cost": {
     "one": "{n} Kanone",
     "other": "{n} Kanonen"

@@ -410,6 +410,7 @@ export class Royale {
         isBot: entrant.isBot,
         special: entrant.special,
         team: teams[i] as number,
+        gameId: id,
       };
     });
     const build = (from: BoardSeat[]): MatchState =>
@@ -429,14 +430,16 @@ export class Royale {
       });
     const state = build(seats);
     if (options.checkMoves === true && carries.some((c) => c !== null)) {
-      const again = build(seats.map((seat, i) => ({ ...seat, carry: carryOut(state, i) })));
+      const again = build(
+        seats.map((seat, i) => ({ ...seat, carry: carryOut(state, i, members) })),
+      );
       if (hashMatchState(again) !== hashMatchState(state)) {
         throw new Error(`royale: a move did not carry its players whole (tick ${clock.tick})`);
       }
       seats.forEach((seat, i) => {
         if (
           seat.carry !== null &&
-          JSON.stringify(carryOut(state, i)) !== JSON.stringify(seat.carry)
+          JSON.stringify(carryOut(state, i, members)) !== JSON.stringify(seat.carry)
         ) {
           throw new Error(`royale: player ${members[i]} came out of a move changed`);
         }
@@ -666,7 +669,7 @@ export class Royale {
         const home = this.board(
           'home',
           seats.map((seat) => board.members[seat] as number),
-          seats.map((seat) => carryOut(s, seat)),
+          seats.map((seat) => carryOut(s, seat, board.members)),
           {
             tick: s.tick,
             round: s.round,
@@ -844,7 +847,7 @@ export class Royale {
     const homes = [...this.boards];
     const carries = new Map<number, PlayerCarry>();
     for (const home of homes) {
-      home.members.forEach((id, seat) => carries.set(id, carryOut(home.state, seat)));
+      home.members.forEach((id, seat) => carries.set(id, carryOut(home.state, seat, home.members)));
     }
     for (const home of homes) this.take(result, home);
     for (const members of groups) {

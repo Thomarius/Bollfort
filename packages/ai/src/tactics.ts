@@ -84,6 +84,16 @@ export function planSeal(
 }
 
 /**
+ * What a seal pays over the one block for covering a tile a Haunted Tower's ghost may strike next
+ * battle — its tile and the four beside it, as a cost-3 ghost strikes (SPECIAL_TOWERS §2.13): a
+ * cost, not a ban (the user's), so the wall goes round a ghost where that is cheap and over it
+ * where it is not. Its tile alone would not do: stepping a straight wall round one tile keeps the
+ * two beside it in the strike. 2 makes each as dear as three blocks, so a side of the wall with
+ * three of them steps a row out, keeping one, for its two corners' blocks; at 1 that was a tie.
+ */
+export const HAUNTED_EXTRA = 2;
+
+/**
  * The graph `planSeal` cuts, for one player's island as it stands: built once and cut for
  * every set of castles a bot weighs (PLAN 11.22). Only the sink differs between them, so the
  * island's tiles and their edges are laid once, marked, and put back before each cut. A bot
@@ -95,6 +105,8 @@ export class SealGraph {
   private readonly tiles: number[] = [];
   private readonly flow: MaxFlow;
   private readonly bare: FlowMark;
+  /** The island's haunted tiles, each paying `HAUNTED_EXTRA` more in a cut; empty mostly. */
+  private readonly haunted = new Set<number>();
 
   constructor(
     private readonly state: MatchState,
@@ -120,6 +132,19 @@ export class SealGraph {
       }
     }
 
+    // Only its own island's ghosts, which a bot's build may read (its rollouts' predictions).
+    for (const ghost of state.ghosts) {
+      if (state.islandId[ghost.tile] !== islandId) continue;
+      const gx = ghost.tile % state.width;
+      const gy = (ghost.tile - gx) / state.width;
+      for (const [dx, dy] of [[0, 0], ...NEIGHBOURS_4] as const) {
+        const x = gx + dx;
+        const y = gy + dy;
+        if (x < 0 || y < 0 || x >= state.width || y >= state.height) continue;
+        this.haunted.add(y * state.width + x);
+      }
+    }
+
     const count = tiles.length;
     const inNode = (n: number): number => n * 2;
     const outNode = (n: number): number => n * 2 + 1;
@@ -130,7 +155,8 @@ export class SealGraph {
     for (let n = 0; n < count; n++) {
       const i = tiles[n] as number;
       const canBuild = buildable(state, playerId, i) && blocked?.has(i) !== true;
-      flow.addEdge(inNode(n), outNode(n), canBuild ? 1 : INFINITE_CAPACITY);
+      const price = this.haunted.has(i) ? 1 + HAUNTED_EXTRA : 1;
+      flow.addEdge(inNode(n), outNode(n), canBuild ? price : INFINITE_CAPACITY);
 
       const x = i % state.width;
       const y = (i - x) / state.width;
@@ -217,8 +243,8 @@ export class SealGraph {
     }
 
     if (uncuttable) return null;
-    const cost = flow.maxFlow(source, sink, 400);
-    if (cost >= 400) return null;
+    const flowCost = flow.maxFlow(source, sink, 400);
+    if (flowCost >= 400) return null;
 
     const near = flow.reachable(source);
     const cut: number[] = [];
@@ -229,6 +255,10 @@ export class SealGraph {
       if (near[inNode(n)] === 1 && near[outNode(n)] === 0) cut.push(i);
     }
 
+    // The blocks it lays, as a plan's cost has always been: a ghost's surcharge chose the wall,
+    // and is not a piece to lay.
+    let cost = flowCost;
+    for (const i of cut) if (this.haunted.has(i)) cost -= HAUNTED_EXTRA;
     return { tiles: cut, castleIds: castles.map((c) => c.id), cost };
   }
 }

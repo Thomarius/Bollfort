@@ -45,6 +45,8 @@ export const SFX_CUES = [
   'lullaby',
   /** A Ring of Fire lit: one of six whooshes, drawn at random (the user's, 2026-12-11). */
   'fire_ring',
+  /** A Haunted Tower's ghost striking: a moan (the user's tower_haunted.mp3, 2026-12-11). */
+  'ghost_strike',
   /** A Subwoofer's wave, once a tick however many fire, and not again within a second. */
   'subwoofer',
   /** A Drone Tower's missile launching, in place of a cannon's shot. */

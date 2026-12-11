@@ -122,6 +122,10 @@
         "fireTilesPerSecond": 12
       }
     },
+    "haunted": {
+      "2": { "footprint": [2, 2], "flightFactor": 1, "shot": "single", "strikes": ["line"] },
+      "3": { "footprint": [2, 2], "flightFactor": 1, "shot": "line", "strikes": ["cross"] }
+    },
     "fortified": {
       "2": { "footprint": [2, 2], "flightFactor": 0.9, "fires": true },
       "3": { "footprint": [3, 3], "flightFactor": 1.1, "fires": true, "barrels": 2 }

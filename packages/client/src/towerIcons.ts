@@ -91,6 +91,19 @@ export const EMBLEMS: Record<SpecialKind, readonly (readonly number[])[]> = {
       0.659, 0.76, 0.724, 0.687, 0.766, 0.598, 0.78, 0.5, 0.766, 0.402, 0.724, 0.313, 0.659, 0.24,
     ],
   ],
+  // A ghost holding up a lantern (the user's, 2026-12-11): a round head over a ragged hem, its arm
+  // out to the right, the lantern hanging from it by its handle. No holes in an emblem, so no eyes.
+  haunted: [
+    [
+      0.1, 0.36, 0.109, 0.29, 0.136, 0.225, 0.179, 0.169, 0.235, 0.126, 0.3, 0.099, 0.37, 0.09,
+      0.44, 0.099, 0.505, 0.126, 0.561, 0.169, 0.604, 0.225, 0.631, 0.29, 0.64, 0.36, 0.64, 0.9,
+      0.55, 0.8, 0.46, 0.92, 0.37, 0.8, 0.28, 0.92, 0.19, 0.8, 0.1, 0.92,
+    ],
+    [0.6, 0.5, 0.76, 0.4, 0.79, 0.44, 0.62, 0.57],
+    [0.755, 0.42, 0.785, 0.42, 0.785, 0.5, 0.755, 0.5],
+    [0.71, 0.5, 0.83, 0.5, 0.84, 0.54, 0.7, 0.54],
+    [0.7, 0.54, 0.84, 0.54, 0.88, 0.6, 0.86, 0.76, 0.82, 0.8, 0.72, 0.8, 0.68, 0.76, 0.66, 0.6],
+  ],
   // A ring of small flames, each standing upright on it, as fire rises (the user's, 2026-12-11):
   // pointing outward from the ring, they read as a sun at a badge's size.
   firering: [

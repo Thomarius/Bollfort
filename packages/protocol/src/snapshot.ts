@@ -106,6 +106,16 @@ const FireRingSchema = z.strictObject({
   launchTick: z.number().int(),
 });
 
+const GhostSchema = z.strictObject({
+  tile: z.number().int().nonnegative(),
+  owner: z.number().int().min(-1),
+  cost: z.number().int().positive(),
+  round: z.number().int().nonnegative(),
+  delay: z.number().int().nonnegative(),
+  struck: z.number().int().nonnegative(),
+  ownerGame: z.number().int().nonnegative().optional(),
+});
+
 const WaveSchema = z.strictObject({
   id: z.number().int().nonnegative(),
   cannonId: z.number().int().nonnegative(),
@@ -291,6 +301,8 @@ export const SnapshotSchema = z
     waves: z.array(WaveSchema).optional(),
     /** The Rings of Fire burning; absent from a snapshot of a match without any. */
     fireRings: z.array(FireRingSchema).optional(),
+    /** The Haunted Towers' ghosts waiting; absent from a snapshot of a match without any. */
+    ghosts: z.array(GhostSchema).optional(),
     nextCannonId: z.number().int().nonnegative(),
     nextShotId: z.number().int().nonnegative(),
     winners: z.array(z.number().int().nonnegative()),
@@ -348,6 +360,7 @@ export function captureSnapshot(state: MatchState): Snapshot {
     ...(state.fireRings.length > 0
       ? { fireRings: state.fireRings.map((r) => ({ ...r, doomed: [...r.doomed] })) }
       : {}),
+    ...(state.ghosts.length > 0 ? { ghosts: state.ghosts.map((g) => ({ ...g })) } : {}),
     nextCannonId: state.nextCannonId,
     nextShotId: state.nextShotId,
     winners: [...state.winners],
@@ -416,6 +429,10 @@ export function applySnapshot(state: MatchState, snapshot: Snapshot): void {
     ...(absorbed === undefined ? {} : { absorbed: [...absorbed] }),
   }));
   state.fireRings = (snapshot.fireRings ?? []).map((r) => ({ ...r, doomed: [...r.doomed] }));
+  state.ghosts = (snapshot.ghosts ?? []).map(({ ownerGame, ...g }) => ({
+    ...g,
+    ...(ownerGame === undefined ? {} : { ownerGame }),
+  }));
   state.nextCannonId = snapshot.nextCannonId;
   state.nextShotId = snapshot.nextShotId;
   state.winners = [...snapshot.winners];

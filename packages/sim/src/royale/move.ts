@@ -4,7 +4,7 @@ import { islandBoxes } from '../islandFrames.js';
 import { createMatch } from '../match.js';
 import { inFlight } from '../subwoofer.js';
 import type { GeneratedIsland, Orientation } from '../terrain.js';
-import type { Cannon, Freeze, MatchState, Phase, PlayerState } from '../types.js';
+import type { Cannon, Freeze, Ghost, MatchState, Phase, PlayerState } from '../types.js';
 import { boardTerrain } from './battlefield.js';
 
 /**
@@ -51,7 +51,16 @@ export interface PlayerCarry {
   frozen: Freeze[];
   /** Wall the last barrage cleared on the island, for the Architects, in the island's frame. */
   lostWalls: number[];
+  /**
+   * The Haunted Towers' ghosts on the island, their tiles in the island's frame and each owner as
+   * the game's player — or as the board's, where the move was given no game's — -1 for unknown.
+   * Absent where there are none, so a carry is as it was before them.
+   */
+  ghosts?: CarriedGhost[];
 }
+
+/** A ghost carried: its tile in the island's frame, its owner the game's player or -1. */
+export type CarriedGhost = Omit<Ghost, 'owner' | 'ownerGame'> & { owner: number };
 
 /** What stands where in a box, counted from its corner. */
 function boxOf(
@@ -67,7 +76,12 @@ function boxOf(
  * A player's part of a board, carried out. Only between phases, with nothing in the air: the
  * board's shots and waves must all be down.
  */
-export function carryOut(state: MatchState, playerId: number): PlayerCarry {
+export function carryOut(
+  state: MatchState,
+  playerId: number,
+  /** The game's player in each of the board's seats, to name a ghost's owner by. */
+  gameIds?: readonly number[],
+): PlayerCarry {
   if (inFlight(state)) throw new Error('royale: a player is moved only with nothing in the air');
   const player = state.players[playerId] as PlayerState;
   const islandId = player.islandId;
@@ -150,6 +164,27 @@ export function carryOut(state: MatchState, playerId: number): PlayerCarry {
       .filter((f) => onIsland(f.tile))
       .map((f) => ({ ...f, tile: local(f.tile) })),
     lostWalls: state.lostWalls.filter(onIsland).map(local),
+    ...carriedGhosts(state, onIsland, local, gameIds),
+  };
+}
+
+/** The island's ghosts as a carry holds them, or nothing where there are none. */
+function carriedGhosts(
+  state: MatchState,
+  onIsland: (tile: number) => boolean,
+  local: (tile: number) => number,
+  gameIds: readonly number[] | undefined,
+): { ghosts?: CarriedGhost[] } {
+  const ghosts = state.ghosts.filter((g) => onIsland(g.tile));
+  if (ghosts.length === 0) return {};
+  return {
+    ghosts: ghosts.map(({ ownerGame, owner, ...rest }) => ({
+      ...rest,
+      tile: local(rest.tile),
+      // Its owner as the game knows them, wherever they now are: a ghost carried home, where its
+      // owner is not, still knows them on the next battlefield (SPECIAL_TOWERS §2.13).
+      owner: ownerGame ?? (owner < 0 ? -1 : gameIds === undefined ? owner : (gameIds[owner] ?? -1)),
+    })),
   };
 }
 
@@ -166,6 +201,8 @@ export interface BoardSeat {
    * its own (Solo, where the seat's index is its team).
    */
   team?: number;
+  /** The game's player in the seat, by which a carried ghost finds its owner; absent in tests. */
+  gameId?: number;
 }
 
 export interface BoardOptions {
@@ -275,6 +312,17 @@ export function buildBoard(options: BoardOptions): MatchState {
     }
     for (const freeze of carry.frozen) state.frozen.push({ ...freeze, tile: global(freeze.tile) });
     for (const tile of carry.lostWalls) state.lostWalls.push(global(tile));
+    for (const ghost of carry.ghosts ?? []) {
+      const { owner, ...rest } = ghost;
+      const named = options.seats.some((s) => s.gameId !== undefined);
+      const here = named ? options.seats.findIndex((s) => s.gameId === owner) : owner;
+      state.ghosts.push({
+        ...rest,
+        tile: global(ghost.tile),
+        owner: owner < 0 || here < 0 || here >= options.seats.length ? -1 : here,
+        ...(named && owner >= 0 ? { ownerGame: owner } : {}),
+      });
+    }
   });
 
   // The board's first word to whoever watches it is where its clock stands.

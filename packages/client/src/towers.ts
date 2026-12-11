@@ -37,6 +37,7 @@ const NAME_KEY = {
   drone: 'tower.drone',
   fortified: 'tower.fortified',
   firering: 'tower.firering',
+  haunted: 'tower.haunted',
 } as const;
 
 /** A tower's name, without its cost. */
@@ -146,6 +147,11 @@ export function towerWhat(variant: TowerVariant, ruleset: Ruleset = defaultRules
       // — so the dearer variant is seen to be the stronger (the user's, 2026-12-11).
       if (!('burns' in config)) return '';
       return t('tower.fireringWhat', { r: config.radius, n: Math.ceil(config.burns) });
+    case 'haunted':
+      // The two variants chosen (SPECIAL_TOWERS §5 HT): a single shot and a line's strike, or a
+      // line's shot and a cross's strike — told by the shot.
+      if (!('shot' in config)) return '';
+      return t(config.shot === 'line' ? 'tower.hauntedWideWhat' : 'tower.hauntedWhat');
   }
 }
 

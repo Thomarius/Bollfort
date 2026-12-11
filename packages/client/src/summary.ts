@@ -100,6 +100,11 @@ export class MatchLog {
         case 'ring_burnt':
           if (event.destroyed) this.broke(event.owner, event.ringId, [event.tile], state);
           break;
+        // A Haunted Tower's ghost's, as it strikes — its owner's where they are on this board; no
+        // shot of theirs, so -1 for one never aimed.
+        case 'ghost_struck':
+          if (event.ghost.owner >= 0) this.broke(event.ghost.owner, -1, event.destroyed, state);
+          break;
         case 'piece_placed':
           this.pieces.set(event.player, (this.pieces.get(event.player) ?? 0) + 1);
           break;

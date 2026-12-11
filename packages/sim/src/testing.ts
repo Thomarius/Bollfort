@@ -66,6 +66,8 @@ const GUN_GLYPHS: Readonly<Record<string, { kind: CannonKind; cost: number }>> =
   k: { kind: 'fortified', cost: 2 },
   O: { kind: 'firering', cost: 3 },
   o: { kind: 'firering', cost: 2 },
+  H: { kind: 'haunted', cost: 3 },
+  h: { kind: 'haunted', cost: 2 },
 };
 
 export function stateFromAscii(
@@ -273,6 +275,7 @@ export function stateFromAscii(
     frozen: [],
     waves: [],
     fireRings: [],
+    ghosts: [],
     nextCannonId: cannons.length,
     nextShotId: 0,
     campaign,

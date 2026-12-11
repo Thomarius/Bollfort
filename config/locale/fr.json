@@ -811,6 +811,9 @@
   "tower.fortifiedWhat": "Un mur indestructible qui tire comme un canon. La seule tour à poser sur les murs : intègre-la à ton enceinte.",
   "tower.fortifiedTwoWhat": "Un mur indestructible qui tire comme un canon. La seule tour à poser sur les murs : intègre-la à ton enceinte. Deux canons.",
   "tower.fireringWhat": "Épargne la case visée et allume autour d’elle un anneau de feu de {r, plural, one {# bloc} many {# blocs} other {# blocs}} de rayon, qui brûle jusqu’à {n, plural, one {# bloc de mur} many {# blocs de mur} other {# blocs de mur}} qu’il croise — vise à côté du mur, pas dessus. Tire en premier dès qu’elle est prête.",
+  "tower.haunted": "Tour hantée",
+  "tower.hauntedWhat": "Le bloc de mur touché est hanté : à la bataille suivante, au même moment, un fantôme y frappe de nouveau, ainsi qu’un bloc de chaque côté, à gauche et à droite ou au-dessus et au-dessous. Tire en premier dès qu’elle est prête.",
+  "tower.hauntedWideWhat": "Détruit le bloc touché et un bloc de chaque côté. Le bloc touché est hanté : à la bataille suivante, au même moment, un fantôme y frappe de nouveau, ainsi que les quatre blocs autour. Tire en premier dès qu’elle est prête.",
   "tower.cost": {
     "one": "{n} canon",
     "many": "{n} canons",

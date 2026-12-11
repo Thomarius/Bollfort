@@ -26,6 +26,7 @@ import { startFreezes, thawExpired } from './frost.js';
 import { wakeAll } from './lullaby.js';
 import { advanceWaves, inFlight } from './subwoofer.js';
 import { advanceFireRings } from './fireRing.js';
+import { dropIslandGhosts, strikeGhosts } from './ghosts.js';
 import { launchDrones } from './drone.js';
 import { repairWalls } from './specials.js';
 import { denseTeams, tableTeamSize, teamScore } from './teams.js';
@@ -191,6 +192,7 @@ export function createMatch(options: MatchOptions): MatchState {
     frozen: [],
     waves: [],
     fireRings: [],
+    ghosts: [],
     campaign: null,
     raid: null,
     hazardsRound: 0,
@@ -435,6 +437,9 @@ function stripEliminated(state: MatchState, playerId: number): void {
   removeGuns(state, playerId);
   state.waves = state.waves.filter((wave) => wave.owner !== playerId);
   state.fireRings = state.fireRings.filter((ring) => ring.owner !== playerId);
+  // Ghosts on the island, which a continue wipes and an elimination leaves as rubble; those its
+  // player's tower laid elsewhere strike all the same (the user's).
+  dropIslandGhosts(state, islandId);
   // The Grunts mutator's grunts on the island go with it, out or wiped for a continue.
   clearIslandGrunts(state, islandId);
   for (let i = 0; i < state.owner.length; i++) {
@@ -1014,6 +1019,9 @@ export function step(state: MatchState): void {
   advanceWaves(state);
   // The Rings of Fire burn on likewise.
   advanceFireRings(state);
+  // The Haunted Towers' ghosts of the last battle strike at their moments, before the phase may
+  // end, so the last moment's strike on the battle's last tick.
+  strikeGhosts(state);
   // The Drone Towers launch on their own — after the barrels this tick freed, and before the
   // phase may end, as a click on this tick would have been.
   launchDrones(state);
@@ -1200,6 +1208,7 @@ const CANNON_KIND_CODES: readonly string[] = [
   'drone',
   'fortified',
   'firering',
+  'haunted',
 ];
 /** How a match ended, by a fixed number: versus play's first, as they always were. */
 const MATCH_END_CODES: readonly MatchEnd[] = [
@@ -1235,6 +1244,8 @@ const VARIANT_CODES: readonly TowerVariant[] = [
   'fortified3',
   'firering2',
   'firering3',
+  'haunted2',
+  'haunted3',
 ];
 
 export function hashMatchState(state: MatchState, version = HASH_VERSION): string {
@@ -1372,6 +1383,14 @@ export function hashMatchState(state: MatchState, version = HASH_VERSION): strin
       h.i32(r.x).i32(r.y).i32(r.start);
       h.u32(r.doomed.length);
       for (const k of r.doomed) h.i32(k);
+    }
+  }
+  // The Haunted Towers' ghosts, only while there are any: a match without them hashes as it did.
+  if (state.ghosts.length > 0) {
+    h.u32(state.ghosts.length);
+    for (const g of state.ghosts) {
+      h.i32(g.tile).i32(g.owner).i32(g.cost).i32(g.round).i32(g.delay).i32(g.struck);
+      h.i32(g.ownerGame ?? -1);
     }
   }
   // The Drone Towers' anchors, only once a player has one: a match without them hashes as it

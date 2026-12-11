@@ -786,6 +786,9 @@
   "tower.fortifiedWhat": "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into your ring.",
   "tower.fortifiedTwoWhat": "Indestructible wall that fires as a cannon. The only tower you can place on walls: set it into your ring. Two guns.",
   "tower.fireringWhat": "Spares the tile clicked and sets a ring of fire {r, plural, one {# block} other {# blocks}} round it, which burns up to {n, plural, one {# wall block} other {# wall blocks}} it crosses — aim beside the wall, not at it. Fires first whenever it is ready.",
+  "tower.haunted": "Haunted Tower",
+  "tower.hauntedWhat": "The wall block it hits is haunted: next battle, at the same moment, a ghost strikes there again, and one block either side of it, left and right or above and below. Fires first whenever it is ready.",
+  "tower.hauntedWideWhat": "Destroys the block it hits and one either side of it. The block hit is haunted: next battle, at the same moment, a ghost strikes there again, and the four blocks around it. Fires first whenever it is ready.",
   "tower.cost": {
     "one": "{n} cannon",
     "other": "{n} cannons"

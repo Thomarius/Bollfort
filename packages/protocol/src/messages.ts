@@ -75,9 +75,10 @@ import { SnapshotSchema } from './snapshot.js';
  * over to a successor's app as its host goes out (BATTLE_ROYALE §11.5, BRH3) — the save to the
  * successor's page in `royaleHandover`'s parts, its `handoverReady`, and `royaleMoved` to every page.
  * 66: the Ring of Fire on trial (docs/SPECIAL_TOWERS.md §2.12, 2026-12-11) — its kind and variants,
- * and the snapshot's `fireRings`.
+ * and the snapshot's `fireRings`. 67: the Haunted Tower on trial (§2.13, 2026-12-11) — its kind and
+ * variants, and the snapshot's `ghosts`.
  */
-export const PROTOCOL_VERSION = 66;
+export const PROTOCOL_VERSION = 67;
 
 /**
  * A player's intent, as a page sends it. The server overwrites `player` with the sender's own
