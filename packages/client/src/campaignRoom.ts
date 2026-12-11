@@ -27,6 +27,7 @@ import { saveColour, storedColour } from './colourChoice.js';
 import { wireTowerInfo } from './towerInfo.js';
 import { endingBoard, writeCampaign } from './campaignSaves.js';
 import {
+  campaignMusic,
   campaignRoomMarkup,
   campaignStartBlocked,
   roomColours,
@@ -125,7 +126,7 @@ export class CampaignRoom {
     // Back from a level, the room's screen is drawn here, never by the lobby's `drawLobby`, and
     // the level's victory or defeat music played on in it (co-op session, 2026-12-05). The track
     // already up, this does nothing, so every redraw may ask.
-    audio.music('music_menu');
+    audio.music(campaignMusic(config, this.save));
     const rules =
       this.level === null
         ? null

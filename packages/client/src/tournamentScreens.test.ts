@@ -471,7 +471,9 @@ describe('the tournament between matches', () => {
       length: 'long',
     });
     const tab = tournamentTab(save, new Progress(save), 'tournament');
-    expect(tab.markup).toMatch(/class="fact arch"><b>Nemesis<\/b><span>the archnemesis, still in/);
+    expect(tab.markup).toMatch(
+      /class="figure-tile arch"><b>Nemesis<\/b><small>the archnemesis, still in/,
+    );
     expect(tab.markup).toMatch(/teams in the winners(&#39;|') bracket/);
     expect(tab.markup).toContain('The other matches');
     // A defeat in the winners' bracket is not the end in double elimination.
@@ -496,9 +498,9 @@ describe('the tournament between matches', () => {
     // The cup engraved, the confetti, the final's two teams on the podium, the road all won.
     expect(champion).toMatch(/class="engraved"[^>]*>Ada Cup</);
     expect(champion).toContain('class="confetti"');
-    expect(champion.match(/class="step place-/g)).toHaveLength(2);
+    expect(champion.match(/class="step p\d/g)).toHaveLength(2);
     expect(champion).toContain('Ada won the Ada Cup.');
-    expect(champion).toContain('<b>2 / 2</b><span>matches won</span>');
+    expect(champion).toContain('<b>2 / 2</b><small>matches won</small>');
     expect(champion.match(/class="stop played won"/g)).toHaveLength(2);
     expect(champion).toMatch(/class="road-head">[^]*id="bracket" class="window-button"/);
 
@@ -519,7 +521,7 @@ describe('the tournament between matches', () => {
     expect(exit).not.toContain('class="cup"');
     const champ = out.teams[finished.progress.winner!]!.name;
     expect(exit).toContain(`class="champion-line">${champ}`);
-    expect(exit).toContain('class="podium"');
+    expect(exit).toContain('<ol class="podium"');
     // The bracket of the tournament rolled out ends with its champion.
     expect(bracketSvg(finished.save, finished.progress)).toMatch(
       new RegExp(`class="champion"[^]*>${champ}</text>`),

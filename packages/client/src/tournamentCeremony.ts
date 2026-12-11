@@ -8,7 +8,10 @@ import {
   type Team,
 } from '@bollfort/tournament';
 
+import { MARKS } from './campaignIcons.js';
+import { endingPageMarkup, figureTiles, podiumMarkup, type FigureTile } from './endParts.js';
 import { escape } from './html.js';
+import { withIcon } from './icons.js';
 import { formatNumber, intlLocale, ordinal, t } from './i18n.js';
 import { settingsLine, stageName } from './tournamentText.js';
 import { bracketButton, roadStrip, teamLabel } from './tournamentView.js';
@@ -117,73 +120,54 @@ function trophySvg(save: Save): string {
   );
 }
 
-/**
- * Confetti over the champions, in the look's accent and the players' colours: a fixed scatter,
- * so the page needs no random numbers and every showing is the same. None under Reduced motion.
- */
-function confetti(): string {
-  const pieces = Array.from({ length: 36 }, (_, i) => {
-    const left = (i * 37) % 100;
-    const delay = ((i * 53) % 24) / 10;
-    const spin = (i * 71) % 360;
-    const hue = i % 4;
-    return `<i class="c${hue}" style="left:${left}%;animation-delay:${delay}s;--spin:${spin}deg"></i>`;
-  });
-  return `<div class="confetti" aria-hidden="true">${pieces.join('')}</div>`;
-}
-
 /** The final's teams on a podium, the winner in the middle, the rest either side by place. */
 function podium(save: Save): string {
   const final = finalMatch(save);
   if (final === null) return '';
   const { match } = final;
-  const steps = match.order.map((id, place) => {
-    const score = match.scores?.[place];
-    return (
-      `<li class="step place-${place + 1}" style="--place:${place}">` +
-      `<span class="who">${teamLabel(save, id)}</span>` +
-      (score === undefined ? '' : `<small>${escape(formatNumber(score))}</small>`) +
-      `<span class="block">${place + 1}</span></li>`
-    );
-  });
-  // Shown 2 1 3 4: the winner raised in the middle.
-  const shown = steps.length > 1 ? [steps[1], steps[0], ...steps.slice(2)] : steps;
   return (
     `<section class="podium-box"><h2>${escape(stageName(save, final.step))}</h2>` +
-    `<ol class="podium">${shown.join('')}</ol></section>`
+    podiumMarkup(
+      match.order.map((id, place) => ({
+        names: teamLabel(save, id),
+        score: match.scores?.[place],
+        place: place + 1,
+        you: id === HOST_TEAM,
+      })),
+      stageName(save, final.step),
+    ) +
+    `</section>`
   );
 }
 
-function figureTiles(save: Save): string {
+/** The tournament in figures for the host's team, a tile each. */
+function figureTilesOf(save: Save): string {
   const f = figuresOf(save);
-  const tile = (figure: string, words: string, extra = ''): string =>
-    `<div class="fact${extra}"><b>${escape(figure)}</b><span>${escape(words)}</span></div>`;
-  const tiles = [
-    tile(`${f.won} / ${f.played}`, t('ceremony.matchesWon')),
-    tile(formatNumber(f.points), t('ceremony.points')),
+  const tiles: FigureTile[] = [
+    { value: `${f.won} / ${f.played}`, label: t('ceremony.matchesWon') },
+    { value: formatNumber(f.points), label: t('ceremony.points') },
   ];
   if (f.best !== null) {
-    tiles.push(
-      tile(formatNumber(f.best.score), t('ceremony.best', { stage: stageName(save, f.best.step) })),
-    );
+    tiles.push({
+      value: formatNumber(f.best.score),
+      label: t('ceremony.best', { stage: stageName(save, f.best.step) }),
+    });
   }
-  if (f.league !== null) tiles.push(tile(ordinal(f.league), t('ceremony.league')));
+  if (f.league !== null) tiles.push({ value: ordinal(f.league), label: t('ceremony.league') });
   if (f.arch !== null) {
-    const words =
+    const label =
       f.arch.met === 0
         ? t('ceremony.archNever', { name: f.arch.name })
         : f.arch.putOut
           ? t('ceremony.archOut', { name: f.arch.name })
           : t('ceremony.arch', { name: f.arch.name });
-    tiles.push(
-      tile(
-        f.arch.met === 0 ? '–' : `${f.arch.ahead} : ${f.arch.met - f.arch.ahead}`,
-        words,
-        ' arch',
-      ),
-    );
+    tiles.push({
+      value: f.arch.met === 0 ? '–' : `${f.arch.ahead} : ${f.arch.met - f.arch.ahead}`,
+      label,
+      tone: 'arch',
+    });
   }
-  return `<div class="facts">${tiles.join('')}</div>`;
+  return figureTiles(tiles, 'tournament-figures');
 }
 
 /**
@@ -212,25 +196,22 @@ export function endingMarkup(
     won || champion === null
       ? ''
       : `<p class="champion-line">${t('ceremony.won', { team: teamLabel(finished.save, champion), cup: escape(cup) })}</p>`;
-  const head = won
-    ? `<div class="ceremony-head">${trophySvg(save)}<div class="ceremony-title">` +
-      `<h1>${escape(t('tournament.wonTitle'))}</h1>` +
+  return endingPageMarkup({
+    classes: `lobby tournament-ending ${won ? 'won' : 'out lost'}`,
+    emblem: won ? trophySvg(save) : MARKS.broken,
+    title: t(won ? 'tournament.wonTitle' : 'tournament.outTitle'),
+    lead: '',
+    extra:
       `<p class="ending-line">${line}</p>` +
-      (members.length > 1 ? `<p class="members">${members.join(' · ')}</p>` : '') +
-      `</div></div>`
-    : `<div class="ceremony-title"><h1>${escape(t('tournament.outTitle'))}</h1>` +
-      `<p class="ending-line">${line}</p>${winnerLine}</div>`;
-  return `
-    <div class="menu lobby tournament-ending ${won ? 'won' : 'out'}">
-      ${won ? confetti() : ''}
-      ${head}
-      <div class="ceremony-body">
-        ${podium(finished.save)}
-        <section class="figures-box"><h2>${escape(t('ceremony.figures'))}</h2>${figureTiles(save)}</section>
-      </div>
-      <h2 class="road-head"><span>${escape(t('ceremony.road'))}</span>${bracketButton()}</h2>
-      ${roadStrip(save, progress)}
-      <p class="note subtitle">${escape(settingsLine(save.settings))}</p>
-      <button id="back" class="primary" data-back>${t('watching.back')}</button>
-    </div>`;
+      (won && members.length > 1 ? `<p class="members">${members.join(' · ')}</p>` : '') +
+      winnerLine,
+    body:
+      `<div class="ceremony-body">${podium(finished.save)}` +
+      `<section class="figures-box"><h2>${escape(t('ceremony.figures'))}</h2>${figureTilesOf(save)}</section></div>`,
+    path:
+      `<h2 class="road-head"><span>${escape(t('ceremony.road'))}</span>${bracketButton()}</h2>` +
+      `${roadStrip(save, progress)}<p class="note subtitle">${escape(settingsLine(save.settings))}</p>`,
+    buttons: `<button id="back" class="primary" data-back>${withIcon('back', t('watching.back'))}</button>`,
+    celebrate: won,
+  });
 }

@@ -23,6 +23,7 @@ import { runningOf } from './campaignBoard.js';
 import { deleteCampaign, loadCampaign, savedCampaigns, writeCampaign } from './campaignSaves.js';
 import {
   campaignMenuMarkup,
+  campaignMusic,
   campaignResumeMarkup,
   campaignRoomMarkup,
   campaignStartBlocked,
@@ -171,6 +172,9 @@ describe('the campaign screens', () => {
     expect(out.finished).toBe(true);
     expect(defeatMarkup(config, out)).toContain('The campaign is over.');
     expect(defeatMarkup(config, out)).not.toContain('retry-level');
+    expect(defeatMarkup(config, out)).not.toContain('class="confetti"');
+    expect(campaignMusic(config, out)).toBe('music_defeat');
+    expect(campaignMusic(config, veteran)).toBe('music_menu');
     // Lost in its first round: played again for nothing.
     const early = recordLevel(config, campaign('legend'), outcome(false, 0, 1), NOW);
     expect(defeatMarkup(config, early)).toContain('this retry is free');
@@ -229,6 +233,9 @@ describe('the campaign screens', () => {
     const markup = victoryMarkup(config, save).replace(/\u00a0/g, ' ');
     expect(markup).toContain('Campaign won!');
     expect(markup).toContain('data-count="5750"');
+    // Celebrated as a tournament won is, to its music (2026-12-11).
+    expect(markup).toContain('class="confetti"');
+    expect(campaignMusic(config, save)).toBe('music_victory');
     expect(markup).toContain('6 of 6 levels cleared');
     expect(markup).toContain('No continue used');
     // Each level on the campaign's path, its points under it.

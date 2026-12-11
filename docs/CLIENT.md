@@ -245,6 +245,18 @@ line heaviest. It is kept from the
 events as they arrive, so a client that joined part-way charts from where it came in,
 and one that saw no resolution shows the standings alone.
 
+**Every mode's end, one set of parts** (2026-12-11, ARCHIVE 17j). A match's summary over the
+board is one frame (`EndScreen`: the hold, Show the board, the buttons, the count-up) around a
+mode's content, each a pure function kept with its mode: `versusSummary.ts` (a tournament's
+matches too), `campaignSummary` in `campaignEnd.ts`, `royale/resultsMarkup.ts`. A run's end is a
+page in one layout (`endingPageMarkup`): the campaign's victory and defeat, the tournament's
+ceremony with its cup as the emblem. Both draw on `endParts.ts`: one podium in the look's own
+surfaces and accent (the battle royale's three, the tournament's final), one figure tile (a
+campaign level's report, a tournament's figures at its end and on its tab), one context pill
+under a headline, the confetti for a won campaign or tournament, the tables' rank and name cells
+and the charts' frame. What differs stays with the mode: the tables' columns, the charts, the
+roads.
+
 **Territory holds through combat, as in the original, and is drawn as the board stands
 everywhere else.** The client recomputes the enclosure for display whenever structures
 change — not the sim's own, which is refreshed at placements and resolutions but not

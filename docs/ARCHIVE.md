@@ -14633,3 +14633,28 @@ Windows warns of an unknown publisher on first start, and an AppImage must be ma
 executable. Electron's own binary, for `npm start -w @bollfort/desktop`, is fetched by
 `node node_modules/electron/install.js` when `npm install` has not; CI and the image skip
 it (`ELECTRON_SKIP_BINARY_DOWNLOAD`).
+
+## 17j. One end screen for every mode (2026-12-11)
+
+The analysis's to-do: versus, a campaign level, the tournament's ceremony and the battle royale's
+results were built at different times. Compared, there were two kinds of end rather than four: a
+match's summary over the board, already one `EndScreen` with three branches inside it, and a
+run's end as a page, the tournament's and the campaign's separate. The copies found: two podiums
+(the tournament's in fixed gold, silver and bronze, the battle royale's in the look's colours,
+each about 80 lines of CSS); four kinds of figure tile; the context pill under a headline twice;
+the rank cell, the peek bar and the chart's frame written two and three times; two ending pages
+with different layouts and buttons. And the campaign's victory played the menus' music where a
+won tournament played the victory's.
+
+**The users' decisions**: everything shared that can be; the podium follows the look; the
+campaign plays the victory's music at its end (`campaignMusic`; and, as the tournament does, the defeat's when it
+is over); confetti for a won campaign too. Built: `endParts.ts` (podium, figure tiles, context
+pill, confetti, the ending page, the tables' cells, the charts' frame); `EndScreen` a frame round
+pure contents (`versusSummary.ts`, `campaignSummary`, `royale/resultsMarkup.ts`); the tournament's
+ceremony on the campaign's ending layout, its cup the emblem, out with the broken mark as a lost
+campaign has; the campaign table's bots badged as everywhere else. Kept
+different, on purpose: the over-the-board summary against the page; each mode's table columns
+(versus a contest, the campaign against the fleet with no rank, the battle royale up to 32 sides
+with their way out); the charts (scores, the place against the cut, the fleet's report); the
+tournament's engraved cup and road, the campaign's path; the battle royale's results shown at
+once to all but the winners.

@@ -29,6 +29,7 @@ import type { CampaignSetup, Seat } from '@bollfort/protocol';
 import { campaignGraphMarkup } from './campaignGraph.js';
 import { CHECK, FACT_ICONS, MARKS, playersIcon, shipIcon, UPGRADE_ICONS } from './campaignIcons.js';
 import { colourPickerMarkup, storedColour } from './colourChoice.js';
+import { endingPageMarkup } from './endParts.js';
 import { escape } from './html.js';
 import { pausesChip, pausesSwitch } from './lobby.js';
 import { chip, rankPips, tile } from './menuParts.js';
@@ -647,6 +648,18 @@ export function levelEndText(
 }
 
 /**
+ * The music under a campaign's pages: the victory's or the defeat's once it is over, as a
+ * tournament's end plays them (the user's, 2026-12-11); the menus' before.
+ */
+export function campaignMusic(
+  config: CampaignConfig,
+  save: CampaignSave | null,
+): 'music_victory' | 'music_defeat' | 'music_menu' {
+  if (save?.finished !== true) return 'music_menu';
+  return won(config, save) ? 'music_victory' : 'music_defeat';
+}
+
+/**
  * Where the end screen's main button leads once a level is over: the next level; the level again,
  * free or for a continue; or, the campaign over or won, its end.
  */
@@ -654,33 +667,6 @@ export function levelEndButton(after: CampaignSave): TextKey {
   if (after.finished) return 'campaign.campaignEnd';
   if (after.defeated) return freeRetry(after) ? 'campaign.tryAgain' : 'campaign.continueLevel';
   return 'campaign.next';
-}
-
-/**
- * A campaign's end or a level lost, in one layout (the screens' polish, 2026-11-30): an emblem over
- * the title, a line, pills of what the run came to, the campaign's path with each level's points —
- * where the run ended marked on it — and the way on.
- */
-function endingMarkup(
-  classes: string,
-  emblem: string,
-  title: string,
-  lead: string,
-  chips: readonly string[],
-  graph: string,
-  extra: string,
-  buttons: string,
-): string {
-  return `
-    <div class="menu campaign-ending ${classes}">
-      <div class="ending-emblem">${emblem}</div>
-      <h1>${escape(title)}</h1>
-      ${lead === '' ? '' : `<p class="ending-lead">${escape(lead)}</p>`}
-      ${extra}
-      <div class="chips">${chips.join('')}</div>
-      ${graph}
-      <div class="campaign-go">${buttons}</div>
-    </div>`;
 }
 
 /**
@@ -762,22 +748,22 @@ export function defeatMarkup(
         chip(MARKS.points, t('campaign.score', { n: teamTotal(save) })),
         chip(MARKS.continues, free ? t('campaign.freeRetryShort') : standing(config, save)),
       ];
-  return endingMarkup(
-    `campaign-defeat${save.finished ? ' over' : ''}`,
-    MARKS.broken,
-    t('campaign.lost', { n: save.stage + 1 }),
-    save.finished
+  // A campaign's end or a level lost, in the layout every run's end shares (`endParts.ts`).
+  return endingPageMarkup({
+    classes: `campaign-ending campaign-defeat lost${save.finished ? ' over' : ''}`,
+    emblem: MARKS.broken,
+    title: t('campaign.lost', { n: save.stage + 1 }),
+    lead: save.finished
       ? t('campaign.over')
       : left
         ? t(free ? 'campaign.leftFree' : 'campaign.leftLead')
         : free
           ? t('campaign.freeRetry')
           : t('campaign.lostLead'),
-    chips,
-    campaignGraphMarkup(config, save),
-    '',
+    body: `<div class="chips">${chips.join('')}</div>`,
+    path: campaignGraphMarkup(config, save),
     buttons,
-  );
+  });
 }
 
 /** The campaign won: the trophy, its total large, what the run took, and each level on its path. */
@@ -788,12 +774,13 @@ export function victoryMarkup(
 ): string {
   const used = save.carry.continuesUsed;
   const total = teamTotal(save);
-  return endingMarkup(
-    'campaign-victory',
-    MARKS.trophy,
-    t('campaign.victory'),
-    t('campaign.victoryLead'),
-    [
+  return endingPageMarkup({
+    classes: 'campaign-ending campaign-victory won',
+    emblem: MARKS.trophy,
+    title: t('campaign.victory'),
+    lead: t('campaign.victoryLead'),
+    extra: `<p class="ending-total" data-count="${total}"><b>${escape(formatNumber(total))}</b><small>${escape(t('hud.colPoints'))}</small></p>`,
+    body: `<div class="chips">${[
       chip(rank(save.difficulty), difficultyName(save.difficulty)),
       clearedChip(config, save),
       chip(
@@ -802,11 +789,11 @@ export function victoryMarkup(
       ),
       chip(MARKS.rounds, t('campaign.roundsPlayed', { n: save.carry.roundsPlayed })),
       ...placeChip(board),
-    ],
-    campaignGraphMarkup(config, save),
-    `<p class="ending-total" data-count="${total}"><b>${escape(formatNumber(total))}</b><small>${escape(t('hud.colPoints'))}</small></p>`,
-    endingButtons(board),
-  );
+    ].join('')}</div>`,
+    path: campaignGraphMarkup(config, save),
+    buttons: endingButtons(board),
+    celebrate: true,
+  });
 }
 
 /** A co-op campaign's room as one page sees it (CAMPAIGN §13). */

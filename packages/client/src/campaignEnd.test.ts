@@ -86,14 +86,14 @@ describe('a campaign level’s battle report, in place of the threat’s chart (
     expect(html).not.toContain('Soldiers beaten');
     expect(html).toContain('fill="#d9a531"');
     // A castle lost is told in red, the rounds by why the level ended.
-    expect(html).toContain('report-tile bad');
+    expect(html).toContain('figure-tile bad');
     expect(html).toContain('Castle taken by soldiers');
     expect(html).toContain('Rounds, until the fleet fled');
   });
 
   it('tells a level held to its last round, and one lost, by their rounds', () => {
     const held = campaignReportMarkup({ ...view, castlesTaken: 0 }, [], 12, 'rounds');
-    expect(held).toContain('report-tile good');
+    expect(held).toContain('figure-tile good');
     expect(held).toContain('Rounds held to the end');
     expect(campaignReportMarkup(view, [], 5, 'lost')).toContain('Rounds fought');
   });

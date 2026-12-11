@@ -1585,7 +1585,7 @@ its 5 rounds). The levels lost most: 4 (45–64 %), 5 (49–57 %) and the final 
   (`awayAction`, `sim/src/campaign/away.ts`), sent as the seat's own actions, so recorded and
   replayed as any; only their phase ends early, the others keep their time. Nothing else is played
   for them, and versus play's fallback is untouched.
-- **A level's own end screen** (`EndScreen`'s campaign branch, `campaignEnd.ts`): the level
+- **A level's own end screen** (`campaignSummary` in `campaignEnd.ts`, in `EndScreen`'s frame): the level
   cleared or lost as its headline, what it means for the campaign under it (the score, the
   continues left, the free try, the campaign's end; `levelEndText`), each player's points by
   source — ground, guns, ships, soldiers, the clear bonus — and the team's in co-op, no awards,

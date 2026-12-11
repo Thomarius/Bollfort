@@ -1,10 +1,13 @@
-import type { CampaignConfig, TextKey } from '@bollfort/config';
+import { defaultConfigBundle, type CampaignConfig, type TextKey } from '@bollfort/config';
 import type { MatchState } from '@bollfort/sim';
 
 import { MARKS, shipIcon } from './campaignIcons.js';
+import { contextLine, figureTiles, whoCell, type FigureTile } from './endParts.js';
 import { escape } from './html.js';
 import { t } from './i18n.js';
+import { retreatReason } from './render/retreat.js';
 import type { MatchLog } from './summary.js';
+import type { SummaryContent } from './versusSummary.js';
 
 /** One player's points from a campaign level, by where they came from. */
 export interface CampaignEndRow {
@@ -94,58 +97,111 @@ export function campaignReportMarkup(
   rounds: number,
   ending: LevelEnding,
 ): string {
-  const tile = (
-    icon: string,
-    value: string,
-    label: string,
-    share: number | null,
-    tone = '',
-  ): string =>
-    `<li class="report-tile${tone}">${icon}<b>${escape(value)}</b><small>${escape(label)}</small>` +
-    (share === null
-      ? ''
-      : `<i class="meter"><i style="width:${Math.round(Math.min(1, Math.max(0, share)) * 100)}%"></i></i>`) +
-    `</li>`;
   const kinds: TextKey[] = [
     'campaign.raidersSunk',
     'campaign.transportsSunk',
     'campaign.frostSunk',
   ];
-  const tiles = kinds
+  const tiles: FigureTile[] = kinds
     .map((label, k) => ({ label, n: view.sunk[k] ?? 0, of: view.arrived[k] ?? 0, k }))
     .filter((kind) => kind.of > 0)
-    .map((kind) =>
-      tile(
-        shipIcon(sails[kind.k] ?? '#fff'),
-        t('campaign.outOf', { n: kind.n, of: kind.of }),
-        t(kind.label),
-        kind.n / kind.of,
-      ),
-    );
+    .map((kind) => ({
+      icon: shipIcon(sails[kind.k] ?? '#fff'),
+      value: t('campaign.outOf', { n: kind.n, of: kind.of }),
+      label: t(kind.label),
+      share: kind.n / kind.of,
+    }));
   if (view.gruntsLanded > 0) {
-    tiles.push(
-      tile(
-        MARKS.soldier,
-        t('campaign.outOf', { n: view.gruntsBeaten, of: view.gruntsLanded }),
-        t('campaign.gruntsBeaten'),
-        view.gruntsBeaten / view.gruntsLanded,
-      ),
-    );
+    tiles.push({
+      icon: MARKS.soldier,
+      value: t('campaign.outOf', { n: view.gruntsBeaten, of: view.gruntsLanded }),
+      label: t('campaign.gruntsBeaten'),
+      share: view.gruntsBeaten / view.gruntsLanded,
+    });
   }
-  tiles.push(
-    tile(
-      MARKS.castle,
-      String(view.castlesTaken),
-      t('campaign.castlesLost', { n: view.castlesTaken }),
-      null,
-      view.castlesTaken > 0 ? ' bad' : ' good',
-    ),
-  );
+  tiles.push({
+    icon: MARKS.castle,
+    value: String(view.castlesTaken),
+    label: t('campaign.castlesLost', { n: view.castlesTaken }),
+    tone: view.castlesTaken > 0 ? 'bad' : 'good',
+  });
   const endings: Record<LevelEnding, TextKey> = {
     threat: 'campaign.endedThreat',
     rounds: 'campaign.endedRounds',
     lost: 'campaign.endedLost',
   };
-  tiles.push(tile(MARKS.rounds, String(rounds), t(endings[ending], { n: rounds }), null));
-  return `<ul class="campaign-report" style="--tiles:${tiles.length}">${tiles.join('')}</ul>`;
+  tiles.push({
+    icon: MARKS.rounds,
+    value: String(rounds),
+    label: t(endings[ending], { n: rounds }),
+  });
+  return figureTiles(tiles, 'campaign-report');
+}
+
+/**
+ * A campaign level's summary (docs/CAMPAIGN.md CA12), as the end screen frames it, in place of
+ * versus play's standings and awards: the level won or lost, what it means for the campaign, each
+ * player's points by where they came from — and the team's, in co-op — the battle's report.
+ */
+export function campaignSummary(
+  state: MatchState,
+  humanPlayer: number,
+  level: CampaignEndView,
+  avatars: ReadonlyMap<number, string>,
+  headline: string | null,
+  context: string | null,
+): SummaryContent {
+  const text = escape(
+    headline ?? t(level.cleared ? 'campaign.levelCleared' : 'campaign.levelLost'),
+  );
+  const cells = (r: Omit<CampaignEndRow, 'player'>): string =>
+    [r.ground, r.guns, r.ships, r.grunts, r.bonus].map((n) => `<td>${n}</td>`).join('') +
+    `<td class="total" data-count="${r.total}">${r.total}</td>`;
+  const rows = level.rows
+    .map((r) => {
+      const player = state.players[r.player];
+      const name = r.player === humanPlayer ? t('hud.you') : (player?.name ?? '');
+      return (
+        `<tr class="${r.player === humanPlayer ? 'you' : ''}">` +
+        whoCell(r.player, name, player?.isBot === true, avatars.get(r.player)) +
+        `${cells(r)}</tr>`
+      );
+    })
+    .join('');
+  const sum = (pick: (r: CampaignEndRow) => number): number =>
+    level.rows.reduce((total, r) => total + pick(r), 0);
+  const team =
+    level.rows.length < 2
+      ? ''
+      : `<tr class="team"><td class="who"><span class="name">${escape(t('campaign.team'))}</span></td>` +
+        cells({
+          ground: sum((r) => r.ground),
+          guns: sum((r) => r.guns),
+          ships: sum((r) => r.ships),
+          grunts: sum((r) => r.grunts),
+          bonus: sum((r) => r.bonus),
+          total: sum((r) => r.total),
+        }) +
+        `</tr>`;
+  const heading = (key: TextKey): string => `<th>${t(key)}</th>`;
+  const head =
+    `<tr class="head"><th></th>${heading('campaign.colGround')}${heading('campaign.colGuns')}` +
+    `${heading('campaign.colShips')}${heading('campaign.colGrunts')}${heading('campaign.colBonus')}` +
+    `${heading('hud.colPoints')}</tr>`;
+  // The battle report in place of a chart (the user's, 2026-11-30): the threat only ever fell.
+  const report = campaignReportMarkup(
+    level,
+    Object.values(defaultConfigBundle.art.campaign.sails),
+    state.round,
+    level.cleared ? retreatReason(state) : 'lost',
+  );
+  return {
+    classes: `campaign-end${level.cleared ? ' cleared' : ''}`,
+    headline: text,
+    body:
+      `<h2 class="headline">${text}</h2>` +
+      (context === null ? '' : contextLine(context)) +
+      `<table class="final campaign-points">${head}${rows}${team}</table>` +
+      report,
+  };
 }

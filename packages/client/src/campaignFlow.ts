@@ -40,6 +40,7 @@ import {
   campaignBoardMarkup,
   campaignMenuMarkup,
   campaignResumeMarkup,
+  campaignMusic,
   defeatMarkup,
   introMarkup,
   levelEndButton,
@@ -265,7 +266,6 @@ function showCampaign(
   notice: string | null,
   fromBoard = false,
 ): void {
-  audio.music('music_menu');
   // A level begun and never ended — left, the window closed, the power lost — is lost (§9). The
   // host's save for a co-op campaign too, before its room opens.
   if (save.underway !== null) {
@@ -273,6 +273,8 @@ function showCampaign(
     if (!writeCampaign(lost)) notice = t('campaign.couldNotSave');
     save = lost;
   }
+  // The victory's or the defeat's music under a finished campaign's end, the menus' otherwise.
+  audio.music(campaignMusic(config, save));
   // A co-op campaign is played in a room, opened by its host, where it is shown (CAMPAIGN §13).
   if (save.players.length > 1 && !save.finished) {
     void openCampaignRoom(readCommon(), save, () =>

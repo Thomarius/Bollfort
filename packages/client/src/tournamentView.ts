@@ -8,6 +8,7 @@ import {
   type Team,
 } from '@bollfort/tournament';
 
+import { figureTiles, type FigureTile } from './endParts.js';
 import { escape } from './html.js';
 import { ICONS } from './icons.js';
 import { ordinal, t } from './i18n.js';
@@ -316,9 +317,8 @@ function otherMatches(progress: Progress): number[][] {
  * on a win or a defeat is the stakes line's, above both tabs.
  */
 function knockoutView(save: Save, progress: Progress): string {
-  const fact = (figure: string, words: string, extra = ''): string =>
-    `<div class="fact${extra}"><b>${escape(figure)}</b><span>${escape(words)}</span></div>`;
-  const facts: string[] = [];
+  const fact = (value: string, label: string, tone = ''): FigureTile => ({ value, label, tone });
+  const facts: FigureTile[] = [];
   if (save.settings.knockout === 'double') {
     const winners = progress.winnersBracket.length;
     const losers = progress.losersBracket.length;
@@ -339,11 +339,11 @@ function knockoutView(save: Save, progress: Progress): string {
       fact(
         name,
         t(out ? 'tournament.fact.archOut' : 'tournament.fact.archIn'),
-        ` arch${out ? ' gone' : ''}`,
+        `arch${out ? ' gone' : ''}`,
       ),
     );
   }
-  return `<div class="facts">${facts.join('')}</div>${matchCards(save, otherMatches(progress))}`;
+  return `${figureTiles(facts, 'tournament-figures')}${matchCards(save, otherMatches(progress))}`;
 }
 
 /** A button opening a window, its icon and its name, beside the heading it belongs with. */

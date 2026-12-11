@@ -7901,44 +7901,6 @@ body.reduced-motion .look-gallery .card img {
   color: var(--muted);
 }
 
-/* The knockout in figures: the brackets' teams and the archnemesis, a tile each. */
-.standings .facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.5rem;
-}
-
-.standings .fact {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
-}
-
-.standings .fact b {
-  color: var(--ink);
-  font: 700 1.35rem var(--ui-display);
-}
-
-.standings .fact span {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.standings .fact.arch b {
-  color: #e07a76;
-  font-size: 1.05rem;
-  line-height: 1.6rem;
-}
-
-.standings .fact.arch.gone b {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
 /* The step's other matches as small cards, their teams one under another. */
 .other-matches {
   display: grid;
@@ -8112,8 +8074,9 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   margin-top: 0.5rem;
 }
 
-/* A tournament's match's summary: what the result did to the tournament, under the headline. */
-.end-screen .summary .tournament-line {
+/* A match's summary: what the result did to its tournament or campaign, in a pill under the
+   headline (`contextLine`). */
+.end-screen .summary .context-line {
   display: inline-flex;
   gap: 0.45rem;
   align-items: center;
@@ -8125,7 +8088,7 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   font-size: 0.9rem;
 }
 
-.end-screen .summary .tournament-line svg {
+.end-screen .summary .context-line svg {
   width: 15px;
   height: 15px;
 }
@@ -8136,19 +8099,22 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   margin: 0.45rem 0 0;
 }
 
-/* The end of a tournament (tournamentCeremony.ts, PLAN §11 item 13, TS4): won, a ceremony — the
-   cup, the confetti, the final's podium rising, the figures; out, the same layout quietly. */
-/* Positioned as every menu is, which holds the confetti. */
-.menu.tournament-ending {
+/* The end of a tournament (tournamentCeremony.ts, PLAN §11 item 13, TS4), on the page every run's
+   end shares (`.ending-page`): won, the engraved cup over the title, the confetti, the final's
+   podium beside the figures; out, the same quietly. */
+.menu.ending-page.tournament-ending {
   width: min(54rem, 94vw);
-  overflow-x: hidden;
 }
 
-.tournament-ending .ceremony-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 1.75rem;
-  align-items: center;
+/* The cup in place of the emblem's disc. */
+.ending-page.tournament-ending.won .ending-emblem {
+  width: fit-content;
+  height: auto;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
 }
 
 .tournament-ending .cup {
@@ -8195,11 +8161,7 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   }
 }
 
-.tournament-ending .ceremony-title h1 {
-  margin: 0 0 0.35rem;
-}
-
-.tournament-ending.won .ceremony-title h1 {
+.tournament-ending.won h1 {
   font-size: 2.8rem;
   text-shadow: 0 0 1.4rem rgb(240 200 80 / 45%);
 }
@@ -8209,14 +8171,14 @@ body.reduced-motion .league-table tr[style*='--moved'] {
 }
 
 .tournament-ending .ending-line {
-  margin: 0 0 0.35rem;
+  margin: 0.4rem 0 0;
   font-size: 1.15rem;
   color: var(--ink);
 }
 
 .tournament-ending .members,
 .tournament-ending .champion-line {
-  margin: 0;
+  margin: 0.2rem 0 0;
   color: var(--muted);
 }
 
@@ -8225,6 +8187,7 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.75rem;
   margin: 1.5rem 0 1.25rem;
+  text-align: left;
 }
 
 .tournament-ending h2 {
@@ -8237,125 +8200,8 @@ body.reduced-motion .league-table tr[style*='--moved'] {
   color: var(--muted);
 }
 
-/* The final's teams on a podium, the winner raised in the middle. */
-.tournament-ending .podium {
-  display: flex;
-  gap: 0.4rem;
-  align-items: flex-end;
-  justify-content: center;
-  height: 11rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tournament-ending .podium .step {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  max-width: 8rem;
-  min-width: 0;
-  text-align: center;
-}
-
-.tournament-ending .podium .who {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 0.85rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tournament-ending .podium .who em.tag {
-  display: block;
-  margin: 0;
-  font-size: 0.62rem;
-}
-
-.tournament-ending .podium small {
-  color: var(--faint);
-  font-size: 0.72rem;
-}
-
-.tournament-ending .podium .block {
-  display: grid;
-  place-items: start center;
-  width: 100%;
-  height: 2.2rem;
-  margin-top: 0.3rem;
-  padding-top: 0.35rem;
-  border-radius: 6px 6px 0 0;
-  background: var(--surface-3);
-  color: var(--muted);
-  font: 700 1.2rem var(--ui-display);
-  transform-origin: bottom;
-  animation: podium-rise 700ms ease-out both;
-  animation-delay: calc(500ms + var(--place) * 180ms);
-}
-
-.tournament-ending .podium .place-1 .block {
-  height: 5.5rem;
-  background: linear-gradient(#f2d278, #b8861c);
-  color: #2a1d00;
-}
-
-.tournament-ending .podium .place-2 .block {
-  height: 4rem;
-  background: linear-gradient(#e6e9ef, #8e97a6);
-  color: #1d2129;
-}
-
-.tournament-ending .podium .place-3 .block {
-  height: 3rem;
-  background: linear-gradient(#e7b58a, #9a5e35);
-  color: #2a1608;
-}
-
-.tournament-ending .podium .place-1 .who {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-@keyframes podium-rise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: none;
-  }
-}
-
-/* The tournament in figures, a tile each, as the knockout's on the Tournament tab. */
-.tournament-ending .facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.tournament-ending .fact {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
-}
-
-.tournament-ending .fact b {
-  color: var(--ink);
-  font: 700 1.3rem var(--ui-display);
-}
-
-.tournament-ending .fact span {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.tournament-ending .fact.arch b {
-  color: #e07a76;
+.tournament-ending .road-head {
+  text-align: left;
 }
 
 .tournament-ending .road-head .window-button {
@@ -8364,74 +8210,17 @@ body.reduced-motion .league-table tr[style*='--moved'] {
 
 .tournament-ending .road-strip {
   margin-bottom: 1.25rem;
-}
-
-/* Confetti over the champions: a fixed scatter, falling twice, then gone. */
-.tournament-ending .confetti {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.tournament-ending .confetti i {
-  position: absolute;
-  top: -1rem;
-  width: 7px;
-  height: 11px;
-  border-radius: 1px;
-  opacity: 0;
-  animation: confetti-fall 3.4s ease-in 2;
-}
-
-.tournament-ending .confetti .c0 {
-  background: var(--accent);
-}
-
-.tournament-ending .confetti .c1 {
-  background: #f4efe2;
-}
-
-.tournament-ending .confetti .c2 {
-  background: #e07a76;
-}
-
-.tournament-ending .confetti .c3 {
-  background: #7cc3f0;
-}
-
-@keyframes confetti-fall {
-  0% {
-    opacity: 1;
-    transform: translateY(0) rotate(var(--spin));
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(46rem) translateX(2rem) rotate(calc(var(--spin) + 540deg));
-  }
-}
-
-body.reduced-motion .tournament-ending .confetti {
-  display: none;
+  text-align: left;
 }
 
 body.reduced-motion .tournament-ending .cup,
-body.reduced-motion .tournament-ending .cup .shine,
-body.reduced-motion .tournament-ending .podium .block {
+body.reduced-motion .tournament-ending .cup .shine {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tournament-ending .confetti {
-    display: none;
-  }
-
   .tournament-ending .cup,
-  .tournament-ending .cup .shine,
-  .tournament-ending .podium .block {
+  .tournament-ending .cup .shine {
     animation: none;
   }
 }
@@ -11034,19 +10823,8 @@ body:has(.end-screen:not(.held, .peeking) .banner.summary) .bar {
   text-transform: uppercase;
 }
 
-/* A campaign level's end (docs/CAMPAIGN.md CA12): what the level means for the campaign in a
-   pill under the headline, as a tournament's line; each player's points by source, the total
-   last and strongest, the team's under them in co-op; what became of the fleet below. */
-.end-screen .summary .campaign-line {
-  display: inline-block;
-  margin: 0.4rem 0 0;
-  padding: 0.25rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 999px;
-  color: var(--accent);
-  font-size: 0.9rem;
-}
-
+/* A campaign level's end (docs/CAMPAIGN.md CA12): each player's points by source, the total last
+   and strongest, the team's under them in co-op; what became of the fleet below. */
 .end-screen table.campaign-points td:nth-child(n + 2) {
   color: var(--muted);
   font-weight: 400;
@@ -11064,19 +10842,28 @@ body:has(.end-screen:not(.held, .peeking) .banner.summary) .bar {
   color: var(--ink);
 }
 
-/* A campaign level's battle report (the user's, 2026-11-30, in place of the threat's chart): a
-   tile for each kind of ship, the soldiers, the castles lost and the rounds — its icon, its figure
-   large, what it counts, and where there is a share, a meter. */
-.end-screen .summary .campaign-report {
+/* Figures as equal tiles in a row (`figureTiles`, endParts.ts): a campaign level's battle report
+   (the user's, 2026-11-30, in place of the threat's chart), a tournament's figures at its end and
+   on its tab — an icon, the figure large, what it counts, and where there is a share, a meter. */
+.figure-tiles {
   display: grid;
   grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
   gap: 0.5rem;
-  margin: 0.9rem 0 0.2rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.end-screen .campaign-report .report-tile {
+.summary .figure-tiles {
+  margin: 0.9rem 0 0.2rem;
+}
+
+/* The tournament's, beside its podium or under the tab's heading, as many to a row as fit. */
+.figure-tiles.tournament-figures {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.figure-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11085,36 +10872,51 @@ body:has(.end-screen:not(.held, .peeking) .banner.summary) .bar {
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   background: var(--surface-2);
+  text-align: center;
 }
 
-.end-screen .campaign-report .report-tile svg.icon {
+.figure-tile svg.icon {
   width: 1.7rem;
   height: 1.7rem;
   color: var(--muted);
 }
 
-.end-screen .campaign-report .report-tile b {
+.figure-tile b {
   color: var(--ink);
-  font-size: 1.25rem;
+  font: 700 1.25rem var(--ui-display);
   font-variant-numeric: tabular-nums;
 }
 
-.end-screen .campaign-report .report-tile small {
-  min-height: 2.4em;
+.figure-tile small {
   color: var(--muted);
   font-size: 11px;
   line-height: 1.2;
 }
 
-.end-screen .campaign-report .report-tile.good b {
+.summary .figure-tile small {
+  min-height: 2.4em;
+}
+
+.figure-tile.good b {
   color: #8fd18a;
 }
 
-.end-screen .campaign-report .report-tile.bad b {
+.figure-tile.bad b {
   color: #ff7a6b;
 }
 
-.end-screen .campaign-report .meter {
+/* The archnemesis by name, smaller; struck through once out. */
+.figure-tile.arch b {
+  color: #e07a76;
+  font-size: 1.05rem;
+}
+
+.figure-tile.arch.gone b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.figure-tile .meter {
   display: block;
   width: 80%;
   height: 4px;
@@ -11124,7 +10926,7 @@ body:has(.end-screen:not(.held, .peeking) .banner.summary) .bar {
   overflow: hidden;
 }
 
-.end-screen .campaign-report .meter i {
+.figure-tile .meter i {
   display: block;
   height: 100%;
   border-radius: 2px;
@@ -11132,7 +10934,7 @@ body:has(.end-screen:not(.held, .peeking) .banner.summary) .bar {
 }
 
 @media (width <= 44rem) {
-  .end-screen .summary .campaign-report {
+  .figure-tiles.campaign-report {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -12197,8 +11999,7 @@ body.royale .team-head .letter {
 
 /* The campaign's screens (docs/CAMPAIGN.md §14.1, CA8): working layouts in the menus' frame,
    polished after the users' play. */
-.menu.campaign-intro,
-.menu.campaign-ending {
+.menu.campaign-intro {
   width: min(40rem, 94vw);
   max-height: 94vh;
   overflow-y: auto;
@@ -13277,27 +13078,32 @@ body.reduced-motion .colour-picker .colour-choice .shape {
 }
 
 /* The way on: Back quiet at the left, the main button filling the rest. */
-.menu .campaign-go {
+.menu .campaign-go,
+.menu .ending-go {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-top: 1rem;
 }
 
-.menu .campaign-go button {
+.menu .campaign-go button,
+.menu .ending-go button {
   margin: 0;
 }
 
-.menu .campaign-go button.quiet {
+.menu .campaign-go button.quiet,
+.menu .ending-go button.quiet {
   width: auto;
   flex: none;
 }
 
-.menu .campaign-go button.primary {
+.menu .campaign-go button.primary,
+.menu .ending-go button.primary {
   flex: 1;
 }
 
-.menu .campaign-go .note {
+.menu .campaign-go .note,
+.menu .ending-go .note {
   margin: 0;
 }
 
@@ -13335,13 +13141,17 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   font-family: var(--heading-font);
 }
 
-/* The ends: an emblem in a disc over the title, a line, the pills and the path, centred. */
-.menu.campaign-ending {
+/* A run's end (`endingPageMarkup`, endParts.ts): a campaign's or a tournament's, won or lost — an
+   emblem in a disc over the title, a line, the figures and the path, centred, the way on below. */
+.menu.ending-page {
   width: min(48rem, 96vw);
+  max-height: 94vh;
+  overflow-x: hidden;
+  overflow-y: auto;
   text-align: center;
 }
 
-.campaign-ending .ending-emblem {
+.ending-page .ending-emblem {
   display: grid;
   place-items: center;
   width: 5rem;
@@ -13350,13 +13160,13 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   border-radius: 50%;
 }
 
-.campaign-ending .ending-emblem svg.icon {
+.ending-page .ending-emblem svg.icon {
   width: 2.8rem;
   height: 2.8rem;
   stroke-width: 1.6;
 }
 
-.campaign-victory .ending-emblem {
+.ending-page.won .ending-emblem {
   border: 2px solid #ffd34a;
   background: radial-gradient(circle, rgb(255 211 74 / 28%), rgb(255 211 74 / 6%));
   box-shadow: 0 0 1.6rem rgb(255 211 74 / 40%);
@@ -13364,7 +13174,7 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   animation: ending-emblem 600ms ease-out both;
 }
 
-.campaign-defeat .ending-emblem {
+.ending-page.lost .ending-emblem {
   border: 2px solid rgb(255 122 107 / 70%);
   background: rgb(255 122 107 / 10%);
   color: #ff7a6b;
@@ -13377,18 +13187,86 @@ body.reduced-motion .colour-picker .colour-choice .shape {
   }
 }
 
-body.reduced-motion .campaign-victory .ending-emblem {
+body.reduced-motion .ending-page.won .ending-emblem {
   animation: none;
 }
 
-.campaign-ending h1 {
+.ending-page h1 {
   margin: 0;
 }
 
-.campaign-ending .ending-lead {
+.ending-page .ending-lead {
   margin: 0.4rem 0 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+.ending-page > .chips {
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+.ending-page .ending-go {
+  justify-content: center;
+}
+
+/* Confetti over the winners: a fixed scatter, falling twice, then gone. Held by the page, which
+   is positioned as every menu is. */
+.ending-page .confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ending-page .confetti i {
+  position: absolute;
+  top: -1rem;
+  width: 7px;
+  height: 11px;
+  border-radius: 1px;
+  opacity: 0;
+  animation: confetti-fall 3.4s ease-in 2;
+}
+
+.ending-page .confetti .c0 {
+  background: var(--accent);
+}
+
+.ending-page .confetti .c1 {
+  background: #f4efe2;
+}
+
+.ending-page .confetti .c2 {
+  background: #e07a76;
+}
+
+.ending-page .confetti .c3 {
+  background: #7cc3f0;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--spin));
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(46rem) translateX(2rem) rotate(calc(var(--spin) + 540deg));
+  }
+}
+
+body.reduced-motion .ending-page .confetti {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ending-page .confetti {
+    display: none;
+  }
 }
 
 .campaign-ending .ending-total {
@@ -13415,17 +13293,8 @@ body.reduced-motion .campaign-victory .ending-emblem {
   text-transform: uppercase;
 }
 
-.campaign-ending > .chips {
-  justify-content: center;
-  margin-top: 0.9rem;
-}
-
 .campaign-ending .campaign-path {
   text-align: left;
-}
-
-.menu.campaign-ending .campaign-go {
-  justify-content: center;
 }
 
 /* A campaign's threat, in the middle of the bar (CA9, the user's): the enemy fleet's strength as a
@@ -13631,8 +13500,10 @@ body.reduced-motion .royale-victory {
   }
 }
 
-/* The results' podium: second, first and third side by side, the first highest and crowned. */
-.royale-results .royale-podium {
+/* A podium (`podiumMarkup`, endParts.ts): the battle royale's first three, the tournament's
+   final — second, first and third side by side, the first highest and crowned, in the look's
+   surfaces and accent (the user's, 2026-12-11), the blocks rising third to first. */
+.podium {
   display: flex;
   gap: 0.5rem;
   align-items: flex-end;
@@ -13642,29 +13513,17 @@ body.reduced-motion .royale-victory {
   list-style: none;
 }
 
-.royale-results .royale-podium .step {
+.podium .step {
   display: flex;
   flex: 0 1 11rem;
   flex-direction: column;
   gap: 0.2rem;
   align-items: center;
   min-width: 0;
-  animation: award-in 420ms ease-out both;
+  text-align: center;
 }
 
-.royale-results .royale-podium .p2 {
-  animation-delay: 300ms;
-}
-
-.royale-results .royale-podium .p1 {
-  animation-delay: 600ms;
-}
-
-.royale-results .royale-podium .p3 {
-  animation-delay: 0ms;
-}
-
-.royale-results .royale-podium .names {
+.podium .names {
   max-width: 100%;
   overflow: hidden;
   color: var(--ink);
@@ -13673,45 +13532,74 @@ body.reduced-motion .royale-victory {
   white-space: nowrap;
 }
 
-.royale-results .royale-podium .you .names {
+.podium .names em.tag {
+  display: block;
+  margin: 0;
+  font-size: 0.62rem;
+}
+
+.podium .you .names {
   color: var(--accent);
 }
 
-.royale-results .royale-podium b {
+.podium b {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.royale-results .royale-podium .block {
+.podium .block {
   display: grid;
   place-items: center;
   width: 100%;
+  height: 1.8rem;
   border: 1px solid var(--edge);
   border-radius: var(--radius-s) var(--radius-s) 0 0;
   background: var(--surface-2);
   color: var(--muted);
   font-family: var(--heading-font);
   font-size: 1.4rem;
+  transform-origin: bottom;
+  animation: podium-rise 600ms ease-out both;
+  animation-delay: calc(300ms + var(--rise) * 250ms);
 }
 
-.royale-results .royale-podium .p1 .block {
+.podium .p1 .block {
   height: 4.2rem;
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.royale-results .royale-podium .p2 .block {
+.podium .p2 .block {
   height: 3rem;
 }
 
-.royale-results .royale-podium .p3 .block {
+.podium .p3 .block {
   height: 2.2rem;
 }
 
-.royale-results .royale-podium .crown svg {
+.podium .crown svg {
   width: 1.8rem;
   height: 1.8rem;
   color: var(--accent);
+}
+
+@keyframes podium-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+body.reduced-motion .podium .block {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .podium .block {
+    animation: none;
+  }
 }
 
 .royale-results .royale-end-why {
@@ -13762,8 +13650,4 @@ body.reduced-motion .royale-victory {
 .end-screen .royale-results table.royale-final td {
   padding-top: 0.15rem;
   padding-bottom: 0.15rem;
-}
-
-body.reduced-motion .royale-results .royale-podium .step {
-  animation: none;
 }
