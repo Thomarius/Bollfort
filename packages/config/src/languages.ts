@@ -51,6 +51,7 @@ export const LANGUAGE_TABLE = {
   es: { name: 'Español', intl: 'es-ES', page: 'es', steam: 'spanish' },
   'zh-cn': { name: '简体中文', intl: 'zh-CN', page: 'zh-CN', steam: 'schinese' },
   ru: { name: 'Русский', intl: 'ru-RU', page: 'ru', steam: 'russian' },
+  'pt-br': { name: 'Português (Brasil)', intl: 'pt-BR', page: 'pt-BR', steam: 'brazilian' },
 } as const satisfies Record<string, LanguageInfo>;
 
 export type Language = keyof typeof LANGUAGE_TABLE;
@@ -116,6 +117,11 @@ export function detectLanguage(preferences: readonly string[]): Language {
     if (isOffered(code)) return code;
     const chinese = code === 'zh' ? chineseOf(tag) : null;
     if (chinese !== null && isOffered(chinese)) return chinese;
+    // Another region's variant of the language, where the game has none of the reader's own:
+    // Portugal's or Angola's Portuguese reads Brazil's, not English. Never Chinese's, above.
+    const variant =
+      code === 'zh' ? undefined : OFFERED_LANGUAGES.find((c) => c.startsWith(`${code}-`));
+    if (variant !== undefined) return variant;
   }
   return 'en';
 }

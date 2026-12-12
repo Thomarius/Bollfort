@@ -7,6 +7,7 @@ import fr from '../../../config/locale/fr.json' with { type: 'json' };
 import es from '../../../config/locale/es.json' with { type: 'json' };
 import zhCn from '../../../config/locale/zh-cn.json' with { type: 'json' };
 import ru from '../../../config/locale/ru.json' with { type: 'json' };
+import ptBr from '../../../config/locale/pt-br.json' with { type: 'json' };
 
 /*
  * The one place the locale files are read (PLAN §11 item 19): a line here for each language of
@@ -28,4 +29,5 @@ export const LOCALE_FILES: { readonly en: typeof en } & Readonly<Record<Language
   es,
   'zh-cn': zhCn,
   ru,
+  'pt-br': ptBr,
 };

@@ -363,3 +363,60 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Осторожно, мина! | Потопи корабль одной из своих морских мин. |
 | `DAVY_JONES` | К Дейви Джонсу | Потопи в сумме 300 кораблей. |
 | `FULLY_RIGGED` | Полное вооружение | Возьми каждое из шести улучшений хотя бы раз. |
+
+## brazilian
+
+| API name | Name | Description |
+| --- | --- | --- |
+| `FIRST_MATCH` | Pedra fundamental | Termine uma partida ou um nível da campanha. |
+| `FIRST_WIN` | Rei do castelo | Vença uma partida. |
+| `POCKET` | Dinheiro de bolso | Termine uma fase de construção com um bolsão: terreno cercado sem castelo. |
+| `JUST_IN_TIME` | Na hora H | Sem nenhum castelo cercado, cerque um com a peça da prorrogação. |
+| `FIRST_BREACH` | Toc, toc | Abra o castelo cercado de um rival com um dos seus tiros. |
+| `READ_THE_MANUAL` | Leia o manual | Abra todas as páginas de Como jogar. |
+| `FULL_ESTATE` | Quadra | Termine uma fase de construção com os quatro castelos da sua ilha cercados. |
+| `LAND_GRAB` | Corrida por terras | Termine uma fase de construção com 150 casas de terreno cercado. |
+| `EMPIRE` | Construtor de impérios | Termine uma fase de construção com 220 casas de terreno cercado. |
+| `SEAL_OF_APPROVAL` | Selo de aprovação | Tenha 200 castelos cercados ao fim das fases de construção, no total. |
+| `BIG_BARRAGE` | Botar abaixo | Destrua 40 blocos de muralha numa fase de combate. |
+| `LIGHTS_OUT` | Apagar as luzes | Um rival perde uma vida após uma fase de combate em que você destruiu mais da muralha dele que qualquer outro. |
+| `DEMOLITION_CREW` | Equipe de demolição | Destrua 2.500 blocos de muralha, no total. |
+| `SEASONED` | Experiente | Vença uma partida com todos os bots adversários no Nível 5 ou acima. |
+| `WARLORD` | Senhor da guerra | Vença uma partida com todos os bots adversários no Nível 8 ou acima. |
+| `UNTOUCHABLE` | Intocável | Termine uma partida sem perder nenhuma vida. |
+| `SOLE_SURVIVOR` | Único sobrevivente | Vença antes da última rodada eliminando todos os outros. |
+| `GOOD_NEIGHBOUR` | Bom vizinho | Ajude a cercar o castelo de um colega de equipe: blocos seus na muralha dele ao fim de uma fase de construção. |
+| `IN_GOOD_COMPANY` | Em boa companhia | Vença uma partida em equipe. |
+| `SEASON_TICKET` | Sócio-torcedor | Jogue um torneio até o fim. |
+| `CHAMPION` | Campeão | Vença um torneio. |
+| `INVINCIBLE` | Invencível | Vença um torneio sem perder nenhuma partida. |
+| `SPECIAL_DELIVERY` | Entrega especial | Compre uma torre especial. |
+| `ALL_TOWERS` | Torre de Babel | Compre cada uma das doze torres especiais pelo menos uma vez. |
+| `BIG_BANG` | Big Bang | Destrua 4 blocos de muralha com um tiro da Grande Berta, ou na campanha cause 4 acertos em navios e soldados com um só. |
+| `HEAVYWEIGHT` | Peso-pesado | Destrua 10 blocos de muralha com o projétil da Grandíssima Berta, ou na campanha afunde 2 navios com ele. |
+| `ARCHITECT_ZONING` | Lei de zoneamento | Tenha 3 Arquitetos ao mesmo tempo, sem nenhuma casa ao alcance de dois deles. |
+| `HANDS_FREE` | Olha, sem as mãos! | Abra o castelo cercado de um rival com um míssil da sua Torre de drones, ou na campanha afunde um navio com um. |
+| `CHAIN_REACTION` | Reação em cadeia | Destrua 3 blocos de muralha com uma descarga da Torre de raios, ou na campanha atinja 3 navios e soldados. |
+| `STRAIGHT_THROUGH` | De lado a lado | Destrua 3 blocos de muralha com um feixe da Torre laser, ou na campanha perfure 3 navios e soldados. |
+| `COLD_SHOULDER` | Dar um gelo | Um rival perde uma vida numa fase de construção com uma casa dele congelada pelo seu Canhão de gelo. |
+| `SWEET_DREAMS` | Bons sonhos | Ponha 3 canhões para dormir com um tiro da Torre de ninar. |
+| `BASS_DROP` | Grave no talo | Destrua 3 blocos de muralha com uma onda do Subwoofer, ou na campanha atinja 3 navios e soldados. |
+| `ROCK_SOLID` | Sólido como rocha | Tenha 3 Torres fortificadas ao mesmo tempo, cada uma sobre pelo menos 2 dos seus blocos de muralha. |
+| `UP_IN_FLAMES` | Virou fumaça | Queime 4 blocos de muralha com um Anel de fogo, ou na campanha afunde 2 navios com um. |
+| `BOO` | Buu! | Abra o castelo cercado de um rival com um fantasma da sua Torre assombrada, ou na campanha afunde 2 navios com o ataque de um só fantasma. |
+| `TOWERING_VICTORY` | Vitória monumental | Vença uma partida, ou conclua um nível da campanha, em que você comprou 3 torres especiais. |
+| `AMONG_FRIENDS` | Entre amigos | Termine uma partida online ou um nível da campanha com outra pessoa à mesa. |
+| `TUTORIAL` | Treinamento básico | Termine o tutorial. |
+| `CAMPAIGN_TRAINING` | Marinheiro de primeira viagem | Termine o treinamento da campanha. |
+| `LEVEL_CLEARED` | Defenda a costa | Conclua um nível da campanha. |
+| `CAMPAIGN_WON` | Vitória no mar | Vença uma campanha. |
+| `CAMPAIGN_VETERAN` | Lobo do mar | Vença uma campanha na dificuldade Veterano ou Lenda. |
+| `CAMPAIGN_LEGEND` | Lendário | Vença uma campanha na dificuldade Lenda. |
+| `ALL_HANDS` | Todos ao convés | Conclua um nível da campanha junto com outra pessoa. |
+| `FROST_SUNK` | Degelo | Afunde um navio de gelo. |
+| `RETURN_TO_SENDER` | Devolva ao remetente | Afunde um transporte antes que ele desembarque um soldado. |
+| `KETTLED` | Encurralados | Cerque 6 soldados com uma só peça. |
+| `BROADSIDE` | Bordada | Afunde 8 navios numa fase de combate. |
+| `MIND_THE_MINE` | Cuidado com a mina | Afunde um navio com uma das suas minas marítimas. |
+| `DAVY_JONES` | Para o fundo do mar | Afunde 300 navios, no total. |
+| `FULLY_RIGGED` | A todo pano | Escolha cada uma das seis melhorias pelo menos uma vez. |

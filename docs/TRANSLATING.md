@@ -29,6 +29,9 @@ of `LANGUAGE_TABLE` in `packages/config/src/languages.ts`.
   language may need `few` and `many` (Polish, Russian), or only `other` (Chinese, Japanese). The
   tool shows a box for each form your language needs, from `Intl.PluralRules`. `ordinal`
   ("1st", "2nd") takes the _ordinal_ forms, not the plural's.
+- **Write the count in `one`, not a 1**, where your language's `one` takes other numbers:
+  French's and Portuguese's take 0, Russian's 21. English's "1 point" copied over says "1 point"
+  for none; a test catches it.
 - **A count inside a sentence is a plural of its own**, written as ICU writes it:
   `within {r, plural, one {# block} other {# blocks}}`, `#` standing for the count. Give it every
   form your language needs (`locale.test.ts` checks), in the case the sentence governs

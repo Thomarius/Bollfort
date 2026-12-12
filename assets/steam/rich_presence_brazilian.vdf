@@ -1,0 +1,15 @@
+"lang"
+{
+	"Language"	"brazilian"
+	"Tokens"
+	{
+		"#Lobby"	"Na sala de espera"
+		"#Match"	"Numa partida, rodada %round% de %rounds%"
+		"#MatchRound"	"Numa partida, rodada %round%"
+		"#MatchOpening"	"Numa partida, na abertura"
+		"#TournamentLobby"	"Num torneio, entre partidas"
+		"#TournamentMatch"	"Numa partida de torneio, rodada %round% de %rounds%"
+		"#TournamentRound"	"Numa partida de torneio, rodada %round%"
+		"#TournamentOpening"	"Numa partida de torneio, na abertura"
+	}
+}

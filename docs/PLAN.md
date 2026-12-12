@@ -735,6 +735,18 @@ stays in the list as any other language. The steps, in order:
   way: `campaign.frostEvery` was a plain string while the campaign's interval reaches 1 —
   English said "every 1 rounds" — and is now a plural in every language; the achievements
   whose thresholds stood before a noun say "не менее N", right for every count not ending in 1.
+  **Brazilian Portuguese — done** (2026-12-12): `pt-br`, page `pt-BR`, Steam's `brazilian`;
+  European Portuguese (`portuguese`) stays its own language, later in the order, and until it
+  comes a browser asking for `pt` or `pt-PT` gets Brazil's rather than English
+  (`detectLanguage` takes another region's variant of a language, never Chinese's; a test).
+  Steam's `portuguese` still starts in English. Released at once; four parts on the glossary's
+  column and terms agreed up front (_castelo, muralha, cercar, rodada, partida, sala, liga,
+  mata-mata, saqueadores, nova tentativa_), _você_ to the player, _vocês_ in the shouts to everyone.
+  The fourteen texts of the Ring of Fire and the Haunted Tower, translated in their own session
+  but never recorded, were marked in every language first. Found on the way: French's and
+  Portuguese's `one` takes 0 too, and seven French plurals copied English's "1" into it
+  ("et 1 bot" for none); they write the count now, and `locale.test.ts` holds every language
+  whose `one` takes another number to it.
 - **L9 — counts in plain texts** (found with Russian, 2026-12-11; done the same day): sixty
   English texts put a count before a noun in a plain string ("{n} blocks", "{s} seconds", the
   towers' and tutorial's texts, the achievements'), so a language could not give the noun its

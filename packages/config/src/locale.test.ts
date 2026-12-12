@@ -43,6 +43,19 @@ describe('the locales', () => {
     }
   });
 
+  // English's `one` is 1 alone, so its form may write "1 point"; French's and Portuguese's take 0
+  // too, Russian's 21, so a translation copying that "1" said "1 point" for none (2026-12-12).
+  it('writes the count, not a 1, where a language’s `one` takes other numbers', () => {
+    for (const language of LANGUAGES) {
+      const rules = new Intl.PluralRules(INTL_LOCALES[language]);
+      if ([0, 21].every((n) => rules.select(n) !== 'one')) continue;
+      for (const [key, text] of Object.entries(locales[language])) {
+        if (typeof text === 'string' || key === 'ordinal' || text.one === undefined) continue;
+        expect(/(^|[^\d{])1(?!\d)/.test(text.one), `${key} (${language})`).toBe(false);
+      }
+    }
+  });
+
   // Polish and Russian need `few` and `many` beside `one` and `other`; a text without them would
   // fall back to `other` and read wrong. `ordinal` takes the ordinal rules ("1st", "2nd").
   it('gives every plural each form its language’s rules ask for', () => {

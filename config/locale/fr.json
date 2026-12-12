@@ -1455,12 +1455,12 @@
   "royale.end.inRound": "à la manche {round}",
   "royale.end.climb": "Plus belle remontée",
   "royale.end.places": {
-    "one": "▲1 place",
+    "one": "▲{n} place",
     "many": "▲{n} places",
     "other": "▲{n} places"
   },
   "royale.end.points": {
-    "one": "1 point",
+    "one": "{n} point",
     "many": "{n} points",
     "other": "{n} points"
   },
@@ -1484,7 +1484,7 @@
   "royale.notReady": "Pas prêt",
   "royale.people": "Humains",
   "royale.bots": {
-    "one": "et 1 bot",
+    "one": "et {n} bot",
     "many": "et {n} bots",
     "other": "et {n} bots"
   },
@@ -1506,7 +1506,7 @@
   "royale.rankShort": "#{rank}",
   "royale.alive": "{alive, plural, one {# joueur} many {# joueurs} other {# joueurs}} en lice",
   "royale.barCut": {
-    "one": "1 sort",
+    "one": "{n} sort",
     "many": "{n} sortent",
     "other": "{n} sortent"
   },
@@ -1516,7 +1516,7 @@
   "royale.watchNext": "Le joueur suivant",
   "royale.watchList": "Choisis qui regarder",
   "royale.hosting": {
-    "one": "Tu héberges ce battle royale : 1 personne y joue encore.",
+    "one": "Tu héberges ce battle royale : {n} personne y joue encore.",
     "many": "Tu héberges ce battle royale : {n} personnes y jouent encore.",
     "other": "Tu héberges ce battle royale : {n} personnes y jouent encore."
   },
@@ -1543,7 +1543,7 @@
   "royale.titleDuos": "Battle royale · Duos",
   "royale.teams": "Équipes",
   "royale.botTeams": {
-    "one": "et 1 équipe de bots",
+    "one": "et {n} équipe de bots",
     "many": "et {n} équipes de bots",
     "other": "et {n} équipes de bots"
   },
@@ -1581,7 +1581,7 @@
   "royale.waiting": "En attente des autres îles…",
   "quit.royaleTitle": "Un battle royale tourne encore sur cet ordinateur",
   "quit.royaleRunning": {
-    "one": "1 personne y joue encore. Quitter le jeu y met fin pour elle.",
+    "one": "{n} personne y joue encore. Quitter le jeu y met fin pour elle.",
     "many": "{n} personnes y jouent encore. Quitter le jeu y met fin pour elles.",
     "other": "{n} personnes y jouent encore. Quitter le jeu y met fin pour elles."
   },

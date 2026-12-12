@@ -61,5 +61,14 @@
     "wildwest.call.cannonPlace": "Катите бочки!",
     "wildwest.call.final": "Ровно полдень!",
     "wildwest.words": "БАБАХ!|БУМ!|БАЦ!|БЛАМ!|ТРАХ!"
+  },
+  "pt-br": {
+    "style.wildwest": "Velho Oeste",
+    "wildwest.call.castleSelect": "Marquem seu território!",
+    "wildwest.call.combat": "Saquem!",
+    "wildwest.call.build": "Consertem as cercas!",
+    "wildwest.call.cannonPlace": "Rolem os barris!",
+    "wildwest.call.final": "Hora do duelo!",
+    "wildwest.words": "KA-BLAM!|BUM!|KA-POW!|BLAM!|KRABUM!"
   }
 }

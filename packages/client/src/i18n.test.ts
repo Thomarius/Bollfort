@@ -85,6 +85,13 @@ describe('the texts', () => {
     }
   });
 
+  // Until European Portuguese is spoken, Portugal's reader gets Brazil's rather than English.
+  it('takes another region’s variant of a language before English', () => {
+    for (const tag of ['pt-BR', 'pt', 'pt-PT', 'pt-AO']) {
+      expect(detectLanguage([tag, 'en']), tag).toBe('pt-br');
+    }
+  });
+
   it('takes a language asked for by the address only if it speaks it', () => {
     expect(isLanguage('en')).toBe(true);
     expect(isLanguage('xx')).toBe(false);
