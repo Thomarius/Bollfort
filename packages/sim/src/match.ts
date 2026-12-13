@@ -5,7 +5,7 @@ import {
   type TowerVariant,
 } from '@bollfort/config';
 
-import { applyEnclosure } from './enclosure.js';
+import { applyEnclosure, applyIslandEnclosure } from './enclosure.js';
 import { heldPoints, holdingsOf, type Holding } from './scoring.js';
 import { sweepOrphanedWalls } from './sweep.js';
 import { quake } from './quake.js';
@@ -1089,8 +1089,9 @@ export function applyAction(state: MatchState, action: Action): Rejection | null
       if ('rejection' in result) return result.rejection;
       // Re-solve so a loop lights up as territory the instant the block closing it
       // goes down. Combat deliberately does not do this: territory shown during a
-      // barrage is the territory you earned, not what is left of it.
-      applyEnclosure(state);
+      // barrage is the territory you earned, not what is left of it. The island built on
+      // alone, the rest of the board as fresh as the last placement left it (ARCHIVE 17n).
+      applyIslandEnclosure(state, state.islandId[result.cells[0] as number] as number);
       // A campaign's grunts walled in are done for, to the builder's credit (the user's,
       // 2026-11-25): building round them is play, not only shooting at them.
       if (state.campaign !== null || state.raid !== null) clearWalledIn(state, action.player);

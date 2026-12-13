@@ -1,5 +1,5 @@
 import { replayRecording, type RecordingLine } from '@bollfort/protocol';
-import { Rng, type Action } from '@bollfort/sim';
+import { Rng, type Action, type MatchState } from '@bollfort/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalMatch, type LocalMatchOptions } from '../localMatch.js';
@@ -166,6 +166,33 @@ describe('the bots in a worker', () => {
     }
   });
 
+  it('step an intermission by the page’s clock, not waiting for a slow worker', () => {
+    // A worker taking up to 120 ms each way: in lockstep a tick waited a round trip for its
+    // answer, and the banner crossing the board as the bots planned stood still with it.
+    const transport = new TimerTransport(new Rng(12), 120);
+    const { match, lines } = recorded({ seed: 7, seats: [4, 6, 8], worker: transport });
+    const inIntermission = (): boolean =>
+      match.state.phase === 'intermission' && match.state.pendingPhase === 'build';
+    // Played on until the bots plan a build phase, then half a second of it watched.
+    for (let frame = 0; frame < 100_000 && !inIntermission(); frame++) {
+      match.advance(FRAME_MS);
+      vi.advanceTimersByTime(FRAME_MS);
+    }
+    expect(inIntermission()).toBe(true);
+    const from = match.state.tick;
+    for (let frame = 0; frame < 30 && inIntermission(); frame++) {
+      match.advance(FRAME_MS);
+      vi.advanceTimersByTime(FRAME_MS);
+    }
+    // Half a second: fifteen ticks at 30 Hz, where a round trip each allowed four or so.
+    expect(match.state.tick - from).toBeGreaterThanOrEqual(14);
+    play(match, match.state.tick + 600);
+    expect(match.inWorker).toBe(true);
+    const replay = replayRecording(lines);
+    expect(replay.refused).toBe(0);
+    expect(replay.mismatches).toEqual([]);
+  }, 60_000);
+
   it('send no turn while the match is paused', () => {
     const transport = new TimerTransport(new Rng(3));
     const match = new LocalMatch({ seed: 5, seats: [3, 3], worker: transport });
@@ -240,6 +267,34 @@ describe('a worker that fails', () => {
     play(match, 1500);
     expect(match.inWorker).toBe(false);
     expect(match.state.tick).toBeGreaterThanOrEqual(1500);
+    const replay = replayRecording(lines);
+    expect(replay.refused).toBe(0);
+    expect(replay.mismatches).toEqual([]);
+  });
+
+  it('a bot acting on a silent tick: the thread takes over, the recording exact', () => {
+    // The page steps an intermission's ticks without waiting, sure no bot acts in one.
+    const transport = new TimerTransport(new Rng(13));
+    let lied = false;
+    transport.tamper = (message) => {
+      if (lied || message.type !== 'turns' || message.actions.length > 0) return message;
+      const mirror = (transport.table as unknown as { table: { mirror: MatchState } | null }).table
+        ?.mirror;
+      if (mirror === undefined || mirror.phase !== 'intermission' || mirror.tick < 400) {
+        return message;
+      }
+      lied = true;
+      return { ...message, actions: [{ kind: 'fire', player: 0, x: 1, y: 1 }] };
+    };
+    const { match, lines } = recorded({
+      seed: 7,
+      seats: [4, 6],
+      worker: transport,
+      workerTiming: timing,
+    });
+    play(match, 2500);
+    expect(lied).toBe(true);
+    expect(match.inWorker).toBe(false);
     const replay = replayRecording(lines);
     expect(replay.refused).toBe(0);
     expect(replay.mismatches).toEqual([]);

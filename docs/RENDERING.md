@@ -92,6 +92,11 @@ described in [`CLIENT.md`](./CLIENT.md).
   the next tick. `&bots=thread`, a dev fast-forward and every fallback put them on the page's
   thread (`ThreadDriver`, a tick's turns spread over frames at 8 ms); a worker that fails or goes
   quiet is replaced with a warning, mid-match by new bots, the recording still exact.
+  **Except in an intermission** (ARCHIVE 17n), when no bot acts (`botsSilent`) but they plan
+  their build phases, up to 50 ms a tick: the page steps by its own clock and only checks the
+  worker's answers as they come, so the Rebuild banner never waits on them. A bot made to act in
+  an intermission would break this; and the clock owes at most 250 ms, so a slow stretch is never
+  played through in a rush.
 - **Never `app.destroy(true)` while another Pixi renderer runs**: `true` releases what every
   renderer on the page shares, including pooled batches the other is using, and its next
   frame fails in the batcher. The style pictures destroy theirs without it (ARCHIVE 12b).

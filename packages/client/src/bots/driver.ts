@@ -19,9 +19,10 @@ export interface BotDriver {
    * The bots' turns on the tick in progress, `before` — the person's moves on it — applied
    * already. True once every turn is taken and its accepted actions handed to `accept`;
    * false while some wait — for the next frame's time on the thread, called again then, or
-   * for the worker's answer, which comes to the host on its own.
+   * for the worker's answer, which comes to the host on its own. On a `silent` tick no bot
+   * acts (`botsSilent`): a worker is not waited for, and true comes at once.
    */
-  turns(before: readonly Action[], deadline: number, progressed: boolean): boolean;
+  turns(before: readonly Action[], deadline: number, progressed: boolean, silent: boolean): boolean;
   /** Each frame, before any turn: where a worker notices one that has gone quiet. */
   frame(): void;
   /** No more turns: the match is over or left. */

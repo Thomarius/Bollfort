@@ -7,8 +7,10 @@ import {
   cannonReward,
   heldValue,
   holdingOf,
+  computeEnclosure,
+  islandEnclosure,
   type Castle,
-  type EnclosureResult,
+  type IslandEnclosureResult,
   type MatchState,
 } from '@bollfort/sim';
 
@@ -22,6 +24,23 @@ export interface SealPlan {
   castleIds: number[];
   /** Blocks needed, which is the minimum cut. */
   cost: number;
+}
+
+/**
+ * The enclosure `structure` would make — the board's own when absent — as a bot asks it of its
+ * own island: that island solved alone where it can be, a tenth of the whole map's work at eight
+ * players (ARCHIVE 17n), and exactly what the whole map's solve says there. A bot reads nothing
+ * of the result beyond its island, which is what lets it.
+ */
+export function enclosureOf(
+  state: MatchState,
+  island: number,
+  structure: Uint8Array = state.structure,
+): IslandEnclosureResult {
+  return (
+    islandEnclosure(state, island, structure) ??
+    computeEnclosure(structure === state.structure ? state : { ...state, structure })
+  );
 }
 
 function passable(state: MatchState, i: number): boolean {
@@ -499,7 +518,7 @@ export function wallValue(
   state: MatchState,
   playerId: number,
   structure: Uint8Array,
-  enclosure: EnclosureResult,
+  enclosure: IslandEnclosureResult,
   gunWeight: number,
 ): number {
   const holding = holdingOf(state, playerId, enclosure);

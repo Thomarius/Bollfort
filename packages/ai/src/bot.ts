@@ -49,6 +49,16 @@ export interface BotOptions {
 }
 
 /**
+ * Whether no bot acts on this tick, whatever it thinks: the intermission, in which a bot only
+ * plans its coming build phase (`Bot.think`). A local match's page steps such ticks without
+ * waiting for its bots' worker, sure of their answer, so the banner crossing the board as they
+ * plan never waits on them (ARCHIVE 17n). A bot that acted here would desync that page.
+ */
+export function botsSilent(state: Pick<MatchState, 'phase'>): boolean {
+  return state.phase === 'intermission';
+}
+
+/**
  * A bot.
  *
  * It plays through the same validated action API as a person, so it cannot cheat by
@@ -135,18 +145,19 @@ export class Bot {
     const player = state.players[this.playerId];
     if (!player || player.eliminated) return null;
     this.gunner.noteShots(state);
+    if (botsSilent(state)) {
+      // In a co-op team of bots, its first plans for all (`TeamBoard`).
+      if ((this.options.plansAhead ?? this.planning.enabled) && !this.follows(state)) {
+        this.planAhead(state, rng);
+      }
+      return null;
+    }
 
     switch (state.phase) {
       case 'castle_select':
         return this.siting.chooseCastle(state, rng);
       case 'combat':
         return this.gunner.shoot(state, rng);
-      case 'intermission':
-        // In a co-op team of bots, its first plans for all (`TeamBoard`).
-        if ((this.options.plansAhead ?? this.planning.enabled) && !this.follows(state)) {
-          this.planAhead(state, rng);
-        }
-        return null;
       case 'build':
         if (this.follows(state)) return this.followTeam(state, rng);
         if (this.search?.round === state.round && !this.planAhead(state, rng)) return null;

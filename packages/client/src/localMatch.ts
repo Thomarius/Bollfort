@@ -8,8 +8,13 @@ import {
   type BotTower,
   type TowerVariant,
 } from '@bollfort/config';
-import { botName, botTowerOf, dealSeats } from '@bollfort/ai';
-import { MatchRecorder, recordingId, type RecordingLine } from '@bollfort/protocol';
+import { botName, botTowerOf, botsSilent, dealSeats } from '@bollfort/ai';
+import {
+  HASH_EVERY_TICKS,
+  MatchRecorder,
+  recordingId,
+  type RecordingLine,
+} from '@bollfort/protocol';
 
 import {
   applyAction,
@@ -85,6 +90,9 @@ export interface LocalMatchOptions {
   timed?: (work: () => void) => void;
 }
 
+/** The most time a match may owe its clock, played through as fast as the bots allow. */
+const MAX_OWED_MS = 250;
+
 /** Milliseconds of a frame the bots may think in before the rest wait for the next. */
 const THINK_BUDGET_MS = 8;
 
@@ -129,6 +137,11 @@ export class LocalMatch {
   private applied: Action[] = [];
   /** The person's moves made while the worker had the tick's turn: they go on the next. */
   private queued: Action[] = [];
+  /**
+   * The page's hashes of silent ticks stepped ahead of the worker, by tick, until its answer
+   * for the tick comes to be checked against them (`WorkerDriver`).
+   */
+  private readonly aheadHashes = new Map<number, string>();
 
   constructor(options: LocalMatchOptions) {
     const ruleset = options.ruleset ?? defaultRuleset;
@@ -207,6 +220,7 @@ export class LocalMatch {
           options.worker,
           {
             answered: (actions, hash) => this.answered(actions, hash),
+            confirmed: (tick, hash) => this.confirmed(tick, hash),
             failed: (reason) => this.fallBack(reason),
           },
           {
@@ -287,11 +301,16 @@ export class LocalMatch {
    * Advances by real elapsed time, in fixed simulation ticks.
    *
    * The accumulator is capped so that a backgrounded tab does not return and
-   * fast-forward through a whole phase the player never saw.
+   * fast-forward through a whole phase the player never saw — and so that time owed while
+   * waiting for the bots is not played through in a rush: an intermission, stepped without
+   * waiting for them (`WorkerDriver`), once ran the seconds a slow build phase had owed in a
+   * frame, and its banner leapt across the board (ARCHIVE 17n).
    */
   advance(elapsedMs: number): MatchEvent[] {
     if (this.finished) return this.takeEvents();
-    this.accumulator += Math.min(elapsedMs, 250);
+    const owed = Math.min(elapsedMs, MAX_OWED_MS);
+    // Two frames' time at least, so a dev `&speed=` well above 1 still plays at its speed.
+    this.accumulator = Math.min(this.accumulator + owed, Math.max(MAX_OWED_MS, 2 * owed));
     this.driver.frame();
     this.pump();
     return this.takeEvents();
@@ -305,7 +324,7 @@ export class LocalMatch {
   /**
    * Takes ticks while there is time for them and the bots are free: on the thread, as many
    * as this frame's budget allows; to a worker, one turn out at a time, the next sent from
-   * its answer.
+   * its answer — but for silent ticks, stepped by the page's clock as their turns go out.
    */
   private pump(): void {
     const deadline = performance.now() + this.thinkBudgetMs;
@@ -319,9 +338,23 @@ export class LocalMatch {
         this.accumulator -= this.tickMs;
         this.inTick = true;
       }
-      if (!this.driver.turns(this.applied, deadline, progressed)) break;
+      const silent = botsSilent(this.state);
+      if (!this.driver.turns(this.applied, deadline, progressed, silent)) break;
       progressed = true;
-      this.stepOnce();
+      const tick = this.state.tick;
+      const checked =
+        silent && this.driver instanceof WorkerDriver && tick % HASH_EVERY_TICKS === 0;
+      const hash = this.stepOnce(checked);
+      if (checked && hash !== undefined) this.aheadHashes.set(tick, hash);
+    }
+  }
+
+  /** The worker's answer for a silent tick the page has stepped already: its hash checked. */
+  private confirmed(tick: number, hash: string | undefined): void {
+    const mine = this.aheadHashes.get(tick);
+    this.aheadHashes.delete(tick);
+    if (hash !== undefined && mine !== hash) {
+      this.fallBack(`the worker's match is not the page's after tick ${tick}`);
     }
   }
 
@@ -356,6 +389,7 @@ export class LocalMatch {
   private fallBack(reason: string): void {
     console.warn(`Bots on the page’s thread from tick ${this.state.tick}: ${reason}`);
     this.driver.dispose();
+    this.aheadHashes.clear();
     // The seconds spent waiting for a worker that never answered are not played through in
     // a rush: the clock goes on from where it stopped.
     this.accumulator = Math.min(this.accumulator, this.tickMs);

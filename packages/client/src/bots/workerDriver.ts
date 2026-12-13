@@ -24,6 +24,11 @@ export interface BotTransport {
 export interface WorkerHost {
   /** The bots' accepted actions on the tick out, in order, for the host to apply and step. */
   answered(actions: Action[], hash: string | undefined): void;
+  /**
+   * The worker's answer for a silent tick the host stepped without waiting: none of its bots
+   * acted, and its mirror's hash, when the tick carries one, for the host to check.
+   */
+  confirmed(tick: number, hash: string | undefined): void;
   /** The worker cannot go on, or never came: the host goes on without it. */
   failed(reason: string): void;
 }
@@ -55,13 +60,23 @@ let generation = 0;
  * turn with the person's moves on it, the worker answers with the bots' actions, and only
  * then does the page step — the bots playing action for action as they would on the
  * page's thread, while the screen goes on drawing.
+ *
+ * Except on a silent tick (`botsSilent`, the intermission), whose answer is known to hold no
+ * action: the page steps it at once and goes on, the worker following behind on its turns in
+ * order, and its answers, when they come, only checked. The bots plan their build phases then,
+ * up to 50 ms a tick at eight players where a tick is 33, and the banner crossing the board,
+ * driven by the page's clock, stood still while they did (ARCHIVE 17n). The first tick that
+ * is not silent waits for its answer, which comes after every one before it.
  */
 export class WorkerDriver implements BotDriver {
   readonly match = ++generation;
   private ready = false;
-  private out: { tick: number; sentAt: number; frames: number } | null = null;
-  private readonly startedAt: number;
+  /** The turns out, oldest first: answers come in the order sent. */
+  private readonly out: { tick: number; silent: boolean }[] = [];
+  /** Since when the oldest turn out has been waited for, and over how many frames. */
+  private waitedSince = 0;
   private framesWaited = 0;
+  private readonly startedAt: number;
   private done = false;
 
   constructor(
@@ -82,13 +97,21 @@ export class WorkerDriver implements BotDriver {
     transport.post({ type: 'init', version: BOT_PROTOCOL_VERSION, match: this.match, ...init });
   }
 
+  /** Ready, and no turn out that the page must wait for: silent ones it need not. */
   get idle(): boolean {
-    return this.ready && this.out === null && !this.done;
+    return this.ready && !this.done && this.out.every((turn) => turn.silent);
   }
 
-  turns(before: readonly Action[]): boolean {
+  /** True for a silent tick, the host stepping it at once; false to wait for the answer. */
+  turns(
+    before: readonly Action[],
+    _deadline: number,
+    _progressed: boolean,
+    silent: boolean,
+  ): boolean {
     const tick = this.tick();
-    this.out = { tick, sentAt: this.timing.now(), frames: 0 };
+    if (this.out.length === 0) this.restartWait();
+    this.out.push({ tick, silent });
     this.transport.post({
       type: 'turn',
       version: BOT_PROTOCOL_VERSION,
@@ -96,7 +119,7 @@ export class WorkerDriver implements BotDriver {
       tick,
       before: [...before],
     });
-    return false;
+    return silent;
   }
 
   frame(): void {
@@ -107,10 +130,10 @@ export class WorkerDriver implements BotDriver {
       if (now - this.startedAt > this.timing.readyMs && this.framesWaited >= MIN_FRAMES_WAITED) {
         this.fail('the worker never said it was ready');
       }
-    } else if (this.out !== null) {
-      this.out.frames++;
-      if (now - this.out.sentAt > this.timing.answerMs && this.out.frames >= MIN_FRAMES_WAITED) {
-        this.fail(`no answer for tick ${this.out.tick}`);
+    } else if (this.out.length > 0) {
+      this.framesWaited++;
+      if (now - this.waitedSince > this.timing.answerMs && this.framesWaited >= MIN_FRAMES_WAITED) {
+        this.fail(`no answer for tick ${(this.out[0] as { tick: number }).tick}`);
       }
     }
   }
@@ -136,16 +159,37 @@ export class WorkerDriver implements BotDriver {
           return;
         }
         this.ready = true;
+        this.framesWaited = 0;
         return;
-      case 'turns':
-        if (this.out === null || message.tick !== this.out.tick) return;
-        this.out = null;
-        this.host.answered(message.actions, message.hash);
+      case 'turns': {
+        const turn = this.out[0];
+        if (turn === undefined || message.tick < turn.tick) return;
+        // Answers keep their order: one for a later tick means the oldest's was lost.
+        if (message.tick > turn.tick) {
+          this.fail(`no answer for tick ${turn.tick}`);
+          return;
+        }
+        this.out.shift();
+        this.restartWait();
+        if (!turn.silent) {
+          this.host.answered(message.actions, message.hash);
+        } else if (message.actions.length > 0) {
+          this.fail(`the bots acted on silent tick ${turn.tick}`);
+        } else {
+          this.host.confirmed(turn.tick, message.hash);
+        }
         return;
+      }
       case 'failed':
         this.fail(message.message);
         return;
     }
+  }
+
+  /** The next turn out is waited for from now. */
+  private restartWait(): void {
+    this.waitedSince = this.timing.now();
+    this.framesWaited = 0;
   }
 
   private fail(reason: string): void {

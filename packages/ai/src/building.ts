@@ -24,6 +24,7 @@ import { coverable } from './coverage.js';
 import { type PlanningSlots } from './planning.js';
 import {
   cannonRoom,
+  enclosureOf,
   outerSkin,
   pocketCount,
   pocketPlan,
@@ -826,7 +827,7 @@ export class Builder {
     const board = state.structure.slice();
     const valueOf = (tiles: readonly number[]): number => {
       for (const i of tiles) board[i] = Structure.Wall;
-      const e = computeEnclosure({ ...state, structure: board });
+      const e = enclosureOf(state, island, board);
       const value = wallValue(state, this.playerId, board, e, this.gunWeight);
       for (const i of tiles) board[i] = state.structure[i] as number;
       return value;
@@ -896,7 +897,7 @@ export class Builder {
       let count = kept.get(plan);
       if (count !== undefined) return count;
       for (const i of plan.tiles) board[i] = Structure.Wall;
-      const territory = computeEnclosure({ ...state, structure: board }).territory;
+      const territory = enclosureOf(state, island, board).territory;
       for (const i of plan.tiles) board[i] = state.structure[i] as number;
       count = 0;
       for (const cannon of state.cannons) {
@@ -1037,7 +1038,11 @@ export class Builder {
     if (repairing && planned.length > 0) {
       const structure = state.structure.slice();
       for (const i of planned) structure[i] = Structure.Wall;
-      territory = computeEnclosure({ ...state, structure }).territory;
+      territory = enclosureOf(
+        state,
+        state.players[this.playerId]?.islandId ?? 0,
+        structure,
+      ).territory;
     }
     this.inside = { key, territory };
     return territory;

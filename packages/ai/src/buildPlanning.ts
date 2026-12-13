@@ -3,7 +3,6 @@ import {
   Rng,
   Structure,
   barrelsOf,
-  computeEnclosure,
   inFlight,
   pieceById,
   poolForRound,
@@ -20,7 +19,7 @@ import {
   type Rollout,
   type RolloutMember,
 } from './rollout.js';
-import { SealPlanner, cannonRoom, wallValue, type SealPlan } from './tactics.js';
+import { SealPlanner, cannonRoom, enclosureOf, wallValue, type SealPlan } from './tactics.js';
 
 /**
  * A build phase chosen by playing it out (ARCHIVE 13zf, step 2): the ways a bot might
@@ -92,7 +91,7 @@ export function strategiesFor(state: MatchState, playerId: number): Strategy[] {
   if (player === undefined) return out;
   const mine = state.castles.filter((c) => c.islandId === player.islandId);
   if (mine.length === 0) return out;
-  const enclosure = computeEnclosure(state);
+  const enclosure = enclosureOf(state, player.islandId);
   const sealed = mine.filter((c) => enclosure.castleEnclosed[c.id] === true).map((c) => c.id);
   const stage = (castleIds: number[], radius: number, keepCannons: boolean): Stage => ({
     castleIds,
@@ -492,7 +491,7 @@ function prospect(
   const structure = board.structure.slice();
   const valueOf = (tiles: readonly number[]): number => {
     for (const i of tiles) structure[i] = Structure.Wall;
-    const e = computeEnclosure({ ...board, structure });
+    const e = enclosureOf(board, island, structure);
     const value = wallValue(board, playerId, structure, e, gunWeight);
     for (const i of tiles) structure[i] = board.structure[i] as number;
     return value;

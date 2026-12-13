@@ -766,6 +766,24 @@ stays in the list as any other language. The steps, in order:
   language); and their 70 texts' records in `supporter/translation/sources/`, German and
   Hessian marked as made from today's English, reviewed there just before.
 
+**Item 20 — The bots' planning and the looks' changes made smoother** (the user's, 2026-12-13;
+ARCHIVE 17n). The analysis found the two felt bottlenecks joined: the bots plan their build
+phases while the Rebuild banner crosses the board, up to 50 ms a tick at eight players where a
+tick is 33, and a local match's page waited for them, so the banner stood still and leapt. Built,
+the hashes unchanged: an intermission stepped without waiting for the bots' worker, an island's
+enclosure solved alone, and the whole map's by islands. Left, in the order agreed:
+
+- **The users' feel of it**: a match against seven bots, the Rebuild banner against the Fire!
+  one. Nothing headless can tell frame times (`docs/RENDERING.md`); `tools/wipes/measure.mjs` in
+  a visible window can.
+- **An online room's bots** still run in the server's tick, so a slow planning tick delays
+  every client's: the room's bots in a worker thread, stepping the intermission ahead as the page
+  now does. Only if online play with bots shows it.
+- **The page's own spikes at a change of look**, measured in ARCHIVE 16f and dropped then: the old
+  look released in combat's first frame (7–53 ms), `prime` and `prepare` steps overrunning their
+  share (single chains up to 77 and 121 ms), `placeAnnouncement`'s forced layouts (34–38 ms).
+  Only if a stutter is still felt once the bots' is gone.
+
 Only open work is kept here. Finished packages move to `ARCHIVE.md` under their old
 numbers — 11.1 scoring, 11.7 team mode, 11.8 the visual pass, 11.9 the themes, 11.10 the
 UI polish, all in ARCHIVE 11h; 11.11 the second visual pass and 11.12 the first

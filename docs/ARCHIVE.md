@@ -14717,3 +14717,69 @@ castle, in the campaign one ghost's strike sinks 2 ships — medium, 84 % and 50
 for any achievement; they now count as a shot's. The store page's facts and paragraph name twelve
 towers, a ring of fire and ghosts in the lullaby's place. Rendering the icons, a `pkill -f vite` matched its
 own shell's command line and killed it: stop a server by its port's pid.
+
+## 17n. The bots' planning off the banner, and the enclosure solved by islands (2026-12-13, PLAN §11 item 20)
+
+The user named two bottlenecks: the bots' calculation before the build phase, and rendering
+during the looks' changes. **Measured first** with a probe timing every bot turn of whole matches
+in Node (eight Level 6 bots, two matches, six rounds; one of Level 10): in the intermission before
+a build phase a tick cost 5.1 ms on average, 23.4 ms at the 99th percentile and up to 37 ms
+(Level 10: 5.5, 28.4, 52 ms), where a tick is 33 ms; every other phase about 0.3 ms. The planning
+window is the pause and the banner, so the bots plan while the Rebuild banner crosses the board —
+and a local match's page kept one turn out to the bots' worker and stepped only on its answer
+(13k), so the banner, driven by the page's clock, stood still on a slow tick and leapt after. At
+eight players the table's budget of eight simulated pieces a tick (13zf) cuts the searches short:
+all 32 of Level 10's ran out of time, about 6 of 60 strategies played out; 13 of Level 6's 32. So
+spreading the work over more ticks would change play; making a step cheaper does not. A CPU profile
+put 43% of the bots' time in `computeEnclosure`, half of it through `applyAction` as rollouts lay
+their pieces, most of the rest the bots' questions of what a wall would seal — each a flood of the
+whole map, 110×50 tiles at eight players, where one island's box is 648.
+
+**An intermission stepped without waiting for the bots** (`WorkerDriver`, `LocalMatch`). No bot
+acts in an intermission (`botsSilent`, beside `Bot.think`, which now calls it), so the page knows
+the worker's answer: it sends the tick's turn, steps at once, and goes on by its own clock, the
+worker following on its turns in order; its answers are only checked — no action, and the hash on
+the ticks a recording hashes, which the page keeps for them. The first tick that is not silent
+waits for its answer, which comes after every one before it. An answer for a later tick than the
+oldest out means the oldest was lost, and the worker is replaced at once. **Found by the new
+test**: time owed while waiting for the worker piled up without bound, and an intermission, no
+longer waiting, played a slow build phase's seconds in one frame — so the clock may owe at most
+250 ms (two frames' time at a dev `&speed=` above that), played through as fast as the bots allow;
+a match whose bots lag now runs a little behind real time rather than rushing. Tested: a worker
+120 ms each way steps an intermission at the clock's rate (the test fails without the change), and
+a worker claiming an action on a silent tick falls back with the recording exact.
+
+**An island's enclosure solved alone** (`islandEnclosure`, `applyIslandEnclosure` in
+`enclosure.ts`). The open sea — water joined to the map's edge through water — is outside whatever
+stands, since nothing is built on water; so a tile is outside exactly when the flood reaches it
+from the open sea or the map's edge through its island's own ground and the water only that island
+encloses. Each island's such tiles, their neighbour lists and where the flood comes in are worked
+out once a map (`shapesOf`, by terrain and connectivity); an island whose ground or enclosed water
+touches another's, and every campaign, falls back to the whole map. The sim solves only the island
+a piece was laid on — the rest of the board is as fresh as the last placement, resolution or
+phase's opening left it — and the bots ask their questions of their own island (`enclosureOf` in
+`tactics.ts`). **The whole map by islands** too, where every island solves alone: the open sea,
+then each island over its graph, with the working arrays kept on the shape (`byIslands`); the old
+flood is `enclosureByFlood`, for campaigns and as the tests' reference. One island 14 µs against
+the flood's 235 at eight players, the whole map 97.
+
+**Checked**: `islandEnclosure.test.ts` compares both against the flood on 252 scrambled boards at
+two to eight players — rings with gaps, shared rings, pockets, guns and Fortified Towers,
+eliminated players, the flood 4-connected, pockets off — every array, and fails when the pocket
+rule is broken. Sixteen bot matches end on the same hashes before and after: Levels 5–10, two to
+eight players, towers, teams of two, and the mutators sloppyMasonry, grunts, earthquake,
+crazyTiles, iceAge, looseCannons and easyPatching.
+
+**Measured** (the same probe, two runs each, agreeing to a tenth):
+
+| Bots, intermission before build | mean         | p99         | worst            | ticks over 33 ms | whole run     |
+| ------------------------------- | ------------ | ----------- | ---------------- | ---------------- | ------------- |
+| Level 6, eight players          | 5.1 → 3.4 ms | 23.4 → 14.4 | 36.7 → 22        | 2–3 → 0          | 19.9 → 13.5 s |
+| Level 10, eight players         | 5.5 → 3.5 ms | 28.4 → 16   | 52 → 25, once 51 | 4–8 → 0, once 2  | 12.9 → 8.7 s  |
+| Level 8, four players           | 3.9 → 3.2 ms | 17.1 → 13.7 | 30.5 → 24        | 0                | 12.4 → 10.2 s |
+
+The island's own solve gave nearly all of it; the whole map by islands, once the bots' floods were
+gone, is within a run's noise in these totals (its calls are a few percent of the bots' time now),
+kept for every resolution's and the client's cheaper solve. What is left of the bots' time is the
+flow: `weakestWall` 15%, `maxFlow` 13%, `SealGraph` 9%. Not yet felt by the users in a match; left
+in PLAN §11 item 20 with the online room's bots and the page's own spikes at a change of look.
