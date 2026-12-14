@@ -1,0 +1,15 @@
+"lang"
+{
+	"Language"	"ukrainian"
+	"Tokens"
+	{
+		"#Lobby"	"У лобі"
+		"#Match"	"У матчі, раунд %round% з %rounds%"
+		"#MatchRound"	"У матчі, раунд %round%"
+		"#MatchOpening"	"У матчі, початок"
+		"#TournamentLobby"	"У турнірі, між матчами"
+		"#TournamentMatch"	"У турнірному матчі, раунд %round% з %rounds%"
+		"#TournamentRound"	"У турнірному матчі, раунд %round%"
+		"#TournamentOpening"	"У турнірному матчі, початок"
+	}
+}

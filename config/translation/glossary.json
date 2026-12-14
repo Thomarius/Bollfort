@@ -7,7 +7,8 @@
     "es": "castillo",
     "zh-cn": "城堡",
     "ru": "замок",
-    "pt-br": "castelo"
+    "pt-br": "castelo",
+    "uk": "замок"
   },
   "wall": {
     "note": "The player's own wall, built from pieces and shot down by others.",
@@ -17,7 +18,8 @@
     "es": "muro",
     "zh-cn": "城墙",
     "ru": "стена",
-    "pt-br": "muralha"
+    "pt-br": "muralha",
+    "uk": "мур"
   },
   "wall block": {
     "note": "One tile of wall: what a shot removes.",
@@ -27,7 +29,8 @@
     "es": "bloque de muro",
     "zh-cn": "墙块",
     "ru": "блок стены",
-    "pt-br": "bloco de muralha"
+    "pt-br": "bloco de muralha",
+    "uk": "блок муру"
   },
   "piece": {
     "note": "A wall piece dealt to build with, like a falling-block puzzle's piece.",
@@ -37,7 +40,8 @@
     "es": "pieza",
     "zh-cn": "方块",
     "ru": "фигура",
-    "pt-br": "peça"
+    "pt-br": "peça",
+    "uk": "фігура"
   },
   "cannon": {
     "note": "A player's gun, placed inside sealed ground. 'Gun' in a text means the same thing.",
@@ -47,7 +51,8 @@
     "es": "cañón",
     "zh-cn": "大炮",
     "ru": "пушка",
-    "pt-br": "canhão"
+    "pt-br": "canhão",
+    "uk": "гармата"
   },
   "seal": {
     "note": "To close a wall all the way round a castle or ground. 'Sealed' is the state; never 'enclose' in one text and 'seal' in the next with different words.",
@@ -57,7 +62,8 @@
     "es": "cercar",
     "zh-cn": "围合",
     "ru": "огородить",
-    "pt-br": "cercar"
+    "pt-br": "cercar",
+    "uk": "оточити"
   },
   "ground": {
     "note": "Sealed land, which scores. Shown as 'Ground' in the scores.",
@@ -67,7 +73,8 @@
     "es": "terreno",
     "zh-cn": "领地",
     "ru": "земля",
-    "pt-br": "terreno"
+    "pt-br": "terreno",
+    "uk": "земля"
   },
   "tile": {
     "note": "One square of the map.",
@@ -77,7 +84,8 @@
     "es": "casilla",
     "zh-cn": "格",
     "ru": "клетка",
-    "pt-br": "casa"
+    "pt-br": "casa",
+    "uk": "клітинка"
   },
   "round": {
     "note": "One build, cannon and combat cycle.",
@@ -87,7 +95,8 @@
     "es": "ronda",
     "zh-cn": "回合",
     "ru": "раунд",
-    "pt-br": "rodada"
+    "pt-br": "rodada",
+    "uk": "раунд"
   },
   "build phase": {
     "de": "Bauphase",
@@ -96,7 +105,8 @@
     "es": "fase de construcción",
     "zh-cn": "建造阶段",
     "ru": "фаза стройки",
-    "pt-br": "fase de construção"
+    "pt-br": "fase de construção",
+    "uk": "фаза будівництва"
   },
   "combat phase": {
     "de": "Kampfphase",
@@ -105,7 +115,8 @@
     "es": "fase de combate",
     "zh-cn": "战斗阶段",
     "ru": "фаза боя",
-    "pt-br": "fase de combate"
+    "pt-br": "fase de combate",
+    "uk": "фаза бою"
   },
   "overtime": {
     "note": "The few seconds after the build clock runs out, to place the piece held.",
@@ -115,7 +126,8 @@
     "es": "prórroga",
     "zh-cn": "加时",
     "ru": "добавочное время",
-    "pt-br": "prorrogação"
+    "pt-br": "prorrogação",
+    "uk": "додатковий час"
   },
   "life": {
     "note": "Failing to seal a castle spends one; plural 'lives'.",
@@ -125,7 +137,8 @@
     "es": "vida",
     "zh-cn": "生命",
     "ru": "жизнь",
-    "pt-br": "vida"
+    "pt-br": "vida",
+    "uk": "життя"
   },
   "match": {
     "note": "One game from the first round to a winner.",
@@ -135,7 +148,8 @@
     "es": "partida",
     "zh-cn": "对局",
     "ru": "матч",
-    "pt-br": "partida"
+    "pt-br": "partida",
+    "uk": "матч"
   },
   "table": {
     "note": "The lobby's game being set up: its seats, its rules, its map.",
@@ -145,7 +159,8 @@
     "es": "mesa",
     "zh-cn": "房间",
     "ru": "стол",
-    "pt-br": "mesa"
+    "pt-br": "mesa",
+    "uk": "стіл"
   },
   "seat": {
     "note": "A place at a table, a person's or a bot's.",
@@ -155,7 +170,8 @@
     "es": "puesto",
     "zh-cn": "席位",
     "ru": "место",
-    "pt-br": "lugar"
+    "pt-br": "lugar",
+    "uk": "місце"
   },
   "host": {
     "note": "The player whose game runs the match. Kept as 'Host' in German.",
@@ -165,7 +181,8 @@
     "es": "anfitrión",
     "zh-cn": "房主",
     "ru": "хост",
-    "pt-br": "anfitrião"
+    "pt-br": "anfitrião",
+    "uk": "хост"
   },
   "bot": {
     "de": "Bot",
@@ -174,7 +191,8 @@
     "es": "bot",
     "zh-cn": "机器人",
     "ru": "бот",
-    "pt-br": "bot"
+    "pt-br": "bot",
+    "uk": "бот"
   },
   "level": {
     "note": "A bot's skill, 1 to 10; also a campaign's stage.",
@@ -184,7 +202,8 @@
     "es": "nivel",
     "zh-cn": "等级",
     "ru": "уровень",
-    "pt-br": "nível"
+    "pt-br": "nível",
+    "uk": "рівень"
   },
   "look": {
     "note": "A visual style the board is drawn in ('Looks' in the menu). Not a fashion term.",
@@ -194,7 +213,8 @@
     "es": "aspecto",
     "zh-cn": "外观",
     "ru": "оформление",
-    "pt-br": "visual"
+    "pt-br": "visual",
+    "uk": "оформлення"
   },
   "special tower": {
     "de": "Spezialturm",
@@ -203,7 +223,8 @@
     "es": "torre especial",
     "zh-cn": "特殊塔",
     "ru": "особая башня",
-    "pt-br": "torre especial"
+    "pt-br": "torre especial",
+    "uk": "особлива вежа"
   },
   "Big Bertha": {
     "note": "A tower's name, after the WWI howitzer. Use the name your language gives it, if any.",
@@ -213,7 +234,8 @@
     "es": "Gran Berta",
     "zh-cn": "大贝尔塔",
     "ru": "Толстая Берта",
-    "pt-br": "Grande Berta"
+    "pt-br": "Grande Berta",
+    "uk": "Велика Берта"
   },
   "tournament": {
     "de": "Turnier",
@@ -222,7 +244,8 @@
     "es": "torneo",
     "zh-cn": "锦标赛",
     "ru": "турнир",
-    "pt-br": "torneio"
+    "pt-br": "torneio",
+    "uk": "турнір"
   },
   "campaign": {
     "note": "The mode against the sea's fleets and the land's soldiers.",
@@ -232,7 +255,8 @@
     "es": "campaña",
     "zh-cn": "战役",
     "ru": "кампания",
-    "pt-br": "campanha"
+    "pt-br": "campanha",
+    "uk": "кампанія"
   },
   "mutator": {
     "note": "A rule changed for fun, chosen at the table.",
@@ -242,7 +266,8 @@
     "es": "mutador",
     "zh-cn": "变异规则",
     "ru": "мутатор",
-    "pt-br": "mutador"
+    "pt-br": "mutador",
+    "uk": "мутатор"
   },
   "grunts": {
     "note": "The campaign's soldiers on land.",
@@ -252,7 +277,8 @@
     "es": "infantería",
     "zh-cn": "步兵",
     "ru": "пехота",
-    "pt-br": "infantaria"
+    "pt-br": "infantaria",
+    "uk": "піхота"
   },
   "team": {
     "de": "Team",
@@ -261,7 +287,8 @@
     "es": "equipo",
     "zh-cn": "队伍",
     "ru": "команда",
-    "pt-br": "equipe"
+    "pt-br": "equipe",
+    "uk": "команда"
   },
   "Bollfort": {
     "note": "The game's name. Never translated, never changed."

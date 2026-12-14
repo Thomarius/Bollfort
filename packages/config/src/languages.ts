@@ -52,6 +52,7 @@ export const LANGUAGE_TABLE = {
   'zh-cn': { name: '简体中文', intl: 'zh-CN', page: 'zh-CN', steam: 'schinese' },
   ru: { name: 'Русский', intl: 'ru-RU', page: 'ru', steam: 'russian' },
   'pt-br': { name: 'Português (Brasil)', intl: 'pt-BR', page: 'pt-BR', steam: 'brazilian' },
+  uk: { name: 'Українська', intl: 'uk-UA', page: 'uk', steam: 'ukrainian' },
 } as const satisfies Record<string, LanguageInfo>;
 
 export type Language = keyof typeof LANGUAGE_TABLE;

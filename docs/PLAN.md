@@ -747,6 +747,15 @@ stays in the list as any other language. The steps, in order:
   Portuguese's `one` takes 0 too, and seven French plurals copied English's "1" into it
   ("et 1 bot" for none); they write the count now, and `locale.test.ts` holds every language
   whose `one` takes another number to it.
+  **Ukrainian — done** (2026-12-14): `uk`, page `uk`, Steam's `ukrainian`; taken out of the
+  order for solidarity (the user's), though 0.8% on Steam. Inter and Rubik's Cyrillic carries
+  і ї є ґ, so no font. Released at once; four parts translated from the English, never via
+  Russian, on the glossary's column and terms agreed up front (_замок, мур, оточити, раунд,
+  матч, кімната, ліга, плей-оф, рейдери, спроба_; brackets _верхня_ and _нижня сітка_), _ти_
+  to the player, _ви_ in the shouts to everyone, the apostrophe as ’. Four cardinal forms as
+  Russian's, but its ordinal has `few` beside `other` (both "{n}-й"). Past tenses mark a
+  player's gender, so the parts rephrased where they could ("Ти перемагаєш!") and kept the
+  masculine where they could not (`hud.out`, `lobby.ready`, the royale's "вибув").
 - **L9 — counts in plain texts** (found with Russian, 2026-12-11; done the same day): sixty
   English texts put a count before a noun in a plain string ("{n} blocks", "{s} seconds", the
   towers' and tutorial's texts, the achievements'), so a language could not give the noun its

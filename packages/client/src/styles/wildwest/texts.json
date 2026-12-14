@@ -70,5 +70,14 @@
     "wildwest.call.cannonPlace": "Rolem os barris!",
     "wildwest.call.final": "Hora do duelo!",
     "wildwest.words": "KA-BLAM!|BUM!|KA-POW!|BLAM!|KRABUM!"
+  },
+  "uk": {
+    "style.wildwest": "Дикий Захід",
+    "wildwest.call.castleSelect": "Застовпіть ділянку!",
+    "wildwest.call.combat": "Стріляйте!",
+    "wildwest.call.build": "Лагодьте паркани!",
+    "wildwest.call.cannonPlace": "Викочуйте бочки!",
+    "wildwest.call.final": "Рівно опівдні!",
+    "wildwest.words": "БАБАХ!|БУМ!|БАЦ!|БЛЯМ!|ТРАХ!"
   }
 }
