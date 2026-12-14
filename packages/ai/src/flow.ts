@@ -28,16 +28,27 @@ export interface FlowMark {
  */
 export class MaxFlow {
   private readonly head: Int32Array;
-  private to = new Int32Array(64);
-  private capacity = new Int32Array(64);
-  private next = new Int32Array(64);
+  private to: Int32Array;
+  private capacity: Int32Array;
+  private next: Int32Array;
   private edges = 0;
   private readonly level: Int32Array;
   private readonly cursor: Int32Array;
   private readonly queue: Int32Array;
   private path = new Int32Array(64);
 
-  constructor(private readonly nodes: number) {
+  /**
+   * @param room edges to make room for at once, where the caller knows about how many: grown
+   * from 64 by doubling, a seal graph copied its edges six times over as it was laid.
+   */
+  constructor(
+    private readonly nodes: number,
+    room = 64,
+  ) {
+    const edges = Math.max(64, room + (room & 1));
+    this.to = new Int32Array(edges);
+    this.capacity = new Int32Array(edges);
+    this.next = new Int32Array(edges);
     this.head = new Int32Array(nodes).fill(-1);
     this.level = new Int32Array(nodes);
     this.cursor = new Int32Array(nodes);

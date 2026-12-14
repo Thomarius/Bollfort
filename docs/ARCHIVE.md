@@ -14783,3 +14783,37 @@ gone, is within a run's noise in these totals (its calls are a few percent of th
 kept for every resolution's and the client's cheaper solve. What is left of the bots' time is the
 flow: `weakestWall` 15%, `maxFlow` 13%, `SealGraph` 9%. Not yet felt by the users in a match; left
 in PLAN §11 item 20 with the online room's bots and the page's own spikes at a change of look.
+
+## 17o. The bots' seal graphs and weakest walls made cheaper (2026-12-14, PLAN §11 item 20)
+
+After 17n the user played a match against seven bots: the Rebuild and Fire! banners felt alike,
+both a little choppy on a machine of limited hardware — so the stall was gone and what is left is
+the rendering. Next, the safe part of the bots' remaining time. A profile of eight Level 6 bots
+put it in the wall searches: `weakestWall` 16%, `maxFlow` 13%, building `SealGraph`s 9%. Three
+exact changes, every plan and target the same:
+
+- **A seal graph laid from its island's template** (`templateOf` in `tactics.ts`): the island's
+  tiles and their neighbours in `NEIGHBOURS_8`'s order, worked out once a map, so a graph no
+  longer allocates and scans the whole map for an island of a few hundred tiles — a rollout makes
+  one at nearly every piece. Its nodes and edges come in the same order as before, which decides
+  between cuts of equal cost. `MaxFlow` takes the room its edges need at once, where it had
+  doubled from 64 six times over. The graphs' share 8.7% → 4.3%.
+- **`weakestWall` reads each tile's kind once** — open, this island's wall, or a Fortified Tower,
+  marked from the island's own tiles — and its neighbours from a table, where two closures read
+  two arrays at every look and each tile's place was divided out. The same whole-map search in
+  the same order: its ties decide targets (16d declined cutting it short for that).
+- **The builder's look asks only its own island** (`Look.enclosure` through `enclosureOf`): all it
+  read was its castles, its count and its island's ground.
+
+The same sixteen matches as 17n end on the same hashes. The probe of 17n, two runs each, the code
+of 17n against this (the machine a little faster than on 17n's day):
+
+| Bots, intermission before build | mean           | p99         | whole run    |
+| ------------------------------- | -------------- | ----------- | ------------ |
+| Level 6, eight players          | 3.2 → 2.5 ms   | 13.6 → 11.6 | 12.7 → 9.5 s |
+| Level 10, eight players         | 3.25 → 2.45 ms | 15.0 → 13.1 | 8.0 → 5.75 s |
+| Level 8, four players           | 3.0 → 2.35 ms  | 13.1 → 11.7 | 9.65 → 7.4 s |
+
+The template gave about 12%, the weakest wall's kinds 10%, the look 4%. What is left is Dinic's
+flow itself (`maxFlow` 15%, `reachable` 5%), already tuned in 16d, and the gunners' own
+`weakestWall` in combat, outside the planning window.

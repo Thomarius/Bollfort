@@ -337,13 +337,12 @@ The client's own (Pixi, styles, audio, the HUD, its bots' worker) are in `docs/R
   one is never held back (ARCHIVE 12p).
 - **`computeEnclosure`, `islandEnclosure`, `weakestWall` and `MaxFlow` keep their working
   arrays between calls** (ARCHIVE 12w, 17n): nothing they return is one of them, and they are
-  not re-entrant.
+  not re-entrant. A cache of a bot's plan lasts one turn (`Look`, `SealPlanner`), never a tick:
+  bots act in turn, and each one's action changes the board the next one plans on.
 - **A placement re-solves only the island it lands on** (`applyIslandEnclosure`, ARCHIVE 17n):
   the rest of the board must be as fresh as the last placement, resolution or phase opening left
   it. Anything new that changes walls in a build phase must re-solve itself, or the hashes move.
   Islands are solved alone over the open sea; `enclosureByFlood` is the reference.
-  A cache of a bot's plan lasts one turn (`Look`, `SealPlanner`), never a tick: bots act
-  in turn, and each one's action changes the board the next one plans on.
 - **Line endings are LF everywhere, by `.gitattributes`**: a git that converts to CRLF —
   this machine's, a Windows runner's — fails every file against prettier's `endOfLine: lf`
   and `CREDITS.md` against its staleness test, which is what stopped the first v0.5.0

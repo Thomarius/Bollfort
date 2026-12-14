@@ -113,6 +113,73 @@ export function planSeal(
 export const HAUNTED_EXTRA = 2;
 
 /**
+ * An island's tiles and their neighbours as a seal graph lays them, worked out once a map:
+ * every graph of the island is laid from it, its nodes and edges in the order the board's own
+ * scan made them — which decides between cuts of equal cost, so nothing a bot plans changes.
+ * A graph was laid at nearly every piece of a rollout, each time scanning and marking the whole
+ * map for an island of a few hundred tiles (ARCHIVE 17o).
+ */
+interface IslandTemplate {
+  /** The island's tiles, ascending: the graph's nodes are those of them not wall. */
+  tiles: Int32Array;
+  /** By map index, the tile's place in `tiles`; -1 off the island. */
+  localOf: Int32Array;
+  /**
+   * Each tile's neighbours in `NEIGHBOURS_8`'s order, `links[start[k]]` to `links[start[k+1]]`:
+   * a place in `tiles`, `OFF_MAP` past the map's edge, or `-2 - i` for the map index `i` of a
+   * tile off the island.
+   */
+  start: Int32Array;
+  links: Int32Array;
+}
+
+const OFF_MAP = -1;
+
+/** By the map's island layer, then island id. */
+const templates = new WeakMap<Uint8Array, Map<number, IslandTemplate>>();
+
+function templateOf(state: MatchState, islandId: number): IslandTemplate {
+  let byIsland = templates.get(state.islandId);
+  if (byIsland === undefined) {
+    byIsland = new Map();
+    templates.set(state.islandId, byIsland);
+  }
+  let template = byIsland.get(islandId);
+  if (template !== undefined) return template;
+  const { width: w, height: h } = state;
+  const size = w * h;
+  const found: number[] = [];
+  const localOf = new Int32Array(size).fill(-1);
+  for (let i = 0; i < size; i++) {
+    if (state.islandId[i] !== islandId) continue;
+    localOf[i] = found.length;
+    found.push(i);
+  }
+  const start = new Int32Array(found.length + 1);
+  const links: number[] = [];
+  found.forEach((i, k) => {
+    start[k] = links.length;
+    const x = i % w;
+    const y = (i - x) / w;
+    for (const [ox, oy] of NEIGHBOURS_8) {
+      const nx = x + ox;
+      const ny = y + oy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
+        links.push(OFF_MAP);
+        continue;
+      }
+      const j = ny * w + nx;
+      const l = localOf[j] as number;
+      links.push(l >= 0 ? l : -2 - j);
+    }
+  });
+  start[found.length] = links.length;
+  template = { tiles: Int32Array.from(found), localOf, start, links: Int32Array.from(links) };
+  byIsland.set(islandId, template);
+  return template;
+}
+
+/**
  * The graph `planSeal` cuts, for one player's island as it stands: built once and cut for
  * every set of castles a bot weighs (PLAN 11.22). Only the sink differs between them, so the
  * island's tiles and their edges are laid once, marked, and put back before each cut. A bot
@@ -120,7 +187,9 @@ export const HAUNTED_EXTRA = 2;
  */
 export class SealGraph {
   private readonly islandId: number | undefined;
-  private readonly node: Int32Array;
+  /** The island's template, and each of its tiles' node, -1 for a wall. */
+  private readonly template: IslandTemplate | null;
+  private readonly nodeOf: Int32Array;
   private readonly tiles: number[] = [];
   private readonly flow: MaxFlow;
   private readonly bare: FlowMark;
@@ -139,14 +208,16 @@ export class SealGraph {
     // all connected to the border, so every tile where the island meets the sea is an
     // entry point and hangs straight off the source. That is not an approximation: any
     // route from the open map to the castle has to come ashore somewhere.
-    const size = state.width * state.height;
-    const node = new Int32Array(size).fill(-1);
-    this.node = node;
+    const template = islandId === undefined ? null : templateOf(state, islandId);
+    this.template = template;
+    const nodeOf = new Int32Array(template?.tiles.length ?? 0).fill(-1);
+    this.nodeOf = nodeOf;
     const tiles = this.tiles;
-    if (islandId !== undefined) {
-      for (let i = 0; i < size; i++) {
-        if (state.islandId[i] !== islandId || !passable(state, i)) continue;
-        node[i] = tiles.length;
+    if (template !== null) {
+      for (let k = 0; k < template.tiles.length; k++) {
+        const i = template.tiles[k] as number;
+        if (!passable(state, i)) continue;
+        nodeOf[k] = tiles.length;
         tiles.push(i);
       }
     }
@@ -168,32 +239,35 @@ export class SealGraph {
     const inNode = (n: number): number => n * 2;
     const outNode = (n: number): number => n * 2 + 1;
     const source = count * 2;
-    const flow = new MaxFlow(count * 2 + 2);
+    // Room for every edge it lays — each tile's own, its neighbours', the source's, each with
+    // its twin — and a plan's sink edges on top.
+    const flow = new MaxFlow(count * 2 + 2, count * 20 + 1024);
     this.flow = flow;
 
+    const localOf = template?.localOf;
+    const start = template?.start;
+    const links = template?.links;
     for (let n = 0; n < count; n++) {
       const i = tiles[n] as number;
       const canBuild = buildable(state, playerId, i) && blocked?.has(i) !== true;
       const price = this.haunted.has(i) ? 1 + HAUNTED_EXTRA : 1;
       flow.addEdge(inNode(n), outNode(n), canBuild ? price : INFINITE_CAPACITY);
 
-      const x = i % state.width;
-      const y = (i - x) / state.width;
+      const k = (localOf as Int32Array)[i] as number;
       let coastal = false;
-      for (const [ox, oy] of NEIGHBOURS_8) {
-        const nx = x + ox;
-        const ny = y + oy;
-        if (nx < 0 || ny < 0 || nx >= state.width || ny >= state.height) {
+      const end = (start as Int32Array)[k + 1] as number;
+      for (let e = (start as Int32Array)[k] as number; e < end; e++) {
+        const link = (links as Int32Array)[e] as number;
+        if (link === OFF_MAP) {
           coastal = true;
           continue;
         }
-        const j = ny * state.width + nx;
-        if (state.islandId[j] !== islandId) {
+        if (link < 0) {
           // Sea, or somebody else's ground: either way it is open to the border.
-          if (passable(state, j)) coastal = true;
+          if (passable(state, -2 - link)) coastal = true;
           continue;
         }
-        const m = node[j] as number;
+        const m = nodeOf[link] as number;
         if (m >= 0) flow.addEdge(outNode(n), inNode(m), INFINITE_CAPACITY);
       }
       if (coastal) flow.addEdge(source, inNode(n), INFINITE_CAPACITY);
@@ -220,7 +294,7 @@ export class SealGraph {
     roomRadius = 0,
     ground?: readonly number[],
   ): SealPlan | null {
-    const { state, playerId, blocked, node, tiles, flow } = this;
+    const { state, playerId, blocked, template, nodeOf, tiles, flow } = this;
     if (castles.length === 0 || this.islandId === undefined || tiles.length === 0) return null;
     flow.reset(this.bare);
 
@@ -232,7 +306,9 @@ export class SealGraph {
     const open = (this.open ??= flow.uncuttable(source));
     let uncuttable = false;
     const sinkTile = (i: number): void => {
-      const n = node[i] as number;
+      const k = template === null ? -1 : (template.localOf[i] as number);
+      if (k < 0) return;
+      const n = nodeOf[k] as number;
       if (n < 0) return;
       if (open[outNode(n)] === 1) uncuttable = true;
       flow.addEdge(outNode(n), sink, INFINITE_CAPACITY);
@@ -621,7 +697,7 @@ export function weakestWall(state: MatchState, targetPlayer: number): number[] {
   if (targets.length === 0) return [];
 
   const size = state.width * state.height;
-  const { dist, from, deque, goal } = weakestScratch(size);
+  const { dist, from, deque, goal, kind } = weakestScratch(size);
   // Not MAX_SAFE_INTEGER: an Int32Array truncates it to -1, which makes every
   // relaxation look like a step backwards and the search never leaves the border.
   dist.fill(0x7fffffff);
@@ -650,17 +726,21 @@ export function weakestWall(state: MatchState, targetPlayer: number): number[] {
   // Only this island's wall stands in the way: shots fly over every other, so another
   // island's wall is open ground here. Counted as wall, it decided between paths of equal
   // cost, and a bot's thickening changed with what its neighbours built — which a build
-  // phase played out in advance cannot know (ARCHIVE 13zf, step 1).
-  const walled = (i: number): boolean =>
-    state.structure[i] === Structure.Wall && state.islandId[i] === islandId;
-  // This island's Fortified Towers no shot clears: no breach runs through them.
-  const stone = (i: number): boolean =>
-    state.structure[i] === Structure.Stone && state.islandId[i] === islandId;
+  // phase played out in advance cannot know (ARCHIVE 13zf, step 1). This island's Fortified
+  // Towers no shot clears: no breach runs through them. Each tile's kind is read once, from
+  // the island's own tiles, rather than at every look at it (ARCHIVE 17o).
+  kind.fill(OPEN);
+  for (const i of templateOf(state, islandId).tiles) {
+    const structure = state.structure[i];
+    if (structure === Structure.Wall) kind[i] = WALLED;
+    else if (structure === Structure.Stone) kind[i] = STONE;
+  }
+  const walled = (i: number): boolean => kind[i] === WALLED;
 
   // The border, in index order: the order the search sets out in decides between paths
   // of equal cost.
   const seedBorder = (i: number): void => {
-    if (stone(i)) return;
+    if (kind[i] === STONE) return;
     const cost = walled(i) ? 1 : 0;
     if (cost >= (dist[i] as number)) return;
     dist[i] = cost;
@@ -677,6 +757,7 @@ export function weakestWall(state: MatchState, targetPlayer: number): number[] {
     }
   }
 
+  const around = neighbourTable(state.width, state.height);
   let reached = -1;
   while (head < tail) {
     const i = deque[head++] as number;
@@ -684,21 +765,18 @@ export function weakestWall(state: MatchState, targetPlayer: number): number[] {
       reached = i;
       break;
     }
-    const x = i % state.width;
-    const y = (i - x) / state.width;
-    for (let k = 0; k < 8; k++) {
-      const nx = x + (DX8[k] as number);
-      const ny = y + (DY8[k] as number);
-      if (nx < 0 || ny < 0 || nx >= state.width || ny >= state.height) continue;
-      const j = ny * state.width + nx;
-      if (stone(j)) continue;
-      const step = walled(j) ? 1 : 0;
-      const next = (dist[i] as number) + step;
+    const here = dist[i] as number;
+    for (let k = i * 8, end = k + 8; k < end; k++) {
+      const j = around[k] as number;
+      if (j < 0) continue;
+      const what = kind[j] as number;
+      if (what === STONE) continue;
+      const next = here + what;
       if (next >= (dist[j] as number)) continue;
       dist[j] = next;
       from[j] = i;
-      if (step === 0) pushFront(j);
-      else pushBack(j);
+      if (what === OPEN) deque[--head] = j;
+      else deque[tail++] = j;
     }
   }
 
@@ -710,9 +788,28 @@ export function weakestWall(state: MatchState, targetPlayer: number): number[] {
   return path;
 }
 
-/** `NEIGHBOURS_8` as two arrays, in its order, for the searches run most. */
-const DX8 = Int8Array.from(NEIGHBOURS_8, ([x]) => x);
-const DY8 = Int8Array.from(NEIGHBOURS_8, ([, y]) => y);
+/**
+ * Each tile's neighbours in `NEIGHBOURS_8`'s order, eight to a tile, -1 past the map's edge:
+ * the search visits them in the same order as it did working each out (ARCHIVE 17o).
+ */
+let neighbours: { width: number; height: number; table: Int32Array } | null = null;
+
+function neighbourTable(width: number, height: number): Int32Array {
+  if (neighbours?.width === width && neighbours.height === height) return neighbours.table;
+  const table = new Int32Array(width * height * 8);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      NEIGHBOURS_8.forEach(([ox, oy], k) => {
+        const nx = x + ox;
+        const ny = y + oy;
+        const inside = nx >= 0 && ny >= 0 && nx < width && ny < height;
+        table[(y * width + x) * 8 + k] = inside ? ny * width + nx : -1;
+      });
+    }
+  }
+  neighbours = { width, height, table };
+  return table;
+}
 
 /** `weakestWall`'s arrays, kept between calls: it runs at every shot of some bots. */
 let weakestArrays: {
@@ -721,7 +818,13 @@ let weakestArrays: {
   from: Int32Array;
   deque: Int32Array;
   goal: Uint8Array;
+  /** What each tile is to the search: `OPEN`, `WALLED` (a step's cost) or `STONE`. */
+  kind: Uint8Array;
 } | null = null;
+
+const OPEN = 0;
+const WALLED = 1;
+const STONE = 2;
 
 function weakestScratch(size: number): NonNullable<typeof weakestArrays> {
   if (weakestArrays?.size !== size) {
@@ -731,6 +834,7 @@ function weakestScratch(size: number): NonNullable<typeof weakestArrays> {
       from: new Int32Array(size),
       deque: new Int32Array(size * 4),
       goal: new Uint8Array(size),
+      kind: new Uint8Array(size),
     };
   }
   return weakestArrays;

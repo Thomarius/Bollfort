@@ -2,7 +2,6 @@ import { defaultAiConfig, type BotProfile, type FitWeights } from '@bollfort/con
 import {
   Structure,
   cannonReward,
-  computeEnclosure,
   buildRefusal,
   cellsRefusal,
   isFrozen,
@@ -14,7 +13,7 @@ import {
   poolForRound,
   type Action,
   type Castle,
-  type EnclosureResult,
+  type IslandEnclosureResult,
   type MatchState,
   type Rng,
 } from '@bollfort/sim';
@@ -113,7 +112,7 @@ export interface Stage {
  * cannot change within a turn, and a plan asked the same questions of it several times.
  */
 class Look {
-  private enclosed: EnclosureResult | null = null;
+  private enclosed: IslandEnclosureResult | null = null;
   private weakest: number[] | null = null;
 
   constructor(
@@ -121,8 +120,12 @@ class Look {
     private readonly playerId: number,
   ) {}
 
-  enclosure(): EnclosureResult {
-    return (this.enclosed ??= computeEnclosure(this.state));
+  /** The enclosure of this bot's own island, all it reads of one (ARCHIVE 17o). */
+  enclosure(): IslandEnclosureResult {
+    return (this.enclosed ??= enclosureOf(
+      this.state,
+      this.state.players[this.playerId]?.islandId ?? 0,
+    ));
   }
 
   /** `weakestWall` of this bot's own wall; read, never changed. */

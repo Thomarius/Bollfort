@@ -773,9 +773,9 @@ tick is 33, and a local match's page waited for them, so the banner stood still 
 the hashes unchanged: an intermission stepped without waiting for the bots' worker, an island's
 enclosure solved alone, and the whole map's by islands. Left, in the order agreed:
 
-- **The users' feel of it**: a match against seven bots, the Rebuild banner against the Fire!
-  one. Nothing headless can tell frame times (`docs/RENDERING.md`); `tools/wipes/measure.mjs` in
-  a visible window can.
+- **Felt by the user** (2026-12-14), a match against seven bots: both banners feel alike now, a
+  little choppy on a machine of limited hardware — the rendering's, no longer the bots'. The
+  bots' own time was cut a quarter again the same day (ARCHIVE 17o).
 - **An online room's bots** still run in the server's tick, so a slow planning tick delays
   every client's: the room's bots in a worker thread, stepping the intermission ahead as the page
   now does. Only if online play with bots shows it.
