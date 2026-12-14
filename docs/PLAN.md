@@ -630,7 +630,8 @@ play's Combat (ARCHIVE 17k); deliberately not in the tutorial, nor in words besi
 **Item 18 — Battle royale — built, out of the next release** (`docs/BATTLE_ROYALE.md`; experimental,
 `royale.menuButton`). Solo tested by the users (2026-12-09). **Open**: Duos with the users
 (BRT4), the leaderboard's timings (BRL4), the hand-over's session (BRH5); the rest in
-BATTLE_ROYALE §13, achievements among it, later (the user's). A crash, or a host quitting while
+BATTLE_ROYALE §13, later (the user's); its five achievements are built (AC7, STEAM_ACHIEVEMENTS §4.4,
+ARCHIVE 17q). A crash, or a host quitting while
 still in, still ends the game (accepted, §11.2). For later, with budget: a dedicated server
 running the battle royales — its bots make the processor the cost; whether the Steam build can
 reach such a server is unverified.

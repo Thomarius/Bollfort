@@ -78,6 +78,15 @@ export const CAMPAIGN_ONLY: ReadonlySet<AchievementId> = new Set<AchievementId>(
   'FULLY_RIGGED',
 ]);
 
+/** The battle royale's own (§4.4): earned from its standings alone (`RoyaleAchievementWatcher`). */
+export const ROYALE_ONLY: ReadonlySet<AchievementId> = new Set<AchievementId>([
+  'ROYALE_CUT',
+  'ROYALE_FINAL_FIVE',
+  'ROYALE_WIN',
+  'ROYALE_SIDE_BY_SIDE',
+  'ROYALE_OUTLASTED',
+]);
+
 /** One strike's tally against a campaign's fleet: a shell, a bolt, a beam or a wave. */
 interface StrikeTally {
   kind: Strike['kind'];
@@ -93,6 +102,12 @@ export interface AchievementTable {
   seat: number;
   /** Each player's bot level by player id, null for a person. */
   levels: readonly (number | null)[];
+  /**
+   * The seat's Fortified Towers laid over enough of its wall for Rock solid, by their place on its
+   * island: a battle royale's watchers of each board share one, since a player's towers move from
+   * board to board with new ids but keep their place on the island (STEAM_ACHIEVEMENTS §4.4).
+   */
+  overWall?: Set<string>;
 }
 
 /**
@@ -105,19 +120,26 @@ export interface StatIncrements {
   towers_bought: number;
   ships_sunk: number;
   upgrades_taken: number;
+  /** Players who went out of a battle royale before the player did (§4.4). */
+  players_outlasted: number;
+}
+
+export function noStats(): StatIncrements {
+  return {
+    castles_sealed: 0,
+    walls_destroyed: 0,
+    towers_bought: 0,
+    ships_sunk: 0,
+    upgrades_taken: 0,
+    players_outlasted: 0,
+  };
 }
 
 /** Steam's totals after a match: the stats' achievements read them. */
 export type StatTotals = StatIncrements;
 
 export class AchievementWatcher {
-  readonly stats: StatIncrements = {
-    castles_sealed: 0,
-    walls_destroyed: 0,
-    towers_bought: 0,
-    ships_sunk: 0,
-    upgrades_taken: 0,
-  };
+  readonly stats: StatIncrements = noStats();
   private readonly earned: AchievementId[] = [];
   private drained = 0;
   private readonly held: Set<AchievementId>;
@@ -143,9 +165,11 @@ export class AchievementWatcher {
   private sealedBefore = 0;
   /** Cells the seat laid on a teammate's island. */
   private readonly lentCells = new Set<number>();
-  private towersBought = 0;
-  /** The seat's Fortified Towers laid over enough of its wall for Rock solid, by gun id. */
-  private readonly overWall = new Set<number>();
+  private bought = 0;
+  /** The seat's Fortified Towers laid over enough of its wall for Rock solid, by place. */
+  private readonly overWall: Set<string>;
+  /** The seat's island's corner, for a tower's place on it; found at the first look. */
+  private islandCorner: { x: number; y: number } | null = null;
   private spentLife = false;
   private away = false;
   /** A campaign level: null until the first step says. */
@@ -170,6 +194,25 @@ export class AchievementWatcher {
   ) {
     this.seat = table.seat;
     this.held = new Set(held);
+    this.overWall = table.overWall ?? new Set();
+  }
+
+  /** Special towers the seat bought in this match. */
+  get towersBought(): number {
+    return this.bought;
+  }
+
+  /**
+   * Walls destroyed in the barrage under way, or the last one until the next opens, by shooter
+   * then victim: a battle royale's Lights out, the rival going out on a board of their own.
+   */
+  get barrageTaken(): readonly (readonly number[])[] {
+    return this.barrage;
+  }
+
+  /** Rivals the seat's Frost Cannon froze a tile of in that barrage (a battle royale's Cold shoulder). */
+  get frozeInBarrage(): ReadonlySet<number> {
+    return this.frozeNow;
   }
 
   /** Achievements earned so far in this match, in the order earned. */
@@ -588,7 +631,7 @@ export class AchievementWatcher {
     e: { cannonId: number; cannonKind: string; wallsCovered?: number },
   ): void {
     this.earn('SPECIAL_DELIVERY');
-    this.towersBought++;
+    this.bought++;
     const bit = SPECIAL_KINDS.indexOf(e.cannonKind as SpecialKind);
     if (bit >= 0) this.stats.towers_bought |= 1 << bit;
     if (e.cannonKind === 'architect' && this.wants('ARCHITECT_ZONING')) {
@@ -601,11 +644,35 @@ export class AchievementWatcher {
     }
     if (e.cannonKind === 'fortified' && this.wants('ROCK_SOLID')) {
       const { towers, walls } = this.config.ROCK_SOLID;
-      if ((e.wallsCovered ?? 0) >= walls) this.overWall.add(e.cannonId);
+      const placed = state.cannons.find((c) => c.id === e.cannonId);
+      if (placed !== undefined && (e.wallsCovered ?? 0) >= walls) {
+        this.overWall.add(this.placeOf(state, placed));
+      }
       // Those still standing: a continue wipes the island, its towers with it.
-      const standing = state.cannons.filter((c) => this.overWall.has(c.id)).length;
+      const standing = state.cannons.filter(
+        (c) =>
+          c.owner === this.seat &&
+          c.kind === 'fortified' &&
+          this.overWall.has(this.placeOf(state, c)),
+      ).length;
       if (standing >= towers) this.earn('ROCK_SOLID');
     }
+  }
+
+  /** A gun's place on the seat's island, from its corner: the same on every board it is moved to. */
+  private placeOf(state: MatchState, cannon: Cannon): string {
+    if (this.islandCorner === null) {
+      const island = state.players[this.seat]?.islandId ?? -1;
+      let x = state.width;
+      let y = state.height;
+      for (let i = 0; i < state.islandId.length; i++) {
+        if (state.islandId[i] !== island) continue;
+        x = Math.min(x, i % state.width);
+        y = Math.min(y, Math.floor(i / state.width));
+      }
+      this.islandCorner = { x, y };
+    }
+    return `${cannon.x - this.islandCorner.x},${cannon.y - this.islandCorner.y}`;
   }
 
   /** The match's end, the person at the table (§4: 1, 2, 14–17, 19, 34, 35). */
@@ -621,7 +688,7 @@ export class AchievementWatcher {
       if (state.endedBy !== 'level_cleared') return;
       this.earn('LEVEL_CLEARED');
       if (together) this.earn('ALL_HANDS');
-      if (this.towersBought >= this.config.TOWERING_VICTORY.towers) {
+      if (this.bought >= this.config.TOWERING_VICTORY.towers) {
         this.earn('TOWERING_VICTORY');
       }
       // The final battle cleared is the campaign won, whoever sits at it (§4.3).
@@ -651,7 +718,7 @@ export class AchievementWatcher {
     if (state.players.some((p) => p.id !== me.id && p.team === me.team)) {
       this.earn('IN_GOOD_COMPANY');
     }
-    if (this.towersBought >= this.config.TOWERING_VICTORY.towers) this.earn('TOWERING_VICTORY');
+    if (this.bought >= this.config.TOWERING_VICTORY.towers) this.earn('TOWERING_VICTORY');
   }
 
   /** The weakest opponent bot's level; a person, or no bot at all, passes any floor (§3.3). */
@@ -676,6 +743,7 @@ export function statAchievements(config: AchievementsConfig, totals: StatTotals)
   if (upgradesTakenCount(totals.upgrades_taken) >= UPGRADE_KINDS.length) {
     met.push('FULLY_RIGGED');
   }
+  if (totals.players_outlasted >= config.ROYALE_OUTLASTED.players) met.push('ROYALE_OUTLASTED');
   return met;
 }
 

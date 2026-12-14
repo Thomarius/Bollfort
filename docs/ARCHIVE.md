@@ -14845,3 +14845,33 @@ exists read every frame as before. Two runs each, alternating, per second of ban
 less, more on a weak GPU, where rastering is dearest. The movement measured the same after, and
 screenshots of the banners mid-screen (Cyberpunk's neon, Wild West's plank) matched the old
 code's. Left in PLAN §11 item 20: the banner moved by the compositor, if it is still felt.
+
+## 17q. The battle royale's achievements (2026-12-14, STEAM_ACHIEVEMENTS §4.4, AC7)
+
+The users chose five of the mode's own from a draft of ten: **Make the cut**, **Final five**,
+**Last castle standing**, **Side by side** and **Survival of the fittest** (players outlasted,
+150, the user's in place of the drafted 300). Not taken: a Duos win after one's partner went out
+(nearly every Duos win so far), surviving a cut by a few points, climbing from below the cut line,
+leading every round, and a stat of rivals sent out. Their decisions: a place counts only in a game
+begun by **16** players or more, not 32, so a player whose machine cannot host 32 can still earn
+them alone; the coordinator's standings are trusted for them, the one exception to detecting from
+the page's own sim; no level floor; every one earnable against bots; and versus play's
+achievements count on a battle royale's boards too, Lights out read as a rival going out.
+
+**Built**: a watcher per board for the person's seat, so every versus feat counts on the own board
+and each battlefield; the standings for the places, the end, the outlasted count and the two read
+across boards — Lights out and Cold shoulder, the rival going out on a board of their own after
+the battle. Rock solid's towers are kept by their place on the island, a move numbering guns
+afresh. The page's battle royale client tells the detector every step of every board it plays,
+the waiting board's as it is played ahead, and the standings as they take effect. The stat
+`players_outlasted`, the texts in all nine languages and five icons on a field of dusk.
+
+**Thresholds from bot games** (battle royales are not recorded): at sixteen of Levels 3–6, Level 6
+made the cut in 97% of games, the last five in 45%, won 7% (Duos: both partners in at the win 6%)
+and outlasted 9 a game; Level 3 32%, 6%, 1% and 2 — the cut easy, the last five medium, the wins
+hard as designed. 150 outlasted is about seventeen games of 16 or nine of 32 for Level 6.
+The battle royale harness's `--achievements` watches every seat as a page would, the boards'
+steps and the standings: in a game of sixteen it earned what the design expects (Lights out read
+across boards among it). Found by review before then: the page tells the standings in effect,
+the old ones too until a leaderboard's release, so a battle forgotten at the first word missed its
+outs; a battle is now read by its round, the round its combat opened.

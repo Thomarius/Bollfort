@@ -6,8 +6,8 @@ import { locales } from './locales.js';
 import { placeholders } from './locale.js';
 
 describe('the achievements’ config', () => {
-  it('lists the 52 the user chose, each earnable under the default rules', () => {
-    expect(ACHIEVEMENT_IDS).toHaveLength(52);
+  it('lists the 57 the user chose, each earnable under the default rules', () => {
+    expect(ACHIEVEMENT_IDS).toHaveLength(57);
     expect(Object.keys(defaultAchievements)).toEqual(ACHIEVEMENT_IDS);
     expect(achievementProblems(defaultAchievements, defaultRuleset)).toEqual([]);
   });
@@ -23,10 +23,11 @@ describe('the achievements’ config', () => {
         WARLORD: { levelFloor: 5 },
         // Four towers, and more wall than a 3x3 covers.
         ROCK_SOLID: { towers: 4, walls: 10 },
+        ROYALE_FINAL_FIVE: { minEntrants: 6, players: 5, teams: 3 },
       },
       defaultRuleset,
     );
-    expect(problems).toHaveLength(7);
+    expect(problems).toHaveLength(8);
   });
 });
 

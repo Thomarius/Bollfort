@@ -1,12 +1,12 @@
 import { defaultConfigBundle } from '@bollfort/config';
 import type { BoardKind } from '@bollfort/royale';
-import { ticksFor, type MatchState } from '@bollfort/sim';
+import { ticksFor, type MatchEvent, type MatchState } from '@bollfort/sim';
 
 import { islandBox, type TileBox } from '../islandZoom.js';
 import type { Session } from '../session.js';
 import type { NetworkReading } from '../network.js';
 import type { ServerConnection } from '../net/connection.js';
-import type { RoyaleClient } from './royaleClient.js';
+import type { RoyaleClient, BoardView } from './royaleClient.js';
 import { boardPalette, type BoardPalette } from './colours.js';
 import { standingsFor, type StandingPlayer, type Standings } from './standings.js';
 import { leaderboardRows } from './leaderboard.js';
@@ -92,7 +92,27 @@ export interface RoyaleSession {
   readonly over: boolean;
   /** The results once the game is over, from every round's standings heard; null before. */
   results(): RoyaleResults | null;
+  /**
+   * The Steam achievements' detector (STEAM_ACHIEVEMENTS §4.4) told every step of every board the
+   * page plays and the standings in effect as they change, from now on; with the game as it
+   * began, or false before the game is known.
+   */
+  watch(observer: RoyaleObserver): boolean;
 }
+
+/** What `RoyaleSession.watch` tells. */
+export interface RoyaleObserver {
+  /** The game: the person, its players, the rounds before the first cut. */
+  begin(table: {
+    you: number;
+    players: readonly { isBot: boolean; team?: number | undefined }[];
+    graceRounds: number;
+  }): void;
+  step(board: BoardView, state: MatchState, events: readonly MatchEvent[]): void;
+  standings(standings: StandingsMessage): void;
+}
+
+type StandingsMessage = NonNullable<RoyaleClient['latest']>;
 
 /**
  * A battle royale as the match screen plays it (BR6): against a room on a server, or in this
@@ -298,6 +318,18 @@ export function royaleSession(
         };
       }
       return results.results;
+    },
+    watch: (observer) => {
+      const game = client.game;
+      if (game === null) return false;
+      observer.begin({
+        you: game.you,
+        players: game.players,
+        graceRounds: game.royale.graceRounds,
+      });
+      client.onStep = (board, state, events) => observer.step(board, state, events);
+      client.onStandings = (standings) => observer.standings(standings);
+      return true;
     },
   };
   /** The game's players as the standings read them, by what a standings message says of each. */

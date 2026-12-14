@@ -112,6 +112,7 @@ describe('Steam achievements, the app’s side', () => {
       ships_sunk: 0,
       upgrades_taken: 0,
       upgrades_taken_count: 0,
+      players_outlasted: 0,
     });
     achievements.setStats({
       castles_sealed: 20,
@@ -121,6 +122,7 @@ describe('Steam achievements, the app’s side', () => {
       ships_sunk: 0,
       upgrades_taken: 0,
       upgrades_taken_count: 0,
+      players_outlasted: 0,
     });
     expect(steam.ints.get('castles_sealed')).toBe(20);
     expect(steam.ints.get('walls_destroyed')).toBe(500);
@@ -142,6 +144,7 @@ describe('Steam achievements, the app’s side', () => {
       ships_sunk: 0,
       upgrades_taken: 0,
       upgrades_taken_count: 0,
+      players_outlasted: 0,
     });
     expect(steam.ints.get('NumGames')).toBe(7);
     expect(steam.ints.has('towers_bought_count')).toBe(false);

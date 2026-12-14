@@ -148,8 +148,10 @@ describe('the achievements for Steamworks (STEAM_ACHIEVEMENTS.md AC5)', () => {
       'ALL_TOWERS',
       'DAVY_JONES',
       'FULLY_RIGGED',
+      'ROYALE_OUTLASTED',
     ]);
     expect(entrySheet()).toContain('`ships_sunk` | 0 | 300 |');
+    expect(entrySheet()).toContain('`players_outlasted` | 0 | 150 |');
   });
 
   it('write the localisation under Steamworks’ own tokens, matched by English name', () => {

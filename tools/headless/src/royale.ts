@@ -6,7 +6,7 @@
  *   npx tsx tools/headless/src/royale.ts [--games 4] [--players 32] [--seed 1] [--levels 3-8]
  *     [--specials on|off] [--grouping random|avoidRepeats|byPoints|swiss] [--check-moves]
  *     [--slots board|room|workers:K|threads:K] [--plans N] [--steps N] [--home-pause MS]
- *     [--duos] [--standings-ms off|SHOW[,GRACE[,LEAD]]] [--handover] [--out players.csv]
+ *     [--duos] [--standings-ms off|SHOW[,GRACE[,LEAD]]] [--handover] [--out players.csv] [--achievements]
  *
  * Every bot of the game shares one planning budget (BR3), `royale.planning`'s, or `--plans` plans
  * and `--steps` simulated pieces a tick; `--slots board` gives each board a versus table's own,
@@ -36,9 +36,15 @@ import { parseArgs } from 'node:util';
 
 import type { RoyaleConfig } from '@bollfort/config';
 import { Bot, PlanningSlots, dealPersonalities, drawnSpecial, takeBotTurns } from '@bollfort/ai';
-import { ROYALE_GROUPINGS, type Personality, type RoyaleGrouping } from '@bollfort/config';
+import {
+  ROYALE_GROUPINGS,
+  defaultAchievements,
+  type Personality,
+  type RoyaleGrouping,
+} from '@bollfort/config';
 import { loadConfigBundle } from '@bollfort/config/node';
 import { RoyaleSaveSchema } from '@bollfort/protocol';
+import { RoyaleAchievementWatcher } from '@bollfort/analysis';
 import { BoardAssignment, Royale, type Board, type RoyaleEntrant } from '@bollfort/royale';
 import type { Action, Rng } from '@bollfort/sim';
 import { streamFor } from '@bollfort/sim';
@@ -65,6 +71,7 @@ const { values } = parseArgs({
     'standings-ms': { type: 'string' },
     handover: { type: 'boolean', default: false },
     out: { type: 'string' },
+    achievements: { type: 'boolean', default: false },
   },
 });
 
@@ -91,6 +98,9 @@ if (values.slots !== 'board' && values.slots !== 'room' && (workerCount ?? 0) < 
   usageError('--slots is board, room, workers:K or threads:K');
 }
 if (values.handover && threads) usageError('--handover keeps its bots by board: not with threads');
+if (values.achievements && (workerCount !== null || values.handover)) {
+  usageError('--achievements watches the boards on this thread: not with workers nor --handover');
+}
 
 const bundle = loadConfigBundle(repoRoot);
 const budget =
@@ -150,6 +160,8 @@ console.log(
 );
 
 interface GameResult {
+  /** `--achievements`: each player's, by player id. */
+  achievements: { level: number; earned: string[]; outlasted: number; walls: number }[];
   rounds: number;
   ticks: number;
   aliveByRound: number[];
@@ -360,6 +372,21 @@ async function play(game: number, seed: number, handOver = false): Promise<GameR
     if (royale.tick > 200_000) throw new Error(`royale: game ${game} has not ended`);
   }
   pool?.dispose();
+  // Every player's battle royale achievements, as a person's page would read them (§4.4 of
+  // STEAM_ACHIEVEMENTS): each board's steps, and the standings at each resolution.
+  const watchers = values.achievements
+    ? royale.players.map(
+        (_, you) =>
+          new RoyaleAchievementWatcher(defaultAchievements, {
+            you,
+            players: royale.players.map((p) => ({
+              isBot: false,
+              ...(duos ? { team: p.team } : {}),
+            })),
+            graceRounds: royaleConfig.graceRounds,
+          }),
+      )
+    : [];
   while (!royale.finished) {
     const thinking = performance.now();
     share.fill(0);
@@ -384,6 +411,18 @@ async function play(game: number, seed: number, handOver = false): Promise<GameR
     }
     const result = royale.step();
     resolvedLast = result.resolved !== null;
+    for (const board of royale.boards) {
+      const events = result.events.get(board.id) ?? [];
+      for (const id of board.members) watchers[id]?.observe(board, board.state, events);
+    }
+    if (result.resolved !== null || royale.finished) {
+      const said = {
+        round: royale.round,
+        players: royale.players.map((p) => ({ out: p.out, place: p.place })),
+        winner: royale.winner,
+      };
+      for (const watcher of watchers) watcher.standings(said);
+    }
     if (royale.tick % 30 === 0) hashes.push(royale.hash);
     noted(result, botMs[botMs.length - 1] as number);
     for (const id of result.removed) {
@@ -463,6 +502,12 @@ async function play(game: number, seed: number, handOver = false): Promise<GameR
     hashes,
     handovers,
     saveBytes,
+    achievements: watchers.map((w, id) => ({
+      level: levels[id] as number,
+      earned: [...w.unlocked],
+      outlasted: w.stats.players_outlasted,
+      walls: w.stats.walls_destroyed,
+    })),
   };
 }
 
@@ -537,4 +582,20 @@ if (values.handover) {
       : `${mismatched} of ${games} game(s) handed over came out different`,
   );
   if (mismatched > 0) process.exitCode = 1;
+}
+if (values.achievements) {
+  // Each level's seat-games: the share earning each achievement, and the players outlasted.
+  const seats = results.flatMap((r) => r.achievements);
+  const byLevel = new Map<number, typeof seats>();
+  for (const seat of seats) byLevel.set(seat.level, [...(byLevel.get(seat.level) ?? []), seat]);
+  const ids = [...new Set(seats.flatMap((s) => s.earned))].sort();
+  console.log('\nachievements, the share of each level’s seat-games earning each:');
+  for (const [level, of] of [...byLevel].sort((a, b) => a[0] - b[0])) {
+    const share = (id: string): string =>
+      `${id} ${((100 * of.filter((s) => s.earned.includes(id)).length) / of.length).toFixed(0)}%`;
+    console.log(
+      `  L${level} (${of.length}): ${ids.map(share).join(', ')}; ` +
+        `outlasted ${mean(of.map((s) => s.outlasted)).toFixed(1)}, walls ${mean(of.map((s) => s.walls)).toFixed(0)} a game`,
+    );
+  }
 }

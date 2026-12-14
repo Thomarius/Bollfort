@@ -6,7 +6,8 @@ import { COUNTED_KINDS, type Ruleset } from './ruleset.js';
 
 /**
  * Steam achievements (docs/STEAM_ACHIEVEMENTS.md §4): the 35 the user chose (2026-11-12), Rock
- * solid and Basic training (2026-11-22), and the campaign's thirteen (2026-12-02), each under its API name — the name Steam and the code know it by, fixed once published — with the
+ * solid and Basic training (2026-11-22), the campaign's thirteen (2026-12-02) and the battle
+ * royale's five (2026-12-14), each under its API name — the name Steam and the code know it by, fixed once published — with the
  * numbers it is earned at. The thresholds come from the recordings (ARCHIVE 15zz); every one is
  * here rather than in the detector, and every achievement is listed, so a new one cannot be
  * forgotten in either place: the schema names each key, and an unknown or missing one is an error.
@@ -117,6 +118,18 @@ export const AchievementsConfigSchema = z.strictObject({
   DAVY_JONES: z.strictObject({ ships: Count }),
   /** Every upgrade card taken once (the stat `upgrades_taken`, a bitmask, and its count). */
   FULLY_RIGGED: None,
+  // The battle royale's (§4.4, the user's, 2026-12-14). A place counts only in a game begun by
+  // `minEntrants` players or more: 16, not 32, so a machine that cannot host 32 still earns them.
+  /** Still in after the first cut: in Duos, the player's team. */
+  ROYALE_CUT: z.strictObject({ minEntrants: Count }),
+  /** Among the last `players` left; in Duos, the player's team among the last `teams`. */
+  ROYALE_FINAL_FIVE: z.strictObject({ minEntrants: Count, players: Count, teams: Count }),
+  /** A battle royale won in Solo. */
+  ROYALE_WIN: z.strictObject({ minEntrants: Count }),
+  /** A battle royale won in Duos with both partners still in. */
+  ROYALE_SIDE_BY_SIDE: z.strictObject({ minEntrants: Count }),
+  /** Players outlasted, summed across battle royales (the stat `players_outlasted`). */
+  ROYALE_OUTLASTED: z.strictObject({ players: Count }),
 });
 
 export type AchievementsConfig = z.infer<typeof AchievementsConfigSchema>;
@@ -138,6 +151,7 @@ export const ACHIEVEMENT_STATS = [
   'ships_sunk',
   'upgrades_taken',
   'upgrades_taken_count',
+  'players_outlasted',
 ] as const;
 export type AchievementStat = (typeof ACHIEVEMENT_STATS)[number];
 
@@ -154,6 +168,7 @@ export function achievementProgress(
     { id: 'ALL_TOWERS', stat: 'towers_bought_count', max: COUNTED_KINDS.length },
     { id: 'DAVY_JONES', stat: 'ships_sunk', max: config.DAVY_JONES.ships },
     { id: 'FULLY_RIGGED', stat: 'upgrades_taken_count', max: UPGRADE_KINDS.length },
+    { id: 'ROYALE_OUTLASTED', stat: 'players_outlasted', max: config.ROYALE_OUTLASTED.players },
   ];
 }
 
@@ -205,6 +220,11 @@ export function achievementProblems(config: AchievementsConfig, ruleset: Ruleset
     else if (asked > possible) {
       problems.push(`achievements: ${id} asks for ${asked}, the rules allow ${possible} at most`);
     }
+  }
+  const { minEntrants, players, teams } = config.ROYALE_FINAL_FIVE;
+  // In Duos the entrants are pairs: the last teams must be fewer than the teams who began.
+  if (players >= minEntrants || 2 * teams >= minEntrants) {
+    problems.push('achievements: ROYALE_FINAL_FIVE’s last few must be fewer than its entrants');
   }
   if (config.WARLORD.levelFloor <= config.SEASONED.levelFloor) {
     problems.push('achievements: WARLORD’s level floor must be above SEASONED’s');

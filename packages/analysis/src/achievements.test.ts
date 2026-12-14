@@ -653,7 +653,13 @@ describe('across matches', () => {
     expect(COUNTED_KINDS).toContain('firering');
     expect(COUNTED_KINDS).toContain('haunted');
     expect(COUNTED_KINDS).not.toContain('rapid');
-    const totals = { castles_sealed: 0, walls_destroyed: 0, ships_sunk: 0, upgrades_taken: 0 };
+    const totals = {
+      castles_sealed: 0,
+      walls_destroyed: 0,
+      ships_sunk: 0,
+      upgrades_taken: 0,
+      players_outlasted: 0,
+    };
     expect(statAchievements(defaultAchievements, { ...totals, towers_bought: ten })).toEqual([
       'ALL_TOWERS',
     ]);
@@ -672,8 +678,9 @@ describe('across matches', () => {
         towers_bought: all,
         ships_sunk: 0,
         upgrades_taken: 0,
+        players_outlasted: 150,
       }),
-    ).toEqual(['DEMOLITION_CREW', 'ALL_TOWERS']);
+    ).toEqual(['DEMOLITION_CREW', 'ALL_TOWERS', 'ROYALE_OUTLASTED']);
     expect(
       statAchievements(defaultAchievements, {
         castles_sealed: 200,
@@ -682,6 +689,7 @@ describe('across matches', () => {
         towers_bought: all & ~(1 << SPECIAL_KINDS.indexOf('drone')),
         ships_sunk: 0,
         upgrades_taken: 0,
+        players_outlasted: 149,
       }),
     ).toEqual(['SEAL_OF_APPROVAL']);
   });

@@ -34,7 +34,7 @@ npm start     -w @bollfort/headless -- --replay recordings/ --level-table levels
 npm start     -w @bollfort/headless -- --replay recordings/ --achievements   # the Steam achievements each seat would have earned (with --campaign, bots' campaign levels)
 npm start     -w @bollfort/headless -- --matches 4 --level 6 --record /tmp/rec   # bot matches as recordings
 npm start     -w @bollfort/headless -- --matches 4 --mutators suddenDeath,sprint   # bot matches under mutators (docs/MUTATORS.md)
-npx tsx tools/headless/src/royale.ts --players 32 --levels 3-8 [--games 4] [--grouping avoidRepeats] [--specials on] [--check-moves] [--handover] [--out p.csv]   # battle royales by bots (docs/BATTLE_ROYALE.md); --handover saves and restores at every hold, checked against the game unbroken
+npx tsx tools/headless/src/royale.ts --players 32 --levels 3-8 [--games 4] [--grouping avoidRepeats] [--specials on] [--check-moves] [--handover] [--out p.csv] [--achievements]   # battle royales by bots (docs/BATTLE_ROYALE.md); --handover saves and restores at every hold, checked against the game unbroken; --achievements what each seat would earn (STEAM_ACHIEVEMENTS §4.4; every seat counted a person, so Among friends always)
 npx tsx tools/headless/src/placements.ts [/tmp/rec]   # where each piece's cells ended, people or bots
 npm start     -w @bollfort/headless -- --tournament --count 400 --league --double  # tournaments by rolls
 npx tsx tools/headless/src/shotStats.ts recordings/   # every shot: accuracy, misses, guns' tempo, range

@@ -50,5 +50,10 @@
   "BROADSIDE": { "ships": 8 },
   "MIND_THE_MINE": {},
   "DAVY_JONES": { "ships": 300 },
-  "FULLY_RIGGED": {}
+  "FULLY_RIGGED": {},
+  "ROYALE_CUT": { "minEntrants": 16 },
+  "ROYALE_FINAL_FIVE": { "minEntrants": 16, "players": 5, "teams": 3 },
+  "ROYALE_WIN": { "minEntrants": 16 },
+  "ROYALE_SIDE_BY_SIDE": { "minEntrants": 16 },
+  "ROYALE_OUTLASTED": { "players": 150 }
 }

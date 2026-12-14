@@ -21,8 +21,9 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `ships_sunk` | INT | Ships sunk | 0 | yes | Client |
 | `upgrades_taken` | INT | Upgrades taken (bitmask) | 0 | yes | Client |
 | `upgrades_taken_count` | INT | Upgrades taken | 0 | yes | Client |
+| `players_outlasted` | INT | Players outlasted in battle royales | 0 | yes | Client |
 
-## Achievements (52)
+## Achievements (57)
 
 | # | API name | Name | Description | Hidden | Progress stat | Min | Max | Icon |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -78,6 +79,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | 50 | `MIND_THE_MINE` | Mind the mine | Sink a ship with one of your sea mines. | no |  |  |  | `MIND_THE_MINE.png`, `MIND_THE_MINE_locked.png` |
 | 51 | `DAVY_JONES` | Davy Jones's locker | Sink 300 ships, in all. | no | `ships_sunk` | 0 | 300 | `DAVY_JONES.png`, `DAVY_JONES_locked.png` |
 | 52 | `FULLY_RIGGED` | Fully rigged | Take each of the six upgrades at least once. | no | `upgrades_taken_count` | 0 | 6 | `FULLY_RIGGED.png`, `FULLY_RIGGED_locked.png` |
+| 53 | `ROYALE_CUT` | Make the cut | Still be in after the first cut of a battle royale begun by 16 players or more. | no |  |  |  | `ROYALE_CUT.png`, `ROYALE_CUT_locked.png` |
+| 54 | `ROYALE_FINAL_FIVE` | Final five | Be among the last 5 players left — in Duos, your team among the last 3 teams — in a battle royale begun by 16 players or more. | no |  |  |  | `ROYALE_FINAL_FIVE.png`, `ROYALE_FINAL_FIVE_locked.png` |
+| 55 | `ROYALE_WIN` | Last castle standing | Win a battle royale in Solo begun by 16 players or more. | no |  |  |  | `ROYALE_WIN.png`, `ROYALE_WIN_locked.png` |
+| 56 | `ROYALE_SIDE_BY_SIDE` | Side by side | Win a battle royale in Duos begun by 16 players or more, both partners still in. | no |  |  |  | `ROYALE_SIDE_BY_SIDE.png`, `ROYALE_SIDE_BY_SIDE_locked.png` |
+| 57 | `ROYALE_OUTLASTED` | Survival of the fittest | Outlast 150 players in battle royales, in all. | no | `players_outlasted` | 0 | 150 | `ROYALE_OUTLASTED.png`, `ROYALE_OUTLASTED_locked.png` |
 
 ## german
 
@@ -135,6 +141,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Vorsicht, Mine! | Versenke ein Schiff mit einer deiner Seeminen. |
 | `DAVY_JONES` | Ab auf den Meeresgrund | Versenke insgesamt 300 Schiffe. |
 | `FULLY_RIGGED` | Voll getakelt | Wähle jede der sechs Verbesserungen mindestens einmal. |
+| `ROYALE_CUT` | Weiterkommen | Sei nach dem ersten Rauswurf eines Battle Royale mit mindestens 16 Spielern noch dabei. |
+| `ROYALE_FINAL_FIVE` | Unter den letzten Fünf | Sei unter den letzten 5 Spielern – in Duos dein Team unter den letzten 3 Teams – in einem Battle Royale mit mindestens 16 Spielern. |
+| `ROYALE_WIN` | Letzte Bastion | Gewinne ein Battle Royale in Solo mit mindestens 16 Spielern. |
+| `ROYALE_SIDE_BY_SIDE` | Seite an Seite | Gewinnt ein Battle Royale in Duos mit mindestens 16 Spielern, beide noch dabei. |
+| `ROYALE_OUTLASTED` | Das Gesetz des Stärkeren | Überdauere in Battle Royales insgesamt 150 Spieler. |
 
 ## french
 
@@ -192,6 +203,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Attention, mine ! | Coule un navire avec une de tes mines marines. |
 | `DAVY_JONES` | Par le fond | Coule 300 navires, au total. |
 | `FULLY_RIGGED` | Toutes voiles dehors | Prends chacune des six améliorations au moins une fois. |
+| `ROYALE_CUT` | Passer la coupe | Sois encore en lice après la première coupe d’un battle royale commencé à 16 joueurs ou plus. |
+| `ROYALE_FINAL_FIVE` | Les cinq derniers | Sois parmi les 5 derniers joueurs – en Duos, ton équipe parmi les 3 dernières équipes – dans un battle royale commencé à 16 joueurs ou plus. |
+| `ROYALE_WIN` | Dernier château debout | Gagne un battle royale en Solo commencé à 16 joueurs ou plus. |
+| `ROYALE_SIDE_BY_SIDE` | Côte à côte | Gagne un battle royale en Duos commencé à 16 joueurs ou plus, les deux partenaires encore en lice. |
+| `ROYALE_OUTLASTED` | La loi du plus fort | Survis à 150 joueurs dans des battle royales, au total. |
 
 ## spanish
 
@@ -249,6 +265,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Ojo con la mina | Hunde un barco con una de tus minas marinas. |
 | `DAVY_JONES` | Al fondo del mar | Hunde 300 barcos, en total. |
 | `FULLY_RIGGED` | A toda vela | Elige cada una de las seis mejoras al menos una vez. |
+| `ROYALE_CUT` | Pasar el corte | Sigue en pie tras el primer corte de un battle royale empezado por 16 jugadores o más. |
+| `ROYALE_FINAL_FIVE` | Los cinco últimos | Queda entre los 5 últimos jugadores – en Dúos, tu equipo entre los 3 últimos equipos – en un battle royale empezado por 16 jugadores o más. |
+| `ROYALE_WIN` | El último castillo en pie | Gana un battle royale en Solo empezado por 16 jugadores o más. |
+| `ROYALE_SIDE_BY_SIDE` | Codo con codo | Ganad un battle royale en Dúos empezado por 16 jugadores o más, los dos todavía en pie. |
+| `ROYALE_OUTLASTED` | La ley del más fuerte | Sobrevive a 150 jugadores en battle royales, en total. |
 
 ## schinese
 
@@ -306,6 +327,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | 小心水雷 | 用你的一颗水雷击沉一艘船。 |
 | `DAVY_JONES` | 葬身海底 | 累计击沉300艘船。 |
 | `FULLY_RIGGED` | 全副武装 | 六种升级每种至少选择一次。 |
+| `ROYALE_CUT` | 挺过淘汰 | 在16人或以上开局的大逃杀中，挺过第一次淘汰。 |
+| `ROYALE_FINAL_FIVE` | 最后五强 | 在16人或以上开局的大逃杀中，成为最后剩下的5人之一（双人模式中，你的队伍成为最后3队之一）。 |
+| `ROYALE_WIN` | 最后的城堡 | 在16人或以上开局的单人大逃杀中获胜。 |
+| `ROYALE_SIDE_BY_SIDE` | 并肩作战 | 在16人或以上开局的双人大逃杀中获胜，且两人都未出局。 |
+| `ROYALE_OUTLASTED` | 适者生存 | 在大逃杀中累计比150名玩家坚持得更久。 |
 
 ## russian
 
@@ -363,6 +389,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Осторожно, мина! | Потопи корабль одной из своих морских мин. |
 | `DAVY_JONES` | К Дейви Джонсу | Потопи в сумме 300 кораблей. |
 | `FULLY_RIGGED` | Полное вооружение | Возьми каждое из шести улучшений хотя бы раз. |
+| `ROYALE_CUT` | Пройти отсев | Останься в игре после первого отсева в королевской битве, начатой 16 игроками или больше. |
+| `ROYALE_FINAL_FIVE` | Последняя пятёрка | Окажись среди 5 последних игроков — в дуэтах твоя команда среди 3 последних команд — в королевской битве, начатой 16 игроками или больше. |
+| `ROYALE_WIN` | Последний замок | Выиграй королевскую битву в соло, начатую 16 игроками или больше. |
+| `ROYALE_SIDE_BY_SIDE` | Плечом к плечу | Выиграйте королевскую битву в дуэтах, начатую 16 игроками или больше, оба ещё в игре. |
+| `ROYALE_OUTLASTED` | Выживает сильнейший | Переживи в королевских битвах в сумме 150 игроков. |
 
 ## brazilian
 
@@ -420,6 +451,11 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Cuidado com a mina | Afunde um navio com uma das suas minas marítimas. |
 | `DAVY_JONES` | Para o fundo do mar | Afunde 300 navios, no total. |
 | `FULLY_RIGGED` | A todo pano | Escolha cada uma das seis melhorias pelo menos uma vez. |
+| `ROYALE_CUT` | Passar do corte | Continue no jogo após o primeiro corte de um battle royale iniciado por 16 jogadores ou mais. |
+| `ROYALE_FINAL_FIVE` | Os cinco finais | Esteja entre os 5 últimos jogadores – em Duplas, sua dupla entre as 3 últimas duplas – num battle royale iniciado por 16 jogadores ou mais. |
+| `ROYALE_WIN` | O último castelo de pé | Vença um battle royale em Solo iniciado por 16 jogadores ou mais. |
+| `ROYALE_SIDE_BY_SIDE` | Lado a lado | Vençam um battle royale em Duplas iniciado por 16 jogadores ou mais, os dois ainda no jogo. |
+| `ROYALE_OUTLASTED` | A lei do mais forte | Sobreviva a 150 jogadores em battle royales, no total. |
 
 ## ukrainian
 
@@ -477,3 +513,8 @@ Steamworks’ own, matched by the English names); or type them from the tables b
 | `MIND_THE_MINE` | Обережно, міна | Потопи корабель однією зі своїх морських мін. |
 | `DAVY_JONES` | Скриня Деві Джонса | Потопи загалом 300 кораблів. |
 | `FULLY_RIGGED` | Повне оснащення | Візьми кожне з шести покращень хоча б раз. |
+| `ROYALE_CUT` | Пройти виліт | Залишися в грі після першого вильоту в королівській битві, яку почали 16 гравців або більше. |
+| `ROYALE_FINAL_FIVE` | Остання п’ятірка | Будь серед 5 останніх гравців — у дуетах твоя команда серед 3 останніх команд — у королівській битві, яку почали 16 гравців або більше. |
+| `ROYALE_WIN` | Останній замок | Переможи в королівській битві соло, яку почали 16 гравців або більше. |
+| `ROYALE_SIDE_BY_SIDE` | Пліч-о-пліч | Переможіть у королівській битві в дуетах, яку почали 16 гравців або більше, обоє ще в грі. |
+| `ROYALE_OUTLASTED` | Виживає найсильніший | Переживи в королівських битвах загалом 150 гравців. |

@@ -33,10 +33,11 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
 
 ## 2. The decisions (the user's, 2026-11-12)
 
-- **52 achievements**, the list of §4: the 35 chosen, Rock solid for the Fortified Tower,
+- **57 achievements**, the list of §4 and §4.4: the 35 chosen, Rock solid for the Fortified Tower,
   kept as the tenth tower (2026-11-22), Basic training for the tutorial (2026-11-22,
   docs/TUTORIAL.md §6), the campaign's thirteen (2026-12-02, §4.3), and Up in flames and Boo!
-  for the Ring of Fire and the Haunted Tower, kept as the eleventh and twelfth (2026-12-11).
+  for the Ring of Fire and the Haunted Tower, kept as the eleventh and twelfth (2026-12-11), and the
+  battle royale's five (2026-12-14).
 - **Both modes in one list, balanced rather than doubled** (the user's, 2026-12-02): what reads
   the same in the campaign counts there too (§4.2) — among them the ten towers' own, since the
   campaign's ten towers are ten of versus play's twelve — and the campaign adds only what versus
@@ -83,11 +84,12 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
    `awards.ts` is.
 6. **Thresholds in config** behind a schema (no rule hardcoded).
 
-## 4. The 52
+## 4. The 57
 
 Difficulty: **E** most players within their first few matches; **M** a skilled player in a fair
 share of matches, a casual one now and then; **H** a skilled player's goal; **stat** across
-matches, with a progress bar. 20 E, 18 M, 7 H, 5 stats. The mode is **V** versus play's alone,
+matches, with a progress bar. Of the 52 below 20 E, 18 M, 7 H, 5 stats; with the battle royale's five
+(§4.4), 21 E, 19 M, 9 H, 6 stats. The mode is **V** versus play's alone,
 **C** the campaign's, **both** either's (§4.2).
 
 "Recordings" is what the recordings of 2026-09-28 to 2026-10-23 show: from the detector itself
@@ -253,9 +255,9 @@ so easy, and Thaw in 3 % of Level 3's (frost ships come in the last levels, whic
 reaches), so medium. Of the towers at sea, Chain reaction came in co-op only (8 %), Straight
 through and Bass drop not at all: a bot took those towers too seldom to say.
 
-### 4.4 The battle royale's (2026-12-14, the user's; to be built, AC7)
+### 4.4 The battle royale's (2026-12-14, the user's; AC7)
 
-Five of the mode's own, mode **R**; the API names are proposals until AC7 enters them. Chosen from
+Five of the mode's own, mode **R**, on a field of dusk as the campaign's are on the sea. Chosen from
 a draft of ten (the user's): not taken were Carry on (a Duos win after one's partner went out —
 nearly every Duos win so far, BATTLE_ROYALE §8.5), By a whisker, From the brink, Wire to wire and a
 stat of rivals sent out.
@@ -272,9 +274,11 @@ stat of rivals sent out.
   begun by at least sixteen players, people and bots — in Duos eight teams. Not 32: a host whose
   machine cannot run 32 must still earn them alone. The stat needs no floor, since a small game
   gives few players to outlast.
-- **Players outlasted**: every player who went out before you did — in a game you win, every other
-  entrant; in Duos counted by players, your partner among them should they go out first. A game of
-  32 outlasts about 15 at an average place, so 150 is some ten games, §2's grind.
+- **Players outlasted** (`players_outlasted`): every player who went out in a round before the one
+  you went out in; still in at the end, every player out — in Solo every other entrant. In Duos
+  counted by players, your partner among them should they go out first; counted once your team is
+  out or the game won. 150 (the user's; 300 was drafted): an average place outlasts about 15 of 32
+  and 7 of 16, so some ten games of 32 or twenty of 16, §2's grind.
 - **Side by side** is hard by design: in BRT1 every winning duo, nine of nine, had lost a member.
 - **The standings are trusted** (the user's, 2026-12-14): a place, the cut and a win are the
   coordinator's, not any one board's sim, so the first four read the standings the page hears
@@ -286,12 +290,40 @@ stat of rivals sent out.
   until one goes out or it ends), Pocket money, Just in time, Knock knock, Four of a kind, Land grab,
   Kingdom come, Seal of approval, Bring the house down, Demolition crew, the twelve towers', Towering
   victory (three towers bought in a battle royale won), Among friends (an online battle royale with
-  another person in it), and in Duos Good neighbour. **Lights out** is read as a rival **going
-  out** after a combat phase in which you destroyed more of their wall than anyone, there being no
-  lives to spend. Not counting, since the mode has their own or cannot give them: King of the
+  another person in it), Sweet dreams, and in Duos Good neighbour. **Lights out** is read as a
+  rival **going out**, failed or cut, after a combat phase in which you destroyed more of their
+  wall than anyone, there being no lives to spend; **Cold shoulder** as a rival failing to seal
+  after the battle in which your Frost Cannon froze a tile of theirs. Both are read from the
+  standings, the rival going out on a board of their own. Not counting, since the mode has their own or cannot give them: King of the
   castle, Seasoned, Warlord, Untouchable, Sole survivor, In good company and the tournaments'.
-- **Thresholds** checked by the harness's bots of Levels 3 and 6 before AC7 is closed, since
-  battle royales are not recorded.
+- **Thresholds**, battle royales not being recorded, from the harness's bots (`royale.ts --out`,
+  2026-12-14): forty games of 16 bots of Levels 3–6 in Solo, forty in Duos, twenty of 32 bots of
+  Levels 3–8. The share of a level's seat-games earning each, Level 3 / Level 6 (Mausica's level,
+  Thomas's), and players outlasted a game:
+
+  | Seat-games                | Cut     | Final five | Win    | Side by side | Outlasted |
+  | ------------------------- | ------- | ---------- | ------ | ------------ | --------- |
+  | Solo, 16 (L3–6)           | 32 / 97 | 6 / 45     | 1 / 7  | —            | 2.2 / 8.9 |
+  | Solo, 32 (L3–8)           | 14 / 98 | 2 / 14     | 2 / 2  | —            | 1.7 / 17  |
+  | Duos, 16 (L3–6, bot pair) | 51 / 92 | 15 / 57    | 5 / 16 | 2 / 6        | 3.7 / 8.2 |
+
+  So Make the cut is easy for Level 6 at once and for Level 3 within a few games; Final five a
+  medium; the two wins hard. In Duos a person's partner is a bot at the top of the range, which
+  these bot pairs were not, so a weaker person does better there than Level 3 here. Survival of
+  the fittest at 150 is some 17 games of 16 or 9 of 32 for Level 6, and many more for Level 3,
+  who goes out early (the user's number, kept).
+
+- **Built** (AC7, 2026-12-14): `RoyaleAchievementWatcher` (`analysis/src/royaleAchievements.ts`)
+  keeps an `AchievementWatcher` per board for the person's seat on it and reads the standings in
+  effect; Rock solid's towers are kept by their place on the island (`overWall`, shared), since a
+  move numbers guns afresh. The page's `RoyaleClient` tells it every step of every board it plays
+  (`onStep`, the waiting board's as it is played ahead) and the standings as they change
+  (`onStandings`); `RoyaleAchievements` in `steam/achievements.ts` sends what is earned and settles
+  the stats once the person's team is out or the game won. The stat `players_outlasted` is new
+  for AC5 to enter. Their icons stand on a field of dusk (`ROYALE_ONLY`). Checked whole by the harness
+  (`royale.ts --achievements`, every seat watched as the page would): in a game of sixteen of
+  Levels 3–6, Level 6's seats earned Make the cut, Lights out and versus play's feats, one of them
+  the win; Level 3's Knock knock and, two in five, the cut.
 
 ## 5. The icons (decided 2026-11-12, the user's)
 
@@ -313,7 +345,7 @@ the PNGs at 256 px by API name and a contact sheet at 256, 64 and 32 px.
 | **AC4** | The texts in English, German and Hessian; the icons (done, 2026-11-12, 16b)            | no                        |
 | **AC5** | Steamworks: the achievements, stats, icons and texts entered; tried on the beta branch | yes                       |
 | **AC6** | The campaign's: both modes in one list, thirteen new (done, 2026-12-02, §4.2–§4.3)     | no                        |
-| **AC7** | The battle royale's five (§4.4): detection, texts in every language, icons             | no                        |
+| **AC7** | The battle royale's five (§4.4): detection, texts in every language, icons (done)      | no                        |
 
 - **AC2 — Definitions and detection — done** (ARCHIVE 16a). `config/achievements.json`, every
   achievement by its API name with its thresholds, behind a schema that names each key

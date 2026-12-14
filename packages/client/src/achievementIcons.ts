@@ -1,4 +1,4 @@
-import { CAMPAIGN_ONLY } from '@bollfort/analysis';
+import { CAMPAIGN_ONLY, ROYALE_ONLY } from '@bollfort/analysis';
 import { ACHIEVEMENT_IDS, COUNTED_KINDS, type AchievementId } from '@bollfort/config';
 
 import { EMBLEMS } from './towerIcons.js';
@@ -11,7 +11,8 @@ import { EMBLEMS } from './towerIcons.js';
  * Filled shapes and heavy lines, since Steam shows them at 64 px and smaller. Opaque, as Steam
  * wants; the grey icon for a locked achievement is made from the coloured one by the page
  * that renders them (`achievementSheet.ts`). Not drawn in any of the looks (§5). The campaign's
- * own (§4.3) stand on a field of sea rather than slate, so they read as a set.
+ * own (§4.3) stand on a field of sea rather than slate, so they read as a set, and the battle
+ * royale's (§4.4) on one of dusk.
  */
 
 export type Tier = 'easy' | 'medium' | 'hard' | 'stat';
@@ -70,6 +71,11 @@ export const ACHIEVEMENT_TIERS: Record<AchievementId, Tier> = {
   MIND_THE_MINE: 'easy',
   DAVY_JONES: 'stat',
   FULLY_RIGGED: 'stat',
+  ROYALE_CUT: 'easy',
+  ROYALE_FINAL_FIVE: 'medium',
+  ROYALE_WIN: 'hard',
+  ROYALE_SIDE_BY_SIDE: 'hard',
+  ROYALE_OUTLASTED: 'stat',
 };
 
 /** The rim's metal, light to dark, by tier. */
@@ -277,6 +283,14 @@ const mine = (cx: number, cy: number, r: number, fill = DARK, spikes = INK): str
 /** A person, head and shoulders, the head centred on `cx, cy`. */
 const person = (cx: number, cy: number, fill = INK): string =>
   circle(cx, cy, 2.8, fill) + shape(`M${cx - 5} ${cy + 11}v-2a5 5 0 0 1 10 0v2z`, fill);
+
+/** A ruin: a keep's stump, broken, `w` wide with its foot's left at `x, y`. */
+const ruin = (x: number, y: number, w: number, fill = SHADE): string =>
+  shape(
+    `M${x} ${y}v${-w * 0.45}l${w * 0.2} ${-w * 0.2}l${w * 0.15} ${w * 0.18}l${w * 0.25} ${-w * 0.3}` +
+      `l${w * 0.18} ${w * 0.22}l${w * 0.22} ${-w * 0.1}V${y}z`,
+    fill,
+  );
 
 /** Every achievement's picture: the type demands one for each. */
 const PICTURES: Record<AchievementId, Picture> = {
@@ -716,6 +730,43 @@ const PICTURES: Record<AchievementId, Picture> = {
       })
       .join('') +
     shape('M21.6 18.6L17.6 6.4V18z', SHADE),
+
+  // Make the cut: a keep above the cut's dashed line, the ruins of those below it.
+  ROYALE_CUT: () =>
+    keep(7, 1.6, 10) +
+    line('M1 14.6H23', FIRE, 1.6).replace('/>', ' stroke-dasharray="2.6 1.8"/>') +
+    ruin(1.6, 22.6, 6) +
+    ruin(9, 22.6, 6) +
+    ruin(16.4, 22.6, 6),
+
+  // Final five: five keeps still standing, the middle one the person's.
+  ROYALE_FINAL_FIVE: () =>
+    keep(1, 2.4, 6.2, SHADE) +
+    keep(16.8, 2.4, 6.2, SHADE) +
+    keep(8.6, 6.4, 6.8, GLOW) +
+    keep(2.6, 14.6, 6.2, SHADE) +
+    keep(15.2, 14.6, 6.2, SHADE),
+
+  // Last castle standing: the crowned keep, everyone else's ruins round it.
+  ROYALE_WIN: () =>
+    crown(7.4, 0.4, 9.2) +
+    keep(6.4, 7.6, 11.2) +
+    ruin(0.4, 12.4, 5) +
+    ruin(18.6, 12.4, 5) +
+    ruin(0.4, 22.6, 5.4) +
+    ruin(18.2, 22.6, 5.4),
+
+  // Side by side: two keeps together under one crown.
+  ROYALE_SIDE_BY_SIDE: () =>
+    crown(7.6, 0.4, 8.8) + keep(0.8, 8.6, 9.6) + keep(13.6, 8.6, 9.6, SHADE),
+
+  // Survival of the fittest: one keep among a field of ruins.
+  ROYALE_OUTLASTED: () =>
+    ruin(0.6, 9, 5.6) +
+    ruin(18, 9, 5.4) +
+    ruin(0.4, 22.8, 5.4) +
+    ruin(18.2, 22.8, 5.6) +
+    keep(7.2, 6.4, 9.6),
 };
 
 /** The achievements in Steam's order (§4), each with its icon. */
@@ -747,12 +798,18 @@ export function achievementIcon(id: AchievementId): string {
   const tier = ACHIEVEMENT_TIERS[id];
   const frame = rim(tier);
   const sea = CAMPAIGN_ONLY.has(id);
+  const dusk = ROYALE_ONLY.has(id);
+  const [inner, outer] = sea
+    ? ['#1f5f78', '#0a1d27']
+    : dusk
+      ? ['#5a3350', '#1a0d1a']
+      : ['#2c4058', '#0f1822'];
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">` +
     `<defs>${frame.defs}` +
     `<radialGradient id="field" cx="0.5" cy="0.38" r="0.75">` +
-    `<stop offset="0" stop-color="${sea ? '#1f5f78' : '#2c4058'}"/>` +
-    `<stop offset="1" stop-color="${sea ? '#0a1d27' : '#0f1822'}"/></radialGradient>` +
+    `<stop offset="0" stop-color="${inner}"/>` +
+    `<stop offset="1" stop-color="${outer}"/></radialGradient>` +
     `<filter id="lift" x="-20%" y="-20%" width="140%" height="140%">` +
     `<feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.55"/></filter>` +
     `</defs>` +

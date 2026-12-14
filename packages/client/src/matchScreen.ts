@@ -101,7 +101,12 @@ import type { Session, Setup } from './session.js';
 import { showMenu } from './menu.js';
 import { BoardEffects } from './boardEffects.js';
 import { leakCells } from './leak.js';
-import { achievementsOn, matchAchievements, matchCounts } from './steam/achievements.js';
+import {
+  achievementsOn,
+  matchAchievements,
+  matchCounts,
+  royaleAchievements,
+} from './steam/achievements.js';
 import type { Cell } from './render/theme.js';
 
 /** A match on screen: the board, the HUD, the sound and the controls, frame by frame. */
@@ -253,6 +258,15 @@ export async function runSession(
         (state) => watch.rejoined(state),
       );
     }
+  }
+  // A battle royale's own (STEAM_ACHIEVEMENTS §4.4): every board the page plays, and the standings.
+  if (
+    achievementsOn() &&
+    royale !== null &&
+    matchCounts(params, session.humanPlayer, exits.demo === true)
+  ) {
+    const watch = await royaleAchievements();
+    if (watch !== null) royale.watch(watch);
   }
   // Over the board until its first frame (PLAN 11.18 Y1): building both looks' sprites
   // takes about a second as a match opens, and more with every look added, which read as

@@ -38,6 +38,7 @@ const STAT_NAMES: Record<AchievementStat, string> = {
   ships_sunk: 'Ships sunk',
   upgrades_taken: 'Upgrades taken (bitmask)',
   upgrades_taken_count: 'Upgrades taken',
+  players_outlasted: 'Players outlasted in battle royales',
 };
 
 /** An achievement's name and description in a language, its thresholds filled in. */

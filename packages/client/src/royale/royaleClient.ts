@@ -16,6 +16,13 @@ import type { ServerConnection } from '../net/connection.js';
 type Standings = Extract<ServerMessage, { type: 'standings' }>;
 type Game = Extract<ServerMessage, { type: 'royale' }>;
 
+/** A board as those told of its steps see it. */
+export interface BoardView {
+  readonly id: number;
+  readonly kind: BoardKind;
+  readonly members: readonly number[];
+}
+
 /** A board this page plays or is about to: its state and the commits not yet played. */
 interface Played {
   id: number;
@@ -87,6 +94,15 @@ export class RoyaleClient {
   private handover: string | null = null;
   /** Where the room went, as `royaleMoved` said, until the page has moved (`takeMove`). */
   private moved: { code: string; host: string } | null = null;
+  /**
+   * Told every step of every board this page plays, the waiting one's as it is played ahead, with
+   * that step's events: the Steam achievements' detector (STEAM_ACHIEVEMENTS §4.4).
+   */
+  onStep: ((board: BoardView, state: MatchState, events: readonly MatchEvent[]) => void) | null =
+    null;
+  /** Told the standings in effect each time they change (`version`), for the same. */
+  onStandings: ((standings: Standings) => void) | null = null;
+  private versionTold = -1;
 
   constructor(
     private readonly connection: ServerConnection,
@@ -378,6 +394,11 @@ export class RoyaleClient {
       this.inEffectSeen = inEffect;
       this.version++;
     }
+    const standings = this.standings;
+    if (this.onStandings !== null && this.version !== this.versionTold && standings !== null) {
+      this.versionTold = this.version;
+      this.onStandings(standings);
+    }
     const events = this.events;
     this.events = [];
     return events;
@@ -393,7 +414,9 @@ export class RoyaleClient {
     }
     const tick = state.tick;
     step(state);
-    into.push(...drainEvents(state));
+    const events = drainEvents(state);
+    into.push(...events);
+    this.onStep?.(board, state, events);
     if (board.hash !== null && board.hash.tick === tick) {
       const wrong = hashMatchState(state) !== board.hash.hash;
       board.hash = null;

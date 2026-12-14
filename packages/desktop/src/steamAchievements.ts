@@ -37,6 +37,7 @@ export const STAT_NAMES = [
   'ships_sunk',
   'upgrades_taken',
   'upgrades_taken_count',
+  'players_outlasted',
 ] as const;
 export type StatName = (typeof STAT_NAMES)[number];
 export type Stats = Record<StatName, number>;

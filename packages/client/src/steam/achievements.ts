@@ -1,5 +1,6 @@
 import {
   AchievementWatcher,
+  RoyaleAchievementWatcher,
   statAchievements,
   towersBoughtCount,
   upgradesTakenCount,
@@ -18,6 +19,8 @@ import {
 import type { MatchEvent, MatchState } from '@bollfort/sim';
 import { HOST_TEAM, type Progress, type Save } from '@bollfort/tournament';
 
+import type { RoyaleObserver } from '../royale/royaleSession.js';
+
 import type { GameHost } from '../host.js';
 import { store, stored } from '../storage.js';
 
@@ -31,6 +34,9 @@ import { store, stored } from '../storage.js';
 
 /** Steam's stats as the app takes them: the page's totals with the towers' and upgrades' counts. */
 export type SteamStats = StatTotals & { towers_bought_count: number; upgrades_taken_count: number };
+
+/** What of the app the achievements use. */
+type StatsHost = Pick<GameHost, 'achieve' | 'stats' | 'setStats' | 'achievementProgress'>;
 
 /** The app, once Steam play has started with achievements on; null otherwise. */
 let bridge: GameHost | null = null;
@@ -85,7 +91,7 @@ export class MatchAchievements {
   private ended = false;
 
   constructor(
-    private readonly host: Pick<GameHost, 'achieve' | 'stats' | 'setStats' | 'achievementProgress'>,
+    private readonly host: StatsHost,
     seat: number,
     /** Each player's bot level by player id, null for a person. */
     levels: readonly (number | null)[],
@@ -117,14 +123,63 @@ export class MatchAchievements {
   async end(): Promise<void> {
     if (this.ended) return;
     this.ended = true;
-    const before = await this.host.stats();
-    if (before === null) return;
-    const settled = settleStats(this.config, before, this.watcher.stats);
-    for (const { id, current, max } of settled.progress) {
-      this.host.achievementProgress(id, current, max);
+    await addStats(this.host, this.config, this.watcher.stats);
+  }
+}
+
+/** A match's or a game's stats added to Steam's, and the stats' achievements they reach. */
+async function addStats(
+  host: StatsHost,
+  config: AchievementsConfig,
+  stats: StatIncrements,
+): Promise<void> {
+  const before = await host.stats();
+  if (before === null) return;
+  const settled = settleStats(config, before, stats);
+  for (const { id, current, max } of settled.progress) host.achievementProgress(id, current, max);
+  for (const id of settled.unlock) host.achieve(id);
+  await host.setStats(settled.totals);
+}
+
+/**
+ * A battle royale's achievements, for the person (docs/STEAM_ACHIEVEMENTS.md §4.4): every board
+ * the page plays and the standings, as `RoyaleSession.watch` tells them; the stats settled once
+ * the person's game is over — their team out, or the game won.
+ */
+export class RoyaleAchievements implements RoyaleObserver {
+  private watcher: RoyaleAchievementWatcher | null = null;
+  private settled = false;
+
+  constructor(
+    private readonly host: StatsHost,
+    private readonly held: readonly AchievementId[],
+    private readonly config: AchievementsConfig = defaultAchievements,
+  ) {}
+
+  begin(table: Parameters<RoyaleObserver['begin']>[0]): void {
+    this.watcher = new RoyaleAchievementWatcher(this.config, table, this.held);
+  }
+
+  step(...args: Parameters<RoyaleObserver['step']>): void {
+    const watcher = this.watcher;
+    if (watcher === null || this.settled) return;
+    watcher.observe(...args);
+    this.send(watcher);
+  }
+
+  standings(standings: Parameters<RoyaleObserver['standings']>[0]): void {
+    const watcher = this.watcher;
+    if (watcher === null || this.settled) return;
+    watcher.standings(standings);
+    this.send(watcher);
+    if (watcher.done) {
+      this.settled = true;
+      void addStats(this.host, this.config, watcher.stats);
     }
-    for (const id of settled.unlock) this.host.achieve(id);
-    await this.host.setStats(settled.totals);
+  }
+
+  private send(watcher: RoyaleAchievementWatcher): void {
+    for (const id of watcher.drain()) this.host.achieve(id);
   }
 }
 
@@ -161,6 +216,7 @@ export function settleStats(
     ships_sunk: before.ships_sunk + match.ships_sunk,
     upgrades_taken: upgrades,
     upgrades_taken_count: upgradesTakenCount(upgrades),
+    players_outlasted: before.players_outlasted + match.players_outlasted,
   };
   const progress = statGoals(config).flatMap(({ id, of, max }) => {
     const was = of(before);
@@ -228,18 +284,26 @@ export function trainingFinished(): void {
   bridge?.achieve('CAMPAIGN_TRAINING');
 }
 
-/**
- * The match's achievements, when it counts and Steam is there: the achievements already held
- * asked first, so the detector skips them and their dearer checks.
- */
+/** The achievements already held, asked first, so the detector skips them and their dearer checks. */
+async function heldBy(host: GameHost): Promise<AchievementId[]> {
+  return (await host.achievementsHeld(ACHIEVEMENT_IDS)).filter((id): id is AchievementId =>
+    (ACHIEVEMENT_IDS as readonly string[]).includes(id),
+  );
+}
+
+/** The match's achievements, when it counts and Steam is there. */
 export async function matchAchievements(
   seat: number,
   levels: readonly (number | null)[],
 ): Promise<MatchAchievements | null> {
   const host = bridge;
   if (host === null) return null;
-  const held = (await host.achievementsHeld(ACHIEVEMENT_IDS)).filter((id): id is AchievementId =>
-    (ACHIEVEMENT_IDS as readonly string[]).includes(id),
-  );
-  return new MatchAchievements(host, seat, levels, held);
+  return new MatchAchievements(host, seat, levels, await heldBy(host));
+}
+
+/** A battle royale's achievements, when it counts and Steam is there. */
+export async function royaleAchievements(): Promise<RoyaleAchievements | null> {
+  const host = bridge;
+  if (host === null) return null;
+  return new RoyaleAchievements(host, await heldBy(host));
 }

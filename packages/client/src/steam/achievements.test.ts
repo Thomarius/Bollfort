@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MatchAchievements,
+  RoyaleAchievements,
   matchCounts,
   pagesSeen,
   settleStats,
@@ -22,6 +23,7 @@ const NONE: SteamStats = {
   ships_sunk: 0,
   upgrades_taken: 0,
   upgrades_taken_count: 0,
+  players_outlasted: 0,
 };
 
 /** What a match adds, none of it unless named. */
@@ -31,6 +33,7 @@ const ADDS = {
   towers_bought: 0,
   ships_sunk: 0,
   upgrades_taken: 0,
+  players_outlasted: 0,
 };
 
 function gameOver(state: MatchState, winners: number[]): MatchEvent {
@@ -146,6 +149,7 @@ describe('Steam’s stats after a match', () => {
         ships_sunk: 40,
         upgrades_taken: 0b11,
         upgrades_taken_count: 2,
+        players_outlasted: 20,
       },
       {
         castles_sealed: 5,
@@ -153,6 +157,7 @@ describe('Steam’s stats after a match', () => {
         towers_bought: 0b110,
         ships_sunk: 12,
         upgrades_taken: 0b110,
+        players_outlasted: 15,
       },
     );
     // The third bit is the Rapid Cannon's, retired (2026-11-20): kept in the mask, not counted.
@@ -164,6 +169,7 @@ describe('Steam’s stats after a match', () => {
       ships_sunk: 52,
       upgrades_taken: 0b111,
       upgrades_taken_count: 3,
+      players_outlasted: 35,
     });
   });
 
@@ -206,6 +212,48 @@ describe('Steam’s stats after a match', () => {
     );
     expect(arrived.progress).toEqual([]);
     expect(arrived.unlock).toEqual(['DEMOLITION_CREW']);
+  });
+});
+
+describe('a battle royale’s achievements', () => {
+  const players = Array.from({ length: 16 }, (_, id) => ({ isBot: id !== 0 }));
+  const said = (round: number, outRound: (id: number) => number | null, winner: number | null) => ({
+    type: 'standings' as const,
+    round,
+    players: players.map((_, id) => {
+      const r = outRound(id);
+      return {
+        score: 0,
+        lastPoints: 0,
+        out: r === null ? null : { round: r, by: 'cut' as const },
+        place: null,
+      };
+    }),
+    winner,
+    next: null,
+    release: null,
+  });
+
+  it('sends each as it is earned, and settles the stats once the person’s game is over', async () => {
+    const { host, asked } = fakeHost({ ...NONE, players_outlasted: 140 });
+    const watch = new RoyaleAchievements(host, ['FIRST_MATCH']);
+    watch.begin({ you: 0, players, graceRounds: 3 });
+    watch.standings(said(4, (id) => (id >= 12 ? 4 : null), null));
+    expect(asked.achieved).toEqual(['ROYALE_CUT']);
+    expect(asked.stats).toEqual([]);
+    watch.standings(said(9, (id) => (id === 0 ? null : 8), 0));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(asked.achieved).toEqual(
+      expect.arrayContaining(['ROYALE_CUT', 'ROYALE_FINAL_FIVE', 'ROYALE_WIN', 'ROYALE_OUTLASTED']),
+    );
+    expect(asked.achieved).not.toContain('FIRST_MATCH');
+    expect(asked.stats).toHaveLength(1);
+    expect(asked.stats[0]?.players_outlasted).toBe(155);
+    // Settled once: the same standings again change nothing.
+    watch.standings(said(9, (id) => (id === 0 ? null : 8), 0));
+    await Promise.resolve();
+    expect(asked.stats).toHaveLength(1);
   });
 });
 

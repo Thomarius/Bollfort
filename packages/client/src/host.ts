@@ -64,6 +64,7 @@ export interface GameHost {
     ships_sunk: number;
     upgrades_taken: number;
     upgrades_taken_count: number;
+    players_outlasted: number;
   } | null>;
   setStats(stats: {
     castles_sealed: number;
@@ -73,6 +74,7 @@ export interface GameHost {
     ships_sunk: number;
     upgrades_taken: number;
     upgrades_taken_count: number;
+    players_outlasted: number;
   }): Promise<boolean>;
   achievementProgress(id: string, current: number, max: number): void;
   /** The saves Steam Cloud carries (STEAM.md §9.4); see `cloudSaves.ts`. */
