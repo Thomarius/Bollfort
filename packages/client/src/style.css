@@ -1719,9 +1719,11 @@ body.reduced-motion .banner.summary {
   white-space: nowrap;
   /* Moved each frame from the simulation clock (Hud.placeAnnouncement), so the board
      changes exactly beneath it. Starts above the screen until the first frame places
-     it. */
+     it. A layer of its own, painted once and only moved: set from script, the move was
+     painted again every frame, glows and all (ARCHIVE 17p). */
   top: 0;
   transform: translateY(-100%);
+  will-change: transform;
 }
 
 /*

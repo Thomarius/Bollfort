@@ -281,17 +281,54 @@ export class Hud {
     const banner = this.phaseCall;
     if (banner === null) return null;
     this.countRanking();
-    const screen = this.bannerRoot.clientHeight;
-    const height = banner.offsetHeight;
+    // The heights as the browser last laid them out, not read afresh: read after the ranking's
+    // count was written, they forced a layout of the page every frame of the crossing (ARCHIVE
+    // 16f, 17p). Measured once as the banner comes; a change of size after is heard.
+    const sizes = (this.bannerSizes ??= this.measureBanner(banner));
+    const screen = sizes.screen;
+    const height = sizes.banner;
     const top = -height + progress * (screen + height);
     banner.style.transform = `translateY(${top.toFixed(1)}px)`;
     return top + height / 2;
   }
 
   clearAnnouncement(): void {
+    if (this.phaseCall !== null) this.resizes?.unobserve(this.phaseCall);
     this.phaseCall?.remove();
     this.phaseCall = null;
     this.ranking = null;
+    this.bannerSizes = null;
+  }
+
+  /** The screen's and the banner's heights, while one is showing and the browser reports them. */
+  private bannerSizes: { screen: number; banner: number } | null = null;
+  /** Hears the screen's and the banner's sizes change; absent where the browser has none. */
+  private resizes: ResizeObserver | null = null;
+
+  /**
+   * The heights read once, and the banner and screen watched from then on: a ranking's entries
+   * or a window resized change them after their first frame. Where nothing reports a change,
+   * the next frame reads them again.
+   */
+  private measureBanner(banner: HTMLElement): { screen: number; banner: number } {
+    const sizes = { screen: this.bannerRoot.clientHeight, banner: banner.offsetHeight };
+    if (typeof ResizeObserver === 'undefined') {
+      queueMicrotask(() => (this.bannerSizes = null));
+      return sizes;
+    }
+    if (this.resizes === null) {
+      this.resizes = new ResizeObserver((entries) => {
+        // Read on the next frame, where the browser has laid them out already.
+        for (const entry of entries) {
+          if (entry.target === this.phaseCall || entry.target === this.bannerRoot) {
+            this.bannerSizes = null;
+          }
+        }
+      });
+      this.resizes.observe(this.bannerRoot);
+    }
+    this.resizes.observe(banner);
+    return sizes;
   }
 
   /** The ranking riding under the banner after a resolution, and when it was shown. */

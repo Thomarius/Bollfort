@@ -14817,3 +14817,31 @@ of 17n against this (the machine a little faster than on 17n's day):
 The template gave about 12%, the weakest wall's kinds 10%, the look 4%. What is left is Dinic's
 flow itself (`maxFlow` 15%, `reachable` 5%), already tuned in 16d, and the gunners' own
 `weakestWall` in combat, outside the planning window.
+
+## 17p. The banner a layer of its own, its heights no longer read every frame (2026-12-14, PLAN §11 item 20)
+
+The user found the banners' movement still a little choppy, steady over the crossing, with no
+spikes, at an almost constant 60 fps in `&perf=1` on a machine of limited hardware; the 30 fps cap
+and Graphics: Low did not help noticeably. **Measured first**, in headless Chrome with its GPU
+flags, a watched eight-player match (Cyberpunk and Medieval, 1600×900), each frame's banner
+position read after the game's own frame: the movement is even — every frame 16.7 ms apart, its
+step changing smoothly from 5.9 px at the edges to 2.5 in the middle, one frame dropped in four
+crossings. The page computes it well; what is left is how the browser presents it, and the 60 Hz
+screen's own stepping of a sharp band an eye follows, which no code removes.
+
+What the banner cost the browser, from a trace of five crossings against the rest of play, per
+second: about 75 more style recalculations, 55 more paints and 180 more raster tasks — the band,
+moved by a transform set from script, was painted again every frame, glows and all, since
+nothing told the browser to keep it on a layer of its own; and `placeAnnouncement` read the
+screen's and the band's heights right after the ranking's count wrote its text, a layout forced
+every frame (16f).
+
+**Built**: `will-change: transform` on `.phase-call`, so it is painted once and only moved; and
+the heights measured once as a banner comes and kept, a `ResizeObserver` on the band and the
+screen dropping them when either changes (the ranking's entries, a window resized), where none
+exists read every frame as before. Two runs each, alternating, per second of banner: paints
+215–247 → 159–164 (the rest of play's), 16 → 12.6 ms; raster tasks 250–283 → 107–113, 21.7 →
+12 ms; style recalculations 196–200 → 137; layout 14.5–15.7 → 12.1–14.2 ms — some 20 ms a second
+less, more on a weak GPU, where rastering is dearest. The movement measured the same after, and
+screenshots of the banners mid-screen (Cyberpunk's neon, Wild West's plank) matched the old
+code's. Left in PLAN §11 item 20: the banner moved by the compositor, if it is still felt.

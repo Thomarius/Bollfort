@@ -776,6 +776,11 @@ enclosure solved alone, and the whole map's by islands. Left, in the order agree
 - **Felt by the user** (2026-12-14), a match against seven bots: both banners feel alike now, a
   little choppy on a machine of limited hardware — the rendering's, no longer the bots'. The
   bots' own time was cut a quarter again the same day (ARCHIVE 17o).
+- **The banner's movement, still a little choppy at a steady 60 fps** (the user's, 2026-12-14):
+  measured even — every frame's step 2.5–5.9 px, smoothly changing — so it is the presentation.
+  The band is now a layer of its own and its heights are no longer read every frame (ARCHIVE 17p);
+  left, should it still be felt: the banner moved by the browser's compositor (Web Animations),
+  kept to the match's clock, so it moves at the screen's rate whatever the page's frames do.
 - **An online room's bots** still run in the server's tick, so a slow planning tick delays
   every client's: the room's bots in a worker thread, stepping the intermission ahead as the page
   now does. Only if online play with bots shows it.
