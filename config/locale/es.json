@@ -1577,6 +1577,8 @@
   },
   "royale.board.more": "+{n}",
   "royale.board.out": "Fuera",
+  "royale.board.youOut": "Estás eliminado — puesto {place} de {of}",
+  "royale.board.teamOut": "Tu equipo está eliminado — puesto {place} de {of} equipos",
   "royale.waiting": "Esperando a las demás islas…",
   "quit.royaleTitle": "Aún hay un battle royale en curso en este ordenador",
   "quit.royaleRunning": {

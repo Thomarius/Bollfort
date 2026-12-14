@@ -131,6 +131,15 @@ export class MatchAudio {
     this.audio.music(won ? 'music_victory' : 'music_defeat');
   }
 
+  /**
+   * The person's side going out of a battle royale, as the leaderboard strikes it (the users'
+   * test, 2026-12-14: going out had no sound). Versus's elimination sting: a battle royale's boards
+   * never eliminate anyone themselves, the coordinator does, so it is not heard twice.
+   */
+  royaleOut(): void {
+    this.audio.play('player_eliminated');
+  }
+
   /** Another board under the same screen: a battle royale's move (docs/BATTLE_ROYALE.md §6.2). */
   rebind(humanPlayer: number, width: number): void {
     this.humanPlayer = humanPlayer;

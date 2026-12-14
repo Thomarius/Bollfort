@@ -2070,6 +2070,8 @@ export async function runSession(
   let standingsKey = '';
   /** The players out as last heard, for a duo's partner going out alone; null before. */
   let outKnown: Set<number> | null = null;
+  /** The round whose leaderboard said the person's side is out, its sting played. */
+  let outHeardRound = -1;
   /** Out and watching: the controls let go of the board. */
   let spectatorSeated = false;
   /** A battle royale's end heard: its music and, for the winners, their banner (§12). */
@@ -2238,6 +2240,12 @@ export async function runSession(
       const shown = royale.leaderboard();
       if (shown === null) royaleBoard?.hide();
       else royaleBoard?.show(shown);
+      royaleHud.cover(shown !== null);
+      // One's side struck out on the board, heard once (the users' test, 2026-12-14).
+      if (shown !== null && royaleBoard?.sayingYouOut === true && outHeardRound !== shown.round) {
+        outHeardRound = shown.round;
+        matchAudio?.royaleOut();
+      }
       royaleBoard?.waiting(shown === null && royale.waiting());
     }
     // A demo is its own strip (`demo.ts`), not the HUD's "Watching".

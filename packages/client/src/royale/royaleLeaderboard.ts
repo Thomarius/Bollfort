@@ -46,6 +46,8 @@ export class RoyaleLeaderboard {
   private readonly line = document.createElement('li');
   private readonly nextLine = document.createElement('li');
   private readonly note = document.createElement('p');
+  /** The person's own side going out, said once struck (`Leaderboard.yourOut`). */
+  private readonly youOut = document.createElement('p');
   /** The person's board resolved and held, waiting for the others (§9.6). */
   private readonly waitingLine = document.createElement('p');
   /** The round built, and its rows' and gaps' elements. */
@@ -61,8 +63,10 @@ export class RoyaleLeaderboard {
     this.line.className = 'royale-board-line';
     this.nextLine.className = 'royale-board-line';
     this.note.className = 'royale-board-note';
+    this.youOut.className = 'royale-board-you-out';
+    this.youOut.hidden = true;
     this.root.style.setProperty('--royale-slide-ms', `${steps.slideMs}ms`);
-    this.root.append(this.title, this.list, this.note);
+    this.root.append(this.title, this.list, this.youOut, this.note);
     this.waitingLine.className = 'royale-waiting';
     this.waitingLine.hidden = true;
     this.stopListening = onLanguageChange(() => {
@@ -93,6 +97,11 @@ export class RoyaleLeaderboard {
     this.root.classList.toggle('still', !animate);
     this.root.hidden = false;
     this.place(board, moment);
+  }
+
+  /** Whether it says the person's side is out: up, and past the strike. */
+  get sayingYouOut(): boolean {
+    return !this.root.hidden && !this.youOut.hidden;
   }
 
   /** "Waiting for the other islands…", or not. */
@@ -251,6 +260,15 @@ export class RoyaleLeaderboard {
     this.nextLine.style.transform = translate(under(board.folded, board.next?.after ?? null) + 1);
     this.nextLine.classList.toggle('down', moment.folded);
     setText(this.root, '.royale-board-note', noteOf(board, moment.folded));
+    const out = board.yourOut;
+    this.youOut.hidden = out === null || !moment.struck;
+    if (out !== null) {
+      const text = t(out.duos ? 'royale.board.teamOut' : 'royale.board.youOut', {
+        place: out.place,
+        of: out.of,
+      });
+      if (this.youOut.textContent !== text) this.youOut.textContent = text;
+    }
   }
 
   destroy(): void {

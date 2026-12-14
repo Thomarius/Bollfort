@@ -1521,6 +1521,8 @@
   },
   "royale.board.more": "+{n}",
   "royale.board.out": "Ausgeschiede",
+  "royale.board.youOut": "Des wars fer disch — Platz {place} vun {of}",
+  "royale.board.teamOut": "Dei Team is raus — Platz {place} vun {of} Teams",
   "royale.waiting": "Mer warde uff die annern Insele…",
   "quit.royaleTitle": "Uff dem Rechner läuft noch e Battle Royale",
   "quit.royaleRunning": {

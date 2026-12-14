@@ -1633,6 +1633,8 @@
   },
   "royale.board.more": "+{n}",
   "royale.board.out": "Выбыл",
+  "royale.board.youOut": "Ты выбыл — {place}-е место из {of}",
+  "royale.board.teamOut": "Твоя команда выбыла — {place}-е место из {of}",
   "royale.waiting": "Ждём другие острова…",
   "quit.royaleTitle": "На этом компьютере ещё идёт королевская битва",
   "quit.royaleRunning": {

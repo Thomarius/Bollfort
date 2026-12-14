@@ -173,6 +173,38 @@ describe("a battle royale's leaderboard (§9.4)", () => {
     expect(board.next).toEqual({ after: 1, cuts: 1, inRounds: 1 });
   });
 
+  it('says the person’s side out only in the round it goes, in duos only once both are', () => {
+    const next = field([900, 800, 700, 600, 500, 400]);
+    next[5] = out(next[5] as StandingPlayer, 3, 'cut');
+    next[4] = out(next[4] as StandingPlayer, 4, 'cut');
+    expect(leaderboardRows(before(next), next, 4, 4, 1, royale).yourOut).toEqual({
+      place: 9,
+      of: 6,
+      duos: false,
+    });
+    // Out a round before, in, or watching: nothing to say.
+    expect(leaderboardRows(before(next), next, 5, 4, 1, royale).yourOut).toBeNull();
+    expect(leaderboardRows(before(next), next, 0, 4, 1, royale).yourOut).toBeNull();
+
+    const pair = (a: StandingPlayer['out'], b: StandingPlayer['out']): StandingPlayer[] => [
+      { id: 0, name: 'Ada', score: 300, lastPoints: 0, out: a, place: a && b ? 2 : null, team: 0 },
+      { id: 1, name: 'Bo', score: 200, lastPoints: 0, out: b, place: a && b ? 2 : null, team: 0 },
+      { id: 2, name: 'Cy', score: 900, lastPoints: 0, out: null, place: null, team: 1 },
+      { id: 3, name: 'Di', score: 900, lastPoints: 0, out: null, place: null, team: 1 },
+    ];
+    const fell = { round: 5, by: 'failed' as const };
+    // A partner out alone: the team plays on.
+    expect(leaderboardRows(null, pair(null, fell), 0, 5, 1, royale).yourOut).toBeNull();
+    expect(leaderboardRows(null, pair(fell, null), 0, 5, 1, royale).yourOut).toBeNull();
+    // The partner fallen earlier, the person now: the team is out, placed among teams.
+    const both = pair({ round: 3, by: 'failed' }, fell);
+    expect(leaderboardRows(null, both, 0, 5, 1, royale).yourOut).toEqual({
+      place: 2,
+      of: 2,
+      duos: true,
+    });
+  });
+
   it('keeps every row in place where the page has no standings from before', () => {
     const next = field([100, 300, 200], [100, 300, 200]);
     const board = leaderboardRows(null, next, 0, 2, 1, royale);

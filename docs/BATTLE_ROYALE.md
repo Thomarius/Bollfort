@@ -724,12 +724,22 @@ banners and end screen by team ("3rd of 16 teams"). An out partner stays on the 
 they watch their partner's side without spectating until both are out; spectating then as Solo.
 
 **Going out said** (the users' test, 2026-12-08: the team's going out came with no word, the view
-cutting at once to another player). Out — one's team in duos — the last board is held
-`art.camera.royaleOutMs` (4 s) under the end card before spectating begins, the card saying why:
+cutting at once to another player). Out — one's team in duos — the last board was held
+`art.camera.royaleOutMs` (4 s) under the end card before spectating began, the card saying why:
 cut, one's castle fallen, and in duos the team cut or its last castle fallen, one's own, the
 partner's or both (`final.why`); its Watch button goes at once. A partner going out alone is
 called out to both: "Your partner is out — fight on for the team", "You're out — watching your
 partner" (`partnerNotice`). Solo's going out has the same card.
+
+**Going out seen** (the users' test, 2026-12-14: thrown straight into spectating). The 4 s hold
+began at the standings' release, under the leaderboard, which stays up through the cannon phase's
+banner (§9.7) and covers the card: both ended together, and the view cut away unexplained. Now
+the end card waits until the leaderboard is gone and **stays until Watch or Back is pressed**
+(`royaleOutMs` removed); the leaderboard itself says it in red under the rows from the strike,
+"You're out — 9th of 32", "Your team is out — 9th of 16 teams" (`Leaderboard.yourOut`), kept
+after the fold takes the row away; and versus's elimination sting plays with it
+(`MatchAudio.royaleOut`) — a battle royale's boards eliminate nobody themselves, so it is heard
+once.
 
 ### 8.5 Work packages
 

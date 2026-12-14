@@ -80,6 +80,12 @@ export interface Leaderboard {
   outs: boolean;
   /** The fallen sides not shown, beyond `OUT_ROWS`: the `more` entry's count. */
   moreOut: number;
+  /**
+   * The person's side going out this round, its place of how many sides began the game: said
+   * under the rows once they are struck, and kept after the fold takes the row away (the users'
+   * test, 2026-12-14: going out was missed, the end card hidden under this board). Null else.
+   */
+  yourOut: { place: number; of: number; duos: boolean } | null;
 }
 
 /** The most rows shown below a cut line, the last row shown besides after a gap (the user's). */
@@ -227,7 +233,23 @@ export function leaderboardRows(
     grace,
     outs: rows.some((r) => r.cut || r.fell || r.members.some((m) => m.out === 'now')),
     moreOut: fell.length - shownOut,
+    yourOut: yourOut(next, you, round),
   };
+}
+
+/** The person's side out at `round`: every member out, the last of them at this round. */
+function yourOut(
+  players: readonly StandingPlayer[],
+  you: number,
+  round: number,
+): Leaderboard['yourOut'] {
+  const all = sides(players, () => true);
+  const mine = all.find((s) => s.members.some((m) => m.id === you));
+  if (mine === undefined || mine.members.some((m) => m.out === null)) return null;
+  if (!mine.members.some((m) => m.out?.round === round)) return null;
+  const place = mine.members.find((m) => m.place !== null)?.place ?? null;
+  if (place === null) return null;
+  return { place, of: all.length, duos: players.some((p) => p.team !== undefined) };
 }
 
 /** Where the leaderboard's animation stands, by its steps (`art.royaleStandings`). */

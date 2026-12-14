@@ -1465,6 +1465,8 @@
   },
   "royale.board.more": "+{n}",
   "royale.board.out": "出局",
+  "royale.board.youOut": "你出局了——第{place}名，共{of}名",
+  "royale.board.teamOut": "你的队伍出局了——第{place}名，共{of}支",
   "royale.waiting": "等待其他岛屿……",
   "quit.royaleTitle": "本机仍有一场大逃杀在进行",
   "quit.royaleRunning": {

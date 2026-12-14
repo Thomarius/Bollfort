@@ -1524,6 +1524,8 @@
   },
   "royale.board.more": "+{n}",
   "royale.board.out": "Out",
+  "royale.board.youOut": "You're out — {place} of {of}",
+  "royale.board.teamOut": "Your team is out — {place} of {of} teams",
   "royale.waiting": "Waiting for the other islands…",
   "quit.royaleTitle": "A battle royale is still running on this computer",
   "quit.royaleRunning": {

@@ -57,13 +57,14 @@ export interface RoyaleSession {
   /** Out, with the game going on: watching a player still in (BATTLE_ROYALE §8). */
   readonly out: boolean;
   /**
-   * Out, whom is watched and whether the host is warned on leaving; null while in or once over.
-   * Watching someone is kept up as they go out, by `firstToFollow`.
+   * Out, whom is watched and whether the host is warned on leaving; null while in, once over, and
+   * until the end card's Watch is pressed. Watching someone is kept up as they go out, by
+   * `firstToFollow`.
    */
   spectating(): Spectating | null;
   /** Out, watch this player still in instead. */
   follow(player: number): void;
-  /** Out, the end card's moment over at once: spectating begins (its Watch button). */
+  /** Out, the end card's Watch pressed: spectating begins. */
   watchNow(): void;
   /** The game's players out, by the standings. */
   outPlayers(): number[];
@@ -115,11 +116,10 @@ export function royaleSession(
   const home = { width: first.width, height: first.height, box };
   const teamOf = client.duos ? (id: number): number | undefined => client.teamOf(id) : null;
   let preview: { key: string; state: MatchState } | null = null;
-  // Going out is held for a moment under the end card before spectating cuts away (the users'
-  // test, 2026-12-08): when it began, by the page's clock, and whether Watch cut it short.
-  let outSince: number | null = null;
+  // Going out is held under the end card until Watch is pressed (the users' tests, 2026-12-08 and
+  // 2026-12-14): a hold of four seconds ran out under the leaderboard, which covers the card, and
+  // the view cut to someone else's board with no word of why.
   let watchNow = false;
-  const holdMs = defaultConfigBundle.art.camera.royaleOutMs;
   // Worked out once, as the game ends: the history no longer changes.
   let results: { version: number; results: RoyaleResults | null } | null = null;
   const royale: RoyaleSession = {
@@ -178,10 +178,8 @@ export function royaleSession(
     },
     spectating: () => {
       if (!client.out || client.over) return null;
-      // The last board held under the end card a moment, saying why, before anyone is followed.
-      const now = performance.now();
-      outSince ??= now;
-      if (!watchNow && now - outSince < holdMs) return null;
+      // The last board held under the end card, saying why, until the person asks to watch.
+      if (!watchNow) return null;
       const game = client.game;
       const players = (game?.players ?? []).map((p, id) => ({
         id,
@@ -257,7 +255,8 @@ export function royaleSession(
       };
     },
     waiting: () => {
-      if (client.over) return false;
+      // Out, nobody waits for this page, nor it for them: the end card stands alone.
+      if (client.over || client.out) return false;
       const state = client.state;
       if (!state.royaleHeld) return false;
       const latest = client.latest;

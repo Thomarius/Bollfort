@@ -41,6 +41,8 @@ export class RoyaleHud {
   private spectating: Spectating | null = null;
   private listOpen = false;
   private confirming = false;
+  /** The leaderboard up: the end card waits under it, rather than lie hidden behind it. */
+  private covered = false;
   private readonly stopListening: () => void;
 
   constructor(
@@ -50,8 +52,8 @@ export class RoyaleHud {
   ) {
     this.end.className = 'royale-end';
     this.end.hidden = true;
-    // Going out, the card held a moment over the last board, saying why, before spectating; its
-    // Watch goes at once (the users' test, 2026-12-08). At the game's end, the way back alone.
+    // Going out, the card held over the last board, saying why, until its Watch is pressed (the
+    // users' tests, 2026-12-08 and 2026-12-14). At the game's end, the way back alone.
     this.end.innerHTML =
       '<h2></h2><p class="royale-why"></p><p class="royale-place"></p><p class="royale-score"></p>' +
       '<button class="royale-watch-now"></button><button class="royale-leave"></button>';
@@ -119,6 +121,13 @@ export class RoyaleHud {
     this.draw();
   }
 
+  /** The leaderboard up or gone: the end card comes once it is gone. */
+  cover(on: boolean): void {
+    if (this.covered === on) return;
+    this.covered = on;
+    this.draw();
+  }
+
   private draw(): void {
     const standings = this.standings;
     if (standings === null) return;
@@ -128,12 +137,13 @@ export class RoyaleHud {
       this.listOpen,
       this.confirming,
       this.over,
+      this.covered,
     ]);
     if (key === this.shown) return;
     this.shown = key;
     const { final } = standings;
     const watching = final !== null && this.spectating !== null;
-    this.end.hidden = final === null || watching || this.over;
+    this.end.hidden = final === null || watching || this.over || this.covered;
     this.watch.hidden = !watching;
     if (final === null) return;
     if (!watching) {
