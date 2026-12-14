@@ -54,6 +54,10 @@ Sources: Steamworks' [Achievements](https://partner.steamgames.com/doc/features/
   Letztes Gefecht, Phoenix / Phönix, Late bloomer / Spätzünder, Artillerist / Artillerie, Steady /
   Beständig, _X_'s nemesis / Erzfeind von _X_, Mason / Maurermeister). Puns where they suit.
 - **Thresholds from the recordings, no soaks.**
+- **The battle royale's five** (the user's, 2026-12-14, §4.4): Make the cut, Final five, Last
+  castle standing, Side by side and Survival of the fittest, chosen from a draft of ten. A place
+  counts only in a game begun by **16** players or more — not 32, so a player whose machine cannot
+  host 32 can still earn them alone.
 
 ## 3. The rules every achievement follows
 
@@ -249,6 +253,46 @@ so easy, and Thaw in 3 % of Level 3's (frost ships come in the last levels, whic
 reaches), so medium. Of the towers at sea, Chain reaction came in co-op only (8 %), Straight
 through and Bass drop not at all: a bot took those towers too seldom to say.
 
+### 4.4 The battle royale's (2026-12-14, the user's; to be built, AC7)
+
+Five of the mode's own, mode **R**; the API names are proposals until AC7 enters them. Chosen from
+a draft of ten (the user's): not taken were Carry on (a Duos win after one's partner went out —
+nearly every Duos win so far, BATTLE_ROYALE §8.5), By a whisker, From the brink, Wire to wire and a
+stat of rivals sent out.
+
+| #   | English                 | German                   | API                   | Condition                                                                         | Diff | Mode |
+| --- | ----------------------- | ------------------------ | --------------------- | --------------------------------------------------------------------------------- | ---- | ---- |
+| 53  | Make the cut            | Weiterkommen             | `ROYALE_CUT`          | Still in after the first cut (in Duos, your team)                                 | E    | R    |
+| 54  | Final five              | Unter den letzten Fünf   | `ROYALE_FINAL_FIVE`   | Among the last **5** players left (in Duos, your team among the last **3** teams) | M    | R    |
+| 55  | Last castle standing    | Letzte Bastion           | `ROYALE_WIN`          | Win a battle royale in Solo                                                       | H    | R    |
+| 56  | Side by side            | Seite an Seite           | `ROYALE_SIDE_BY_SIDE` | Win a battle royale in Duos with both partners still in                           | H    | R    |
+| 57  | Survival of the fittest | Das Gesetz des Stärkeren | `ROYALE_OUTLASTED`    | Players outlasted, **150** in all                                                 | stat | R    |
+
+- **Sixteen players or more** (`minEntrants` 16, the user's): the first four count only in a game
+  begun by at least sixteen players, people and bots — in Duos eight teams. Not 32: a host whose
+  machine cannot run 32 must still earn them alone. The stat needs no floor, since a small game
+  gives few players to outlast.
+- **Players outlasted**: every player who went out before you did — in a game you win, every other
+  entrant; in Duos counted by players, your partner among them should they go out first. A game of
+  32 outlasts about 15 at an average place, so 150 is some ten games, §2's grind.
+- **Side by side** is hard by design: in BRT1 every winning duo, nine of nine, had lost a member.
+- **The standings are trusted** (the user's, 2026-12-14): a place, the cut and a win are the
+  coordinator's, not any one board's sim, so the first four read the standings the page hears
+  (`RoyaleClient.history`, as the end screen does) — the one exception to §3's rule 5.
+- **No level floor, and every one earnable against bots alone** (the user's, 2026-12-14).
+- **Versus play's achievements count on a battle royale's boards** (the user's, 2026-12-14): the
+  detector watches each board the page plays — the own (or duo's) board and each battlefield — for
+  the person's seat. Counting there as on any versus board: Breaking ground (a battle royale played
+  until one goes out or it ends), Pocket money, Just in time, Knock knock, Four of a kind, Land grab,
+  Kingdom come, Seal of approval, Bring the house down, Demolition crew, the twelve towers', Towering
+  victory (three towers bought in a battle royale won), Among friends (an online battle royale with
+  another person in it), and in Duos Good neighbour. **Lights out** is read as a rival **going
+  out** after a combat phase in which you destroyed more of their wall than anyone, there being no
+  lives to spend. Not counting, since the mode has their own or cannot give them: King of the
+  castle, Seasoned, Warlord, Untouchable, Sole survivor, In good company and the tournaments'.
+- **Thresholds** checked by the harness's bots of Levels 3 and 6 before AC7 is closed, since
+  battle royales are not recorded.
+
 ## 5. The icons (decided 2026-11-12, the user's)
 
 A picture of its own for every achievement, in one frame for all: the rim tells the difficulty —
@@ -269,6 +313,7 @@ the PNGs at 256 px by API name and a contact sheet at 256, 64 and 32 px.
 | **AC4** | The texts in English, German and Hessian; the icons (done, 2026-11-12, 16b)            | no                        |
 | **AC5** | Steamworks: the achievements, stats, icons and texts entered; tried on the beta branch | yes                       |
 | **AC6** | The campaign's: both modes in one list, thirteen new (done, 2026-12-02, §4.2–§4.3)     | no                        |
+| **AC7** | The battle royale's five (§4.4): detection, texts in every language, icons             | no                        |
 
 - **AC2 — Definitions and detection — done** (ARCHIVE 16a). `config/achievements.json`, every
   achievement by its API name with its thresholds, behind a schema that names each key

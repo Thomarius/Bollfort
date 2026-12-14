@@ -1375,9 +1375,10 @@ Gathered from the review after the mode was built (2026-12-09), with what §10 a
   cores (`nodeBotWorkers`) and counts as one room against `server.rooms.maxConcurrent`, so a
   self-hosted server running two at once oversubscribes its cores, every coordinator on its one
   main thread. Never met on the Steam path, where each host's app runs its own game.
-- **Achievements and rich presence** for the mode: later (the user's, 2026-12-09). The detector is
-  off on a battle royale's boards; the presence uses the existing tokens, new ones waiting for S4
-  (§11.8).
+- **Achievements and rich presence** for the mode: later (the user's, 2026-12-09). Five
+  achievements of its own chosen and settled (2026-12-14, STEAM_ACHIEVEMENTS §4.4), versus play's
+  to count on its boards too: AC7, to be built. The detector is off on a battle royale's boards
+  until then; the presence uses the existing tokens, new ones waiting for S4 (§11.8).
 - **Statistics needing every board** (walls destroyed and lost, accuracy, awards across the game):
   the server would count them as the boards play and send them with the final standings, a protocol
   change; the person's own alone could be counted from the boards their page played (§12).
