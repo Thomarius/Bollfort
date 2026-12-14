@@ -11924,24 +11924,49 @@ img.avatar {
   opacity: 0.85;
 }
 
-/* The duos lobby's teams: a row of two places each, a free one a button to sit in. A place is a
-   seat as Solo's rows are (`.seats .seat`, its tower button and tags theirs); the row itself is
-   only the grid, none of a seat's frame. */
+/* The duos lobby's teams: a framed card each, its letter on top, its two places side by side
+   with a plus between, a free one a button to sit in. A place is a seat as Solo's rows are
+   (`.seats .seat`, its tower button and tags theirs). The users' test (2026-12-14): two bare
+   cards a row, spaced across as down, were read as columns; so teams stand farther apart than
+   partners, and one's own team's frame is the accent's. */
 .royale-lobby .duo-teams {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.75rem;
 }
 
 .royale-lobby .seats li.duo-team {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.35rem;
-  padding: 0;
-  border: 0;
-  background: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  padding: 0.3rem 0.45rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
+
+.royale-lobby .seats li.duo-team.mine {
+  border-color: var(--accent);
+}
+
+.royale-lobby .duo-team .duo-head {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.royale-lobby .duo-team.mine .duo-head {
+  color: var(--accent);
+}
+
+.royale-lobby .duo-team .duo-and {
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .royale-lobby .duo-team .place {

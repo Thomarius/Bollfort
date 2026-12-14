@@ -18,6 +18,7 @@ import { withIcon } from '../icons.js';
 import { ownTowerButton, specialsSwitch, towerBadge, towerFace } from '../lobby.js';
 import { dieSvg } from '../towerIcons.js';
 import { runSession } from '../matchScreen.js';
+import { teamLetter } from '../scores.js';
 import type { Common } from '../menu.js';
 import { showMenu } from '../menu.js';
 import { DEFAULT_RETRY, ServerConnection } from '../net/connection.js';
@@ -267,7 +268,9 @@ function duoTeams(
       : `<span class="seat place bot">${room.specials ? partnerTower(own) : ''}` +
         `<input id="partner-name" class="who" type="text" maxlength="16" value="${escape(own.name)}" ` +
         `aria-label="${escape(t('royale.partnerAria'))}" /></span>`;
-  const rows = lobbyTeams(room).map((team) => {
+  // Each team one framed card, its letter on top and a plus between the partners (the users'
+  // test, 2026-12-14): two cards a row spaced as the rows were read as columns, as teams.
+  const rows = lobbyTeams(room).map((team, i) => {
     const members = room.seats
       .filter((s) => (s.team ?? 0) === team)
       .sort((a, b) => a.playerId - b.playerId);
@@ -282,7 +285,9 @@ function duoTeams(
           : `<button class="place quiet" data-team="${team}">${withIcon('join', t('royale.joinTeam'))}</button>`,
       );
     }
-    return `<li class="duo-team">${places.join('')}</li>`;
+    const head = `<span class="duo-head">${escape(t('team.name', { letter: teamLetter(i) }))}</span>`;
+    const and = '<span class="duo-and" aria-hidden="true">+</span>';
+    return `<li class="duo-team${team === mine ? ' mine' : ''}">${head}${places.join(and)}</li>`;
   });
   const paired = mine !== null && room.seats.filter((s) => s.team === mine).length > 1;
   const free = lobbyTeams(room).length < room.players / 2;

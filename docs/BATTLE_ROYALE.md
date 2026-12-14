@@ -707,7 +707,9 @@ put four teams together in many ways. Solo stays as it is, hash for hash.
   lobby's head name the mode ("Battle Royale · Duos"). The host's remembered table is kept per mode.
   `?royale=menu&duos=1` and `?royale=1&duos=1&players=16` skip the panel.
 - **The lobby in Duos**: players in steps of two, 4 to 64. Teams formed freely: each team with a
-  person in it a row of two slots; a click on a free slot moves one there, joining that team, a
+  person in it a row of two slots, framed as one card under its letter with a plus between the
+  partners, teams farther apart than partners and one's own framed in the accent (the users' test,
+  2026-12-14: bare slots spaced alike across and down were read as columns); a click on a free slot moves one there, joining that team, a
   click on an empty row leaves one's team. Teams of bots alone are not listed, a line counting
   them. **Bot partners named and their towers chosen** (the user's, 2026-12-08; protocol 63), as a
   tournament's teammates: the place beside a person alone is their partner's name, a name from
