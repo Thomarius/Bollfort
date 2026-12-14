@@ -2,6 +2,7 @@ import { defaultConfigBundle } from '@bollfort/config';
 import { computeEnclosure, Structure, type MatchState } from '@bollfort/sim';
 
 import type { Scene } from './render/scene.js';
+import { ringBatches, timeBatches, unlaid, withoutUnlaid, type LayingRing } from './ringLaying.js';
 import type { Choice } from './render/theme.js';
 import {
   drainWash,
@@ -58,6 +59,11 @@ export class BoardEffects {
   private readonly falling = new Set<number>();
   /** Castles chosen lately, for the burst each choice sets off; see `drawChoices`. */
   private choices: { castleId: number; owner: number; at: number }[] = [];
+  /**
+   * Starting rings being laid round castles just chosen (`ringLaying.ts`): their blocks not yet
+   * laid are left out of the board as drawn and of the enclosure counted for display.
+   */
+  private rings: LayingRing[] = [];
 
   /** The board's enclosure as it stands, for display; see `Scene.drawTerritory`. */
   live: Enclosure;
@@ -101,6 +107,11 @@ export class BoardEffects {
     this.live = computeEnclosure(match.state);
   }
 
+  /** The match as the display counts it: the state less the ring blocks not yet laid. */
+  private counted(): MatchState {
+    return this.rings.length === 0 ? this.state : withoutUnlaid(this.state, unlaid(this.rings));
+  }
+
   private get state(): MatchState {
     return this.match.state;
   }
@@ -122,9 +133,11 @@ export class BoardEffects {
 
   /** Walls, castles and cannons, with any swept or ruined wall still standing put back. */
   drawBoard(): void {
+    // The rings' blocks hidden first, so a ruin standing where one goes still stands until
+    // it crumbles.
     const board = withoutFalling(
       this.state,
-      boardWithStanding(this.state, [...this.swept, ...this.ruins]),
+      boardWithStanding(this.counted(), [...this.swept, ...this.ruins]),
       this.falling,
     );
     this.scene.drawStructures({ ...this.state, ...board });
@@ -157,9 +170,74 @@ export class BoardEffects {
     this.drawBoard();
   }
 
-  /** A castle chosen, for its burst. */
+  /**
+   * A castle chosen, for its burst, and its starting ring, which the sim has just built whole,
+   * laid round from the gate instead — after a lost life's crumble on that island is over, so
+   * no new block lands among the old ones still falling.
+   */
   noteChoice(castleId: number, owner: number): void {
-    this.choices.push({ castleId, owner, at: performance.now() });
+    const now = performance.now();
+    this.choices.push({ castleId, owner, at: now });
+    const castle = this.state.castles.find((c) => c.id === castleId);
+    if (castle === undefined) return;
+    const { ringLayMs, ringLaySteps } = defaultConfigBundle.art.effects;
+    const batches = ringBatches(this.state, castle, ringLaySteps);
+    if (batches.length === 0) return;
+    const crumbled = this.ruins.reduce(
+      (latest, ruin) => (ruin.owner === castle.islandId ? Math.max(latest, ruin.dueMs) : latest),
+      now,
+    );
+    this.rings = this.rings.filter((ring) => ring.castleId !== castleId);
+    this.rings.push({
+      castleId,
+      owner: castle.islandId - 1,
+      steps: timeBatches(batches, crumbled, ringLayMs),
+    });
+  }
+
+  /**
+   * Lays each ring's batches as they fall due, landing as a placed piece does in the style on
+   * screen. A ring closed has its ground counted, which floods it from the castle. Returns
+   * whether the enclosure was counted afresh.
+   */
+  layRings(): boolean {
+    if (this.rings.length === 0) return false;
+    const now = performance.now();
+    let laid = false;
+    let closed = false;
+    for (const ring of this.rings) {
+      while (ring.steps.length > 0 && (ring.steps[0]?.dueMs as number) <= now) {
+        this.land(ring.steps.shift()?.tiles ?? [], ring.owner);
+        laid = true;
+      }
+      if (ring.steps.length === 0) closed = true;
+    }
+    if (!laid) return false;
+    this.rings = this.rings.filter((ring) => ring.steps.length > 0);
+    if (closed) return this.refresh(true, true) !== null;
+    this.drawBoard();
+    return false;
+  }
+
+  /**
+   * Every ring on these islands laid at once (all of them without): a gun is placed there, or
+   * the match has moved on — combat fires on a board drawn whole, and a rejoin's snapshot is.
+   * Called among a batch of events, whose `refresh` draws the board and counts the ground; as
+   * combat begins the enclosure is counted here first, since that refresh holds the one it
+   * finds for the whole barrage.
+   */
+  finishRings(islands?: ReadonlySet<number>): void {
+    const done = this.rings.filter((ring) => islands === undefined || islands.has(ring.owner + 1));
+    if (done.length === 0) return;
+    for (const ring of done) for (const step of ring.steps) this.land(step.tiles, ring.owner);
+    this.rings = this.rings.filter((ring) => !done.includes(ring));
+    if (holdsCombatEnclosure(this.state)) this.live = computeEnclosure(this.counted());
+  }
+
+  private land(tiles: readonly number[], owner: number): void {
+    const width = this.state.width;
+    const cells = tiles.map((i) => ({ x: i % width, y: Math.floor(i / width) }));
+    if (cells.length > 0) this.scene.noteLanding(cells, owner);
   }
 
   /**
@@ -214,7 +292,7 @@ export class BoardEffects {
     if (this.state.phase === 'combat') return null;
     const before = this.live.territory;
     const sealedBefore = this.live.castleEnclosed;
-    this.live = computeEnclosure(this.state);
+    this.live = computeEnclosure(this.counted());
     const now = performance.now();
     const flood = floodFrom(before, this.live.territory, this.state.width, this.state.castles, now);
     if (flood !== null) this.floods.push(flood);

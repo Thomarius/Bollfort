@@ -1365,6 +1365,11 @@ export async function runSession(
           territoryChanged = true;
           break;
         case 'cannon_placed': {
+          // A ring still being laid on that island is laid whole first: no gun inside half a wall.
+          board.finishRings(
+            new Set([session.state.islandId[event.y * session.state.width + event.x] as number]),
+          );
+          territoryChanged = true;
           // Set down as a piece is: it settles, throws up the style's dust or sparks, and
           // knocks flat whatever stood under it.
           const [w, h] = footprintOf(session.state.ruleset, event.cannonKind, event.cannonCost);
@@ -1505,6 +1510,10 @@ export async function runSession(
           // cannon phase ends, into its intermission: the last gun placed ends the phase in the
           // same step, and would never be seen to fall.
           if (event.phase !== 'intermission') scene.flourishes.landAll();
+          // A ring still being laid is laid whole as the match moves on past the cannon phase;
+          // not before, since the last castle chosen opens the intermission in the same step.
+          if (event.phase === 'combat' || event.phase === 'build' || event.phase === 'game_over')
+            board.finishRings();
           controls.resetRotation();
           territoryChanged = true;
           structuresChanged = true;
@@ -1516,6 +1525,7 @@ export async function runSession(
     // A rejoin's snapshot replaced the board: everything drawn from the old one again.
     if (session.takeResynced?.() === true) {
       scene.flourishes.landAll();
+      board.finishRings();
       structuresChanged = true;
       territoryChanged = true;
     }
@@ -2284,6 +2294,8 @@ export async function runSession(
     }
 
     board.crumbleRuins();
+    // A ring closed has its ground counted: the hints read it, as after a batch of events.
+    if (board.layRings()) hints = buildHints(session.state, session.humanPlayer, board.live);
     perf.end('hud');
     // Once the match is over, fireworks over whoever won it.
     const celebrate =

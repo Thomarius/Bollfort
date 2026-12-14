@@ -378,6 +378,14 @@ function finishCastleSelect(state: MatchState): void {
     if (!fallback) continue;
     player.startingCastleId = fallback.id;
     buildStartingRing(state, fallback);
+    // Told as a choice is, so the client lays its ring as it does a chosen castle's. Events are
+    // not hashed: the match is unchanged.
+    state.events.push({
+      kind: 'castle_selected',
+      tick: state.tick,
+      player: player.id,
+      castleId: fallback.id,
+    });
   }
 
   applyEnclosure(state);

@@ -284,7 +284,14 @@ will be, with a ring round that gun; only where a click would fire.
 seat numbers and ring in the shared ink. The castles a player may choose breathe in the
 accent (`drawSelectable`), and every choice, anyone's, sets off rings in the chooser's
 colour from the castle (`drawChoices`); hovering one shows faintly the ring it would
-get, from the sim's own `startingRingTiles`. From then on **a crown stands on each
+get, from the sim's own `startingRingTiles`. **The ring is laid, not stamped**
+(`ringLaying.ts`, ARCHIVE 17r): the sim builds it whole as the castle is chosen, at the opening
+and after a continue, and the board as drawn lays it round from the gate (the bottom side's
+middle) both ways, closing on the top side, in `effects.ringLaySteps` batches over
+`ringLayMs`, each landing as a placed piece does in the style on screen. Its ground, flag and
+crown's colour come only as it closes, the ground flooding from the castle. At every Graphics
+level and under Reduced motion, since it is rare. A gun placed on the island, combat, the
+build phase or a rejoin's snapshot lays what is left at once. From then on **a crown stands on each
 player's main castle** (`drawMainCastles`) — in the owner's colour while it is sealed,
 stone grey and cracked once breached, as the look's own sealed castles say: one shared mark rather than the original's second tower drawn in seven
 styles. Two settings in the menu's Options and the pause menu, both taken at once (2026-10-24, ARCHIVE

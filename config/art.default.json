@@ -1572,6 +1572,8 @@
     "fireworkEveryMs": 300,
     "winnerBannerRiseMs": 1800,
     "choiceBurstMs": 900,
+    "ringLayMs": 800,
+    "ringLaySteps": 7,
     "aimLineAlpha": 0.55,
     "finalStampMs": 2600,
     "finalEmberCount": 18,

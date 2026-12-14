@@ -1247,6 +1247,13 @@ export const ArtConfigSchema = z
       winnerBannerRiseMs: z.number().int().positive(),
       /** The rings breaking out from a castle as a player chooses it. */
       choiceBurstMs: z.number().int().positive(),
+      /**
+       * A chosen castle's starting ring laid round from its gate, both ways, closing at the far
+       * side, in `ringLaySteps` batches over `ringLayMs`; its ground floods once it closes. In
+       * batches rather than block by block, since each redraws the island's walls.
+       */
+      ringLayMs: z.number().int().positive(),
+      ringLaySteps: z.number().int().min(1),
       /** The dotted course from the gun a click would fire to the cursor. */
       aimLineAlpha: z.number().min(0).max(1),
       /** The "Final round" stamp across the board as the last round opens. */

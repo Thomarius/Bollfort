@@ -14875,3 +14875,36 @@ steps and the standings: in a game of sixteen it earned what the design expects 
 across boards among it). Found by review before then: the page tells the standings in effect,
 the old ones too until a leaderboard's release, so a battle forgotten at the first word missed its
 outs; a battle is now read by its round, the round its combat opened.
+
+## 17r. The starting ring laid (2026-12-14)
+
+The user's, from a review of what still appeared in one frame: the ring round a chosen castle,
+at the opening and after a continue, built whole by the sim. Three ways were offered — laid round
+from the gate, rising outward from the castle (the crumble when a life is lost played backwards),
+and dropped in block by block as the guns are (a texture per style, a block's look depending on its
+neighbours, and 28 blocks × 8 players at the opening). The user chose the first, **at every
+Graphics level** (it is rare), and **the ground flooding only once the ring closes**, to be
+changed if that proves too slow.
+
+**Built** (`ringLaying.ts`, `BoardEffects.noteChoice`, `layRings`, `finishRings`): display only, as
+the falling guns are — the ring's blocks not yet due are left out of the board as drawn and of
+the enclosure counted for display, so the flood, the flag and the crown's colour follow the ring's
+closing with no rule of their own. Ordered by the distance along the border from the middle of the
+bottom side, where the styles put the castles' way in, and laid in seven batches over 800 ms
+(`effects.ringLaySteps`, `ringLayMs`) rather than block by block, since each batch redraws the
+island's walls (Sakura's up to 42 000 vertices, PF3). Each batch lands through `noteLanding`, so
+every style settles and dusts it in its own way. After a continue it waits for the old wall's
+crumble on that island. Laid whole at once by a gun placed on the island (no gun inside half a
+wall), by combat, the build phase or the end — not by the intermission, which the last castle
+chosen opens in the same step — and by a rejoin's snapshot; as combat begins the enclosure is
+counted there first, since combat holds the one it finds.
+
+**The sim** sends `castle_selected` for a castle the choice's clock picks too, so its ring is laid
+as a chosen one's is (it already did for a continue's). Events are not hashed: the match is
+unchanged, and the person hears the choice's confirmation for it.
+
+Looked at in headless Chrome with the GPU in Medieval, by bursts of screenshots: the opening with
+three bots (each ring laid round from its gate, the ground and the red crown only once closed),
+the opening's timeout, and a continue whose castle the cannon phase's clock picked — its guns placed
+in the same step, so that ring is laid whole at once. One a person picks at a continue is laid
+round as at the opening.
