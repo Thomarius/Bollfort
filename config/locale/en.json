@@ -1225,7 +1225,6 @@
   },
   "campaign.pathUpgrade": "Upgrade",
   "campaign.pathUpgradeTip": "After this level, each player chooses an upgrade.",
-  "campaign.pathMinor": "Minor upgrade",
   "campaign.pathMinorTip": "After this level, each player chooses a minor upgrade.",
   "campaign.colour": "Your colour",
   "campaign.colourN": "Colour {n}",

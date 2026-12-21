@@ -352,7 +352,6 @@
   "campaign.pathFinal": "Final battle",
   "campaign.pathLevel": "Level {n}",
   "campaign.pathLost": "Lost",
-  "campaign.pathMinor": "Minor upgrade",
   "campaign.pathMinorTip": "After this level, each player chooses a minor upgrade.",
   "campaign.pathNext": "Next",
   "campaign.pathPoints": "{n} pts",

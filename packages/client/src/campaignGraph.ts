@@ -8,7 +8,11 @@ import {
 
 import { escape } from './html.js';
 import { t } from './i18n.js';
-import { UPGRADE_BADGE as BADGE, UPGRADE_ICONS } from './campaignIcons.js';
+import {
+  MINOR_UPGRADE_BADGE as MINOR_BADGE,
+  UPGRADE_BADGE as BADGE,
+  UPGRADE_ICONS,
+} from './campaignIcons.js';
 import { towerSvg } from './towerIcons.js';
 import { towerName } from './towers.js';
 import { upgradeName } from './campaignScreens.js';
@@ -70,7 +74,7 @@ function linkMarkup(
     ? upgrade.taken
         .map((u, player) => (u === null ? '' : upgradeMark(u, colours[player] ?? '#ffffff', !team)))
         .join('')
-    : `<span class="path-badge">${BADGE}</span>`;
+    : `<span class="path-badge">${upgrade.minor ? MINOR_BADGE : BADGE}</span>`;
   const tip = !chosen
     ? t(upgrade.minor ? 'campaign.pathMinorTip' : 'campaign.pathUpgradeTip')
     : team
@@ -81,8 +85,9 @@ function linkMarkup(
   // A player a line (co-op session, 2026-12-05): the tip's lines kept by `data-tip-lines`.
   const tipped =
     tip === null ? '' : ` data-tip="${escape(tip)}"${team && chosen ? ' data-tip-lines' : ''}`;
-  const label = t(upgrade.minor ? 'campaign.pathMinor' : 'campaign.pathUpgrade');
-  return `<li class="path-link upgrade${upgrade.minor ? ' minor' : ''}${chosen ? ' taken' : ''}"${tipped}><span class="path-marks">${marks}</span><small>${escape(label)}</small></li>`;
+  // A minor upgrade's link is smaller and unlabelled, its tip enough (the user's, 2026-12-21).
+  const label = upgrade.minor ? '' : `<small>${escape(t('campaign.pathUpgrade'))}</small>`;
+  return `<li class="path-link upgrade${upgrade.minor ? ' minor' : ''}${chosen ? ' taken' : ''}"${tipped}><span class="path-marks">${marks}</span>${label}</li>`;
 }
 
 function stageMarkup(stage: PathStage): string {

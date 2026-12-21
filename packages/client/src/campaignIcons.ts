@@ -60,6 +60,12 @@ export const UPGRADE_BADGE = SVG(
   '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z" fill="currentColor"/>',
 );
 
+/**
+ * The badge where a minor upgrade is still to come (CAMPAIGN §10.2): a small diamond, told apart
+ * from a major one's star by shape as well as size.
+ */
+export const MINOR_UPGRADE_BADGE = SVG('<path d="M12 4l7 8-7 8-7-8z" fill="currentColor"/>');
+
 /** A difficulty's facts, each by its mark: continues, upgrades, points, where it starts. */
 export const FACT_ICONS = {
   continues: SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'),

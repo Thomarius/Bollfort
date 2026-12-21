@@ -1256,7 +1256,6 @@
   },
   "campaign.pathUpgrade": "Mejora",
   "campaign.pathUpgradeTip": "Tras este nivel, cada jugador elige una mejora.",
-  "campaign.pathMinor": "Mejora menor",
   "campaign.pathMinorTip": "Tras este nivel, cada jugador elige una mejora menor.",
   "campaign.colour": "Tu color",
   "campaign.colourN": "Color {n}",

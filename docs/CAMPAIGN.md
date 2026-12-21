@@ -916,7 +916,8 @@ boosts that **add up**, the same card taken as often as it is chosen.
   them (`upgrades.minor.kinds`) from the campaign's seed, the offer and the player
   (`campaign-minor:<index>:<player>`, `drawMinorOffer`), so a save resumed offers the same. Every
   kind stays on offer however often it was taken; no stack is capped (the user's: only where
-  absolutely needed). Titled apart ("Choose a minor upgrade"), on the graph as a link of its own.
+  absolutely needed). Titled apart ("Choose a minor upgrade"); on the graph a smaller badge, a diamond rather
+  than a star, with no label under it, its tip enough (the user's, 2026-12-21).
 - **Each player their own**, as every upgrade. A player's `carry.upgrades` holds one entry a copy,
   in the order taken, major and minor alike, so the n-th card taken is the n-th offer's
   (`offerStages`, which the graph reads). The pills under an offer show a kind once, with its

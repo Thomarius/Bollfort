@@ -12719,6 +12719,25 @@ body.reduced-motion .menu button.choice-card:hover {
   height: 100%;
 }
 
+/* A minor upgrade's badge (CAMPAIGN §10.2): smaller, thinner and paler than a major one's, still
+   centred on the line, with no label under it. */
+.campaign-path .path-link.minor .path-marks {
+  margin-top: 0.92rem;
+  padding: 0.08rem;
+  border-width: 1.5px;
+  border-color: #b89a52;
+}
+
+.campaign-path .path-link.minor .path-badge,
+.campaign-path .path-link.minor .path-upgrade {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.campaign-path .path-link.minor .path-badge {
+  color: #d8c48a;
+}
+
 .campaign-path .path-link small {
   position: relative;
   margin-top: 0.15rem;

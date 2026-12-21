@@ -1256,7 +1256,6 @@
   },
   "campaign.pathUpgrade": "Melhoria",
   "campaign.pathUpgradeTip": "Após este nível, cada jogador escolhe uma melhoria.",
-  "campaign.pathMinor": "Melhoria menor",
   "campaign.pathMinorTip": "Após este nível, cada jogador escolhe uma melhoria menor.",
   "campaign.colour": "Sua cor",
   "campaign.colourN": "Cor {n}",
