@@ -219,6 +219,8 @@ const CampaignSnapshotSchema = z.strictObject({
       arrivedTick: int,
       shotId: int.nonnegative().nullable(),
       nextLandTick: int,
+      /** Arrived at half its hits, by Battered hulls (CAMPAIGN §10.2, protocol 68). */
+      weak: z.literal(true).optional(),
     }),
   ),
   nextShipId: int.nonnegative(),
@@ -255,6 +257,10 @@ const CampaignSnapshotSchema = z.strictObject({
   mines: z.array(
     z.strictObject({ tile: int.nonnegative(), owner: int.nonnegative(), round: int.nonnegative() }),
   ),
+  /** Battered hulls', Sturdy masonry's and the Sharpshooter's counts, where anyone holds them (CAMPAIGN §10.2, protocol 68). */
+  hullsLeft: int.nonnegative().optional(),
+  wardsLeft: int.nonnegative().optional(),
+  cullsResting: int.nonnegative().optional(),
 });
 
 export const SnapshotSchema = z

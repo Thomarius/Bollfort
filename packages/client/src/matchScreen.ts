@@ -1205,6 +1205,7 @@ export async function runSession(
               ? []
               : [{ x: event.destroyed % width, y: Math.floor(event.destroyed / width), owner: 0 }];
           scene.noteImpact(event.x, event.y, debris);
+          if (event.warded === true) scene.noteWarded(event.x, event.y);
           if (event.destroyed !== null) {
             structuresChanged = true;
             if (session.humanPlayer >= 0 && !motionReduced()) scene.shake();

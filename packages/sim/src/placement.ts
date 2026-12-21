@@ -14,6 +14,7 @@ import {
   isWildSlot,
   pieceAt,
   pieceById,
+  pieceByName,
   pieceCells,
   sameRotation,
   type Cell,
@@ -71,7 +72,26 @@ export function playerOf(state: MatchState, id: number): PlayerState | null {
 export function currentPieceId(state: MatchState, playerId: number): number {
   const player = state.players[playerId];
   if (!player) throw new Error(`unknown player ${playerId}`);
-  return pieceAt(state.ruleset, state.seed, player.pieceRound, player.pieceIndex);
+  return dealtPieceId(state, playerId, player.pieceRound, player.pieceIndex);
+}
+
+/**
+ * The piece a player is dealt at a place in a round's queue: the queue every player shares
+ * (`pieceAt`), but in a campaign Mason's chisel's (CAMPAIGN §10.2, the user's, 2026-12-21) first
+ * places of every build phase are the single block, the player's own — a co-op teammate's queue
+ * is as it was.
+ */
+export function dealtPieceId(
+  state: MatchState,
+  playerId: number,
+  round: number,
+  index: number,
+): number {
+  const campaign = state.ruleset.campaign;
+  if (campaign !== undefined && index < upgradesOf(state.ruleset, playerId).chisel) {
+    return pieceByName(campaign.chiselPiece).id;
+  }
+  return pieceAt(state.ruleset, state.seed, round, index);
 }
 
 /**

@@ -1,4 +1,6 @@
 import {
+  isMinorUpgrade,
+  MINOR_UPGRADE_KINDS,
   RETIRED_KINDS,
   SPECIAL_KINDS,
   UPGRADE_KINDS,
@@ -26,18 +28,68 @@ export function upgradeRules(
   tower: TowerVariant | null = null,
 ): CampaignLevelRules['upgrades'][number] {
   const has = (kind: UpgradeKind): boolean => taken.includes(kind);
+  // A minor upgrade's copies add up (CAMPAIGN §10.2).
+  const copies = (kind: UpgradeKind): number => taken.filter((k) => k === kind).length;
+  const minor = config.upgrades.minor;
   return {
     taken: [...taken],
-    shotSpeed: has('shotSpeed') ? config.upgrades.shotSpeed : 1,
+    shotSpeed:
+      (has('shotSpeed') ? config.upgrades.shotSpeed : 1) +
+      copies('steadyPowder') * minor.steadyPowder,
     firstHitExtra: has('firstHit') ? config.upgrades.firstHitExtra : 0,
-    openingCannons: has('openingCannons') ? config.upgrades.openingCannons : 0,
+    openingCannons:
+      (has('openingCannons') ? config.upgrades.openingCannons : 0) +
+      copies('spareGun') * minor.spareGun,
     roundCannons: has('openingCannons') ? config.upgrades.roundCannons : 0,
     tower,
     towerDiscount: tower === null ? 0 : config.upgrades.tower.discount,
     seaMines: has('seaMines') ? config.upgrades.seaMines.battles : null,
     seaMinesMax: config.upgrades.seaMines.maxPerPlayer,
     icebreaker: has('icebreaker'),
+    weakHulls: copies('weakHull') * minor.weakHull,
+    gruntCull: copies('fewerGrunts') * minor.fewerGrunts,
+    masonry: copies('sturdyMasonry') * minor.sturdyMasonry,
+    lookouts: copies('lookouts') * minor.lookouts,
+    chisel: copies('chisel') * minor.chisel,
   };
+}
+
+/**
+ * The minor cards offered to one player at their `index`-th minor offer (CAMPAIGN §10.2):
+ * `minor.offered` kinds of `minor.kinds`, different from each other, drawn at random from the
+ * campaign's seed, the offer and the player, so a save resumed offers the same. Every kind stays
+ * on offer however often it was taken: the minor upgrades stack.
+ */
+export function drawMinorOffer(
+  config: CampaignConfig,
+  seed: number,
+  index: number,
+  player: number,
+): UpgradeKind[] | null {
+  const kinds = MINOR_UPGRADE_KINDS.filter((kind) => config.upgrades.minor.kinds.includes(kind));
+  const offer = streamFor(seed, `campaign-minor:${index}:${player}`)
+    .shuffle([...kinds])
+    .slice(0, config.upgrades.minor.offered);
+  return offer.length === 0 ? null : offer;
+}
+
+/**
+ * The stages after which a difficulty brings an offer of either kind, in the order played: a
+ * player's `taken` holds one card for each, so the n-th offered is the n-th taken.
+ */
+export function offerStages(config: CampaignConfig, save: CampaignSave): number[] {
+  const d = config.difficulties[save.difficulty];
+  return [...d.upgradesAfter, ...d.minorUpgradesAfter].sort((a, b) => a - b);
+}
+
+/** Whether clearing the level at `stage` brings a minor offer (CAMPAIGN §10.2). */
+export function offersMinor(config: CampaignConfig, save: CampaignSave, stage: number): boolean {
+  return config.difficulties[save.difficulty].minorUpgradesAfter.includes(stage);
+}
+
+/** Whether an offer is of the minor cards, which a screen titles apart. */
+export function minorOffer(offer: readonly UpgradeKind[]): boolean {
+  return offer.length > 0 && offer.every(isMinorUpgrade);
 }
 
 /** The towers the Special tower card may offer: the config's kinds still played (CAMPAIGN §10). */
@@ -126,6 +178,10 @@ export function offersAfter(
   save: CampaignSave,
   stage: number,
 ): (UpgradeKind[] | null)[] {
+  if (offersMinor(config, save, stage)) {
+    const minor = config.difficulties[save.difficulty].minorUpgradesAfter.indexOf(stage);
+    return save.players.map((_, player) => drawMinorOffer(config, save.seed, minor, player));
+  }
   const index = offerIndex(config, save, stage);
   return save.players.map((_, player) =>
     index === null

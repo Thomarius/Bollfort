@@ -72,7 +72,7 @@ function linkMarkup(
         .join('')
     : `<span class="path-badge">${BADGE}</span>`;
   const tip = !chosen
-    ? t('campaign.pathUpgradeTip')
+    ? t(upgrade.minor ? 'campaign.pathMinorTip' : 'campaign.pathUpgradeTip')
     : team
       ? upgrade.taken
           .map((u, p) => `${players[p] ?? ''}: ${u === null ? '…' : takenName(u)}`)
@@ -81,7 +81,8 @@ function linkMarkup(
   // A player a line (co-op session, 2026-12-05): the tip's lines kept by `data-tip-lines`.
   const tipped =
     tip === null ? '' : ` data-tip="${escape(tip)}"${team && chosen ? ' data-tip-lines' : ''}`;
-  return `<li class="path-link upgrade${chosen ? ' taken' : ''}"${tipped}><span class="path-marks">${marks}</span><small>${escape(t('campaign.pathUpgrade'))}</small></li>`;
+  const label = t(upgrade.minor ? 'campaign.pathMinor' : 'campaign.pathUpgrade');
+  return `<li class="path-link upgrade${upgrade.minor ? ' minor' : ''}${chosen ? ' taken' : ''}"${tipped}><span class="path-marks">${marks}</span><small>${escape(label)}</small></li>`;
 }
 
 function stageMarkup(stage: PathStage): string {

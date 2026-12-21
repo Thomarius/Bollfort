@@ -240,6 +240,11 @@ describe('a campaign level', () => {
       seaMines: null,
       seaMinesMax: 30,
       icebreaker: false,
+      weakHulls: 0,
+      gruntCull: 0,
+      masonry: 0,
+      lookouts: 0,
+      chisel: 0,
     };
     const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
     stepUntil(state, (s) => s.phase === 'cannon_place');
@@ -276,6 +281,11 @@ describe('a campaign level', () => {
       seaMines: null,
       seaMinesMax: 30,
       icebreaker: false,
+      weakHulls: 0,
+      gruntCull: 0,
+      masonry: 0,
+      lookouts: 0,
+      chisel: 0,
     };
     const state = solo(campaignRules({ maxRounds: 10, upgrades: [upgrade] }));
     let resolved: Extract<MatchState['events'][number], { kind: 'round_resolved' }> | undefined;

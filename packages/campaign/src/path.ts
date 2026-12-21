@@ -2,6 +2,7 @@ import type { CampaignConfig, TowerVariant, UpgradeKind } from '@bollfort/config
 
 import { levelOrder, won } from './run.js';
 import type { CampaignSave } from './save.js';
+import { offerStages } from './upgrades.js';
 
 /**
  * The whole campaign as a path, for its graph (docs/CAMPAIGN.md §14.1, the user's, 2026-11-29):
@@ -36,12 +37,14 @@ export interface PathStage {
    * The upgrade offer that clearing it brings, or null for none: by player, what each took there,
    * null for a player who has not chosen yet (or found nothing left to offer).
    */
-  upgrade: { index: number; taken: (PathUpgrade | null)[] } | null;
+  upgrade: { index: number; minor: boolean; taken: (PathUpgrade | null)[] } | null;
 }
 
 export function campaignPath(config: CampaignConfig, save: CampaignSave): PathStage[] {
   const order = levelOrder(config, save);
-  const after = config.difficulties[save.difficulty].upgradesAfter;
+  // Major and minor offers alike (CAMPAIGN §10.2): a player's n-th card taken is the n-th offer's.
+  const after = offerStages(config, save);
+  const minor = config.difficulties[save.difficulty].minorUpgradesAfter;
   // The history's tries by stage: a stage moves on only when cleared.
   const tries = order.map(() => 0);
   const points: (number | null)[] = order.map(() => null);
@@ -69,6 +72,7 @@ export function campaignPath(config: CampaignConfig, save: CampaignSave): PathSt
           ? null
           : {
               index,
+              minor: minor.includes(k),
               taken: save.players.map((_, player) => {
                 const kind = save.carry.upgrades[player]?.[index];
                 if (kind === undefined) return null;

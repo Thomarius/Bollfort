@@ -435,7 +435,11 @@ describe("a co-op campaign's room (CAMPAIGN §13)", () => {
   });
 
   it("puts the level just cleared over the next one's intro", () => {
-    const cleared = recordLevel(config, save, { ...outcome(true, 100), scores: [100, 80] }, NOW);
+    let cleared = recordLevel(config, save, { ...outcome(true, 100), scores: [100, 80] }, NOW);
+    // Its minor offers chosen (CAMPAIGN §10.2), so the room goes on to the next level.
+    for (const [player, offer] of cleared.offers.entries()) {
+      if (offer?.[0] !== undefined) cleared = chooseUpgrade(config, cleared, player, offer[0], NOW);
+    }
     const html = campaignRoomMarkup(
       config,
       view({ save: cleared, level: levelSetup(config, cleared), justCleared: true }),
@@ -449,15 +453,17 @@ describe("the campaign's graph (CAMPAIGN §14.1)", () => {
   it('shows every level and an upgrade badge wherever the difficulty offers one', () => {
     const count = (html: string, cls: string): number =>
       html.match(new RegExp(`class="${cls}`, 'g'))?.length ?? 0;
-    for (const [difficulty, badges] of [
-      ['easy', 3],
-      ['normal', 2],
-      ['veteran', 2],
-      ['legend', 1],
+    // A badge after every level but the last: major or minor (CAMPAIGN §10.2).
+    for (const [difficulty, minor] of [
+      ['easy', 2],
+      ['normal', 3],
+      ['veteran', 3],
+      ['legend', 4],
     ] as const) {
       const html = campaignGraphMarkup(config, campaign(difficulty, 'g'));
       expect(count(html, 'path-stage')).toBe(6);
-      expect(count(html, 'path-link upgrade')).toBe(badges);
+      expect(count(html, 'path-link upgrade')).toBe(5);
+      expect(count(html, 'path-link upgrade minor')).toBe(minor);
       expect(html).toContain('aria-current="step"');
       expect(html).toContain('Final battle');
     }
@@ -470,10 +476,10 @@ describe("the campaign's graph (CAMPAIGN §14.1)", () => {
         (m) => m[0].match(/data-tip=/g)?.length ?? 0,
       );
     const base = campaign('normal', 'tips');
-    expect(tips(campaignGraphMarkup(config, base))).toEqual([1, 1]);
+    expect(tips(campaignGraphMarkup(config, base))).toEqual([1, 1, 1, 1, 1]);
     const alone = { ...base, carry: { ...base.carry, upgrades: [['shotSpeed' as UpgradeKind]] } };
     const aloneHtml = campaignGraphMarkup(config, alone);
-    expect(tips(aloneHtml)).toEqual([1, 1]);
+    expect(tips(aloneHtml)).toEqual([1, 1, 1, 1, 1]);
     expect(aloneHtml).toMatch(/class="path-upgrade"[^>]*data-tip=/);
     const team = {
       ...alone,
@@ -481,7 +487,7 @@ describe("the campaign's graph (CAMPAIGN §14.1)", () => {
       carry: { ...alone.carry, upgrades: [['shotSpeed' as UpgradeKind], []] },
     };
     const teamHtml = campaignGraphMarkup(config, team);
-    expect(tips(teamHtml)).toEqual([1, 1]);
+    expect(tips(teamHtml)).toEqual([1, 1, 1, 1, 1]);
     expect(teamHtml).toContain('Ada: ');
     expect(teamHtml).toContain('Bo: …');
     // A player a line, the tip's lines kept (co-op session, 2026-12-05).

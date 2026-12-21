@@ -640,6 +640,19 @@ export const CampaignLevelSchema = z.strictObject({
         seaMinesMax: z.number().int().positive().default(30),
         /** The Icebreaker: the player's pieces may go on ice, which thaws under them. */
         icebreaker: z.boolean().default(false),
+        /**
+         * The minor upgrades (CAMPAIGN §10.2), their copies added up, each absent from a level
+         * recorded before them: ships of each wave arriving at half their hits; grunts struck down
+         * as battles open, a copy resting a battle after it strikes; the fleet's shots on the team's walls lost at each battle's start;
+         * ships fewer in the level's first wave; the player's first pieces of each build phase
+         * dealt as `chiselPiece`. Fine powder and Spare gun are in `shotSpeed` and
+         * `openingCannons`.
+         */
+        weakHulls: z.number().int().nonnegative().default(0),
+        gruntCull: z.number().int().nonnegative().default(0),
+        masonry: z.number().int().nonnegative().default(0),
+        lookouts: z.number().int().nonnegative().default(0),
+        chisel: z.number().int().nonnegative().default(0),
       }),
     )
     .min(1)
@@ -676,6 +689,8 @@ export const CampaignLevelSchema = z.strictObject({
   }),
   /** The first build phase deals the size schedule's pieces of this round (CAMPAIGN §7.4). */
   pieceStartRound: z.number().int().min(1),
+  /** The piece Mason's chisel deals (CAMPAIGN §10.2), by name: the single block. */
+  chiselPiece: z.string().default('i1'),
   /**
    * What earlier levels left: each player's score, by player. Not the rounds played: a level's
    * fleet, grunts and ice count only its own (CAMPAIGN §5.2, the user's, 2026-11-28).

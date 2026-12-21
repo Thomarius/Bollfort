@@ -1,5 +1,4 @@
 import {
-  SHIP_KINDS,
   variantConfig,
   variantOf,
   type BotProfile,
@@ -36,6 +35,7 @@ import {
   type MatchState,
   type Rng,
   type Ship,
+  shipToughness,
   upgradesOf,
   sameTeam,
 } from '@bollfort/sim';
@@ -175,7 +175,7 @@ export class FleetAim {
   private hitsToSink(state: MatchState, ship: Ship): number {
     const rules = state.ruleset.campaign;
     if (rules === undefined) return 1;
-    const total = rules.fleet.hitsToSink[SHIP_KINDS.indexOf(ship.kind)] as number;
+    const total = shipToughness(rules, ship);
     const bonus = ship.hits === 0 ? upgradesOf(state.ruleset, this.playerId).firstHitExtra : 0;
     return Math.max(1, total - ship.hits - bonus);
   }

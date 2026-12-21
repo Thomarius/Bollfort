@@ -205,6 +205,7 @@ export function campaignRuleset(
       threshold: entry.threshold * coopScale(config, players),
       threat: { ...config.threat },
       pieceStartRound: config.pieces.levelStartRound,
+      chiselPiece: config.upgrades.minor.chiselPiece,
       carry: { scores: [...carry.scores] },
     },
   });

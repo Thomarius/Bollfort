@@ -8,10 +8,10 @@ import {
 import { ticksFor } from '../match.js';
 import { streamFor } from '../rng.js';
 import { Terrain, type MatchState } from '../types.js';
-import type { CampaignState, KindCounts, Run, Ship } from './state.js';
+import { teamMinor, type CampaignState, type KindCounts, type Run, type Ship } from './state.js';
 import { fireFleet, openFire } from './gunnery.js';
 import { detonateMines, expireMines } from './mines.js';
-import { openGruntsBattle, openGruntsBuild } from './grunts.js';
+import { cullGrunts, openGruntsBattle, openGruntsBuild } from './grunts.js';
 
 /**
  * The enemy fleet (docs/CAMPAIGN.md §5): ships drawn from the level's pool into a wave each build
@@ -180,9 +180,12 @@ export function formWave(state: MatchState): void {
   const left = fleet.pool[0] + fleet.pool[1] + fleet.pool[2];
   // The team's cannons grow with its players already; the level's share and the rounds' bonus
   // are scaled for it (`waveScale`), so a team's waves are as many times one player's as its pool.
-  let size = Math.min(
-    left,
-    fleet.cannonsGiven + Math.round((rules.level + bonus) * rules.fleet.waveScale),
+  // Lookouts (CAMPAIGN §10.2): the level's first wave smaller, the ships left in the pool for later.
+  const spotted = inLevel === 0 ? teamMinor(state.ruleset, 'lookouts') : 0;
+  let size = Math.max(
+    0,
+    Math.min(left, fleet.cannonsGiven + Math.round((rules.level + bonus) * rules.fleet.waveScale)) -
+      spotted,
   );
   const rng = streamFor(state.seed, `campaign-wave:${state.round}`);
   const pool: KindCounts = [...fleet.pool];
@@ -195,6 +198,24 @@ export function formWave(state: MatchState): void {
   fleet.pool = pool;
   fleet.wave = wave;
   fleet.nextArrivalTick = state.tick;
+  // Battered hulls (CAMPAIGN §10.2): so many of this wave's ships to arrive at half their hits.
+  if (fleet.hullsLeft !== undefined) fleet.hullsLeft = teamMinor(state.ruleset, 'weakHulls');
+}
+
+/**
+ * Whether the ship arriving now comes at half its hits (Battered hulls, CAMPAIGN §10.2): of the ships
+ * still to come from the wave, this one among them, as many as are still owed, chosen at random —
+ * each arrival weak with the chance of those owed among those left, so they fall anywhere in the
+ * wave and never more than owed.
+ */
+function arrivesWeak(state: MatchState, shipId: number): boolean {
+  const fleet = fleetOf(state);
+  const owed = fleet.hullsLeft ?? 0;
+  if (owed <= 0) return false;
+  const waiting = Math.max(1, fleet.wave[0] + fleet.wave[1] + fleet.wave[2]);
+  if (streamFor(state.seed, `campaign-hull:${shipId}`).nextInt(waiting) >= owed) return false;
+  fleet.hullsLeft = owed - 1;
+  return true;
 }
 
 /**
@@ -240,12 +261,13 @@ function arrive(state: MatchState): void {
   if (!arriving(state) || state.tick < fleet.nextArrivalTick) return;
   fleet.nextArrivalTick =
     state.tick + ticksFor(rules.fleet.timing.arrivalMs, state.ruleset.tickRateHz);
+  // The fleet's own copy, counted down in place, so an arrival sees the wave as it stands.
   const wave: KindCounts = [...fleet.wave];
+  fleet.wave = wave;
   SHIP_KINDS.forEach((kind, k) => {
     if ((wave[k] as number) <= 0 || fleet.ships.length >= rules.fleet.maxAfloat) return;
     if (launch(state, kind)) wave[k] = (wave[k] as number) - 1;
   });
-  fleet.wave = wave;
 }
 
 /**
@@ -263,6 +285,7 @@ export function flushArrivals(state: MatchState): void {
   while (launched) {
     launched = false;
     const wave: KindCounts = [...fleet.wave];
+    fleet.wave = wave;
     SHIP_KINDS.forEach((kind, k) => {
       if ((wave[k] as number) <= 0 || fleet.ships.length >= rules.fleet.maxAfloat) return;
       if (launch(state, kind)) {
@@ -270,7 +293,6 @@ export function flushArrivals(state: MatchState): void {
         launched = true;
       }
     });
-    fleet.wave = wave;
   }
 }
 
@@ -289,6 +311,7 @@ function launch(state: MatchState, kind: ShipKind): boolean {
   for (let k = 0; k < points.length; k++) {
     const point = points[(fleet.spawnCursor + k) % points.length] as { x: number; y: number };
     if (!shipFits(state, point.x, point.y, null)) continue;
+    const weak = arrivesWeak(state, fleet.nextShipId);
     const ship: Ship = {
       id: fleet.nextShipId++,
       kind,
@@ -302,6 +325,7 @@ function launch(state: MatchState, kind: ShipKind): boolean {
       arrivedTick: state.tick,
       shotId: null,
       nextLandTick: 0,
+      ...(weak ? { weak: true as const } : {}),
     };
     fleet.ships = [...fleet.ships, ship];
     state.events.push({ kind: 'ship_arrived', tick: state.tick, ship: { ...ship } });
@@ -420,6 +444,8 @@ function sail(state: MatchState): void {
 export function openBattle(state: MatchState): void {
   openFire(state);
   openGruntsBattle(state);
+  // The Sharpshooter (CAMPAIGN §10.2): a grunt struck down for each copy not resting, before any blow.
+  cullGrunts(state, teamMinor(state.ruleset, 'gruntCull'));
   const fleet = fleetOf(state);
   // A rest left over from the last battle is forgotten: every ship sets off as this one opens.
   fleet.ships = fleet.ships.map((s) => ({ ...s, restUntilTick: -1 }));

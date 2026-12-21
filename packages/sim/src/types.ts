@@ -29,7 +29,7 @@ export type CannonKind = 'cannon' | SpecialKind;
  * strike's targets; events are neither hashed nor sent.
  */
 export interface Strike {
-  kind: CannonKind | 'mine' | 'piece' | 'ghost';
+  kind: CannonKind | 'mine' | 'piece' | 'ghost' | 'cull';
   id: number;
 }
 
@@ -508,6 +508,8 @@ export type MatchEvent =
       x: number;
       y: number;
       destroyed: number | null;
+      /** Lost on the wall by Sturdy masonry (CAMPAIGN §10.2). */
+      warded?: true;
     }
   | {
       /** A player's shot has hit a ship: its hits now, and whether that sank it (§5.6). */
@@ -536,7 +538,8 @@ export type MatchEvent =
       y: number;
       player: number;
       points: number;
-      how: 'shot' | 'walled';
+      /** `culled` by the Sharpshooter (CAMPAIGN §10.2), nobody's: its player -1. */
+      how: 'shot' | 'walled' | 'culled';
       by: Strike;
     }
   | {

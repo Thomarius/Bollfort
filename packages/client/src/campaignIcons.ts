@@ -27,6 +27,32 @@ export const UPGRADE_ICONS: Record<UpgradeKind, string> = {
   icebreaker: SVG(
     '<path d="M12 2v20M4 7l16 10M20 7 4 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/><path d="M14 9l-3 3 3 3" stroke-width="2.5"/>',
   ),
+  // The minor upgrades (CAMPAIGN §10.2). A hull on the water with a crack through it.
+  weakHull: SVG(
+    '<path d="M3 13h18l-2.5 5H5.5zM12 13V4l5 6h-5M11 13l1.5 2-1 1.5 1 1.5"/><path d="M2 21c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0 3.5-1 5 0"/>',
+  ),
+  // A soldier, crossed out.
+  fewerGrunts: SVG('<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3M4 4l16 16"/>'),
+  // Bricks with a shot glancing off them.
+  sturdyMasonry: SVG(
+    '<path d="M3 21V13h18v8zM3 17h18M8 13v4M16 13v4M12 17v4"/><path d="M5 3l5 6 5-4" stroke-dasharray="2 2"/>',
+  ),
+  // A powder keg.
+  steadyPowder: SVG(
+    '<path d="M7 4h10l1.5 8L17 20H7l-1.5-8z"/><path d="M6 8h12M6 16h12M17 4l2-2"/>',
+  ),
+  // A spyglass.
+  lookouts: SVG(
+    '<path d="M3 16l14-8 2.5 4.5-14 8zM8 13.5l1.8 3.2M12 11l1.8 3.2M19.5 9.5l1.5-1"/><path d="M5 21h4"/>',
+  ),
+  // A small cannon and a plus.
+  spareGun: SVG(
+    '<circle cx="8" cy="17" r="3.5"/><path d="M10 14.5 16 10"/><path d="M18 3v6M15 6h6"/>',
+  ),
+  // A chisel on a single block.
+  chisel: SVG(
+    '<rect x="4" y="13" width="8" height="8" rx="1"/><path d="M13 12l6-6 2 2-6 6zM12 13l1-1"/>',
+  ),
 };
 
 /** The badge where an upgrade is still to come: a star. */

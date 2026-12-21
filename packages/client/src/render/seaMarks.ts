@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { SHIP_KINDS, type ArtConfig } from '@bollfort/config';
-import { SHIP_SIZE, shipPosition, type MatchState } from '@bollfort/sim';
+import type { ArtConfig } from '@bollfort/config';
+import { SHIP_SIZE, shipPosition, shipToughness, type MatchState } from '@bollfort/sim';
 
 import { clearDrawn } from './clearDrawn.js';
 import { levelCleared } from './retreat.js';
@@ -81,7 +81,8 @@ export class SeaMarks {
     const pip = view.tile * 0.14;
     const step = pip * 2.4;
     for (const ship of fleet.ships) {
-      const total = rules.fleet.hitsToSink[SHIP_KINDS.indexOf(ship.kind)] as number;
+      // A weak hull's one pip short (CAMPAIGN §10.2).
+      const total = shipToughness(rules, ship);
       const left = Math.max(0, total - ship.hits);
       if (left === 0) continue;
       const at = shipPosition(ship, tick);

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { MAX_LEVEL } from './ai.js';
-import { UPGRADE_KINDS } from './campaign.js';
+import { MAJOR_UPGRADE_KINDS } from './campaign.js';
 import { COUNTED_KINDS, type Ruleset } from './ruleset.js';
 
 /**
@@ -141,7 +141,7 @@ export const ACHIEVEMENT_IDS = Object.keys(AchievementsConfigSchema.shape) as Ac
 /**
  * The stats Steam keeps for them (§4.1), integers all. `towers_bought` is a bitmask by
  * `SPECIAL_KINDS`, so a tower counts once; its count is what Steam shows as progress.
- * `upgrades_taken` is the same by `UPGRADE_KINDS`.
+ * `upgrades_taken` is the same by `UPGRADE_KINDS`, the major ones only (CAMPAIGN §10.2).
  */
 export const ACHIEVEMENT_STATS = [
   'castles_sealed',
@@ -167,7 +167,7 @@ export function achievementProgress(
     { id: 'DEMOLITION_CREW', stat: 'walls_destroyed', max: config.DEMOLITION_CREW.walls },
     { id: 'ALL_TOWERS', stat: 'towers_bought_count', max: COUNTED_KINDS.length },
     { id: 'DAVY_JONES', stat: 'ships_sunk', max: config.DAVY_JONES.ships },
-    { id: 'FULLY_RIGGED', stat: 'upgrades_taken_count', max: UPGRADE_KINDS.length },
+    { id: 'FULLY_RIGGED', stat: 'upgrades_taken_count', max: MAJOR_UPGRADE_KINDS.length },
     { id: 'ROYALE_OUTLASTED', stat: 'players_outlasted', max: config.ROYALE_OUTLASTED.players },
   ];
 }

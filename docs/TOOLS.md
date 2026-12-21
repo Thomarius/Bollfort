@@ -26,7 +26,7 @@ npm start     -w @bollfort/headless -- --matches 8 --players 3 --level 5 --stats
 npm start     -w @bollfort/headless -- --map --players 3 --seed 2   # print a map as ASCII
 npm start     -w @bollfort/headless -- --map --campaign 6 --players 1 --seed 2   # a campaign level's map
 npm start     -w @bollfort/headless -- --campaign all --difficulty normal --level 5,7 --matches 10   # whole campaigns by bots, solo (--players 2|3 a co-op team of bots, planning as one)
-npm start     -w @bollfort/headless -- --campaign 4 --level 7 --upgrades shotSpeed+firstHit --level-table l.csv   # one campaign level by bots
+npm start     -w @bollfort/headless -- --campaign 4 --level 7 --upgrades shotSpeed+firstHit --level-table l.csv   # one campaign level by bots (a minor upgrade's copies as its value: weakHull@3)
 npx tsx tools/headless/src/campaignSweep.ts --out soaks/x [--bots 2,4,6,8,10] [--levels 4,5,6] [--upgrades none,shotSpeed,...] [--matches 20] [--players 2]   # every level, difficulty and set of upgrades by bots, resumable; --summary, --html for the page
 npx tsx tools/headless/src/seaAim.ts recordings/<id>.jsonl ... [--bots 2,6,10 --matches 3] [--set ai.aim.fleetAccuracyAtLevel1=0.1]   # shells at the fleet: hits, misses behind or ahead, people against bots on the same levels
 npm start     -w @bollfort/headless -- --replay recordings/ --stats human.csv   # recorded human play
@@ -67,7 +67,7 @@ leave your seat undriven on the way, so you are soon knocked out), `&speed=10`,
 `&bots=thread` to keep a local match's bots off their worker (ARCHIVE 13k),
 `&style=flat|pixel|night|cyberpunk|blueprint|parchment|bricks|glass|chocolate|halloween|sakura|oktoberfest|opera|office|undersea|electric|cartoon|christmas|noir|sports|pirates|anime|mythology|wildwest` for both looks (a one-look style sets only its own)
 (`&buildStyle=`, `&combatStyle=` for one), `&watch=1&level=8` to observe a bot match (`&personality=offensive` fixes every bot's),
-`?campaign=menu` a new campaign's screen (`&snapshot=game_over` plays each level out at once; `=resume` the running ones, `=board` the leaderboards), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once, `?campaignTraining=1` the campaign's training (`&campaignTrainingOffer=1` its offer again on New campaign, `docs/CAMPAIGN_TUTORIAL.md`)
+`?campaign=menu` a new campaign's screen (`&snapshot=game_over` plays each level out at once; `=resume` the running ones, `=board` the leaderboards), `?campaign=1&level=N&difficulty=easy|normal|veteran|legend` a campaign level alone (`&upgrades=shotSpeed,firstHit` its upgrades, a minor one named again for each copy, `weakHull,weakHull`; `&tower=laser2` its tower), `?demo=1` the demo at once (`&speed=10` to cycle its matches), `?tutorial=1` the tutorial at once, `?campaignTraining=1` the campaign's training (`&campaignTrainingOffer=1` its offer again on New campaign, `docs/CAMPAIGN_TUTORIAL.md`)
 (`?tutorialOffer=1` the first start's offer of it again, `docs/TUTORIAL.md`),
 `&climax=1` every style's climax held at its height,
 `&rounds=12` for the round cap, `&mutators=suddenDeath,sprint` for mutators (`docs/MUTATORS.md`), `&specials=1` for special towers (`&tower=bertha3`, a tower at its cost, the person's),

@@ -1,6 +1,7 @@
 import {
   CAMPAIGN_DIFFICULTIES,
   defaultArtConfig,
+  isMinorUpgrade,
   type TextKey,
   type CampaignConfig,
   type CampaignDifficulty,
@@ -16,6 +17,7 @@ import {
   continuesLeft,
   freeRetry,
   levelOrder,
+  minorOffer,
   nextLevel,
   poolFor,
   teamTotal,
@@ -92,6 +94,13 @@ const UPGRADE_NAMES: Record<UpgradeKind, TextKey> = {
   tower: 'campaign.upgradeTower',
   seaMines: 'campaign.upgradeSeaMines',
   icebreaker: 'campaign.upgradeIcebreaker',
+  weakHull: 'campaign.upgradeWeakHull',
+  fewerGrunts: 'campaign.upgradeFewerGrunts',
+  sturdyMasonry: 'campaign.upgradeSturdyMasonry',
+  steadyPowder: 'campaign.upgradeSteadyPowder',
+  lookouts: 'campaign.upgradeLookouts',
+  spareGun: 'campaign.upgradeSpareGun',
+  chisel: 'campaign.upgradeChisel',
 };
 
 const UPGRADE_HINTS: Record<UpgradeKind, TextKey> = {
@@ -101,6 +110,13 @@ const UPGRADE_HINTS: Record<UpgradeKind, TextKey> = {
   tower: 'campaign.upgradeTowerHint',
   seaMines: 'campaign.upgradeSeaMinesHint',
   icebreaker: 'campaign.upgradeIcebreakerHint',
+  weakHull: 'campaign.upgradeWeakHullHint',
+  fewerGrunts: 'campaign.upgradeFewerGruntsHint',
+  sturdyMasonry: 'campaign.upgradeSturdyMasonryHint',
+  steadyPowder: 'campaign.upgradeSteadyPowderHint',
+  lookouts: 'campaign.upgradeLookoutsHint',
+  spareGun: 'campaign.upgradeSpareGunHint',
+  chisel: 'campaign.upgradeChiselHint',
 };
 
 export function upgradeName(kind: UpgradeKind): string {
@@ -110,6 +126,11 @@ export function upgradeName(kind: UpgradeKind): string {
 /** What an upgrade does, with its numbers from the config (CAMPAIGN §10). */
 export function upgradeHint(config: CampaignConfig, kind: UpgradeKind): string {
   const u = config.upgrades;
+  // A minor upgrade's hint tells what one copy gives (CAMPAIGN §10.2).
+  if (isMinorUpgrade(kind)) {
+    const n = kind === 'steadyPowder' ? Math.round(u.minor.steadyPowder * 100) : u.minor[kind];
+    return t(UPGRADE_HINTS[kind], { n });
+  }
   return t(UPGRADE_HINTS[kind], {
     n:
       kind === 'shotSpeed'
@@ -145,7 +166,14 @@ function upgradesLine(save: CampaignSave, player: number): string {
   const taken = save.carry.upgrades[player] ?? [];
   const tower = save.carry.towers[player] ?? null;
   if (taken.length === 0) return '';
-  const pills = taken.map((kind) =>
+  // A minor upgrade taken more than once is one pill with its count (CAMPAIGN §10.2).
+  const kinds = [...new Set(taken)];
+  const copies = (kind: UpgradeKind): number => taken.filter((k) => k === kind).length;
+  const named = (kind: UpgradeKind): string =>
+    copies(kind) > 1
+      ? t('campaign.upgradeCount', { name: upgradeName(kind), n: copies(kind) })
+      : upgradeName(kind);
+  const pills = kinds.map((kind) =>
     kind === 'tower' && tower !== null
       ? chip(
           towerSvg(variantKind(tower), 'currentColor'),
@@ -155,7 +183,7 @@ function upgradesLine(save: CampaignSave, player: number): string {
           }),
           ' upgrade',
         )
-      : chip(UPGRADE_ICONS[kind], upgradeName(kind), ' upgrade'),
+      : chip(UPGRADE_ICONS[kind], named(kind), ' upgrade'),
   );
   return `<div class="chips campaign-upgrades"><span class="chips-label">${escape(t('campaign.yourUpgrades'))}</span>${pills.join('')}</div>`;
 }
@@ -240,18 +268,23 @@ export function upgradeMarkup(
 ): string {
   const offer = save.offers[player] ?? null;
   const towers = save.towerOffers[player] ?? null;
+  const minor = offer !== null && minorOffer(offer);
   const title =
     towers !== null
       ? 'campaign.towerTitle'
-      : offer !== null && offer.length === 1
-        ? 'campaign.upgradeOne'
-        : 'campaign.upgradeTitle';
+      : minor
+        ? 'campaign.minorTitle'
+        : offer !== null && offer.length === 1
+          ? 'campaign.upgradeOne'
+          : 'campaign.upgradeTitle';
   const cards =
     towers !== null ? towerCards(towers) : offer === null ? '' : offerCards(config, offer);
   const note =
     towers !== null
       ? t('campaign.towerNote', { n: config.upgrades.tower.discount })
-      : t('campaign.upgradeNote');
+      : minor
+        ? t('campaign.minorNote')
+        : t('campaign.upgradeNote');
   return `
     <div class="menu campaign-upgrade">
       <h1>${t(title)}</h1>

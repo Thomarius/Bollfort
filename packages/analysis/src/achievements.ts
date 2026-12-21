@@ -3,6 +3,7 @@ import {
   CAMPAIGN_LEVELS,
   COUNTED_KINDS,
   SPECIAL_KINDS,
+  MAJOR_UPGRADE_KINDS,
   UPGRADE_KINDS,
   type AchievementId,
   type AchievementsConfig,
@@ -239,8 +240,11 @@ export class AchievementWatcher {
       // The campaign's training is a lesson, counted for its own achievement alone (§4.3).
       this.lesson = level?.script !== undefined;
       // The upgrades the seat brings to this level, each kind once whenever taken.
+      // The minor ones (CAMPAIGN §10.2) count for nothing: Fully rigged is the six major cards.
       for (const kind of upgradesOf(state.ruleset, this.seat).taken) {
-        this.stats.upgrades_taken |= 1 << UPGRADE_KINDS.indexOf(kind);
+        if (MAJOR_UPGRADE_KINDS.includes(kind)) {
+          this.stats.upgrades_taken |= 1 << UPGRADE_KINDS.indexOf(kind);
+        }
       }
     }
     if (this.lesson) return;
@@ -740,7 +744,7 @@ export function statAchievements(config: AchievementsConfig, totals: StatTotals)
   if (totals.walls_destroyed >= config.DEMOLITION_CREW.walls) met.push('DEMOLITION_CREW');
   if (towersBoughtCount(totals.towers_bought) >= COUNTED_KINDS.length) met.push('ALL_TOWERS');
   if (totals.ships_sunk >= config.DAVY_JONES.ships) met.push('DAVY_JONES');
-  if (upgradesTakenCount(totals.upgrades_taken) >= UPGRADE_KINDS.length) {
+  if (upgradesTakenCount(totals.upgrades_taken) >= MAJOR_UPGRADE_KINDS.length) {
     met.push('FULLY_RIGGED');
   }
   if (totals.players_outlasted >= config.ROYALE_OUTLASTED.players) met.push('ROYALE_OUTLASTED');
@@ -750,7 +754,7 @@ export function statAchievements(config: AchievementsConfig, totals: StatTotals)
 /** The kinds set in an `upgrades_taken` mask: Steam's `upgrades_taken_count`, its progress. */
 export function upgradesTakenCount(mask: number): number {
   let count = 0;
-  for (let bit = 0; bit < UPGRADE_KINDS.length; bit++) if ((mask >> bit) & 1) count++;
+  for (const kind of MAJOR_UPGRADE_KINDS) if ((mask >> UPGRADE_KINDS.indexOf(kind)) & 1) count++;
   return count;
 }
 

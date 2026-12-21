@@ -40,7 +40,7 @@ import {
 import { generateCampaignTerrain } from './campaign/terrain.js';
 import { castleTaken, fallbackCastle } from './campaign/coop.js';
 import { advanceFleet, flushArrivals, formWave, openBattle, openBuild } from './campaign/fleet.js';
-import { hashCampaign, upgradesOf } from './campaign/state.js';
+import { hashCampaign, minorCounters, upgradesOf } from './campaign/state.js';
 import { landFleetShots } from './campaign/gunnery.js';
 import { advanceGrunts, clearRing, clearWalledIn, openGruntsBattle } from './campaign/grunts.js';
 import { ageIce, lasting } from './campaign/ice.js';
@@ -242,6 +242,7 @@ export function createMatch(options: MatchOptions): MatchState {
       spawnPoints: generated.spawnPoints,
       // A level played by a script (the campaign's training) counts its scripted shots.
       ...(ruleset.campaign.script === undefined ? {} : { scriptFired: 0 }),
+      ...minorCounters(ruleset),
     };
   }
   // The Grunts mutator's raid (docs/MUTATORS.md §6), in versus play only.

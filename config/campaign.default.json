@@ -66,6 +66,7 @@
       "frostshipEvery": [5, 3, 2, 2, 1, 1],
       "continues": null,
       "upgradesAfter": [0, 2, 4],
+      "minorUpgradesAfter": [1, 3],
       "alwaysOffered": [],
       "gruntFactor": 1,
       "scoreMultiplier": 0.75,
@@ -85,6 +86,7 @@
       "frostshipEvery": [5, 4, 3, 2, 1, 1],
       "continues": 2,
       "upgradesAfter": [1, 3],
+      "minorUpgradesAfter": [0, 2, 4],
       "alwaysOffered": [],
       "gruntFactor": 1,
       "scoreMultiplier": 1,
@@ -104,6 +106,7 @@
       "frostshipEvery": [3, 2, 1, 1, 1, 1],
       "continues": 1,
       "upgradesAfter": [1, 3],
+      "minorUpgradesAfter": [0, 2, 4],
       "alwaysOffered": [],
       "gruntFactor": 1,
       "scoreMultiplier": 1.5,
@@ -123,6 +126,7 @@
       "frostshipEvery": [2, 2, 1, 1, 1, 1],
       "continues": 0,
       "upgradesAfter": [2],
+      "minorUpgradesAfter": [0, 1, 3, 4],
       "alwaysOffered": ["tower"],
       "gruntFactor": 1,
       "scoreMultiplier": 2,
@@ -235,6 +239,26 @@
     "openingCannons": 2,
     "roundCannons": 1,
     "seaMines": { "battles": 0, "maxPerPlayer": 30 },
+    "minor": {
+      "offered": 3,
+      "kinds": [
+        "weakHull",
+        "fewerGrunts",
+        "sturdyMasonry",
+        "steadyPowder",
+        "lookouts",
+        "spareGun",
+        "chisel"
+      ],
+      "weakHull": 1,
+      "fewerGrunts": 1,
+      "sturdyMasonry": 1,
+      "steadyPowder": 0.1,
+      "lookouts": 1,
+      "spareGun": 1,
+      "chisel": 1,
+      "chiselPiece": "i1"
+    },
     "tower": {
       "choices": 3,
       "kinds": [

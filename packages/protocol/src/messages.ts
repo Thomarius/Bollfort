@@ -77,8 +77,10 @@ import { SnapshotSchema } from './snapshot.js';
  * 66: the Ring of Fire on trial (docs/SPECIAL_TOWERS.md §2.12, 2026-12-11) — its kind and variants,
  * and the snapshot's `fireRings`. 67: the Haunted Tower on trial (§2.13, 2026-12-11) — its kind and
  * variants, and the snapshot's `ghosts`.
+ * 68: the campaign's minor upgrades (CAMPAIGN §10.2, 2026-12-21) — their kinds, a level's rules for
+ * them, and the snapshot's weak ships, `hullsLeft` and `wardsLeft`.
  */
-export const PROTOCOL_VERSION = 67;
+export const PROTOCOL_VERSION = 68;
 
 /**
  * A player's intent, as a page sends it. The server overwrites `player` with the sender's own

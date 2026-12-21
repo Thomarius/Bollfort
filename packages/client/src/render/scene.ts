@@ -1073,6 +1073,14 @@ export class Scene {
     this.campaign.noteGruntKilled(x, y);
   }
 
+  /**
+   * A fleet shot lost on the wall by Sturdy masonry (CAMPAIGN §10.2): a puff of dust where it
+   * glanced off, the grunts' own, so every style shows it alike and none needs drawing of its own.
+   */
+  noteWarded(x: number, y: number): void {
+    this.campaign.noteGruntKilled(x, y);
+  }
+
   noteImpact(x: number, y: number, debris: readonly Debris[]): void {
     for (const slot of this.visible()) slot.theme.noteImpact(x, y, debris);
   }

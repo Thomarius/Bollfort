@@ -44,9 +44,45 @@ export const UPGRADE_KINDS = [
   'tower',
   'seaMines',
   'icebreaker',
+  'weakHull',
+  'fewerGrunts',
+  'sturdyMasonry',
+  'steadyPowder',
+  'lookouts',
+  'spareGun',
+  'chisel',
 ] as const;
 export const UpgradeKindSchema = z.enum(UPGRADE_KINDS);
 export type UpgradeKind = z.infer<typeof UpgradeKindSchema>;
+
+/**
+ * The minor upgrades (CAMPAIGN §10.2, the user's, 2026-12-21): small boosts offered after the levels
+ * that bring no upgrade, each taken as often as it is chosen and adding up — a player's `taken`
+ * holds one entry for every copy. Never among the major cards' `offeredKinds`.
+ */
+export const MINOR_UPGRADE_KINDS = [
+  'weakHull',
+  'fewerGrunts',
+  'sturdyMasonry',
+  'steadyPowder',
+  'lookouts',
+  'spareGun',
+  'chisel',
+] as const satisfies readonly UpgradeKind[];
+export type MinorUpgradeKind = (typeof MINOR_UPGRADE_KINDS)[number];
+
+/**
+ * The major upgrades, every one but the minor ones: what Fully rigged asks for, each taken once
+ * (docs/STEAM_ACHIEVEMENTS.md), the minor ones counting for none of it.
+ */
+export const MAJOR_UPGRADE_KINDS = UPGRADE_KINDS.filter(
+  (kind) => !(MINOR_UPGRADE_KINDS as readonly UpgradeKind[]).includes(kind),
+);
+
+/** Whether an upgrade is one of the minor ones, which stack (CAMPAIGN §10.2). */
+export function isMinorUpgrade(kind: UpgradeKind): kind is MinorUpgradeKind {
+  return (MINOR_UPGRADE_KINDS as readonly UpgradeKind[]).includes(kind);
+}
 
 const count = z.number().int().nonnegative();
 
@@ -102,6 +138,11 @@ const DifficultySchema = z.strictObject({
    * in `levelOrder`, from 0, by the order played — Easy and Normal after the 1st, 3rd and 5th.
    */
   upgradesAfter: z.array(count),
+  /**
+   * After which levels each player is offered a minor upgrade (CAMPAIGN §10.2): the places that
+   * bring no upgrade, by the order played as `upgradesAfter`, never one of its.
+   */
+  minorUpgradesAfter: z.array(count),
   /**
    * Upgrades always among a player's cards while not taken (CAMPAIGN §10): Legend's one offer
    * always holds the Special tower, the most interesting card (the user's, 2026-12-01).
@@ -372,6 +413,28 @@ export const CampaignConfigSchema = z
          */
         maxPerPlayer: z.number().int().positive(),
       }),
+      /**
+       * The minor upgrades (CAMPAIGN §10.2): `offered` cards of different kinds drawn from `kinds`,
+       * and what one copy of each gives — copies add up. Battered hulls (`weakHull`): ships of each
+       * wave arriving at half their hits. Sharpshooter (`fewerGrunts`): a grunt struck down as a
+       * battle opens, the copy then resting a battle. Sturdy masonry: the fleet's first shots of
+       * each battle on the team's walls lost. Fine powder (`steadyPowder`): the player's
+       * shots that much faster, on top of Quick shells'. Lookouts: ships fewer in each level's first
+       * wave. Spare gun: cannons more at each level's opening. Mason's chisel: the player's first
+       * pieces of every build phase dealt as `chiselPiece`.
+       */
+      minor: z.strictObject({
+        offered: z.number().int().positive(),
+        kinds: z.array(UpgradeKindSchema).min(1),
+        weakHull: count,
+        fewerGrunts: count,
+        sturdyMasonry: count,
+        steadyPowder: z.number().nonnegative(),
+        lookouts: count,
+        spareGun: count,
+        chisel: count,
+        chiselPiece: z.string(),
+      }),
       tower: z.strictObject({
         choices: z.number().int().min(1),
         kinds: z.array(z.string()).min(1),
@@ -408,6 +471,26 @@ export const CampaignConfigSchema = z
     message: 'every level needs at least two castles for one player',
     path: ['levels'],
   })
+  .refine(
+    (c) =>
+      c.upgrades.minor.kinds.every(isMinorUpgrade) && !c.upgrades.offeredKinds.some(isMinorUpgrade),
+    {
+      // Minor cards stack and major ones are taken once (CAMPAIGN §10.2): never mixed.
+      message: 'upgrades.minor.kinds holds the minor upgrades, and offeredKinds none of them',
+      path: ['upgrades'],
+    },
+  )
+  .refine(
+    (c) =>
+      Object.values(c.difficulties).every((d) =>
+        d.minorUpgradesAfter.every((stage) => !d.upgradesAfter.includes(stage)),
+      ),
+    {
+      // A level cleared brings one offer at most.
+      message: 'minorUpgradesAfter shares no level with upgradesAfter',
+      path: ['difficulties'],
+    },
+  )
   .refine((c) => c.castlesPerExtraPlayer >= 1, {
     message: 'castlesPerExtraPlayer must give every player a castle of their own',
     path: ['castlesPerExtraPlayer'],

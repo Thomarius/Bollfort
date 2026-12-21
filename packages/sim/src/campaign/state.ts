@@ -42,6 +42,8 @@ export interface Ship {
   shotId: number | null;
   /** A transport's next landing, in a build phase (CAMPAIGN §6.2). */
   nextLandTick: number;
+  /** Arrived at half its hits, by Battered hulls (CAMPAIGN §10.2); absent for every other ship. */
+  weak?: true | undefined;
 }
 
 /** One of the enemy's soldiers on land, standing on one tile (CAMPAIGN §6.2). */
@@ -135,6 +137,18 @@ export interface CampaignState {
    * present, so theirs are as they were.
    */
   scriptFired?: number;
+  /**
+   * Battered hulls (CAMPAIGN §10.2): ships of the current wave still to arrive at half their hits. Present
+   * only where anyone holds it, and hashed only then, as Sturdy masonry's `wardsLeft` is: the
+   * fleet's shots on the team's walls still to be lost this battle.
+   */
+  hullsLeft?: number | undefined;
+  wardsLeft?: number | undefined;
+  /**
+   * Fewer soldiers (CAMPAIGN §10.2): the team's copies that struck a grunt down as the last battle
+   * opened, and so sit this one out. Present only where anyone holds it.
+   */
+  cullsResting?: number | undefined;
 }
 
 const KIND_CODES: readonly ShipKind[] = ['raider', 'transport', 'frostship'];
@@ -152,7 +166,44 @@ const NO_UPGRADES: CampaignLevelRules['upgrades'][number] = {
   seaMines: null,
   seaMinesMax: 30,
   icebreaker: false,
+  weakHulls: 0,
+  gruntCull: 0,
+  masonry: 0,
+  lookouts: 0,
+  chisel: 0,
 };
+
+/** The copies of a minor upgrade the whole team holds, added up (CAMPAIGN §10.2). */
+export function teamMinor(
+  rules: { campaign?: CampaignLevelRules | undefined },
+  lever: 'weakHulls' | 'gruntCull' | 'masonry' | 'lookouts',
+): number {
+  return (rules.campaign?.upgrades ?? []).reduce((sum, u) => sum + u[lever], 0);
+}
+
+/**
+ * Battered hulls', Sturdy masonry's and the Sharpshooter's counters for a new level (CAMPAIGN §10.2): present only where
+ * anyone holds them, so every other level's state and fingerprints are as they were.
+ */
+export function minorCounters(rules: {
+  campaign?: CampaignLevelRules | undefined;
+}): Pick<CampaignState, 'hullsLeft' | 'wardsLeft' | 'cullsResting'> {
+  return {
+    ...(teamMinor(rules, 'weakHulls') > 0 ? { hullsLeft: 0 } : {}),
+    ...(teamMinor(rules, 'masonry') > 0 ? { wardsLeft: 0 } : {}),
+    ...(teamMinor(rules, 'gruntCull') > 0 ? { cullsResting: 0 } : {}),
+  };
+}
+
+/**
+ * The hits a ship takes to sink (CAMPAIGN §5.1): its kind's, half of them rounded down for a weak
+ * hull (§10.2, the user's, 2026-12-21: a transport of three at one, a frost ship of six at three),
+ * never fewer than one.
+ */
+export function shipToughness(rules: CampaignLevelRules, ship: Ship): number {
+  const kind = rules.fleet.hitsToSink[KIND_CODES.indexOf(ship.kind)] as number;
+  return ship.weak === true ? Math.max(1, Math.floor(kind / 2)) : kind;
+}
 
 /** A player's upgrades in a campaign level (CAMPAIGN §10); none outside one. */
 export function upgradesOf(
@@ -182,6 +233,8 @@ export function hashCampaign(h: Hasher, campaign: CampaignState): void {
       .i32(s.arrivedTick)
       .nullable(s.shotId)
       .i32(s.nextLandTick);
+    // Hashed only where true, so every level without Battered hulls keeps its fingerprints.
+    if (s.weak === true) h.bool(true);
     if (s.run === null) {
       h.bool(false);
     } else {
@@ -216,6 +269,9 @@ export function hashCampaign(h: Hasher, campaign: CampaignState): void {
     for (const m of campaign.mines) h.i32(m.tile).i32(m.owner).i32(m.round);
   }
   if (campaign.scriptFired !== undefined) h.i32(campaign.scriptFired);
+  if (campaign.hullsLeft !== undefined) h.i32(campaign.hullsLeft);
+  if (campaign.wardsLeft !== undefined) h.i32(campaign.wardsLeft);
+  if (campaign.cullsResting !== undefined) h.i32(campaign.cullsResting);
 }
 
 /**

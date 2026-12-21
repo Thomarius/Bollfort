@@ -949,6 +949,17 @@ function withUpgradeValues(
       roundCannons: values.roundCannons ?? u.roundCannons,
       // Sea mines' lifetime in battles, 0 for the level (CAMPAIGN §10.1): `seaMines@1`.
       seaMines: { ...u.seaMines, battles: values.seaMines ?? u.seaMines.battles },
+      // A minor upgrade's amount a copy (CAMPAIGN §10.2): `weakHull@3` measures three copies.
+      minor: {
+        ...u.minor,
+        weakHull: values.weakHull ?? u.minor.weakHull,
+        fewerGrunts: values.fewerGrunts ?? u.minor.fewerGrunts,
+        sturdyMasonry: values.sturdyMasonry ?? u.minor.sturdyMasonry,
+        steadyPowder: values.steadyPowder ?? u.minor.steadyPowder,
+        lookouts: values.lookouts ?? u.minor.lookouts,
+        spareGun: values.spareGun ?? u.minor.spareGun,
+        chisel: values.chisel ?? u.minor.chisel,
+      },
       tower: { ...u.tower, discount: values.tower ?? u.tower.discount },
     },
   };

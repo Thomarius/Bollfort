@@ -13,7 +13,7 @@ import {
   currentPieceId,
   hazardsPending,
   inFlight,
-  pieceAt,
+  dealtPieceId,
   pieceById,
   type Action,
   type MatchState,
@@ -255,7 +255,7 @@ export class Bot {
       let deadline = Number.POSITIVE_INFINITY;
       for (const { id, profile } of members) {
         const round = state.players[id]?.pieceRound ?? state.round;
-        const first = pieceById(pieceAt(state.ruleset, state.seed, round, 0)).size;
+        const first = pieceById(dealtPieceId(state, id, round, 0)).size;
         const pace = profile.placementBaseMs + profile.placementPerCellMs * first;
         deadline = Math.min(deadline, state.phaseEndTick + ticksFor(pace, state) - 1);
       }

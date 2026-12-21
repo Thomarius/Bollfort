@@ -24,7 +24,14 @@ import {
 } from '../types.js';
 import { SHIP_SIZE, shipPosition } from './fleet.js';
 import { freezeFromFleet } from './ice.js';
-import { upgradesOf, type CampaignState, type FleetShot, type Ship } from './state.js';
+import {
+  shipToughness,
+  teamMinor,
+  upgradesOf,
+  type CampaignState,
+  type FleetShot,
+  type Ship,
+} from './state.js';
 
 /**
  * The fleet's guns and the players' against the fleet (docs/CAMPAIGN.md §5.4–§5.6, §11): one
@@ -207,7 +214,24 @@ export function landFleetShots(state: MatchState): void {
   for (const shot of landed) {
     const i = shot.toY * state.width + shot.toX;
     let destroyed: number | null = null;
-    if (state.structure[i] === Structure.Wall && state.owner[i] !== 0) {
+    const onWall = state.structure[i] === Structure.Wall && state.owner[i] !== 0;
+    // Sturdy masonry (CAMPAIGN §10.2): the battle's first shots on the team's walls are lost
+    // whole — no wall cleared, no ice left.
+    if (onWall && (fleet.wardsLeft ?? 0) > 0) {
+      fleet.wardsLeft = (fleet.wardsLeft as number) - 1;
+      state.events.push({
+        kind: 'fleet_landed',
+        tick: state.tick,
+        shotId: shot.id,
+        shipId: shot.shipId,
+        x: shot.toX,
+        y: shot.toY,
+        destroyed: null,
+        warded: true,
+      });
+      continue;
+    }
+    if (onWall) {
       state.structure[i] = Structure.Empty;
       state.owner[i] = 0;
       fleet.struck = [...fleet.struck, i];
@@ -281,7 +305,7 @@ function award(state: MatchState, player: PlayerState, points: number): number {
 export function hitsToSink(state: MatchState, playerId: number, shipId: number): number {
   const ship = fleetOf(state).ships.find((s) => s.id === shipId);
   if (ship === undefined) return 0;
-  const toSink = rulesOf(state).fleet.hitsToSink[SHIP_KINDS.indexOf(ship.kind)] as number;
+  const toSink = shipToughness(rulesOf(state), ship);
   const extra = ship.hits === 0 ? upgradesOf(state.ruleset, playerId).firstHitExtra : 0;
   return Math.max(0, toSink - ship.hits - extra);
 }
@@ -307,7 +331,7 @@ export function strikeShip(
   if (ship === undefined || player === undefined || count <= 0) return;
   const rules = rulesOf(state);
   const kind = SHIP_KINDS.indexOf(ship.kind);
-  const toSink = rules.fleet.hitsToSink[kind] as number;
+  const toSink = shipToughness(rules, ship);
   const extra = ship.hits === 0 ? upgradesOf(state.ruleset, playerId).firstHitExtra : 0;
   const hits = sink ? Math.max(toSink, ship.hits + 1) : ship.hits + count + extra;
   let points = award(state, player, rules.scoring.hitPoints);
@@ -396,6 +420,7 @@ export function openFire(state: MatchState): void {
   const fleet = fleetOf(state);
   fleet.struck = [];
   if (fleet.scriptFired !== undefined) fleet.scriptFired = 0;
+  if (fleet.wardsLeft !== undefined) fleet.wardsLeft = teamMinor(state.ruleset, 'masonry');
   fleet.nextFireTick =
     state.tick + ticksFor(rulesOf(state).fleet.fire.everyMs, state.ruleset.tickRateHz);
 }

@@ -550,7 +550,8 @@ user's, 2026-11-28): the upgrades are the choice between levels.
 
 **Upgrades** (the user's design, 2026-11-28): a free improvement, kept to the campaign's end.
 
-- **When**: after a level is cleared at certain places in the run, by the order played
+- **When** (the major cards; the minor ones come after every other level, §10.2): after a level
+  is cleared at certain places in the run, by the order played
   (`difficulties.*.upgradesAfter`, stages counted from 0): **Easy after the 1st, 3rd and 5th
   level** (stages 0, 2, 4), **Normal and Veteran after the 2nd and 4th** (stages 1, 3), **Legend
   once, after the 3rd** (stage 2) — the user's, 2026-11-29, so that Easy is clearly easier than
@@ -899,6 +900,105 @@ The gain is the average over the six cells, in points of levels cleared (about �
   then patches it; Level 4, more often with no gun working, is presumably dealt the small pieces
   for whole build phases and builds too slowly with them (not counted: the level table had no
   column for the kit's pieces). Dropped as situational.
+
+### 10.2 Minor upgrades
+
+(The user's design, 2026-12-21.) A level that brought no upgrade felt unsatisfying, but more of the
+major cards would break the balance — and the campaign is hard, so it may grow a little easier, not
+much. So every level cleared that brings no major offer brings a **minor** one: small, simple
+boosts that **add up**, the same card taken as often as it is chosen.
+
+- **When** (`difficulties.*.minorUpgradesAfter`, never sharing a stage with `upgradesAfter`):
+  **Easy after the 2nd and 4th level**, **Normal and Veteran after the 1st, 3rd and 5th**,
+  **Legend after the 1st, 2nd, 4th and 5th** (the user's: Legend is extremely hard, a few minor
+  ones do not change that, and it keeps its one major card). The final battle brings nothing.
+- **The offer**: three cards of different kinds (`upgrades.minor.offered`), drawn from all of
+  them (`upgrades.minor.kinds`) from the campaign's seed, the offer and the player
+  (`campaign-minor:<index>:<player>`, `drawMinorOffer`), so a save resumed offers the same. Every
+  kind stays on offer however often it was taken; no stack is capped (the user's: only where
+  absolutely needed). Titled apart ("Choose a minor upgrade"), on the graph as a link of its own.
+- **Each player their own**, as every upgrade. A player's `carry.upgrades` holds one entry a copy,
+  in the order taken, major and minor alike, so the n-th card taken is the n-th offer's
+  (`offerStages`, which the graph reads). The pills under an offer show a kind once, with its
+  count.
+- **Fully rigged** (the achievement) still asks for the six major cards (`MAJOR_UPGRADE_KINDS`);
+  minor ones set no bit of `upgrades_taken`.
+
+| Card           | One copy                                                                                                  | Lever, a copy                     |
+| -------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Battered hulls | One ship of every wave arrives at **half its hits**, rounded down, its pips showing it                    | `minor.weakHull` (1)              |
+| Sharpshooter   | As a battle opens, **one grunt on land is struck down**, drawn among them all; then it **rests a battle** | `minor.fewerGrunts` (1)           |
+| Sturdy masonry | The fleet's **first shot each battle on the team's walls is lost**: no wall cleared, no ice left          | `minor.sturdyMasonry` (1)         |
+| Fine powder    | The player's shots fly **10 % faster**, on top of Quick shells' 40 %                                      | `minor.steadyPowder` (0.1)        |
+| Lookouts       | Each level's **first wave is one ship smaller**, the ship left in the pool for later                      | `minor.lookouts` (1)              |
+| Spare gun      | **One cannon more** at each level's opening, not counted in the wave, counted against the threat          | `minor.spareGun` (1)              |
+| Mason's chisel | The player's **first piece of every build phase is a single block**, their own queue alone                | `minor.chisel` (1), `chiselPiece` |
+
+How each works, and why so (the user's, 2026-12-21):
+
+Code and config name them by their working names: `weakHull`, `fewerGrunts`, `steadyPowder`.
+
+- **Battered hulls**: each arrival from the wave is weak with the chance of those still owed among the
+  ships still to come (`arrivesWeak`, stream `campaign-hull:<ship>`), so they fall anywhere in the
+  wave and never more than owed; the count owed is `hullsLeft`, set as each wave is drawn. A ship
+  is marked `weak` rather than given hits, which would have cancelled Heavy shells' first hit on
+  it: it takes **half its kind's hits, rounded down** (`shipToughness`, never below one) — a
+  transport of three at one, a frost ship of six at three (the user's, 2026-12-21). It began as
+  one hit short, measured weak (below). A team's copies add up, and a team's waves grow with
+  its players as its copies can.
+- **Sharpshooter** (Fewer soldiers until named): the user's form, every grunt landing and one struck down as the battle opens
+  with the puff of a grunt shot, so it is seen. **Any grunt, not only one about to strike** (the
+  user's: that would be too strong; any grunt removed still helps against their growing numbers).
+  Nobody's kill (`player` −1, `how` `culled`): no points, no achievement. **A copy that struck
+  rests the next battle; one that found no grunt stays ready** and tries again (the user's,
+  2026-12-21, after it measured far above the rest): `cullsResting`, the copies that struck as the
+  last battle opened.
+- **Sturdy masonry**: counted by `wardsLeft`, set as each battle opens; a shot on the team's wall
+  while any is left is lost whole, a frost ship's ice too (the user's), with a puff of dust where
+  it glanced off (`warded` on `fleet_landed`). A shot off the walls spends none. The rebuilding
+  variant (a lost tile rebuilt after the battle) was dropped as harder to explain (the user's).
+- **Fine powder** and **Spare gun** are Quick shells' and Ready guns' levers, added to
+  (`shotSpeed`, `openingCannons`); a spare gun counts against the threat as every cannon does (the
+  user's).
+- **Lookouts**: the level's first wave less the team's copies, never below none.
+- **Mason's chisel** (the user's rework of a small piece added to the bag): the player's first
+  places of every build phase are the single block (`dealtPieceId`), a teammate's queue as it was —
+  personal, since one for the team would be hard to balance in co-op. The queue is not shown, so
+  the singles come first, where they are expected; the player has the phase's start to find the
+  gap that needs one. One-cell pieces stop being dealt after the early rounds (§7.4: a level deals
+  from the size schedule's third round, sizes 2–4, then 3–5), so a one-tile gap with no free
+  neighbour could otherwise never be filled.
+
+Weighed and set aside (the user's, 2026-12-21): **Thaw** (one ice tile thawed as a build phase
+opens: nothing to thaw before level 3 on Normal, and redundant beside the Icebreaker), **Late
+frost** (the frost ships' countdown a round longer: stacks oddly in co-op and needs much
+explaining), **Shrapnel** (a shot on a grunt killing its neighbours: the Sharpshooter with extra
+steps), **War chest** (more points: nobody cares), the Wide shot, the Spotter and the Mason
+(redundant or not worth it), slower grunts, slower fleet fire and a thicker opening ring.
+
+In the state, the snapshot and the hash only where anyone holds them (`minorCounters`; a ship's
+`weak` only where true), so every level without them keeps its fingerprints (protocol 68): the
+sweeps' base came out cell for cell as `soaks/campaign-trials`' did.
+
+**How they measured** (2026-12-21, `soaks/minor-1`, `-2`): as the major cards were — Normal's
+levels 4–6, the Level 4 and 6 bots (level 6: Level 6 and 8), 100 seeds a cell, the same seeds in
+every cell — each at **three copies** (`weakHull@3`, `steadyPowder@0.3`: one copy is near the
+noise of about ±3), and the strongest at one. The target was some +2 to +4 points a copy, three
+copies below a stat upgrade (+6 to +14). Gains over none, in points of levels cleared:
+
+| Card                            | One copy | Three copies | Note                                                                                                                        |
+| ------------------------------- | -------- | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Battered hulls (half the hits)  | +5.5     | +7.5         | one hit short at first: +3.8 at three copies, too weak                                                                      |
+| Sharpshooter (resting a battle) | +2.8     | +11.2        | striking every battle at first: **+5.7 and +19.0**, too strong                                                              |
+| Sturdy masonry                  | +4.0     | +11.5        |                                                                                                                             |
+| Fine powder                     |          | +12.7        |                                                                                                                             |
+| Mason's chisel                  |          | +9.8         |                                                                                                                             |
+| Spare gun                       |          | +8.0         |                                                                                                                             |
+| Lookouts                        |          | +5.5         | 0 to +5 on most cells, but +34 on level 3 with the Level 4 bot: it eases the opening and nothing more, kept so (the user's) |
+
+On level 3 with the Level 4 bot (40 % with none), every card at three copies gained +10 to +41 in the first sweep.
+Stacked three deep all at once, the Level 6 bot sank 28 of 30 transports on level 4 and no grunt
+landed: strength, not a fault, each alone letting them land as before.
 
 ## 11. Points
 
@@ -1810,6 +1910,7 @@ fronts dropped.
 | CA16 | **Stat upgrades** in place of firepower (§9–§10): per-player upgrades, offers, the upgrade screen solo and in rooms, the sweep by upgrade                                                                                                   | every upgrade lifts a hard level by about as much as the others        |
 | CA17 | **Special towers as an upgrade** (§10): the card, the inner choice, each tower against the fleet with its bots' aim, one by one                                                                                                             | **the user's play**, each tower measured against the stat upgrades     |
 | CA18 | **Candidate upgrades** (§10.1): Sea mines and the Icebreaker kept and offered, three cards — **built** 2026-12-01                                                                                                                           | the users' play                                                        |
+| CA19 | **Minor upgrades** (§10.2): seven stacking cards after the levels that bring no major one — **built** 2026-12-21, measured by bots                                                                                                          | the users' play                                                        |
 
 ## 17. Open questions, to settle in play
 

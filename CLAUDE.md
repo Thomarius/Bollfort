@@ -168,7 +168,7 @@ Full detail in PLAN.md §1. The parts that surprise people:
 ## Status
 
 The latest release is **v0.11.2** (2026-11-20, protocol 37, recording format 4); the code since
-is at **protocol 67** — a test session needs the server rebuilt and every page reloaded after
+is at **protocol 68** — a test session needs the server rebuilt and every page reloaded after
 either changes. Releases before v0.10.3 were deleted with their tags, since they named the
 original (ARCHIVE 15zx); the history before v0.10.0 was rewritten without AI attribution lines,
 the old hashes in `recordings/commit-map.txt`. The open work is PLAN §11; in brief:

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultCampaignConfig as config,
   defaultRuleset,
+  isMinorUpgrade,
   variantCost,
   variantKind,
   type TowerVariant,
@@ -30,8 +31,10 @@ import {
   awaitingUpgrades,
   chooseTower,
   chooseUpgrade,
+  drawMinorOffer,
   drawOffer,
   drawTowerOffer,
+  upgradeRules,
 } from './upgrades.js';
 import { campaignRuleset, levelShape } from './ruleset.js';
 import type { CampaignSave } from './save.js';
@@ -250,15 +253,20 @@ describe('a campaign run', () => {
     save = chooseUpgrade(config, save, 1, stat(bo), NOW);
     expect(awaitingUpgrades(save)).toBe(false);
     expect(parseCampaignSave(JSON.parse(JSON.stringify(save)))).toEqual({ ok: true, save });
-    // The 2nd level brings none; a level lost and played again none either.
+    // The 2nd level brings a minor offer (CAMPAIGN §10.2); a level lost and played again none.
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
-    expect(save.offers).toEqual([null, null]);
+    for (const offer of save.offers) {
+      expect(offer).toHaveLength(config.upgrades.minor.offered);
+      for (const kind of offer ?? []) expect(isMinorUpgrade(kind)).toBe(true);
+    }
+    save = settle(save);
     save = continueLevel(recordLevel(config, save, outcome(false, [0, 0]), NOW), NOW);
     expect(save.offers).toEqual([null, null]);
     // The 3rd brings three more, never one already taken.
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     for (const [player, offer] of save.offers.entries()) {
       expect(offer).toHaveLength(CARDS);
+      for (const kind of offer ?? []) expect(isMinorUpgrade(kind)).toBe(false);
       for (const kind of offer ?? []) expect(save.carry.upgrades[player]).not.toContain(kind);
     }
     // The 3rd offers the three the 1st did not: every upgrade seen before any comes again.
@@ -267,15 +275,16 @@ describe('a campaign run', () => {
       [...OFFERED].sort(),
     ]);
     save = settle(save);
-    // The 5th: three of the four not chosen.
-    save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
+    // The 4th a minor offer again; the 5th three of the four major ones not chosen.
+    save = settle(recordLevel(config, save, outcome(true, [0, 0]), NOW));
     save = recordLevel(config, save, outcome(true, [0, 0]), NOW);
     for (const [player, offer] of save.offers.entries()) {
       const notTaken = OFFERED.filter((k) => !save.carry.upgrades[player]?.includes(k));
       expect(offer).toHaveLength(CARDS);
       for (const kind of offer ?? []) expect(notTaken).toContain(kind);
     }
-    expect(levelSetup(config, settle(save)).carry.upgrades[0]).toHaveLength(3);
+    // Three major cards and two minor ones.
+    expect(levelSetup(config, settle(save)).carry.upgrades[0]).toHaveLength(5);
     // The final battle cleared, nothing is offered: the campaign is won.
     const won6 = recordLevel(config, settle(save), outcome(true, [0, 0]), NOW);
     expect(won6.finished).toBe(true);
@@ -332,10 +341,12 @@ describe('a campaign run', () => {
       }
       return after;
     };
-    expect(offered('easy')).toEqual([1, 3, 5]);
-    expect(offered('normal')).toEqual([2, 4]);
-    expect(offered('veteran')).toEqual([2, 4]);
-    expect(offered('legend')).toEqual([3]);
+    // Major cards after Easy's 1st, 3rd and 5th, Normal's and Veteran's 2nd and 4th, Legend's 3rd;
+    // a minor one after every other level but the last (CAMPAIGN §10.2).
+    expect(offered('easy')).toEqual([1, 2, 3, 4, 5]);
+    expect(offered('normal')).toEqual([1, 2, 3, 4, 5]);
+    expect(offered('veteran')).toEqual([1, 2, 3, 4, 5]);
+    expect(offered('legend')).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('is won after its final battle', () => {
@@ -373,8 +384,17 @@ describe('campaignPath', () => {
     });
     let path = campaignPath(config, save);
     expect(path.map((s) => s.state)).toEqual(['next', 'ahead', 'ahead', 'ahead', 'ahead', 'ahead']);
-    // Easy's offers after the 1st, 3rd and 5th; the final battle brings none.
-    expect(path.map((s) => s.upgrade?.index ?? null)).toEqual([0, null, 1, null, 2, null]);
+    // Easy's major offers after the 1st, 3rd and 5th, its minor ones between; the final battle
+    // brings none. A player's n-th card taken is the n-th offer's, major or minor.
+    expect(path.map((s) => s.upgrade?.index ?? null)).toEqual([0, 1, 2, 3, 4, null]);
+    expect(path.map((s) => s.upgrade?.minor ?? null)).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+      null,
+    ]);
     expect(path.at(-1)?.final).toBe(true);
     // Lost once, then cleared: two tries, its points; the offer open until chosen.
     save = continueLevel(recordLevel(config, save, outcome(false, [0, 0]), NOW), NOW);
@@ -387,14 +407,62 @@ describe('campaignPath', () => {
     const kind = (save.offers[0] ?? []).find((k) => k !== 'tower') as UpgradeKind;
     save = chooseUpgrade(config, save, 0, kind, NOW);
     expect(campaignPath(config, save)[0]?.upgrade?.taken).toEqual([{ kind, tower: null }, null]);
-    // Legend's single offer, after the 3rd.
-    expect(campaignPath(config, campaign('legend')).map((s) => s.upgrade?.index ?? null)).toEqual([
-      null,
-      null,
-      0,
-      null,
-      null,
+    // Legend's single major offer, after the 3rd, minor ones after the others.
+    expect(campaignPath(config, campaign('legend')).map((s) => s.upgrade?.minor ?? null)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      true,
       null,
     ]);
+  });
+});
+
+describe('minor upgrades (CAMPAIGN §10.2)', () => {
+  it('offers different minor cards, the same for the same campaign, again however often taken', () => {
+    const a = drawMinorOffer(config, 9, 0, 0);
+    expect(a).toHaveLength(config.upgrades.minor.offered);
+    expect(new Set(a).size).toBe(a?.length);
+    expect(drawMinorOffer(config, 9, 0, 0)).toEqual(a);
+    let save = recordLevel(config, campaign(), outcome(true, [0]), NOW);
+    const card = save.offers[0]?.[0] as UpgradeKind;
+    save = chooseUpgrade(config, save, 0, card, NOW);
+    expect(save.carry.upgrades[0]).toEqual([card]);
+    // Taken again where offered again: its copies add up.
+    save = { ...save, offers: [[card]] };
+    save = chooseUpgrade(config, save, 0, card, NOW);
+    expect(save.carry.upgrades[0]).toEqual([card, card]);
+  });
+
+  it('adds every copy up in a level’s rules', () => {
+    const m = config.upgrades.minor;
+    const rules = upgradeRules(config, [
+      'weakHull',
+      'weakHull',
+      'fewerGrunts',
+      'sturdyMasonry',
+      'steadyPowder',
+      'steadyPowder',
+      'lookouts',
+      'spareGun',
+      'chisel',
+      'chisel',
+      'chisel',
+    ]);
+    expect(rules).toMatchObject({
+      weakHulls: 2 * m.weakHull,
+      gruntCull: m.fewerGrunts,
+      masonry: m.sturdyMasonry,
+      lookouts: m.lookouts,
+      openingCannons: m.spareGun,
+      roundCannons: 0,
+      chisel: 3 * m.chisel,
+    });
+    expect(rules.shotSpeed).toBeCloseTo(1 + 2 * m.steadyPowder);
+    // On top of the major cards' own.
+    const both = upgradeRules(config, ['shotSpeed', 'openingCannons', 'steadyPowder', 'spareGun']);
+    expect(both.shotSpeed).toBeCloseTo(config.upgrades.shotSpeed + m.steadyPowder);
+    expect(both.openingCannons).toBe(config.upgrades.openingCannons + m.spareGun);
   });
 });

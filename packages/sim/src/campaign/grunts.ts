@@ -361,6 +361,29 @@ export function openGruntsBattle(state: MatchState): void {
   });
 }
 
+/**
+ * The Sharpshooter (Fewer grunts, CAMPAIGN §10.2, the user's, 2026-12-21): a grunt on land struck down as a battle
+ * opens for each of the team's `copies` not resting, drawn at random among them all — not only those about to strike, which would be
+ * too strong — each going as a shot grunt goes, so it is seen. Nobody's kill: no points, and no
+ * achievement counts it.
+ */
+export function cullGrunts(state: MatchState, copies: number): void {
+  const host = hostOf(state);
+  const fleet = state.campaign;
+  if (host === null || fleet === null || copies <= 0) return;
+  // Each copy that struck rests the next battle (the user's, 2026-12-21: one grunt every other
+  // battle); one that found none stays ready and tries again.
+  const ready = Math.max(0, copies - (fleet.cullsResting ?? 0));
+  const ids = host.grunts.map((g) => g.id);
+  const doomed = new Set(
+    streamFor(state.seed, `campaign-cull:${state.round}`).shuffle(ids).slice(0, ready),
+  );
+  fleet.cullsResting = doomed.size;
+  if (doomed.size > 0) {
+    kill(state, -1, 'culled', { kind: 'cull', id: -1 }, (g) => doomed.has(g.id));
+  }
+}
+
 /** A player's shot kills every grunt on the tiles it lands on, and scores them for the shooter. */
 export function hitGrunts(state: MatchState, shot: Shot, tiles: readonly number[]): void {
   // A Drone Tower's missile after a ship strikes only that ship.
@@ -399,7 +422,7 @@ export function clearWalledIn(state: MatchState, builder: number): void {
 function kill(
   state: MatchState,
   by: number,
-  how: 'shot' | 'walled',
+  how: 'shot' | 'walled' | 'culled',
   strike: Strike,
   doomed: (grunt: Grunt) => boolean,
 ): void {

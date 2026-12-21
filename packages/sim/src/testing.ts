@@ -6,7 +6,7 @@ import {
 } from '@bollfort/config';
 
 import { step } from './match.js';
-import type { CampaignState, Grunt, Ship } from './campaign/state.js';
+import { minorCounters, type CampaignState, type Grunt, type Ship } from './campaign/state.js';
 import { seaOf, spawnPointsOf } from './campaign/terrain.js';
 import { placedBarrels } from './specials.js';
 import {
@@ -244,6 +244,7 @@ export function stateFromAscii(
       mines: [],
       sea,
       spawnPoints: spawnPointsOf(sea, width, height),
+      ...minorCounters(ruleset),
     };
   }
 
