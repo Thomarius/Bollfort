@@ -741,6 +741,12 @@ after the fold takes the row away; and versus's elimination sting plays with it
 (`MatchAudio.royaleOut`) — a battle royale's boards eliminate nobody themselves, so it is heard
 once.
 
+**The end card reached** (the users' report, 2026-12-23: a duo out together was left under the
+leaderboard with no button, Esc closed to a player out). The room takes the board of those out down
+at the release and sends no more of it, so the leaderboard, which goes a banner after the release by
+the board's clock, never went, in Solo as in duos. That clock now runs on by the page's time once
+the board is taken down (`RoyaleClient.clock`), and no later round's leaderboard covers the card.
+
 ### 8.5 Work packages
 
 - **BRT1 — headless**: teams in the coordinator and its rules — the duo's boards, grouping in

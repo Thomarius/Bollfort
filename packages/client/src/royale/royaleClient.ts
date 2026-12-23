@@ -221,6 +221,20 @@ export class RoyaleClient {
     return Math.min(1, this.accumulatorMs / tickMs);
   }
 
+  /**
+   * Out, and the board shown still the person's own: the room took it down at the release and
+   * sends no more of it, so its tick stands still until they watch someone.
+   */
+  get takenDown(): boolean {
+    return this.out && this.members.includes(this.you);
+  }
+
+  /** The board's clock in ticks, running on by the page's time once the board is taken down. */
+  get clock(): number {
+    const past = this.takenDown ? this.accumulatorMs / this.tickMs() : this.tickFraction;
+    return this.state.tick + past;
+  }
+
   private tickMs(): number {
     return 1000 / (this.shown?.state.ruleset.tickRateHz ?? 30);
   }

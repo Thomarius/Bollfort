@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ServerConnection } from '../net/connection.js';
 import { RoyaleClient } from './royaleClient.js';
+import { royaleSession } from './royaleSession.js';
 
 /** A small game: battlefields of three, the cut from round 2. */
 const bundle = {
@@ -277,6 +278,97 @@ describe("a battle royale's standings on a page (§9.3)", () => {
     expect(page.state.tick).toBeGreaterThanOrEqual(marked?.release ?? Infinity);
     // The page's drawing told of it as it came into effect.
     expect(page.version).toBeGreaterThan(versionAtMark);
+
+    // The board taken down, its tick stands still: the leaderboard goes all the same, for the end
+    // card under it to be reached (the users' report, 2026-12-23), and no later round's covers it.
+    const royale = royaleSession(page, connection).royale;
+    if (royale === undefined || royale === null) throw new Error('no royale');
+    expect(royale.leaderboard()).not.toBeNull();
+    const rate = page.state.ruleset.tickRateHz;
+    const banner = Math.ceil((page.state.ruleset.phases.transitionBannerMs * rate) / 1000);
+    const stoodAt = page.state.tick;
+    const outRound = page.latest?.round ?? 0;
+    for (let frame = 0; frame < banner + 2; frame++) {
+      room.update(1000 / 30);
+      page.advance(1000 / 30);
+    }
+    expect(page.state.tick).toBe(stoodAt);
+    expect(royale.leaderboard()).toBeNull();
+    for (let frame = 0; frame < 20_000 && !page.over; frame++) {
+      room.update(1000 / 30);
+      page.advance(1000 / 30);
+      expect(royale.leaderboard()).toBeNull();
+      if ((page.latest?.round ?? 0) > outRound && page.inEffect) break;
+    }
+    expect(page.latest?.round ?? 0).toBeGreaterThan(outRound);
+    // Watch pressed: someone still in is followed, unless the game ended meanwhile.
+    royale.watchNow();
+    if (!page.over) expect(royale.spectating()?.following ?? null).not.toBeNull();
+  }, 120_000);
+});
+
+describe("two people of one duo out together (the users' report, 2026-12-23)", () => {
+  it('leaves both pages at the end card, and each can watch from there', () => {
+    const rooms = new RoomManager(
+      { ...bundle, royale: { ...bundle.royale, battlefieldMax: 6 } },
+      7,
+    );
+    const room = rooms.createRoyale(false, true);
+    if (room === null) throw new Error('no room');
+    const pages = ['Ada', 'Bo'].map((name) => {
+      let client: RoyaleClient | null = null;
+      const link = {
+        id: name,
+        // Over JSON, as the wire carries it: the two pages must not share a snapshot's objects.
+        send: (message: Parameters<RoyaleClient['receive']>[0]) => {
+          const heard = decodeServerMessage(encode(message));
+          if (heard === null) throw new Error(`refused: ${message.type}`);
+          client?.receive(heard);
+        },
+        close: () => {},
+      };
+      const connection = {
+        send: (message: ClientMessage) => room.handle(link, message),
+        rejoin: () => {
+          throw new Error('a rejoin: the page fell out of step');
+        },
+      } as unknown as ServerConnection;
+      client = new RoyaleClient(connection);
+      room.join(link, name);
+      return { link, client, connection };
+    });
+    const [ada, bo] = pages;
+    if (ada === undefined || bo === undefined) throw new Error('pages');
+    room.handle(bo.link, { type: 'royaleTeam', team: 0 });
+    room.handle(bo.link, { type: 'ready', ready: true });
+    room.handle(ada.link, { type: 'royaleConfigure', players: 8, levels: { min: 4, max: 6 } });
+    room.handle(ada.link, { type: 'start' });
+    expect(ada.client.teammates(ada.client.you)).toEqual([0, 1]);
+    const frame = (): void => {
+      room.update(1000 / 30);
+      for (const { client } of pages) {
+        if (client.pendingBoard !== null) client.takeBoard();
+        client.advance(1000 / 30);
+      }
+    };
+    // Both idle: their castles fall at the first resolution.
+    for (let i = 0; i < 100_000 && !pages.every((p) => p.client.out); i++) frame();
+    const { ruleset } = ada.client.state;
+    const banner = Math.ceil((ruleset.phases.transitionBannerMs * ruleset.tickRateHz) / 1000);
+    for (let i = 0; i < banner + 2; i++) frame();
+    for (const { client, connection } of pages) {
+      expect(client.out).toBe(true);
+      expect(client.over).toBe(false);
+      const royale = royaleSession(client, connection).royale;
+      expect(royale?.leaderboard()).toBeNull();
+      expect(royale?.standings().final).not.toBeNull();
+      royale?.watchNow();
+      const following = royale?.spectating()?.following ?? null;
+      expect(following).not.toBeNull();
+      frame();
+      expect(client.members).toContain(following);
+      expect(client.takenDown).toBe(false);
+    }
   }, 120_000);
 });
 

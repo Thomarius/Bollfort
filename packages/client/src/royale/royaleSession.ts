@@ -243,12 +243,14 @@ export function royaleSession(
       if (latest === null || latest.release === null || game === null || timing === null) {
         return null;
       }
+      // The end card stands until Watch or Back: a later round's leaderboard does not cover it.
+      if (client.takenDown && !client.inEffect) return null;
       const state = client.state;
       const rate = state.ruleset.tickRateHz;
       const grace = latest.round <= game.royale.graceRounds;
       const showTicks = Math.ceil(((grace ? timing.graceShowMs : timing.showMs) * rate) / 1000);
       const start = latest.release - showTicks;
-      const now = state.tick + client.tickFraction;
+      const now = client.clock;
       // Kept through the cannon phase's banner, which begins at the release, fading out over its
       // second half (the users' play, 2026-12-08); a game decided ends at the release, as its end
       // screen follows.
